@@ -47,6 +47,7 @@ export function searchIndex(): SearchEntry[] {
     ...calcs(BAU_TABS.flatMap((t) => t.calcs), '/bau', 'Bau & Ausbau'),
     ...calcs(METALL_TABS.flatMap((t) => t.calcs), '/metall', 'Metall & Mechanik'),
     ...PATTERNS.map((p): SearchEntry => ({ title: p.name, sub: `Verlegemuster · ${p.group}`, path: `/boden?muster=${p.id}`, kind: 'Rechner', text: `${p.name} ${p.group} ${p.description} Parkett Verlegeplan Verlegemuster Stabparkett Mosaik` })),
+    { title: 'Gerät reparieren', sub: 'Nachschlagen · Anleitung, Ersatzteile, Fehler per Hersteller und Typ suchen', path: '/nachschlagen', kind: 'Rechner', text: 'Gerät reparieren Reparatur Seriennummer Typenschild Hersteller Modell Bedienungsanleitung Serviceanleitung Ersatzteile Explosionszeichnung Fehlercode Störung googeln' },
     { title: 'Fliesen-Verlegeplan', sub: 'Boden · Kreuzfuge, Halbverband, Drittelverband', path: '/boden?muster=fliesen', kind: 'Rechner', text: 'Fliesen Verlegeplan fliesen legen Kreuzfuge Halbverband Drittelverband diagonal Einkaufsliste Kleber Fugenmörtel Sockelfliesen' },
     { title: 'Schiffsboden', sub: 'Verlegemuster · Verbände', path: '/boden?muster=schiffsboden', kind: 'Rechner', text: 'Schiffsboden wilder Verband unregelmäßig Dielen Laminat Parkett Verlegeplan' },
     ...MATERIALS.map((m): SearchEntry => ({ title: m.name, sub: `Material · ${m.group}`, path: '/material', kind: 'Material', text: `${m.name} ${m.group} ${m.uses.join(' ')} ${m.notes.join(' ')} ${m.sawing} ${m.milling}` })),

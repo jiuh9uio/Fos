@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Download, ExternalLink, Plus, Trash2, Upload } from 'lucide-react';
 import { addRef, exportRefs, importRefs, REF_CATEGORIES, removeRef, useRefs, type RefCategory } from '../store/references';
 import { Card, Field, Notice, PageHeader } from '../ui/components';
+import { DeviceLookup } from '../ui/DeviceLookup';
 import { WebLookup } from '../ui/WebLookup';
 
 export const LOOKUP_MODULE = 'nachschlagen';
@@ -20,7 +21,10 @@ export default function LookupPage() {
 
   return (
     <>
-      <PageHeader moduleId={LOOKUP_MODULE} title="Nachschlagen" subtitle="Websuche für Herstellerangaben und eine eigene Datenbank für geprüfte Werte" />
+      <PageHeader moduleId={LOOKUP_MODULE} title="Nachschlagen" subtitle="Gerätesuche nach Hersteller und Typ, Websuche für Herstellerangaben und eine eigene Datenbank für geprüfte Werte" />
+      <Card title="Gerät reparieren: Anleitung, Ersatzteile, Fehler suchen" className="no-print">
+        <DeviceLookup />
+      </Card>
       <WebLookup
         showDbLink={false}
         placeholder="Suchbegriff, z. B. Anzugsmoment Radschraube VW T6"

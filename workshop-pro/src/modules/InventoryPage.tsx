@@ -1,3 +1,4 @@
+import { DeviceLookup } from '../ui/DeviceLookup';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
@@ -119,6 +120,10 @@ function AssetDetail({ asset, onBack }: { asset: Asset; onBack: () => void }) {
         <Field label="Links zu Anleitung, Datenblatt, Fotos (eine Adresse je Zeile)"><textarea rows={2} value={asset.links} onChange={(e) => set({ links: e.target.value })} /></Field>
         {links.length > 0 && <p className="small">{links.map((l) => (/^https?:\/\//i.test(l) ? <a key={l} href={l} target="_blank" rel="noopener noreferrer" style={{ marginRight: '1rem' }}>{l.replace(/^https?:\/\//, '').slice(0, 50)}</a> : <span key={l} className="muted" style={{ marginRight: '1rem' }}>{l}</span>))}</p>}
         <p className="muted small">Dateien und Fotos werden nicht in der App gespeichert (der lokale Speicher ist dafür zu klein) – stattdessen den Link zum Ablageort eintragen.</p>
+      </Card>
+
+      <Card title="Reparatur: Anleitung, Ersatzteile, Fehler suchen" className="no-print">
+        <DeviceLookup compact device={{ manufacturer: asset.manufacturer, model: asset.model, serial: asset.serial }} />
       </Card>
 
       <Card title={asset.kind === 'messgeraet' ? 'Kalibrier- und Prüfintervalle' : 'Wartungs- und Prüfaufgaben'}>
