@@ -822,3 +822,7 @@ tr.row-done td:nth-child(2) { text-decoration: line-through; }
 .photo-big img { max-width: 100%; max-height: 100%; border-radius: 12px; }
 .photo-big .btn { position: absolute; top: 1rem; right: 1rem; }
 .lookup-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0.6rem; margin: 0.4rem 0 0.7rem; } .lookup-grid .tile { padding: 0.8rem 0.9rem; }
+.ai-research { margin: 0.2rem 0 0.8rem; }
+.research-result { margin-top: 0.6rem; padding: 1rem 1.1rem; border-radius: 16px; background: var(--surface-2); border: 1px solid var(--border); }
+.research-text { line-height: 1.6; overflow-wrap: anywhere; }
+.source-list { margin: 0.2rem 0 0.7rem; padding-left: 1.1rem; } .source-list li { margin: 0.2rem 0; overflow-wrap: anywhere; }

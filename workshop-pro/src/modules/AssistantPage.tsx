@@ -7,7 +7,7 @@ import { useAssetDb } from '../store/assets';
 import { Card, Notice, PageHeader } from '../ui/components';
 
 /** Der Schlüssel liegt bewusst außerhalb des „wp.“-Bereichs: Er ist nicht Teil der Datensicherung. */
-const KEY_STORAGE = 'wpsecret.aiKey';
+import { KEY_STORAGE } from '../assistant/deviceResearch';
 const readKey = () => { try { return localStorage.getItem(KEY_STORAGE) ?? ''; } catch { return ''; } };
 
 interface Bubble { role: 'user' | 'assistant' | 'info'; text: string; calls?: ToolOutcome[] }

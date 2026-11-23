@@ -123,7 +123,7 @@ function AssetDetail({ asset, onBack }: { asset: Asset; onBack: () => void }) {
       </Card>
 
       <Card title="Reparatur: Anleitung, Ersatzteile, Fehler suchen" className="no-print">
-        <DeviceLookup compact device={{ manufacturer: asset.manufacturer, model: asset.model, serial: asset.serial }} />
+        <DeviceLookup compact device={{ manufacturer: asset.manufacturer, model: asset.model, serial: asset.serial }} onSaveLinks={(urls) => set({ links: [...new Set([...asset.links.split('\n').map((l) => l.trim()).filter(Boolean), ...urls])].join('\n') })} />
       </Card>
 
       <Card title={asset.kind === 'messgeraet' ? 'Kalibrier- und Prüfintervalle' : 'Wartungs- und Prüfaufgaben'}>
