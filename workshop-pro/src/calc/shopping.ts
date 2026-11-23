@@ -6,7 +6,17 @@
 import { CalcError } from '../core/num';
 import type { DeckInput, DeckResult } from './deck';
 
-export interface ShopItem { key: string; group: string; name: string; qty: number; unit: string; detail: string }
+export interface ShopItem { key: string; group: string; name: string; qty: number; unit: string; detail: string; /** Preis je Einheit in € (vom Nutzer eingetragen) */ price?: number }
+
+/** Summe der bepreisten Positionen und Zahl der Positionen ohne Preis. */
+export function listTotal(items: ShopItem[]): { total: number; missing: number } {
+  let total = 0, missing = 0;
+  for (const i of items) {
+    if (typeof i.price === 'number' && Number.isFinite(i.price) && i.price >= 0) total += i.qty * i.price;
+    else missing++;
+  }
+  return { total: Math.round(total * 100) / 100, missing };
+}
 
 const fm = (v: number, d = 1) => String(Math.round(v * 10 ** d) / 10 ** d).replace('.', ',');
 const up = (v: number) => Math.ceil(v - 1e-9);
