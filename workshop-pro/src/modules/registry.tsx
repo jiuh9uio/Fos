@@ -1,5 +1,5 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
-import { Axe, BookOpen, Boxes, Cog, Drill, LayoutGrid, Wrench, FolderKanban, Grid2x2, LayoutDashboard, Puzzle, Ruler, Settings, Shapes, Star, Table2, type LucideIcon } from 'lucide-react';
+import { Axe, BookOpen, Globe, Boxes, Cog, Drill, LayoutGrid, Wrench, FolderKanban, Grid2x2, LayoutDashboard, Puzzle, Ruler, Settings, Shapes, Star, Table2, type LucideIcon } from 'lucide-react';
 
 /**
  * Zentrale Modulregistrierung. Ein neues Modul benötigt nur einen Eintrag hier
@@ -54,7 +54,8 @@ export const MODULES: ModuleDef[] = [
     component: lazy(() => import('./CabinetPage')),
   },
   { id: 'boden', path: '/boden', title: 'Boden & Terrasse', icon: LayoutGrid, status: 'fertig', description: 'Fischgrät- und Dielenverlegeplan aus dem Raumaufmaß, Terrassenplanung', component: lazy(() => import('./FloorPage')) },
-  { id: 'haustechnik', path: '/haustechnik', title: 'Haustechnik', icon: Wrench, status: 'fertig', description: 'SHK, Anzugsmomente, Elektro-Rechner, Farbe, Fliesen, Beton', component: lazy(() => import('./TechnikPage')) },
+  { id: 'haustechnik', path: '/haustechnik', title: 'Haustechnik', icon: Wrench, status: 'fertig', description: 'SHK, Anzugsmomente, Elektro-Rechner, Leitungsdimensionierung, Ausbau', component: lazy(() => import('./TechnikPage')) },
+  { id: 'nachschlagen', path: '/nachschlagen', title: 'Nachschlagen', icon: Globe, status: 'fertig', description: 'Websuche für Herstellerangaben, eigene Werte-Datenbank mit Quellen', component: lazy(() => import('./LookupPage')) },
   { id: 'geometrie', path: '/geometrie', title: 'Geometrie', icon: Shapes, status: 'fertig', description: 'Flächen, Körper, Winkel, Gehrung, Schifter, Gewicht, Einheiten', component: lazy(() => import('./GeometryPage')) },
   {
     id: 'material', path: '/material', title: 'Materialdatenbank', icon: Table2, status: 'geplant', description: 'Holzarten, Holzwerkstoffe, Metalle und Kunststoffe',
@@ -84,6 +85,7 @@ export const SAVED_ROUTES: Record<string, { path: string; label: string }> = {
   'moebelbau-detail': { path: '/moebelbau?teil=schubkasten', label: 'Möbelbau-Details' },
   boden: { path: '/boden', label: 'Boden & Terrasse' },
   haustechnik: { path: '/haustechnik', label: 'Haustechnik' },
+  leitung: { path: '/haustechnik?reiter=leitung', label: 'Leitungsdimensionierung' },
   verbindungen: { path: '/holzverbindungen', label: 'Holzverbindung' },
 };
 

@@ -94,6 +94,26 @@ describe('Boden- und Terrassenpläne stimmen mit der Berechnung überein', () =>
   });
 });
 
+describe('Nachschlagen: eigene Werte-Datenbank und Suchlink', () => {
+  it('Einträge speichern, exportieren, importieren; Suchlink korrekt kodiert', async () => {
+    const { addRef, exportRefs, importRefs, refStore, removeRef, searchUrl } = await import('../store/references');
+    refStore.set([]);
+    expect(() => addRef({ category: 'Anzugsmoment', title: '', value: '25 Nm', source: '', note: '' })).toThrow();
+    const e = addRef({ category: 'Anzugsmoment', title: ' Radschraube ', value: '120 Nm', source: 'https://example.com/handbuch', note: 'trocken' });
+    expect(e.title).toBe('Radschraube');
+    expect(e.checkedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    const json = exportRefs();
+    removeRef(e.id);
+    expect(refStore.get()).toHaveLength(0);
+    expect(importRefs(json)).toBe(1);
+    expect(refStore.get()[0]).toMatchObject({ title: 'Radschraube', value: '120 Nm', category: 'Anzugsmoment' });
+    expect(() => importRefs('{"format":"x"}')).toThrow();
+    expect(searchUrl('Anzugsmoment M8 & 8.8')).toBe('https://www.google.com/search?q=Anzugsmoment%20M8%20%26%208.8');
+    expect(searchUrl('Wechselschaltung', 'bilder')).toContain('&tbm=isch');
+    expect(searchUrl('TAB', 'pdf')).toContain('filetype%3Apdf');
+  });
+});
+
 describe('Projektverwaltung', () => {
   it('Speichern, Duplizieren, Export und Import erhalten die Eingaben', () => {
     const p = createProject('Schrank');

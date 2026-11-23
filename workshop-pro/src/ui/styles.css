@@ -193,6 +193,8 @@ table.list tr.current td { background: var(--accent-bg); }
 .drill-svg { max-height: 42vh; }
 .drill-svg circle { fill: var(--surface); stroke: var(--accent); stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
 
+.ok-mark { color: var(--ok); font-weight: 700; } .bad-mark { color: var(--danger); font-weight: 700; }
+
 /* Dashboard, Katalog */
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0.6rem; }
 .tile { display: flex; flex-direction: column; gap: 0.3rem; align-items: flex-start; padding: 0.8rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); color: var(--text); text-decoration: none; }

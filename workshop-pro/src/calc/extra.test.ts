@@ -237,3 +237,25 @@ describe('SHK, Elektro, Ausbau', () => {
     }
   });
 });
+
+import { ELECTRO_EXTRA } from './technik';
+describe('Weitere Elektro-Rechner', () => {
+  it('Referenzwerte', () => {
+    expect(run(ELECTRO_EXTRA, 'ohm', { u: 230, r: 46 })).toEqual([5, 1150]);
+    // 25 m, 2,5 mm² Cu: 25/(56·2,5) = 178,6 mΩ
+    expect(run(ELECTRO_EXTRA, 'leitungswiderstand', { l: 25, a: 2.5, k: 56, t: 20 })[0]).toBeCloseTo(178.57, 2);
+    expect(run(ELECTRO_EXTRA, 'leitungswiderstand', { l: 25, a: 2.5, k: 56, t: 80 })[0]).toBeCloseTo(178.57 * 1.2358, 1);
+    // 4 kW, 400 V, cos 0,82, η 86 % → 8,19 A
+    expect(run(ELECTRO_EXTRA, 'motorstrom')[0]).toBeCloseTo(8.187, 2);
+    // 16 A Drehstrom: S = 11,085 kVA
+    expect(run(ELECTRO_EXTRA, 'scheinleistung', { ph: 3, i: 16, cos: 1 })).toEqual([expect.closeTo(11.085, 3), expect.closeTo(11.085, 3), expect.closeTo(0, 9)]);
+    // 20 kW von cos 0,75 auf 0,95: 20·(0,8819 − 0,3287) = 11,06 kvar
+    expect(run(ELECTRO_EXTRA, 'kompensation')[0]).toBeCloseTo(11.065, 2);
+    expect(run(ELECTRO_EXTRA, 'max-laenge')[0]).toBeCloseTo(30.19, 2);
+    // Zs 0,8 Ω → 287,5 A; B16: Ia 80 A, Zs,zul 2,875 Ω / Messwert 1,917 Ω
+    expect(run(ELECTRO_EXTRA, 'abschaltbedingung')).toEqual([287.5, 80, 2.875, expect.closeTo(1.9167, 3)]);
+    // 30 mA, 50 V → 1667 Ω
+    expect(run(ELECTRO_EXTRA, 'erdungswiderstand')[0]).toBeCloseTo(1666.67, 1);
+    for (const def of ELECTRO_EXTRA) expect(runCalc(def, defaultValues(def)).ok, def.id).toBe(true);
+  });
+});

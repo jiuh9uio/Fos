@@ -1,0 +1,1 @@
+import{E as e,at as t,j as n,ot as r}from"./index-C2PMvtB3.js";var i=r(t(),1);function a(t,r,a){let[o,s]=(0,i.useState)(()=>{let n=e(t,null);return typeof n!=`object`||!n?r:a?a(n,r):{...r,...n}});return(0,i.useEffect)(()=>{n(t,o)},[t,o]),{state:o,setState:s,patch:(0,i.useCallback)(e=>s(t=>({...t,...e})),[]),reset:(0,i.useCallback)(()=>s(r),[r])}}export{a as t};

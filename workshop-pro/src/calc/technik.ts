@@ -174,7 +174,7 @@ export function voltageDrop(phases: number, length: number, current: number, cos
 
 export const ELECTRO_CALCS: CalcDef[] = [
   {
-    id: 'leistung', title: 'Leistung, Strom, Spannung', group: 'Elektro',
+    id: 'leistung', title: 'Leistung, Strom, Spannung', group: 'Leistung',
     formula: ['1-phasig: I = P / (U · cos φ)', '3-phasig: I = P / (√3 · U · cos φ)'],
     inputs: [
       { key: 'ph', label: 'Netz', kind: 'custom', default: 1, min: 1, options: PHASES },
@@ -192,7 +192,7 @@ export const ELECTRO_CALCS: CalcDef[] = [
     },
   },
   {
-    id: 'spannungsfall', title: 'Spannungsfall auf einer Leitung', group: 'Elektro',
+    id: 'spannungsfall', title: 'Spannungsfall auf einer Leitung', group: 'Leitung',
     formula: ['1-phasig: ΔU = 2 · L · I · cos φ / (κ · A)', '3-phasig: ΔU = √3 · L · I · cos φ / (κ · A)', 'Δu % = ΔU / U · 100'],
     inputs: [
       { key: 'ph', label: 'Netz', kind: 'custom', default: 1, min: 1, options: PHASES },
@@ -209,13 +209,13 @@ export const ELECTRO_CALCS: CalcDef[] = [
         steps: [`ΔU = ${ph === 3 ? '1,732' : '2'} · ${f(l)} · ${f(i)} · ${f(cos)} / (${k} · ${f(a)}) = ${f(du, 2)} V`, `Δu = ${f(du, 2)} / ${u} · 100 = ${f((du / u) * 100, 2)} %`],
         notes: [
           'Leitfähigkeit bei 20 °C, induktiver Anteil vernachlässigt (für kleine Querschnitte üblich). Bei warmer Leitung ist der Spannungsfall höher.',
-          'Zulässige Grenzwerte (häufig 3 % zwischen Zähler und Verbraucher) sowie die Strombelastbarkeit nach Verlegeart ergeben sich aus den gültigen Normen (DIN 18015-1, DIN VDE 0100-520, DIN VDE 0298-4) und den Anschlussbedingungen des Netzbetreibers. Dieser Rechner ersetzt keine Leitungsbemessung.',
+          'Zulässige Grenzwerte (häufig 3 % zwischen Zähler und Verbraucher) ergeben sich aus DIN 18015-1, DIN VDE 0100-520 und den Anschlussbedingungen des Netzbetreibers. Für die vollständige Bemessung den Reiter „Leitungsdimensionierung“ verwenden.',
         ],
       };
     },
   },
   {
-    id: 'querschnitt', title: 'Mindestquerschnitt aus zulässigem Spannungsfall', group: 'Elektro',
+    id: 'querschnitt', title: 'Mindestquerschnitt aus zulässigem Spannungsfall', group: 'Leitung',
     formula: ['A = k · L · I · cos φ / (κ · ΔU_zul)   mit k = 2 (1-phasig) bzw. √3 (3-phasig)'],
     inputs: [
       { key: 'ph', label: 'Netz', kind: 'custom', default: 1, min: 1, options: PHASES },
@@ -231,13 +231,13 @@ export const ELECTRO_CALCS: CalcDef[] = [
         outputs: [{ label: 'Rechnerischer Querschnitt', value: a, kind: 'custom', unit: 'mm²', decimals: 2, primary: true }, { label: 'Nächster Normquerschnitt', value: next ? next.value : 0, kind: 'custom', unit: 'mm²', decimals: 1 }],
         steps: [`A = ${ph === 3 ? '1,732' : '2'} · ${f(l)} · ${f(i)} / (${k} · ${f((pct / 100) * u, 2)} V) = ${f(a, 2)} mm² (cos φ = 1)`],
         notes: [
-          next ? 'Nur das Kriterium Spannungsfall. Der Querschnitt muss zusätzlich für die Strombelastbarkeit (Verlegeart, Häufung, Temperatur) und die Abschaltbedingung ausreichen – das ist Aufgabe der Elektrofachkraft.' : 'Größer als 35 mm² – außerhalb des hier abgebildeten Bereichs (Anzeige 0).',
+          next ? 'Nur das Kriterium Spannungsfall. Strombelastbarkeit und Abschaltbedingung prüft der Reiter „Leitungsdimensionierung“.' : 'Größer als 35 mm² – außerhalb des hier abgebildeten Bereichs (Anzeige 0).',
         ],
       };
     },
   },
   {
-    id: 'energiekosten', title: 'Energieverbrauch und Stromkosten', group: 'Elektro',
+    id: 'energiekosten', title: 'Energieverbrauch und Stromkosten', group: 'Leistung',
     formula: ['E = P · t', 'Kosten = E · Preis'],
     inputs: [num('p', 'Leistung des Geräts', 'W', 60), num('h', 'Betriebsstunden je Tag', 'h', 8, { max: 24 }), num('d', 'Tage je Jahr', 'd', 365, { max: 366 }), num('preis', 'Strompreis brutto', 'ct/kWh', 35, { minExclusive: false })],
     compute: ({ p, h, d, preis }) => {
@@ -247,6 +247,110 @@ export const ELECTRO_CALCS: CalcDef[] = [
         steps: [`E = ${f(p)} W · ${f(h)} h · ${f(d)} d / 1000 = ${f(kwh, 1)} kWh`, `Kosten = ${f(kwh, 1)} kWh · ${f(preis)} ct = ${f((kwh * preis) / 100, 2)} €`],
       };
     },
+  },
+];
+
+
+const BREAK = [{ label: 'B (5 · In)', value: 5 }, { label: 'C (10 · In)', value: 10 }, { label: 'D (20 · In)', value: 20 }];
+
+export const ELECTRO_EXTRA: CalcDef[] = [
+  {
+    id: 'ohm', title: 'Ohmsches Gesetz', group: 'Grundlagen',
+    formula: ['I = U / R', 'P = U · I = U² / R'],
+    inputs: [num('u', 'Spannung', 'V', 230), num('r', 'Widerstand', 'Ω', 46)],
+    compute: ({ u, r }) => ({
+      outputs: [{ label: 'Strom', value: u / r, kind: 'custom', unit: 'A', decimals: 3, primary: true }, { label: 'Leistung', value: (u * u) / r, kind: 'custom', unit: 'W', decimals: 1 }],
+      steps: [`I = ${f(u)} / ${f(r)} = ${f(u / r)} A`, `P = ${f(u)}² / ${f(r)} = ${f((u * u) / r, 1)} W`],
+    }),
+  },
+  {
+    id: 'leitungswiderstand', title: 'Leiterwiderstand', group: 'Grundlagen',
+    formula: ['R = L / (κ · A)', 'warm: R_ϑ = R_20 · (1 + 0,00393 · (ϑ − 20))'],
+    inputs: [num('l', 'Leiterlänge (einfach)', 'm', 25), { key: 'a', label: 'Querschnitt', kind: 'custom', unit: 'mm²', default: 2.5, min: 0, minExclusive: true, options: CROSS }, { key: 'k', label: 'Material', kind: 'custom', default: 56, min: 0, minExclusive: true, options: KAPPA }, num('t', 'Leitertemperatur', '°C', 20, { minExclusive: false, max: 200 })],
+    compute: ({ l, a, k, t }) => {
+      const r20 = l / (k * a);
+      const rt = r20 * (1 + 0.00393 * (t - 20));
+      return {
+        outputs: [{ label: 'Widerstand je Leiter', value: rt * 1000, kind: 'custom', unit: 'mΩ', decimals: 1, primary: true }, { label: 'Hin- und Rückleiter', value: 2 * rt * 1000, kind: 'custom', unit: 'mΩ', decimals: 1 }],
+        steps: [`R_20 = ${f(l)} / (${k} · ${f(a)}) = ${f(r20, 4)} Ω`, `R bei ${f(t)} °C = ${f(r20, 4)} · (1 + 0,00393 · ${f(t - 20)}) = ${f(rt, 4)} Ω`],
+        notes: ['Temperaturbeiwert 0,00393 1/K gilt für Kupfer (Aluminium ≈ 0,0040 1/K).'],
+      };
+    },
+  },
+  {
+    id: 'motorstrom', title: 'Motornennstrom (Drehstrom)', group: 'Leistung',
+    formula: ['I = P_mech / (√3 · U · cos φ · η)'],
+    inputs: [num('p', 'Abgegebene Leistung', 'kW', 4), num('u', 'Spannung', 'V', 400), { key: 'cos', label: 'cos φ', kind: 'number', default: 0.82, min: 0.1, max: 1 }, { key: 'eta', label: 'Wirkungsgrad η', kind: 'percent', default: 86, min: 10, max: 100 }],
+    compute: ({ p, u, cos, eta }) => {
+      const i = (p * 1000) / (Math.sqrt(3) * u * cos * (eta / 100));
+      return {
+        outputs: [{ label: 'Nennstrom', value: i, kind: 'custom', unit: 'A', decimals: 2, primary: true }, { label: 'Aufgenommene Wirkleistung', value: p / (eta / 100), kind: 'custom', unit: 'kW', decimals: 2 }],
+        steps: [`I = ${f(p * 1000, 0)} / (1,732 · ${f(u)} · ${f(cos)} · ${f(eta / 100)}) = ${f(i, 2)} A`],
+        notes: ['Maßgeblich ist das Typenschild. Anlaufstrom (typisch ein Vielfaches des Nennstroms) bei der Wahl der Auslösecharakteristik beachten.'],
+      };
+    },
+  },
+  {
+    id: 'scheinleistung', title: 'Wirk-, Blind- und Scheinleistung', group: 'Leistung',
+    formula: ['S = k · U · I   (k = 1 bzw. √3)', 'P = S · cos φ', 'Q = S · sin φ'],
+    inputs: [{ key: 'ph', label: 'Netz', kind: 'custom', default: 3, min: 1, options: PHASES }, num('i', 'Strom', 'A', 16), { key: 'cos', label: 'cos φ', kind: 'number', default: 0.85, min: 0.01, max: 1 }],
+    compute: ({ ph, i, cos }) => {
+      const s = (ph === 3 ? Math.sqrt(3) * 400 : 230) * i;
+      return {
+        outputs: [{ label: 'Wirkleistung P', value: (s * cos) / 1000, kind: 'custom', unit: 'kW', decimals: 2, primary: true }, { label: 'Scheinleistung S', value: s / 1000, kind: 'custom', unit: 'kVA', decimals: 2 }, { label: 'Blindleistung Q', value: (s * Math.sqrt(1 - cos * cos)) / 1000, kind: 'custom', unit: 'kvar', decimals: 2 }],
+        steps: [`S = ${ph === 3 ? '1,732 · 400' : '230'} · ${f(i)} = ${f(s, 0)} VA`, `P = S · ${f(cos)} = ${f(s * cos, 0)} W`],
+      };
+    },
+  },
+  {
+    id: 'kompensation', title: 'Blindleistungskompensation', group: 'Leistung',
+    formula: ['Qc = P · (tan φ1 − tan φ2)'],
+    inputs: [num('p', 'Wirkleistung', 'kW', 20), { key: 'c1', label: 'cos φ vorhanden', kind: 'number', default: 0.75, min: 0.1, max: 1 }, { key: 'c2', label: 'cos φ Ziel', kind: 'number', default: 0.95, min: 0.1, max: 1 }],
+    compute: ({ p, c1, c2 }) => {
+      if (c2 < c1) throw new CalcError('Der Ziel-cos φ muss größer als der vorhandene sein.');
+      const q = p * (Math.tan(Math.acos(c1)) - Math.tan(Math.acos(c2)));
+      return { outputs: [{ label: 'Erforderliche Kondensatorleistung', value: q, kind: 'custom', unit: 'kvar', decimals: 2, primary: true }], steps: [`Qc = ${f(p)} · (${f(Math.tan(Math.acos(c1)))} − ${f(Math.tan(Math.acos(c2)))}) = ${f(q, 2)} kvar`] };
+    },
+  },
+  {
+    id: 'max-laenge', title: 'Maximale Leitungslänge (Spannungsfall)', group: 'Leitung',
+    formula: ['L_max = Δu · U · κ · A / (k · I · cos φ)   (k = 2 bzw. √3)'],
+    inputs: [{ key: 'ph', label: 'Netz', kind: 'custom', default: 1, min: 1, options: PHASES }, num('i', 'Strom', 'A', 16), { key: 'a', label: 'Querschnitt', kind: 'custom', unit: 'mm²', default: 2.5, min: 0, minExclusive: true, options: CROSS }, { key: 'pct', label: 'Zulässiger Spannungsfall', kind: 'percent', default: 3, min: 0, minExclusive: true, max: 20 }, { key: 'cos', label: 'cos φ', kind: 'number', default: 1, min: 0.1, max: 1 }],
+    compute: ({ ph, i, a, pct, cos }) => {
+      const u = ph === 3 ? 400 : 230;
+      const l = ((pct / 100) * u * 56 * a) / ((ph === 3 ? Math.sqrt(3) : 2) * i * cos);
+      return { outputs: [{ label: 'Maximale einfache Länge', value: l, kind: 'custom', unit: 'm', decimals: 1, primary: true }], steps: [`L = ${f((pct / 100) * u, 2)} V · 56 · ${f(a)} / (${ph === 3 ? '1,732' : '2'} · ${f(i)} · ${f(cos)}) = ${f(l, 1)} m`], notes: ['Kupfer, κ = 56 m/(Ω·mm²) bei 20 °C.'] };
+    },
+  },
+  {
+    id: 'abschaltbedingung', title: 'Schleifenimpedanz und Abschaltbedingung (TN)', group: 'Schutz',
+    description: 'Prüfung eines gemessenen oder berechneten Zs gegen den Abschaltstrom des LS-Schalters.',
+    formula: ['Ik = U0 / Zs', 'Bedingung: Zs ≤ U0 / Ia   mit Ia = 5 / 10 / 20 · In', 'Messwert: Zs,mess ≤ 2/3 · U0 / Ia'],
+    inputs: [num('zs', 'Schleifenimpedanz Zs', 'Ω', 0.8), { key: 'inn', label: 'Nennstrom In', kind: 'custom', unit: 'A', default: 16, min: 0, minExclusive: true, options: [6, 10, 13, 16, 20, 25, 32, 40, 50, 63].map((v) => ({ label: `${v} A`, value: v })) }, { key: 'm', label: 'Charakteristik', kind: 'custom', default: 5, min: 1, options: BREAK }],
+    compute: ({ zs, inn, m }) => {
+      const ia = m * inn;
+      const ik = 230 / zs;
+      return {
+        outputs: [
+          { label: 'Kurzschlussstrom Ik', value: ik, kind: 'custom', unit: 'A', decimals: 0, primary: true },
+          { label: 'Erforderlicher Abschaltstrom Ia', value: ia, kind: 'custom', unit: 'A', decimals: 0 },
+          { label: 'Zs zulässig (rechnerisch)', value: 230 / ia, kind: 'custom', unit: 'Ω', decimals: 3 },
+          { label: 'Zs zulässig (Messwert, 2/3)', value: (2 / 3) * (230 / ia), kind: 'custom', unit: 'Ω', decimals: 3 },
+        ],
+        steps: [`Ik = 230 / ${f(zs)} = ${f(ik, 0)} A`, `Ia = ${m} · ${inn} = ${ia} A → Zs ≤ 230 / ${ia} = ${f(230 / ia)} Ω`],
+        notes: [ik >= ia * 1.5 ? 'Abschaltbedingung erfüllt – auch mit dem 2/3-Faktor für Messwerte.' : ik >= ia ? 'Rechnerisch erfüllt, als Messwert (2/3-Faktor für Leitererwärmung und Messabweichung) jedoch NICHT ausreichend.' : 'Abschaltbedingung NICHT erfüllt: Der Kurzschlussstrom reicht für die Schnellauslösung nicht aus.', 'U0 = 230 V; Abschaltzeiten und Faktoren nach DIN VDE 0100-410 / -600 prüfen.'],
+      };
+    },
+  },
+  {
+    id: 'erdungswiderstand', title: 'Erdungswiderstand mit RCD (TT-System)', group: 'Schutz',
+    formula: ['R_A ≤ U_L / I_Δn'],
+    inputs: [{ key: 'idn', label: 'Bemessungsdifferenzstrom', kind: 'custom', unit: 'mA', default: 30, min: 0, minExclusive: true, options: [10, 30, 100, 300, 500].map((v) => ({ label: `${v} mA`, value: v })) }, { key: 'ul', label: 'Zulässige Berührungsspannung', kind: 'custom', unit: 'V', default: 50, min: 0, minExclusive: true, options: [{ label: '50 V AC', value: 50 }, { label: '25 V AC', value: 25 }] }],
+    compute: ({ idn, ul }) => ({
+      outputs: [{ label: 'Maximaler Erdungswiderstand R_A', value: ul / (idn / 1000), kind: 'custom', unit: 'Ω', decimals: 0, primary: true }],
+      steps: [`R_A = ${ul} V / ${f(idn / 1000)} A = ${f(ul / (idn / 1000), 0)} Ω`],
+      notes: ['Rechnerischer Grenzwert. In der Praxis werden deutlich niedrigere Werte angestrebt (jahreszeitliche Schwankung des Erdungswiderstands).'],
+    }),
   },
 ];
 

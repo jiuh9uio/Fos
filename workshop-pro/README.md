@@ -14,7 +14,7 @@ npm run dist:win   # Windows-Programm nach release/WorkshopPro-<Version>.exe
 ```
 
 Verfügbar: Platten- und Leistenzuschnitt, Bohrtechnik, metrische Gewinde, Geometrie und Einheiten,
-Zinkenrechner mit Verbindungskatalog, Möbelbau (Korpus, Schubkasten, Lochreihe, Scharniere), Boden & Terrasse (Fischgrät-/Dielenverlegeplan, Terrassenplanung), Haustechnik (SHK, Anzugsmomente, Elektro, Ausbau), Projektverwaltung mit Export/Import.
+Zinkenrechner mit Verbindungskatalog, Möbelbau (Korpus, Schubkasten, Lochreihe, Scharniere), Boden & Terrasse (Fischgrät-/Dielenverlegeplan, Terrassenplanung), Haustechnik (SHK, Anzugsmomente, Elektro mit Leitungsdimensionierung, Ausbau), Nachschlagen (Websuche und eigene Werte-Datenbank), Projektverwaltung mit Export/Import.
 Geplante Module sind in der App als solche gekennzeichnet.
 
 Architektur, Datenmodelle, Algorithmen und Teststrategie: [docs/PLANUNG.md](docs/PLANUNG.md).
