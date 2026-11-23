@@ -6,6 +6,9 @@ import { optimizePanels, type PartSpec } from '../calc/cutting/panel';
 import { dovetail } from '../calc/dovetail';
 import { GEOMETRY_CALCS } from '../calc/geometry';
 import App from '../App';
+import { deck } from '../calc/deck';
+import { herringbone } from '../calc/flooring';
+import { DeckSvg, HerringboneSvg } from '../modules/FloorPage';
 import { BarSvg } from '../modules/cutting/LinearPage';
 import { SheetSvg } from '../modules/cutting/SheetSvg';
 import { DovetailSvg } from '../modules/JointsPage';
@@ -68,6 +71,26 @@ describe('Zeichnung stimmt mit dem berechneten Zuschnitt überein', () => {
     const segs = r.segments.filter((s) => s.type === 'schwalbe');
     expect(tails).toHaveLength(3);
     tails.forEach((t, i) => expect(t.getAttribute('points')).toBe(`${segs[i].x0End},0 ${segs[i].x1End},0 ${segs[i].x1Base},18 ${segs[i].x0Base},18`));
+  });
+});
+
+describe('Boden- und Terrassenpläne stimmen mit der Berechnung überein', () => {
+  it('Fischgrät: ein Polygon je berechnetem Stabstück, Koordinaten identisch', () => {
+    const room = { length: 3000, width: 2400, cutLength: 800, cutWidth: 600 };
+    const r = herringbone({ room, gap: 10, plankLength: 500, plankWidth: 100, direction: 'laenge', diagonal: false, align: 'auto', wastePercent: 10 });
+    const { container } = render(<HerringboneSvg r={r} room={room} />);
+    const polys = [...container.querySelectorAll('polygon[data-plank]')];
+    expect(polys).toHaveLength(r.pieces.reduce((a, p) => a + p.polys.length, 0));
+    expect(polys.filter((p) => p.getAttribute('data-full') === '1')).toHaveLength(r.pieces.filter((p) => p.full).reduce((a, p) => a + p.polys.length, 0));
+    const first = r.pieces[0].polys[0].map((q) => `${q.x.toFixed(2)},${q.y.toFixed(2)}`).join(' ');
+    expect(polys[0].getAttribute('points')).toBe(first);
+  });
+  it('Terrasse: Anzahl gezeichneter Dielen und Balken = Ergebnis', () => {
+    const d = { length: 4000, width: 3000, boardWidth: 140, boardLength: 4000, gap: 5, joistSpacing: 500, overhang: 50, supportSpacing: 800, screwsPerCrossing: 2, slopePercent: 2, wastePercent: 0 };
+    const r = deck(d);
+    const { container } = render(<DeckSvg d={d} r={r} />);
+    expect(container.querySelectorAll('rect[data-board]')).toHaveLength(r.rows);
+    expect(container.querySelectorAll('rect[data-joist]')).toHaveLength(r.joists);
   });
 });
 

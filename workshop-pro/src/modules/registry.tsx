@@ -1,5 +1,5 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
-import { Axe, BookOpen, Boxes, Cog, Drill, FolderKanban, Grid2x2, LayoutDashboard, Puzzle, Ruler, Settings, Shapes, Star, Table2, type LucideIcon } from 'lucide-react';
+import { Axe, BookOpen, Boxes, Cog, Drill, LayoutGrid, Wrench, FolderKanban, Grid2x2, LayoutDashboard, Puzzle, Ruler, Settings, Shapes, Star, Table2, type LucideIcon } from 'lucide-react';
 
 /**
  * Zentrale Modulregistrierung. Ein neues Modul benötigt nur einen Eintrag hier
@@ -49,10 +49,12 @@ export const MODULES: ModuleDef[] = [
     component: lazy(() => import('./ThreadsPage')),
   },
   {
-    id: 'moebelbau', path: '/moebelbau', title: 'Möbelbau', icon: Boxes, status: 'teilweise', description: 'Korpusrechner mit Vorschau, Zuschnittliste und Übergabe an den Zuschnitt',
-    planned: ['Schubladen und Schubkastenführungen', 'Topfscharniere, Lochreihen, Korpusverbinder (mit konfigurierbaren Herstellermaßen)'],
+    id: 'moebelbau', path: '/moebelbau', title: 'Möbelbau', icon: Boxes, status: 'fertig', description: 'Korpus mit Zuschnittliste, Schubkästen, Lochreihen, Scharniere',
+    planned: ['Korpusverbinder und Systemzargen (herstellerspezifische Bohrbilder)'],
     component: lazy(() => import('./CabinetPage')),
   },
+  { id: 'boden', path: '/boden', title: 'Boden & Terrasse', icon: LayoutGrid, status: 'fertig', description: 'Fischgrät- und Dielenverlegeplan aus dem Raumaufmaß, Terrassenplanung', component: lazy(() => import('./FloorPage')) },
+  { id: 'haustechnik', path: '/haustechnik', title: 'Haustechnik', icon: Wrench, status: 'fertig', description: 'SHK, Anzugsmomente, Elektro-Rechner, Farbe, Fliesen, Beton', component: lazy(() => import('./TechnikPage')) },
   { id: 'geometrie', path: '/geometrie', title: 'Geometrie', icon: Shapes, status: 'fertig', description: 'Flächen, Körper, Winkel, Gehrung, Schifter, Gewicht, Einheiten', component: lazy(() => import('./GeometryPage')) },
   {
     id: 'material', path: '/material', title: 'Materialdatenbank', icon: Table2, status: 'geplant', description: 'Holzarten, Holzwerkstoffe, Metalle und Kunststoffe',
@@ -79,6 +81,9 @@ export const SAVED_ROUTES: Record<string, { path: string; label: string }> = {
   gewinde: { path: '/gewinde', label: 'Gewinde' },
   geometrie: { path: '/geometrie', label: 'Geometrie' },
   moebelbau: { path: '/moebelbau', label: 'Korpus' },
+  'moebelbau-detail': { path: '/moebelbau?teil=schubkasten', label: 'Möbelbau-Details' },
+  boden: { path: '/boden', label: 'Boden & Terrasse' },
+  haustechnik: { path: '/haustechnik', label: 'Haustechnik' },
   verbindungen: { path: '/holzverbindungen', label: 'Holzverbindung' },
 };
 

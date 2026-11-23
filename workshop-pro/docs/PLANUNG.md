@@ -15,7 +15,9 @@ und wird mit jeder Phase fortgeschrieben.
 | E Gewinde | teilweise | ISO-Regel-/Feingewinde, Kernloch, Profilgeometrie, As, Überdeckung | Schrauben-Nachschlagewerk, Toleranzen |
 | G Geometrie | fertig | 16 Rechner inkl. Gehrung, Schifter, Gewicht; Einheitenumrechnung | – |
 | D Holzverbindungen | teilweise | Schwalbenschwanz- und Fingerzinkenrechner mit maßstäblicher Zeichnung, Katalog mit 16 Verbindungen | Zeichnungen/Rechner der übrigen Verbindungen |
-| F Möbelbau | teilweise | Korpusrechner (2 Konstruktionsarten, Rückwand genutet/aufgesetzt, Sockel, Türen, Kanten), Vorschau, Zuschnittliste, Übergabe an den Zuschnitt | Schubladen, Scharniere, Lochreihen, Verbinder |
+| F Möbelbau | fertig | Korpusrechner (2 Konstruktionsarten, Rückwand genutet/aufgesetzt, Sockel, Türen, Kanten), Vorschau, Zuschnittliste, Übergabe an den Zuschnitt; Schubkasten mit Frontteilung; Lochreihe im Raster mit Bohrbild; Topfscharnier-Positionen | Korpusverbinder, Systemzargen |
+| Boden & Terrasse | fertig | Raumaufmaß (Rechteck/L-Form, Dehnfuge); Fischgrät-Verlegeplan mit Ausrichtungsempfehlung und Stückzahl je Stabsorte; Reihenverlegung mit Reststückverwertung; Terrasse mit Unterkonstruktion, Auflagern, Schrauben | weitere Raumformen (Nischen, Schrägen), Doppelfischgrät/Chevron |
+| Haustechnik | fertig | SHK (Rohrinhalt, Fließgeschwindigkeit, Heizleistung, Längenausdehnung, Gefälle, Druck); Anzugsmoment nach VDI-2230-Ansatz, Hebel, Verlängerung, Einheiten; Elektro (Leistung, Spannungsfall, Querschnitt aus Spannungsfall, Kosten) mit Sicherheitsregeln und Aderfarben; Ausbau (Farbe, Wandfläche, Fliesen, Beton) | bewusst nicht: Strombelastbarkeit, Absicherung, Rohrdimensionierung, herstellerspezifische Anzugsmomente |
 | C Fräsen, H Sägen, I Material, J Normen, K Kalkulation | geplant | in der App als „Geplant“ gekennzeichnet | vollständig |
 
 Nicht implementierte Funktionen sind in der Oberfläche ausdrücklich gekennzeichnet; es gibt keine Schein-Schaltflächen.
@@ -102,7 +104,10 @@ Beides sind Heuristiken: gute, nicht garantiert optimale Pläne. Das steht so au
 | Normgeometrie (ISO 68-1) | aus der Formel berechnet, nicht aus Tabellen abgeschrieben |
 | Tabellenwerte (Gewindereihen, Kernlochbohrer) | als gebräuchliche Tabellenwerte mit Prüfstand gekennzeichnet; Test prüft Konsistenz zu d − P |
 | Richtwerte (Schnittgeschwindigkeit, Rohdichte) | als „nicht normativ, nicht herstellergeprüft“ gekennzeichnet, als Bereich angegeben, überschreibbar |
-| Fehlende belastbare Grundlage | **keine Zahl**: Vorschübe, Anzugsmomente, Tragfähigkeiten, Toleranzen |
+| Anzugsmomente | nicht aus Tabellen, sondern nach dem VDI-2230-Ansatz aus Festigkeitsklasse und Reibungszahl berechnet; Test gegen verbreitete Tabellenwerte (8.8, μ = 0,12: M8 24,6 Nm, M10 48 Nm, M12 84 Nm); Gültigkeitsgrenzen in der Oberfläche |
+| Elektro | nur Physik (Leistung, Spannungsfall); keine Strombelastbarkeit, keine Absicherung, keine Anschlussanleitungen – Verweis auf Elektrofachkraft und Normen |
+| Beschlagmaße (Einbauluft, Raster, Topfabstand) | Eingabewerte mit verbreiteten Vorgaben, als herstellerabhängig gekennzeichnet |
+| Fehlende belastbare Grundlage | **keine Zahl**: Vorschübe, Tragfähigkeiten, Toleranzen, herstellerspezifische Anzugsmomente, Mindestgefälle, Rohrdimensionierung |
 
 Maschinen- und Werkzeuggrenzen: Die Drehzahl wird hart auf die eingegebene Höchstdrehzahl begrenzt.
 
@@ -122,6 +127,7 @@ Maschinen- und Werkzeuggrenzen: Die Drehzahl wird hart auf die eingegebene Höch
 2. ✅ Platten- und Leistenzuschnitt, Bohren, Gewinde, Geometrie, Holzverbindungen (Zinken)
 3. ✅ Möbelbau/Korpusrechner mit Übergabe an den Zuschnitt; Windows-Programm
 4. ⏳ Fräsen, Sägen
+4a. ✅ Möbelbau-Details, Boden & Terrasse, Haustechnik (SHK, Drehmoment, Elektro, Ausbau)
 5. ⏳ Materialdatenbank, Normenverzeichnis (nur verifizierte Einträge mit Quelle und Prüfdatum)
 6. ⏳ Werkstatt- und Kalkulationsrechner (Netto/Brutto getrennt)
 7. ⏳ Schrauben-Nachschlagewerk, übrige Verbindungsrechner, direkter PDF-Export, freies Nesting

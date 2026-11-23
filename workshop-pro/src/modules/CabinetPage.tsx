@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Send } from 'lucide-react';
 import { cabinet, type BackType, type CabinetConstruction, type CabinetInput, type CabinetResult } from '../calc/cabinet';
 import { CalcError, fmt, uid } from '../core/num';
@@ -7,7 +7,8 @@ import { fmtArea, fmtLength } from '../core/units';
 import { readDraft, writeDraft } from '../store/projects';
 import { useSettings } from '../store/settings';
 import { useModuleState } from '../store/useModuleState';
-import { Card, Errors, Notice, NumField, PageHeader, SaveBar, SelectField, Stat, Steps } from '../ui/components';
+import { Card, Errors, Notice, NumField, PageHeader, SaveBar, SelectField, Stat, Steps, Tabs } from '../ui/components';
+import { DrawerTab, FittingsTab } from './FurnitureDetails';
 import { PANEL_DEFAULTS, PANEL_MATERIALS, PANEL_MODULE, type PanelState } from './cutting/PanelPage';
 
 export const CABINET_MODULE = 'moebelbau';
@@ -54,7 +55,24 @@ export function CabinetSvg({ s, r }: { s: CabinetInput; r: CabinetResult }) {
   );
 }
 
+type FurnitureTab = 'korpus' | 'schubkasten' | 'beschlaege';
+
 export default function CabinetPage() {
+  const [params, setParams] = useSearchParams();
+  const t = params.get('teil');
+  const tab: FurnitureTab = t === 'schubkasten' || t === 'beschlaege' ? t : 'korpus';
+  return (
+    <>
+      <PageHeader moduleId={CABINET_MODULE} title="Möbelbau" subtitle="Korpusrechner mit Zuschnittliste, Schubkästen, Lochreihen und Scharnierpositionen" />
+      <Tabs<FurnitureTab> value={tab} onChange={(v) => setParams(v === 'korpus' ? {} : { teil: v }, { replace: true })} tabs={[{ id: 'korpus', label: 'Korpus' }, { id: 'schubkasten', label: 'Schubkasten' }, { id: 'beschlaege', label: 'Lochreihe & Scharniere' }]} />
+      {tab === 'korpus' && <CorpusTab />}
+      {tab === 'schubkasten' && <DrawerTab />}
+      {tab === 'beschlaege' && <FittingsTab />}
+    </>
+  );
+}
+
+function CorpusTab() {
   const { lengthUnit: lu } = useSettings();
   const navigate = useNavigate();
   const { state: s, patch } = useModuleState<CabinetState>(CABINET_MODULE, DEFAULTS);
@@ -89,7 +107,6 @@ export default function CabinetPage() {
 
   return (
     <>
-      <PageHeader moduleId={CABINET_MODULE} title="Möbelbau – Korpusrechner" subtitle="Schrankkorpus mit Fachböden, Rückwand und aufschlagenden Türen; Zuschnittliste mit Übergabe an die Optimierung" />
       <Card title="Korpus">
         <div className="form-grid">
           <NumField label="Gesamtbreite B" length value={s.width} onChange={(v) => patch({ width: v })} />
@@ -171,9 +188,7 @@ export default function CabinetPage() {
           <SaveBar moduleId={CABINET_MODULE} defaultTitle={`Korpus ${fmt(s.width, 0)} × ${fmt(s.height, 0)} × ${fmt(s.depth, 0)}`} input={s} />
         </>
       )}
-      <Card title="Weitere Möbelbau-Rechner">
-        <Notice kind="warn">Noch nicht implementiert: Schubladen und Schubkastenführungen, Topfscharniere, Lochreihen, Korpusverbinder. Diese Maße sind herstellerabhängig und werden erst mit konfigurierbaren Herstellermaßen aufgenommen.</Notice>
-      </Card>
+      <Notice>Noch nicht enthalten: Korpusverbinder (Exzenter, Rastex u. Ä.) und Unterflur-/Systemzargen – deren Bohrbilder sind rein herstellerspezifisch.</Notice>
     </>
   );
 }
