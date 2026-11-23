@@ -1,6 +1,9 @@
-import { Printer } from 'lucide-react';
+import { useEffect, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { Crosshair, Printer } from 'lucide-react';
 import { deck, type DeckInput, type DeckResult } from '../calc/deck';
 import { herringbone, plankRows, type Box, type HerringboneAlign, type HerringboneResult, type PlankRowResult, type Room } from '../calc/flooring';
+import { layPattern, PATTERNS, type PatternId, type PatternResult } from '../calc/parquet';
 import { CalcError, fmt } from '../core/num';
 import { fmtArea, fmtLength } from '../core/units';
 import { useSettings } from '../store/settings';
@@ -10,11 +13,12 @@ import { Card, Errors, Notice, NumField, PageHeader, SaveBar, SelectField, Stat,
 export const FLOOR_MODULE = 'boden';
 
 interface FloorState {
-  tab: 'fischgraet' | 'dielen' | 'terrasse';
+  tab: 'fischgraet' | 'dielen' | 'muster' | 'terrasse';
   room: Room;
   gap: number;
   hb: { plankLength: number; plankWidth: number; direction: 'laenge' | 'breite'; diagonal: boolean; align: HerringboneAlign; wastePercent: number };
   rows: { plankLength: number; plankWidth: number; direction: 'laenge' | 'breite'; minPiece: number; minRowWidth: number; wastePercent: number };
+  mu: { pattern: PatternId; plankLength: number; plankWidth: number; direction: 'laenge' | 'breite'; diagonal: boolean; offsetX: number; offsetY: number; wastePercent: number };
   deck: DeckInput;
 }
 
@@ -24,6 +28,7 @@ const DEFAULTS: FloorState = {
   gap: 10,
   hb: { plankLength: 500, plankWidth: 100, direction: 'laenge', diagonal: false, align: 'auto', wastePercent: 10 },
   rows: { plankLength: 2200, plankWidth: 180, direction: 'laenge', minPiece: 300, minRowWidth: 60, wastePercent: 5 },
+  mu: { pattern: 'chevron45', plankLength: 500, plankWidth: 100, direction: 'laenge', diagonal: false, offsetX: 0, offsetY: 0, wastePercent: 10 },
   deck: { length: 4000, width: 3000, boardWidth: 140, boardLength: 4000, gap: 5, joistSpacing: 500, overhang: 50, supportSpacing: 800, screwsPerCrossing: 2, slopePercent: 2, wastePercent: 5 },
 };
 
@@ -163,7 +168,7 @@ function PlankRows({ s, patch }: { s: FloorState; patch: (p: Partial<FloorState>
   const { value: r, error } = attempt(() => plankRows({ room: s.room, gap: s.gap, ...s.rows }));
   return (
     <>
-      <Card title="Dielen, Parkett, Laminat (Reihenverlegung)">
+      <Card title="Schiffsboden: Dielen, Parkett, Laminat (Reihenverlegung)">
         <div className="form-grid">
           <NumField label="Dielenlänge" length value={s.rows.plankLength} onChange={(v) => set({ plankLength: v })} />
           <NumField label="Dielenbreite (Deckmaß)" length value={s.rows.plankWidth} onChange={(v) => set({ plankWidth: v })} />
@@ -243,17 +248,162 @@ function Deck({ s, patch }: { s: FloorState; patch: (p: Partial<FloorState>) => 
   );
 }
 
+/** Verlegeplan eines Musters: gezeichnet werden exakt die berechneten, am Raum geschnittenen Polygone. */
+export function PatternSvg({ r, room }: { r: PatternResult; room: Room }) {
+  const pad = Math.max(room.length, room.width) * 0.02;
+  return (
+    <svg className="sheet-svg floor-svg" viewBox={`${-pad} ${-pad} ${room.length + 2 * pad} ${room.width + 2 * pad}`} role="img" aria-label={`Verlegeplan mit ${r.pieces.length} Stäben`}>
+      <RoomOutline boxes={r.boxes} room={room} />
+      {r.pieces.map((p, i) => p.polys.map((poly, j) => (
+        <polygon key={`${i}-${j}`} data-piece={p.kind} points={poly.map((q) => `${q.x.toFixed(2)},${q.y.toFixed(2)}`).join(' ')} className={`plank tone-${p.tone} ${p.full ? '' : 'cut'}`} />
+      )))}
+    </svg>
+  );
+}
+
+interface GalleryItem { key: string; name: string; group: string; description: string }
+const GALLERY: GalleryItem[] = [
+  ...PATTERNS.filter((p) => p.group === 'Fischgrät').map((p) => ({ key: p.id as string, name: p.name, group: p.group as string, description: p.description })),
+  { key: 'schiffsboden', name: 'Schiffsboden', group: 'Verbände', description: 'Unregelmäßiger (wilder) Verband: Reststück einer Reihe beginnt die nächste.' },
+  ...PATTERNS.filter((p) => p.group !== 'Fischgrät').map((p) => ({ key: p.id as string, name: p.name, group: p.group as string, description: p.description })),
+];
+const THUMB_ROOM: Room = { length: 900, width: 600, cutLength: 0, cutWidth: 0 };
+const thumbCache = new Map<string, { pts: string; tone: number }[]>();
+
+function thumbPolys(key: string): { pts: string; tone: number }[] {
+  const hit = thumbCache.get(key);
+  if (hit) return hit;
+  let out: { pts: string; tone: number }[];
+  if (key === 'schiffsboden') {
+    const r = plankRows({ room: THUMB_ROOM, gap: 0, plankLength: 380, plankWidth: 50, direction: 'laenge', minPiece: 80, minRowWidth: 0, wastePercent: 0 });
+    out = r.rows.flatMap((row, ri) => row.segments.map((sg) => ({ tone: ri % 2, pts: `${row.x0 + sg.x},${row.y} ${row.x0 + sg.x + sg.length},${row.y} ${row.x0 + sg.x + sg.length},${row.y + row.width} ${row.x0 + sg.x},${row.y + row.width}` })));
+  } else {
+    const r = layPattern({ pattern: key as PatternId, room: THUMB_ROOM, gap: 0, plankLength: 250, plankWidth: 50, direction: 'laenge', diagonal: false, offsetX: 0, offsetY: 0, wastePercent: 0 });
+    out = r.pieces.flatMap((p) => p.polys.map((poly) => ({ tone: p.tone, pts: poly.map((q) => `${q.x.toFixed(1)},${q.y.toFixed(1)}`).join(' ') })));
+  }
+  thumbCache.set(key, out);
+  return out;
+}
+
+function PatternThumb({ id }: { id: string }) {
+  const polys = useMemo(() => thumbPolys(id), [id]);
+  return (
+    <svg className="pattern-thumb" viewBox="0 0 900 600" aria-hidden>
+      {polys.map((p, i) => <polygon key={i} points={p.pts} className={`plank tone-${p.tone}`} />)}
+    </svg>
+  );
+}
+
+function selectedKey(s: FloorState): string {
+  return s.tab === 'fischgraet' ? 'fischgraet1' : s.tab === 'dielen' ? 'schiffsboden' : s.mu.pattern;
+}
+
+function PatternGallery({ s, patch }: { s: FloorState; patch: (p: Partial<FloorState>) => void }) {
+  const sel = selectedKey(s);
+  const pick = (key: string) => {
+    if (key === 'fischgraet1') patch({ tab: 'fischgraet' });
+    else if (key === 'schiffsboden') patch({ tab: 'dielen' });
+    else patch({ tab: 'muster', mu: { ...s.mu, pattern: key as PatternId, offsetX: 0, offsetY: 0 } });
+  };
+  const groups = [...new Set(GALLERY.map((g) => g.group))];
+  return (
+    <Card title="Verlegemuster" className="no-print">
+      {groups.map((g) => (
+        <div key={g} className="pattern-group">
+          <h4>{g}</h4>
+          <div className="pattern-grid" role="radiogroup" aria-label={g}>
+            {GALLERY.filter((x) => x.group === g).map((x) => (
+              <button key={x.key} type="button" role="radio" aria-checked={sel === x.key} className={`pattern-card ${sel === x.key ? 'active' : ''}`} onClick={() => pick(x.key)} title={x.description}>
+                <PatternThumb id={x.key} />
+                <span>{x.name}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+      <p className="muted small">Tafelparkett (z. B. Versailles-Tafeln), Friese und Bordüren sind noch nicht berechenbar – dafür die Fläche innerhalb des Frieses als Raum eingeben.</p>
+    </Card>
+  );
+}
+
+function Slider({ label, value, min, max, onChange }: { label: string; value: number; min: number; max: number; onChange: (v: number) => void }) {
+  return (
+    <label className="field slider">
+      <span className="field-label">{label} <output>{fmt(value, 0)} mm</output></span>
+      <input type="range" min={min} max={max} step={5} value={value} onChange={(e) => onChange(Number(e.target.value))} />
+    </label>
+  );
+}
+
+function PatternPlan({ s, patch }: { s: FloorState; patch: (p: Partial<FloorState>) => void }) {
+  const { lengthUnit: lu } = useSettings();
+  const m = s.mu;
+  const set = (p: Partial<FloorState['mu']>) => patch({ mu: { ...m, ...p } });
+  const meta = PATTERNS.find((p) => p.id === m.pattern) ?? PATTERNS[0];
+  const { value: r, error } = attempt(() => layPattern({ room: s.room, gap: s.gap, ...m }));
+  const span = Math.max(50, Math.round(m.plankLength / 5) * 5);
+  return (
+    <>
+      <Card title={meta.name}>
+        <p className="muted">{meta.description}</p>
+        <div className="form-grid">
+          <NumField label="Stablänge" length value={m.plankLength} onChange={(v) => set({ plankLength: v })} help={m.pattern.startsWith('chevron') ? 'an der langen Kante gemessen' : undefined} />
+          <NumField label="Stabbreite" length value={m.plankWidth} onChange={(v) => set({ plankWidth: v })} />
+          <SelectField label="Richtung" value={m.direction} onChange={(v) => set({ direction: v })} options={[{ value: 'laenge', label: 'entlang der Raumlänge' }, { value: 'breite', label: 'entlang der Raumbreite' }]} />
+          <SelectField label="Verlegung" value={m.diagonal ? 'diagonal' : 'gerade'} onChange={(v) => set({ diagonal: v === 'diagonal' })} options={[{ value: 'gerade', label: 'gerade zur Wand' }, { value: 'diagonal', label: 'diagonal (45° gedreht)' }]} />
+          <NumField label="Verschnittzuschlag" unit="%" value={m.wastePercent} onChange={(v) => set({ wastePercent: v })} help="Erfahrungswert, bei Diagonal- und Fischgrätverlegung höher ansetzen" />
+        </div>
+      </Card>
+      {error && <Errors errors={[error]} />}
+      {r && (
+        <Card title="Verlegeplan" actions={<button className="btn no-print" onClick={() => window.print()}><Printer size={16} /> Drucken / PDF</button>}>
+          <PatternSvg r={r} room={s.room} />
+          <div className="slider-row no-print">
+            <Slider label="Muster verschieben →" value={m.offsetX} min={-span} max={span} onChange={(v) => set({ offsetX: v })} />
+            <Slider label="Muster verschieben ↓" value={m.offsetY} min={-span} max={span} onChange={(v) => set({ offsetY: v })} />
+            <button className="btn" disabled={m.offsetX === 0 && m.offsetY === 0} onClick={() => set({ offsetX: 0, offsetY: 0 })}><Crosshair size={16} /> Zentrieren</button>
+          </div>
+          <p className="muted small">Kräftig = ganze Stäbe, hell = an der Wand angeschnitten. Mit den Reglern das Muster verschieben, bis an den Wänden keine schmalen Streifen entstehen – die Stückzahlen rechnen mit.</p>
+          <div className="stats">
+            {r.kinds.map((k) => <Stat key={k.key} primary label={`${k.label} ${fmtLength(k.length, lu, false)} × ${fmtLength(k.width, lu)}`} value={`${k.need} Stück`} sub={`${k.full} ganz + ${k.cut} angeschnitten + ${fmt(m.wastePercent, 1)} %`} />)}
+            <Stat primary label="Einkaufsmenge" value={fmtArea(r.purchaseArea, lu)} sub={`Verlegefläche ${fmtArea(r.netArea, lu)}`} />
+            {r.info.filter((x) => x.value > 0).map((x) => <Stat key={x.label} label={x.label} value={fmtLength(x.value, lu)} />)}
+          </div>
+          {r.warnings.map((w, i) => <Notice key={i} kind="warn">{w}</Notice>)}
+          <Notice>
+            Jeder angeschnittene Stab ist als ganzer Stab gezählt. Die Rechnung ist rein geometrisch: Sortierung, Nut-Feder-Richtung (linke/rechte Stäbe), Mindeststücklängen und die Verlegevorgaben des Herstellers sind nicht berücksichtigt.
+            {m.pattern.startsWith('chevron') && ' Beim französischen Fischgrät werden die Stäbe werkseitig schräg abgelängt geliefert – linke und rechte Stäbe getrennt bestellen.'}
+          </Notice>
+          <Steps steps={r.steps} formula={['Bedarf je Sorte = aufrunden((ganze + angeschnittene) · (1 + Zuschlag))', 'Kontrolle: Summe der Stabflächen = Verlegefläche']} />
+        </Card>
+      )}
+    </>
+  );
+}
+
 export default function FloorPage() {
   const { state: s, patch } = useModuleState<FloorState>(FLOOR_MODULE, DEFAULTS, (raw, d) => {
     const r = raw as Partial<FloorState>;
-    return { tab: r.tab ?? d.tab, gap: typeof r.gap === 'number' ? r.gap : d.gap, room: { ...d.room, ...(r.room ?? {}) }, hb: { ...d.hb, ...(r.hb ?? {}) }, rows: { ...d.rows, ...(r.rows ?? {}) }, deck: { ...d.deck, ...(r.deck ?? {}) } };
+    return { tab: (['fischgraet', 'dielen', 'muster', 'terrasse'] as const).find((t) => t === r.tab) ?? d.tab, gap: typeof r.gap === 'number' ? r.gap : d.gap, room: { ...d.room, ...(r.room ?? {}) }, hb: { ...d.hb, ...(r.hb ?? {}) }, rows: { ...d.rows, ...(r.rows ?? {}) }, mu: { ...d.mu, ...(r.mu ?? {}) }, deck: { ...d.deck, ...(r.deck ?? {}) } };
   });
-  const title = s.tab === 'fischgraet' ? 'Fischgrät' : s.tab === 'dielen' ? 'Dielenboden' : 'Terrasse';
+  const [params, setParams] = useSearchParams();
+  const wanted = params.get('muster');
+  useEffect(() => {
+    if (!wanted) return;
+    if (wanted === 'fischgraet1') patch({ tab: 'fischgraet' });
+    else if (wanted === 'schiffsboden') patch({ tab: 'dielen' });
+    else if (PATTERNS.some((p) => p.id === wanted)) patch({ tab: 'muster', mu: { ...s.mu, pattern: wanted as PatternId, offsetX: 0, offsetY: 0 } });
+    setParams({}, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wanted]);
+  const title = s.tab === 'fischgraet' ? 'Fischgrät' : s.tab === 'dielen' ? 'Dielenboden' : s.tab === 'muster' ? (PATTERNS.find((p) => p.id === s.mu.pattern)?.name ?? 'Parkett') : 'Terrasse';
   return (
     <>
-      <PageHeader moduleId={FLOOR_MODULE} title="Boden & Terrasse" subtitle="Parkett im Fischgrät- oder Reihenverband aus dem Raumaufmaß planen, Terrassen mit Unterkonstruktion kalkulieren" />
-      <Tabs value={s.tab} onChange={(tab) => patch({ tab })} tabs={[{ id: 'fischgraet', label: 'Fischgrät' }, { id: 'dielen', label: 'Dielen / Reihen' }, { id: 'terrasse', label: 'Terrasse' }]} />
+      <PageHeader moduleId={FLOOR_MODULE} title="Boden & Terrasse" subtitle="Parkett in 13 Verlegemustern aus dem Raumaufmaß planen, Terrassen mit Unterkonstruktion kalkulieren" />
+      <Tabs<'parkett' | 'terrasse'> value={s.tab === 'terrasse' ? 'terrasse' : 'parkett'} onChange={(t) => patch({ tab: t === 'terrasse' ? 'terrasse' : 'fischgraet' })} tabs={[{ id: 'parkett', label: 'Parkett & Dielen' }, { id: 'terrasse', label: 'Terrasse' }]} />
+      {s.tab !== 'terrasse' && <PatternGallery s={s} patch={patch} />}
       {s.tab !== 'terrasse' && <RoomFields s={s} patch={patch} />}
+      {s.tab === 'muster' && <PatternPlan s={s} patch={patch} />}
       {s.tab === 'fischgraet' && <Herringbone s={s} patch={patch} />}
       {s.tab === 'dielen' && <PlankRows s={s} patch={patch} />}
       {s.tab === 'terrasse' && <Deck s={s} patch={patch} />}

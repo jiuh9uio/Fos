@@ -4,6 +4,7 @@
  */
 import { GEOMETRY_CALCS } from '../calc/geometry';
 import { MILL_CALCS, SAW_CALCS } from '../calc/machining';
+import { PATTERNS } from '../calc/parquet';
 import type { CalcDef } from '../core/calcdef';
 import { ANCHOR_TYPES } from '../data/anchorData';
 import { DIAG_TREES } from '../data/diagnosis';
@@ -44,6 +45,8 @@ export function searchIndex(): SearchEntry[] {
     ...calcs(Object.values(TECH_SETS).flat(), '/haustechnik', 'Haustechnik'),
     ...calcs(BAU_TABS.flatMap((t) => t.calcs), '/bau', 'Bau & Ausbau'),
     ...calcs(METALL_TABS.flatMap((t) => t.calcs), '/metall', 'Metall & Mechanik'),
+    ...PATTERNS.map((p): SearchEntry => ({ title: p.name, sub: `Verlegemuster · ${p.group}`, path: `/boden?muster=${p.id}`, kind: 'Rechner', text: `${p.name} ${p.group} ${p.description} Parkett Verlegeplan Verlegemuster Stabparkett Mosaik` })),
+    { title: 'Schiffsboden', sub: 'Verlegemuster · Verbände', path: '/boden?muster=schiffsboden', kind: 'Rechner', text: 'Schiffsboden wilder Verband unregelmäßig Dielen Laminat Parkett Verlegeplan' },
     ...MATERIALS.map((m): SearchEntry => ({ title: m.name, sub: `Material · ${m.group}`, path: '/material', kind: 'Material', text: `${m.name} ${m.group} ${m.uses.join(' ')} ${m.notes.join(' ')} ${m.sawing} ${m.milling}` })),
     ...NORMS.map((n): SearchEntry => ({ title: n.id, sub: n.title, path: '/normen', kind: 'Norm', text: `${n.id} ${n.title} ${n.area} ${n.note ?? ''}` })),
     ...JOINTS.map((j): SearchEntry => ({ title: j.name, sub: `Holzverbindung · ${j.group}`, path: '/holzverbindungen', kind: 'Verbindung', text: `${j.name} ${j.description} ${j.uses.join(' ')}` })),

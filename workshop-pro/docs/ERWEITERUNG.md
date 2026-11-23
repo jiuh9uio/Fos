@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.9.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.10.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -8,7 +8,7 @@ Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erha
 | Bereich | Vorhanden |
 |---|---|
 | Holz & Werkstatt | Platten- und Leistenzuschnitt, Bohren, Fräsen, Sägen, Holzverbindungen (Zinken + Katalog), Gewinde, Schrauben, Etikettendruck, Möbelbau (Korpus, Schubkasten, Lochreihe, Scharniere) |
-| Bau & Technik | Fischgrät-/Dielenverlegeplan, Terrasse; Haustechnik mit SHK-Grundrechnern, Anzugsmoment, Elektro-Rechnern, Leitungsdimensionierung, Farbe/Fliesen/Beton |
+| Bau & Technik | Parkett-Verlegepläne in 13 Mustern (Fischgrät 1–3fach, französisch 45°/60°, Verbände, Würfel, Flecht, Leiter, Altdeutsch), Terrasse; Haustechnik mit SHK-Grundrechnern, Anzugsmoment, Elektro-Rechnern, Leitungsdimensionierung, Farbe/Fliesen/Beton |
 | Wissen | Materialdatenbank (23), Normenverzeichnis (51), Werkstatt-Tabellen, Websuche, eigene Werte-Datenbank |
 | System | Projektverwaltung mit Export/Import, Favoriten, Einstellungen, PWA/Offline, Windows-Programm |
 | Architektur | `core` (Zahlen, Einheiten, deklarative Rechner) → `calc` (reine Logik) → `data` → `store` → `ui` → `modules`; 107 Tests |

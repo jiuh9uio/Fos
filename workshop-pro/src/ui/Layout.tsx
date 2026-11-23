@@ -1,29 +1,121 @@
-import { Suspense, useEffect, useState } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { Menu, X } from 'lucide-react';
+import { Suspense, useEffect, useRef, useState } from 'react';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { FolderKanban, Home, Menu, Moon, Search, Star, Sun, X } from 'lucide-react';
 import { MODULES, SECTIONS } from '../modules/registry';
+import { search } from '../modules/searchIndex';
 import { useProjects } from '../store/projects';
-import { useSettings } from '../store/settings';
+import { applyTheme, updateSettings, useSettings } from '../store/settings';
+import { SECTION_CLASS } from './components';
 import { UpdateBanner } from './DesktopUpdate';
+
+/** Schnellsuche (Strg/⌘ + K): durchsucht Module, Rechner und Nachschlagedaten und springt direkt hin. */
+function CommandPalette({ onClose }: { onClose: () => void }) {
+  const [q, setQ] = useState('');
+  const [sel, setSel] = useState(0);
+  const navigate = useNavigate();
+  const input = useRef<HTMLInputElement>(null);
+  const hits = q.trim().length > 1
+    ? search(q, 12).map((h) => ({ title: h.title, sub: h.sub, path: h.path, kind: h.kind as string }))
+    : MODULES.filter((m) => m.status !== 'geplant' && m.id !== 'dashboard').slice(0, 8).map((m) => ({ title: m.title, sub: m.description, path: m.path, kind: 'Modul' }));
+  useEffect(() => input.current?.focus(), []);
+  useEffect(() => setSel(0), [q]);
+  const go = (path: string) => {
+    onClose();
+    navigate(path);
+  };
+  return (
+    <div className="palette-wrap no-print" role="dialog" aria-modal="true" aria-label="Schnellsuche" onClick={onClose}>
+      <div className="palette" onClick={(e) => e.stopPropagation()}>
+        <label className="palette-input">
+          <Search size={20} aria-hidden />
+          <input
+            ref={input} type="search" value={q} placeholder="Rechner, Material, Norm, Muster …" aria-label="Schnellsuche"
+            onChange={(e) => setQ(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') onClose();
+              else if (e.key === 'ArrowDown') { e.preventDefault(); setSel((x) => Math.min(hits.length - 1, x + 1)); }
+              else if (e.key === 'ArrowUp') { e.preventDefault(); setSel((x) => Math.max(0, x - 1)); }
+              else if (e.key === 'Enter' && hits[sel]) go(hits[sel].path);
+            }}
+          />
+          <kbd>Esc</kbd>
+        </label>
+        {hits.length === 0 ? <p className="muted palette-empty">Nichts gefunden.</p> : (
+          <ul className="palette-list" role="listbox">
+            {hits.map((h, i) => (
+              <li key={h.kind + h.path + h.title} role="option" aria-selected={i === sel}>
+                <button type="button" className={i === sel ? 'active' : ''} onMouseEnter={() => setSel(i)} onClick={() => go(h.path)}>
+                  <span><strong>{h.title}</strong><span className="muted small">{h.sub}</span></span>
+                  <span className="tag">{h.kind}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function isDark(theme: string): boolean {
+  if (theme === 'dark') return true;
+  if (theme === 'light') return false;
+  return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-color-scheme: dark)').matches;
+}
 
 export function Layout() {
   const [open, setOpen] = useState(false);
+  const [palette, setPalette] = useState(false);
   const location = useLocation();
-  const { activeProjectId } = useSettings();
+  const { activeProjectId, theme } = useSettings();
   const active = useProjects().find((p) => p.id === activeProjectId);
   useEffect(() => {
     setOpen(false);
+    setPalette(false);
     window.scrollTo(0, 0);
   }, [location.pathname]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPalette((p) => !p);
+      }
+    };
+    // Lichtpunkt, der dem Zeiger über Kacheln und Karten folgt (rein dekorativ)
+    const onMove = (e: PointerEvent) => {
+      const el = (e.target as Element | null)?.closest?.('.tile, .pattern-card, .hero') as HTMLElement | null;
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      el.style.setProperty('--mx', `${e.clientX - r.left}px`);
+      el.style.setProperty('--my', `${e.clientY - r.top}px`);
+    };
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('pointermove', onMove, { passive: true });
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('pointermove', onMove);
+    };
+  }, []);
+  const dark = isDark(theme);
+  const toggleTheme = () => {
+    const next = dark ? 'light' : 'dark';
+    updateSettings({ theme: next });
+    applyTheme(next);
+  };
+  const mod = MODULES.find((m) => m.path === location.pathname);
   return (
-    <div className="app">
+    <div className={`app sec-ctx-${SECTION_CLASS[mod?.section ?? 'Start'] ?? 'system'}`}>
+      <div className="aurora no-print" aria-hidden><i /><i /><i /></div>
       <header className="topbar no-print">
         <button className="btn icon ghost" aria-label={open ? 'Menü schließen' : 'Menü öffnen'} aria-expanded={open} onClick={() => setOpen((o) => !o)}>{open ? <X size={22} /> : <Menu size={22} />}</button>
         <span className="brand">Workshop <b>Pro</b></span>
         {active && <span className="muted small ellipsis">{active.name}</span>}
+        <span className="topbar-space" />
+        <button className="btn icon ghost" aria-label="Schnellsuche öffnen" onClick={() => setPalette(true)}><Search size={20} /></button>
       </header>
       <nav className={`sidebar no-print ${open ? 'open' : ''}`} aria-label="Hauptnavigation">
         <div className="brand desktop">Workshop <b>Pro</b></div>
+        <button type="button" className="quick-search" onClick={() => setPalette(true)}><Search size={16} aria-hidden /><span>Suchen</span><kbd>Strg K</kbd></button>
         {SECTIONS.map((sec) => (
           <div key={sec} className="nav-section">
             {sec !== 'Start' && <div className="nav-heading">{sec}</div>}
@@ -40,15 +132,30 @@ export function Layout() {
             </ul>
           </div>
         ))}
-        {active && <div className="active-project"><span className="muted small">Aktives Projekt</span><span className="ellipsis">{active.name}</span></div>}
+        <div className="sidebar-foot">
+          {active && <div className="active-project"><span className="muted small">Aktives Projekt</span><span className="ellipsis">{active.name}</span></div>}
+          <button type="button" className="theme-toggle" onClick={toggleTheme} aria-label={dark ? 'Helles Design einschalten' : 'Dunkles Design einschalten'}>
+            {dark ? <Sun size={16} aria-hidden /> : <Moon size={16} aria-hidden />}<span>{dark ? 'Hell' : 'Dunkel'}</span>
+          </button>
+        </div>
       </nav>
       {open && <div className="scrim no-print" onClick={() => setOpen(false)} />}
       <main>
         <UpdateBanner />
-        <Suspense fallback={<p className="muted">Lädt …</p>}>
-          <Outlet />
+        <Suspense fallback={<div className="skeleton" aria-label="Lädt" />}>
+          <div key={location.pathname} className="page">
+            <Outlet />
+          </div>
         </Suspense>
       </main>
+      <nav className="dock no-print" aria-label="Schnellzugriff">
+        <NavLink to="/" end><Home size={20} aria-hidden /><span>Start</span></NavLink>
+        <NavLink to="/favoriten"><Star size={20} aria-hidden /><span>Favoriten</span></NavLink>
+        <button type="button" className="dock-main" aria-label="Schnellsuche öffnen" onClick={() => setPalette(true)}><Search size={22} aria-hidden /></button>
+        <NavLink to="/projekte"><FolderKanban size={20} aria-hidden /><span>Projekte</span></NavLink>
+        <button type="button" onClick={() => setOpen(true)}><Menu size={20} aria-hidden /><span>Menü</span></button>
+      </nav>
+      {palette && <CommandPalette onClose={() => setPalette(false)} />}
     </div>
   );
 }

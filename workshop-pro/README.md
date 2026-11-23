@@ -14,7 +14,7 @@ npm run dist:win   # Windows-Programm nach release/WorkshopPro-<Version>.exe
 ```
 
 Verfügbar: Platten- und Leistenzuschnitt, Bohr-, Fräs- und Sägetechnik, metrische Gewinde, Schrauben-Nachschlagewerk mit Etikettendruck, Materialdatenbank, Normenverzeichnis, Geometrie und Einheiten,
-Zinkenrechner mit Verbindungskatalog, Möbelbau (Korpus, Schubkasten, Lochreihe, Scharniere), Boden & Terrasse (Fischgrät-/Dielenverlegeplan, Terrassenplanung), Haustechnik (SHK, Anzugsmomente, Elektro mit Leitungsdimensionierung, Ausbau), Nachschlagen (Websuche und eigene Werte-Datenbank), Projektverwaltung mit Export/Import.
+Zinkenrechner mit Verbindungskatalog, Möbelbau (Korpus, Schubkasten, Lochreihe, Scharniere), Boden & Terrasse (Parkett-Verlegepläne in 13 Mustern, Terrassenplanung), Haustechnik (SHK, Anzugsmomente, Elektro mit Leitungsdimensionierung, Ausbau), Nachschlagen (Websuche und eigene Werte-Datenbank), Projektverwaltung mit Export/Import.
 Dazu Bau & Ausbau, Metall & Mechanik, Inventar mit Wartungsplanung und QR-Codes, Lager, Kalkulation, Diagnoseassistent, globale Suche und Datensicherung, Dübel- und Ankerkatalog, Elektro-Messprotokolle sowie ein optionaler KI-Assistent (eigener Anthropic-API-Schlüssel nötig).
 
 Architektur, Datenmodelle, Algorithmen und Teststrategie: [docs/PLANUNG.md](docs/PLANUNG.md).

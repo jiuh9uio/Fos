@@ -27,8 +27,15 @@ export default function DashboardPage() {
   return (
     <>
       <div className="hero">
+        <span className="hero-kicker">Werkstatt · Baustelle · Gebäude</span>
         <h1>Workshop <b>Pro</b></h1>
         <p>Rechnen, planen, nachschlagen und dokumentieren – für Werkstatt, Baustelle und Gebäude.</p>
+        <div className="hero-chips">
+          <span><b>{CALC_MODULES.filter((m) => m.status !== 'geplant').length}</b> Module</span>
+          <span><b>{searchIndex().length}</b> Rechner & Einträge</span>
+          <span><b>{projects.length}</b> {projects.length === 1 ? 'Projekt' : 'Projekte'}</span>
+          <span>offline · lokal gespeichert</span>
+        </div>
       </div>
       <Card>
         <label className="search big-search"><Search size={20} aria-hidden /><input type="search" value={q} placeholder={`Suchen in ${searchIndex().length} Rechnern, Materialien, Normen …`} aria-label="Globale Suche" onChange={(e) => setQ(e.target.value)} /></label>

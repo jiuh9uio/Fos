@@ -54,7 +54,7 @@ export const MODULES: ModuleDef[] = [
     planned: ['Korpusverbinder und Systemzargen (herstellerspezifische Bohrbilder)'],
     component: lazy(() => import('./CabinetPage')),
   },
-  { id: 'boden', section: 'Bau & Technik', path: '/boden', title: 'Boden & Terrasse', icon: LayoutGrid, status: 'fertig', description: 'Fischgrät- und Dielenverlegeplan aus dem Raumaufmaß, Terrassenplanung', component: lazy(() => import('./FloorPage')) },
+  { id: 'boden', section: 'Bau & Technik', path: '/boden', title: 'Boden & Terrasse', icon: LayoutGrid, status: 'fertig', description: 'Parkett-Verlegepläne in 13 Mustern aus dem Raumaufmaß, Terrassenplanung', component: lazy(() => import('./FloorPage')) },
   { id: 'haustechnik', section: 'Bau & Technik', path: '/haustechnik', title: 'Haustechnik', icon: Wrench, status: 'fertig', description: 'SHK, Anzugsmomente, Elektro-Rechner, Leitungsdimensionierung, Ausbau', component: lazy(() => import('./TechnikPage')) },
   { id: 'bau', section: 'Bau & Technik', path: '/bau', title: 'Bau & Ausbau', icon: Hammer, status: 'fertig', description: 'Rohbau, Trockenbau, Maler, Fliesen, Dach, Türen und Fenster, Garten', component: lazy(() => import('./BauPage')) },
   { id: 'metall', section: 'Bau & Technik', path: '/metall', title: 'Metall & Mechanik', icon: Anvil, status: 'fertig', description: 'Profilgewichte, Zerspanung, Schweißen, Mechanik, Hydraulik, Druckluft', component: lazy(() => import('./MetallPage')) },

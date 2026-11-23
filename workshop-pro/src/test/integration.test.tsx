@@ -8,7 +8,8 @@ import { GEOMETRY_CALCS } from '../calc/geometry';
 import App from '../App';
 import { deck } from '../calc/deck';
 import { herringbone } from '../calc/flooring';
-import { DeckSvg, HerringboneSvg } from '../modules/FloorPage';
+import { layPattern, PATTERNS } from '../calc/parquet';
+import { DeckSvg, HerringboneSvg, PatternSvg } from '../modules/FloorPage';
 import { BarSvg } from '../modules/cutting/LinearPage';
 import { SheetSvg } from '../modules/cutting/SheetSvg';
 import { DovetailSvg } from '../modules/JointsPage';
@@ -84,6 +85,17 @@ describe('Boden- und Terrassenpläne stimmen mit der Berechnung überein', () =>
     expect(polys.filter((p) => p.getAttribute('data-full') === '1')).toHaveLength(r.pieces.filter((p) => p.full).reduce((a, p) => a + p.polys.length, 0));
     const first = r.pieces[0].polys[0].map((q) => `${q.x.toFixed(2)},${q.y.toFixed(2)}`).join(' ');
     expect(polys[0].getAttribute('points')).toBe(first);
+  });
+  it('Verlegemuster: je Muster ein Polygon je berechnetem Stück, Koordinaten identisch', () => {
+    const room = { length: 3000, width: 2400, cutLength: 800, cutWidth: 600 };
+    for (const p of PATTERNS) {
+      const r = layPattern({ pattern: p.id, room, gap: 10, plankLength: 500, plankWidth: 100, direction: 'laenge', diagonal: false, offsetX: 0, offsetY: 0, wastePercent: 10 });
+      const { container, unmount } = render(<PatternSvg r={r} room={room} />);
+      const polys = [...container.querySelectorAll('polygon[data-piece]')];
+      expect(polys).toHaveLength(r.pieces.reduce((a, x) => a + x.polys.length, 0));
+      expect(polys[0].getAttribute('points')).toBe(r.pieces[0].polys[0].map((q) => `${q.x.toFixed(2)},${q.y.toFixed(2)}`).join(' '));
+      unmount();
+    }
   });
   it('Terrasse: Anzahl gezeichneter Dielen und Balken = Ergebnis', () => {
     const d = { length: 4000, width: 3000, boardWidth: 140, boardLength: 4000, gap: 5, joistSpacing: 500, overhang: 50, supportSpacing: 800, screwsPerCrossing: 2, slopePercent: 2, wastePercent: 0 };
@@ -269,6 +281,6 @@ describe('Oberfläche', () => {
   it('App startet mit Dashboard und vollständiger Navigation', async () => {
     const { findByRole, container } = render(<App />);
     expect(await findByRole('heading', { level: 1, name: 'Workshop Pro' })).toBeTruthy();
-    expect(container.querySelectorAll('nav a')).toHaveLength(MODULES.length);
+    expect(container.querySelectorAll('nav.sidebar a')).toHaveLength(MODULES.length);
   });
 });
