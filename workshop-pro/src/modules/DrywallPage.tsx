@@ -1,11 +1,10 @@
-import { useState } from 'react';
-import { Copy, Plus, Printer, Share2, Trash2 } from 'lucide-react';
-import { drywall, DRYWALL_DEFAULTS, shoppingText, type CeilingElement, type DryElement, type DryItem, type DrySettings, type ElementResult, type WallElement } from '../calc/drywall';
+import { Plus, Printer, Trash2 } from 'lucide-react';
+import { drywall, DRYWALL_DEFAULTS, type CeilingElement, type DryElement, type DrySettings, type ElementResult, type WallElement } from '../calc/drywall';
 import { CalcError, fmt, uid } from '../core/num';
 import { fmtArea } from '../core/units';
-import { readJson, writeJson } from '../store/storage';
 import { useSettings } from '../store/settings';
 import { useModuleState } from '../store/useModuleState';
+import { ShopActions, ShopItems, useChecked } from '../ui/ShoppingList';
 import { Card, Errors, Notice, NumField, PageHeader, SaveBar, SelectField, Stat, Steps } from '../ui/components';
 
 export const DRYWALL_MODULE = 'trockenbau';
@@ -61,8 +60,7 @@ export default function DrywallPage() {
     const r = raw as Partial<DryState>;
     return { elements: Array.isArray(r.elements) ? r.elements : d.elements, settings: { ...d.settings, ...(r.settings ?? {}) }, selected: typeof r.selected === 'string' ? r.selected : null };
   });
-  const [checked, setChecked] = useState<Set<string>>(() => new Set(readJson<string[]>(CHECK_KEY, [])));
-  const [msg, setMsg] = useState('');
+  const [checked, toggle, clearChecked] = useChecked(CHECK_KEY);
   let res: ReturnType<typeof drywall> | null = null, error = '';
   try {
     res = drywall(s.elements, s.settings);
@@ -74,15 +72,7 @@ export default function DrywallPage() {
   const setS = (p: Partial<DrySettings>) => patch({ settings: { ...s.settings, ...p } });
   const sel = s.elements.find((e) => e.id === s.selected) ?? s.elements[0] ?? null;
   const selRes = sel && res ? res.elements.find((r) => r.id === sel.id) : undefined;
-  const toggle = (k: string) => setChecked((c) => {
-    const n = new Set(c);
-    if (!n.delete(k)) n.add(k);
-    writeJson(CHECK_KEY, [...n]);
-    return n;
-  });
   const title = `Trockenbau: ${s.elements.map((e) => e.name).join(', ')}`;
-  const text = res ? shoppingText(title, res.items) : '';
-  const groups = res ? [...new Set(res.items.map((i) => i.group))] : [];
   const open = res ? res.items.filter((i) => !checked.has(i.key)).length : 0;
   const hasWall = s.elements.some((e) => e.kind === 'wand'), hasCeiling = s.elements.some((e) => e.kind === 'decke');
 
@@ -192,26 +182,11 @@ export default function DrywallPage() {
         <>
           <Card title="Einkaufsliste" className="shop-card" actions={<span className="no-print row-actions">
             <button className="btn" onClick={() => window.print()}><Printer size={16} /> Drucken / PDF</button>
-            <button className="btn" onClick={async () => { try { await navigator.clipboard.writeText(text); setMsg('Liste in die Zwischenablage kopiert.'); } catch { setMsg('Kopieren nicht möglich – bitte drucken oder teilen.'); } }}><Copy size={16} /> Kopieren</button>
-            {typeof navigator.share === 'function' && <button className="btn" onClick={() => { navigator.share({ title, text }).catch(() => {}); }}><Share2 size={16} /> Teilen</button>}
+            <ShopActions title={title} source="Trockenbau" items={res.items} />
           </span>}>
             <p className="print-only"><strong>{title}</strong></p>
-            {msg && <Notice kind="ok">{msg}</Notice>}
-            <p className="muted small no-print">{open === 0 ? 'Alles im Wagen.' : `${open} von ${res.items.length} Positionen offen`} – im Baumarkt antippen zum Abhaken.{checked.size > 0 && <> <button className="btn small" onClick={() => { setChecked(new Set()); writeJson(CHECK_KEY, []); }}>Haken entfernen</button></>}</p>
-            {groups.map((g) => (
-              <div key={g} className="shop-group">
-                <h4>{g}</h4>
-                <ul className="shop-list">
-                  {res!.items.filter((i) => i.group === g).map((i: DryItem) => (
-                    <li key={i.key} data-item={i.key} className={checked.has(i.key) ? 'got' : ''} onClick={() => toggle(i.key)}>
-                      <input type="checkbox" className="no-print" checked={checked.has(i.key)} aria-label={`${i.name} im Wagen`} onChange={() => toggle(i.key)} onClick={(e) => e.stopPropagation()} />
-                      <span className="shop-qty">{fmt(i.qty, 2)} <small>{i.unit}</small></span>
-                      <span className="grow"><strong>{i.name}</strong><span className="muted small">{i.detail}</span></span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
+            <p className="muted small no-print">{open === 0 ? 'Alles im Wagen.' : `${open} von ${res.items.length} Positionen offen`} – im Baumarkt antippen zum Abhaken.{checked.size > 0 && <> <button className="btn small" onClick={clearChecked}>Haken entfernen</button></>}</p>
+            <ShopItems items={res.items} checked={checked} onToggle={toggle} />
             {res.warnings.map((w, k) => <Notice key={k} kind="warn">{w}</Notice>)}
             <Notice>
               Mengenermittlung für Standardaufbauten. Belegt sind Ständerachsabstand ≤ 625 mm, Tragprofilabstand ≤ 500 mm (12,5-mm-Platten) und Schraubenabstand an Wänden ≤ 250 mm; die übrigen Abstände (Decke, Abhänger, Dübel) sind übliche Vorgaben und je nach System verschieden – vor dem Bauen mit der Verarbeitungsrichtlinie des Herstellers abgleichen.

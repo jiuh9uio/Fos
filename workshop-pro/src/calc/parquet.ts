@@ -75,7 +75,8 @@ const stab = (L: number, W: number, label = 'Stab', key = 'A'): PatternKind => (
 export function patternGeometry(id: PatternId, L: number, W: number): PatternGeometry {
   requirePositive(L, 'Stablänge');
   requirePositive(W, 'Stabbreite');
-  if (W >= L) throw new CalcError('Die Stablänge muss größer als die Stabbreite sein.');
+  // Reihenverbände funktionieren auch mit quadratischen Formaten (Fliesen); alle anderen Muster brauchen L > B
+  if (W >= L && !(id === 'englisch' || id === 'drittel' || id === 'parallel')) throw new CalcError('Die Stablänge muss größer als die Stabbreite sein.');
   switch (id) {
     case 'fischgraet1':
     case 'fischgraet2':

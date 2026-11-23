@@ -7,6 +7,9 @@ import { CalcError } from '../core/num';
 import type { CabinetInput, CabinetResult } from './cabinet';
 import { optimizePanels, type PanelOptions, type PartSpec } from './cutting/panel';
 import { suggestedHinges } from './furniture';
+import { shopText as sharedText, type ShopItem } from './shopping';
+
+export type { ShopItem };
 
 export interface CabinetShopOptions {
   /** Anzahl gleicher Korpusse */
@@ -23,7 +26,6 @@ export interface CabinetShopOptions {
 
 export const CABINET_SHOP_DEFAULTS: CabinetShopOptions = { qty: 1, boardLength: 2800, boardWidth: 2070, backLength: 2800, backWidth: 2070, kerf: 3.2, trim: 10, edgeWastePercent: 10, connectorsPerJoint: 2, hingesPerDoor: 0 };
 
-export interface ShopItem { key: string; group: string; name: string; qty: number; unit: string; detail: string }
 export interface CabinetShopResult { items: ShopItem[]; warnings: string[] }
 
 const fm = (v: number, d = 1) => String(Math.round(v * 10 ** d) / 10 ** d).replace('.', ',');
@@ -73,7 +75,4 @@ export function cabinetShopping(i: CabinetInput, r: CabinetResult, o: CabinetSho
   return { items, warnings };
 }
 
-export function shopText(title: string, items: ShopItem[]): string {
-  const groups = [...new Set(items.map((x) => x.group))];
-  return [title, ...groups.flatMap((g) => ['', `${g}:`, ...items.filter((x) => x.group === g).map((x) => `☐ ${String(x.qty).replace('.', ',')} ${x.unit} – ${x.name}`)])].join('\n');
-}
+export const shopText = sharedText;

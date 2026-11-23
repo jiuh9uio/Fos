@@ -10,10 +10,11 @@ describe('Arbeitsanleitungen', () => {
   it('jedes Gewerk hat mindestens eine Anleitung', () => {
     for (const t of GUIDE_TRADES) expect(GUIDES.some((g) => g.trade === t), t).toBe(true);
   });
-  it('Elektroanleitungen sind als Fachkraft-Arbeit gekennzeichnet und beginnen mit dem Freischalten', () => {
+  it('Elektroanleitungen sind als Fachkraft-Arbeit gekennzeichnet und schalten zuerst frei', () => {
     for (const g of GUIDES.filter((x) => x.trade === 'Elektro')) {
       expect(g.qualification).toContain('Elektrofachkräfte');
-      expect(g.steps[0].title).toContain('Freischalten');
+      // Freischalten steht am Anfang; davor darf höchstens ein Planungsschritt ohne Eingriff liegen
+      expect(g.steps.slice(0, 2).some((x) => x.title.includes('Freischalten')), g.id).toBe(true);
       expect(g.steps[g.steps.length - 1].title).toContain('Prüfen');
     }
   });

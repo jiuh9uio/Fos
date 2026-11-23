@@ -1,5 +1,5 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
-import { Axe, BookOpen, Bot, ShieldCheck, Calculator, ClipboardList, Globe, Hammer, Package, Stethoscope, Anvil, Boxes, Cog, Drill, LayoutGrid, Wrench, FolderKanban, Grid2x2, LayoutDashboard, Puzzle, Ruler, Settings, Shapes, Star, Table2, type LucideIcon, ListChecks, PanelsTopLeft } from 'lucide-react';
+import { Axe, BookOpen, Bot, ShieldCheck, Calculator, ClipboardList, Globe, Hammer, Package, Stethoscope, Anvil, Boxes, Cog, Drill, LayoutGrid, Wrench, FolderKanban, Grid2x2, LayoutDashboard, Puzzle, Ruler, Settings, Shapes, Star, Table2, type LucideIcon, ListChecks, PanelsTopLeft, ShoppingCart } from 'lucide-react';
 
 /**
  * Zentrale Modulregistrierung. Ein neues Modul benötigt nur einen Eintrag hier
@@ -56,7 +56,7 @@ export const MODULES: ModuleDef[] = [
     planned: ['Korpusverbinder und Systemzargen (herstellerspezifische Bohrbilder)'],
     component: lazy(() => import('./CabinetPage')),
   },
-  { id: 'boden', section: 'Bau & Technik', path: '/boden', title: 'Boden & Terrasse', icon: LayoutGrid, status: 'fertig', description: 'Parkett-Verlegepläne in 13 Mustern aus dem Raumaufmaß, Terrassenplanung', component: lazy(() => import('./FloorPage')) },
+  { id: 'boden', section: 'Bau & Technik', path: '/boden', title: 'Boden & Terrasse', icon: LayoutGrid, status: 'fertig', description: 'Parkett in 13 Mustern, Fliesen-Verlegeplan und Terrasse – jeweils mit Einkaufsliste', component: lazy(() => import('./FloorPage')) },
   { id: 'trockenbau', section: 'Bau & Technik', path: '/trockenbau', title: 'Trockenbau', icon: PanelsTopLeft, status: 'fertig', description: 'Wände und Decken: Einkaufsliste mit Platten, Profilen, Schrauben, Dübeln, Spachtel', component: lazy(() => import('./DrywallPage')) },
   { id: 'haustechnik', section: 'Bau & Technik', path: '/haustechnik', title: 'Haustechnik', icon: Wrench, status: 'fertig', description: 'SHK, Anzugsmomente, Elektro-Rechner, Leitungsdimensionierung, Ausbau', component: lazy(() => import('./TechnikPage')) },
   { id: 'bau', section: 'Bau & Technik', path: '/bau', title: 'Bau & Ausbau', icon: Hammer, status: 'fertig', description: 'Rohbau, Trockenbau, Maler, Fliesen, Dach, Türen und Fenster, Garten', component: lazy(() => import('./BauPage')) },
@@ -78,6 +78,7 @@ export const MODULES: ModuleDef[] = [
     id: 'normen', section: 'Wissen', path: '/normen', title: 'Normen & Tabellen', icon: BookOpen, status: 'fertig', description: 'Normenverzeichnis als Wegweiser, Werkstatt-Tabellen',
     component: lazy(() => import('./NormsPage')),
   },
+  { id: 'einkauf', section: 'Betrieb', path: '/einkauf', title: 'Einkaufszettel', icon: ShoppingCart, status: 'fertig', description: 'Einkaufslisten aus allen Modulen gesammelt, abhaken, drucken, teilen', component: lazy(() => import('./ShoppingPage')) },
   { id: 'projekte', section: 'Betrieb', path: '/projekte', title: 'Projektverwaltung', icon: FolderKanban, status: 'system', description: 'Projekte, gespeicherte Berechnungen, Export und Import', component: lazy(() => import('./ProjectsPage')) },
   { id: 'favoriten', section: 'System', path: '/favoriten', title: 'Favoriten', icon: Star, status: 'system', description: 'Häufig genutzte Rechner', component: lazy(() => import('./FavoritesPage')) },
   { id: 'einstellungen', section: 'System', path: '/einstellungen', title: 'Einstellungen', icon: Settings, status: 'system', description: 'Darstellung, Einheiten, Daten', component: lazy(() => import('./SettingsPage')) },

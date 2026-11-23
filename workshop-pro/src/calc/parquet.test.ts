@@ -36,7 +36,8 @@ describe('Verlegemuster: Geometrie', () => {
   it('weist ungeeignete Stabmaße zurück', () => {
     expect(() => patternGeometry('wuerfel', 480, 100)).toThrow(CalcError);
     expect(() => patternGeometry('fischgraet3', 300, 100)).toThrow(CalcError);
-    expect(() => patternGeometry('englisch', 100, 100)).toThrow(CalcError);
+    expect(() => patternGeometry('flecht', 100, 100)).toThrow(CalcError);
+    expect(() => patternGeometry('englisch', 100, 100)).not.toThrow(); // quadratische Fliesen
   });
 });
 
