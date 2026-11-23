@@ -1,5 +1,5 @@
 // Integrationstests: Zeichnung ↔ Rechenergebnis, Projektverwaltung, Modulübergabe.
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { optimizeLinear } from '../calc/cutting/linear';
 import { optimizePanels, type PartSpec } from '../calc/cutting/panel';
@@ -72,6 +72,23 @@ describe('Zeichnung stimmt mit dem berechneten Zuschnitt überein', () => {
     const segs = r.segments.filter((s) => s.type === 'schwalbe');
     expect(tails).toHaveLength(3);
     tails.forEach((t, i) => expect(t.getAttribute('points')).toBe(`${segs[i].x0End},0 ${segs[i].x1End},0 ${segs[i].x1Base},18 ${segs[i].x0Base},18`));
+  });
+});
+
+describe('Zuschnitt interaktiv', () => {
+  it('Schrittanzeige zeigt genau die ersten n Schnitte, Auswahl und Fortschritt werden markiert', () => {
+    const parts: PartSpec[] = [{ id: 'a', name: 'A', length: 800, width: 400, qty: 3, grain: 'egal' }, { id: 'b', name: 'B', length: 500, width: 300, qty: 2, grain: 'egal' }];
+    const sheet = optimizePanels(parts, [{ id: 's', name: 'S', length: 2000, width: 1000, qty: null }], { kerf: 3, trim: 0, minRemnantLength: 300, minRemnantWidth: 150 }).best!.sheets[0];
+    const first = sheet.placements[0].label;
+    const picked: (string | null)[] = [];
+    const { container } = render(<SheetSvg sheet={sheet} trim={0} partIndex={() => 0} showCuts={false} sheetNo={1} cutStep={2} selected={first} done={new Set([first])} onSelect={(l) => picked.push(l)} />);
+    expect(container.querySelectorAll('g[data-cut]')).toHaveLength(2);
+    expect(container.querySelectorAll('g.cut-current')).toHaveLength(1);
+    expect(container.querySelectorAll('rect.part.sel')).toHaveLength(1);
+    expect(container.querySelector(`rect[data-part="${first}"]`)!.classList.contains('done')).toBe(true);
+    fireEvent.click(container.querySelector(`rect[data-part="${first}"]`)!);
+    fireEvent.click(container.querySelector(`rect[data-part="${sheet.placements[1].label}"]`)!);
+    expect(picked).toEqual([null, sheet.placements[1].label]);
   });
 });
 

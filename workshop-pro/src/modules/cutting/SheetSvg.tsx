@@ -9,7 +9,19 @@ export const partColor = (index: number) => PART_COLORS[((index % PART_COLORS.le
  * Die Zeichnung verwendet unmittelbar die Koordinaten des Rechenergebnisses (1 SVG-Einheit = 1 mm),
  * es gibt keine zweite Berechnung – Plan und Grafik können daher nicht auseinanderlaufen.
  */
-export function SheetSvg({ sheet, trim, partIndex, showCuts, sheetNo }: { sheet: SheetLayout; trim: number; partIndex: (partId: string) => number; showCuts: boolean; sheetNo: number }) {
+export interface SheetInteraction {
+  /** Nummer des ausgewählten Teils (z. B. „3.2“) */
+  selected?: string | null;
+  onSelect?: (label: string | null) => void;
+  /** bereits gesägte Teile */
+  done?: Set<string>;
+  /** Schritt-für-Schritt: Anzahl der bereits gezeigten Schnitte (der letzte ist der aktuelle) */
+  cutStep?: number | null;
+}
+
+export function SheetSvg({ sheet, trim, partIndex, showCuts, sheetNo, selected = null, onSelect, done, cutStep = null }: { sheet: SheetLayout; trim: number; partIndex: (partId: string) => number; showCuts: boolean; sheetNo: number } & SheetInteraction) {
+  const selPart = selected ? sheet.placements.find((p) => p.label === selected)?.partId ?? null : null;
+  const cuts = cutStep !== null ? sheet.cuts.slice(0, cutStep) : showCuts ? sheet.cuts : [];
   const { length: L, width: W } = sheet;
   const fs = Math.max(L, W) / 55;
   const stroke = Math.max(L, W) / 900;
@@ -42,19 +54,23 @@ export function SheetSvg({ sheet, trim, partIndex, showCuts, sheetNo }: { sheet:
         const cy = p.y + p.h / 2;
         return (
           <g key={p.label}>
-            <rect data-part={p.label} x={p.x} y={p.y} width={p.w} height={p.h} fill={partColor(partIndex(p.partId))} className="part" strokeWidth={stroke} />
+            <rect
+              data-part={p.label} x={p.x} y={p.y} width={p.w} height={p.h} fill={partColor(partIndex(p.partId))} strokeWidth={stroke * (selected === p.label ? 4 : 1)}
+              className={`part ${onSelect ? 'pick' : ''} ${selected === p.label ? 'sel' : selected && selPart !== p.partId ? 'dim' : ''} ${done?.has(p.label) ? 'done' : ''}`}
+              {...(onSelect ? { role: 'button', tabIndex: 0, 'aria-label': `Teil ${p.label} ${p.name}`, 'aria-pressed': selected === p.label, onClick: () => onSelect(selected === p.label ? null : p.label), onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(selected === p.label ? null : p.label); } } } : {})}
+            />
             {short > fs * 1.1 && long > fs * 2 && (
               <text x={cx} y={cy} fontSize={Math.min(fs, short * 0.7)} className="part-label" textAnchor="middle" dominantBaseline="central" transform={vertical ? `rotate(-90 ${cx} ${cy})` : undefined}>
-                <tspan fontWeight="700">{p.label}</tspan>
+                <tspan fontWeight="700">{done?.has(p.label) ? '✓ ' : ''}{p.label}</tspan>
                 {full && <tspan> · {fmt(p.w, 1)} × {fmt(p.h, 1)}</tspan>}
               </text>
             )}
           </g>
         );
       })}
-      {showCuts && sheet.cuts.map((c) => (
-        <g key={c.seq}>
-          <line x1={c.x1} y1={c.y1} x2={c.x2} y2={c.y2} className="cut-line" strokeWidth={stroke * 2} strokeDasharray={`${fs / 3} ${fs / 4}`} />
+      {cuts.map((c, ci) => (
+        <g key={c.seq} data-cut={c.seq} className={cutStep !== null && ci === cuts.length - 1 ? 'cut-current' : cutStep !== null ? 'cut-past' : undefined}>
+          <line x1={c.x1} y1={c.y1} x2={c.x2} y2={c.y2} className="cut-line" strokeWidth={stroke * (cutStep !== null && ci === cuts.length - 1 ? 5 : 2)} strokeDasharray={`${fs / 3} ${fs / 4}`} />
           <circle cx={(c.x1 + c.x2) / 2} cy={(c.y1 + c.y2) / 2} r={fs * 0.75} className="cut-dot" />
           <text x={(c.x1 + c.x2) / 2} y={(c.y1 + c.y2) / 2} fontSize={fs * 0.8} className="cut-label" textAnchor="middle" dominantBaseline="central">{c.seq}</text>
         </g>
