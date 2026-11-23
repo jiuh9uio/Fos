@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.7.0. Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.8.0. Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -128,6 +128,17 @@ Grundsätze: Verknüpfung nur über IDs; Bestände ändern sich ausschließlich 
 | electron, electron-builder | Windows-Programm | nur Desktop-Paket |
 
 Keine eigene Serverkomponente, keine Analyse- oder Trackingdienste. Ausgehende Verbindungen gibt es nur, wenn der Nutzer sie auslöst: die Websuche und – mit hinterlegtem API-Schlüssel – der KI-Assistent (api.anthropic.com). Der Schlüssel liegt nur lokal und ist nicht Teil der Datensicherung.
+
+## 8a. Aktualisierung der App
+
+| Gerät | Mechanismus |
+|---|---|
+| Web-App (Handy, Tablet, Browser) | Service Worker lädt beim Öffnen mit Internet automatisch die neueste Version der gehosteten Dateien |
+| Windows-Programm | Inhalts-Update: `electron/update-core.cjs` lädt `update.json` (Version + SHA-256 je Datei) von der Web-Adresse der App, lädt alle Dateien in einen temporären Ordner, prüft Größe und Prüfsumme und schaltet erst danach um. Der Stand liegt im Benutzerprofil; die Daten (Origin `app://workshop`) bleiben unverändert. Nur https; ein Fehlschlag lässt den bisherigen Stand aktiv. Eine neuere Exe hat Vorrang vor einem älteren nachgeladenen Stand. |
+
+Bewusst so gewählt, weil das Repository privat ist: GitHub-Releases wären ohne eingebautes Zugangstoken nicht abrufbar.
+Die Programmhülle (Electron, Druckbrücke) wird dabei nicht ersetzt – dafür ist bei Bedarf eine neue Exe nötig.
+Vertrauensanker ist die vom Nutzer eingetragene Adresse; die Prüfsummen schützen vor beschädigten und unvollständigen Downloads, nicht vor einem kompromittierten Hoster.
 
 ## 9. Umgang mit Fach- und Normdaten (verbindlich für alle Stufen)
 

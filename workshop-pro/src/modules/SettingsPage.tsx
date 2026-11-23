@@ -4,6 +4,7 @@ import type { LengthUnit } from '../core/units';
 import { useRef } from 'react';
 import { createBackup, restoreBackup } from '../store/backup';
 import { Card, Field, Notice, PageHeader, SelectField } from '../ui/components';
+import { UpdateCard } from '../ui/DesktopUpdate';
 
 interface InstallEvent extends Event { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> }
 
@@ -60,6 +61,7 @@ export default function SettingsPage() {
         <Field label="Kontakt (Telefon, E-Mail)"><textarea rows={2} value={s.company.contact} onChange={(e) => updateSettings({ company: { ...s.company, contact: e.target.value } })} /></Field>
         <Field label="Fußzeile (Bankverbindung, Hinweise)" help="Erscheint unter jedem Angebot. Rechtliche Hinweise wie die Kleinunternehmerregelung trägst du hier selbst ein."><textarea rows={2} value={s.company.footer} onChange={(e) => updateSettings({ company: { ...s.company, footer: e.target.value } })} /></Field>
       </Card>
+      <UpdateCard />
       <InstallCard />
       <Card title="Daten und Offline-Betrieb">
         <Notice>Alle Projekte, Entwürfe und das Reststücklager werden ausschließlich lokal im Browser dieses Geräts gespeichert (localStorage). Für Sicherungen und Gerätewechsel den Projektexport in der Projektverwaltung verwenden.</Notice>

@@ -313,3 +313,5 @@ tr.row-bad td { background: color-mix(in srgb, var(--danger) 9%, transparent); }
 .bubble.assistant { justify-self: start; background: var(--surface-2); border: 1px solid var(--border); }
 .bubble.info { max-width: 100%; padding: 0; }
 input[type='password'] { flex: 1 1 220px; min-height: 42px; font: inherit; color: var(--text); background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 0.45rem 0.6rem; }
+
+.update-banner { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; padding: 0.6rem 0.8rem; margin-bottom: 1rem; border: 1px solid var(--ok); border-radius: 8px; background: var(--surface); }

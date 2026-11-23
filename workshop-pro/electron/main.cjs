@@ -3,16 +3,22 @@
 const { app, BrowserWindow, ipcMain, Menu, net, protocol, shell } = require('electron');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
+const fs = require('node:fs');
+const core = require('./update-core.cjs');
 
 // Eigenes Schema statt file://: ES-Module und localStorage verhalten sich damit wie auf einem Webserver.
-const DIST = path.join(__dirname, '..', 'dist');
+const BUNDLED = path.join(__dirname, '..', 'dist');
+// Nachgeladene App-Stände liegen im Benutzerprofil; aktiv ist der neueste vollständige Stand.
+const contentDir = () => path.join(app.getPath('userData'), 'content');
+const active = () => core.activeContent(contentDir(), BUNDLED, app.getVersion());
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 
 function serveDist(request) {
   const rel = decodeURIComponent(new URL(request.url).pathname);
-  const file = path.normalize(path.join(DIST, rel === '/' ? 'index.html' : rel));
-  // Kein Zugriff außerhalb des Programmordners
-  if (file !== DIST && !file.startsWith(DIST + path.sep)) return new Response('Nicht gefunden', { status: 404 });
+  const root = active().dir;
+  const file = path.normalize(path.join(root, rel === '/' ? 'index.html' : rel));
+  // Kein Zugriff außerhalb des Inhaltsordners
+  if (file !== root && !file.startsWith(root + path.sep)) return new Response('Nicht gefunden', { status: 404 });
   return net.fetch(pathToFileURL(file).toString());
 }
 
@@ -59,6 +65,19 @@ function createWindow() {
     win.webContents.once('did-finish-load', async () => {
       const js = `new Promise((res) => setTimeout(async () => { localStorage.setItem('wp.selftest', 'ok'); res(JSON.stringify({ h1: document.querySelector('h1')?.textContent, nav: document.querySelectorAll('nav a').length, storage: localStorage.getItem('wp.selftest'), origin: location.origin, desktopApi: typeof window.workshopDesktop?.listPrinters, printers: (await window.workshopDesktop.listPrinters()).length })); }, 1500))`;
       console.log('SELFTEST ' + (await win.webContents.executeJavaScript(js)));
+      if (process.env.WORKSHOP_PRO_UPDATE_URL) {
+        const before = active();
+        const r = await checkUpdate(process.env.WORKSHOP_PRO_UPDATE_URL).catch((e) => ({ status: 'fehler', message: e.message }));
+        console.log('UPDATE ' + JSON.stringify({ before: before.version, result: r, after: active().version, source: active().source }));
+        if (r.status === 'bereit') {
+          win.webContents.once('did-finish-load', async () => {
+            console.log('RELOADED ' + (await win.webContents.executeJavaScript(`new Promise((res) => setTimeout(() => res(JSON.stringify({ h1: document.querySelector('h1')?.textContent, marker: document.title, storage: localStorage.getItem('wp.selftest') })), 1500))`)));
+            app.quit();
+          });
+          win.webContents.reloadIgnoringCache();
+          return;
+        }
+      }
       app.quit();
     });
   }
@@ -84,6 +103,42 @@ ipcMain.handle('print-labels', (event, opts) => {
       (ok, reason) => resolve({ ok, reason: reason || undefined }),
     );
   });
+});
+
+// Inhalts-Update: lädt neue App-Dateien von der Web-Adresse der App, prüft jede Datei per SHA-256
+// und schaltet erst nach vollständiger Prüfung um. Die Programmhülle selbst wird nicht ersetzt.
+async function fetchBytes(url) {
+  const res = await net.fetch(url, { cache: 'no-store' });
+  if (!res.ok) throw new Error(`Download fehlgeschlagen (${res.status}): ${url}`);
+  return Buffer.from(await res.arrayBuffer());
+}
+async function checkUpdate(url) {
+  const base = core.normalizeBase(url);
+  const manifest = core.validateManifest(JSON.parse((await fetchBytes(`${base}update.json`)).toString('utf8')));
+  const cur = active();
+  if (core.compareVersions(manifest.version, cur.version) <= 0) return { status: 'aktuell', version: cur.version };
+  fs.mkdirSync(contentDir(), { recursive: true });
+  await core.installContent({ base, manifest, contentDir: contentDir(), fetchBytes });
+  return { status: 'bereit', version: manifest.version };
+}
+ipcMain.handle('update-info', (event) => (fromApp(event) ? { shell: app.getVersion(), ...active(), dir: undefined } : null));
+ipcMain.handle('update-check', async (event, url) => {
+  if (!fromApp(event)) return { status: 'fehler', message: 'Ungültige Anfrage' };
+  try {
+    return await checkUpdate(url);
+  } catch (e) {
+    return { status: 'fehler', message: e instanceof Error ? e.message : 'Unbekannter Fehler' };
+  }
+});
+ipcMain.handle('update-apply', (event) => {
+  if (fromApp(event)) BrowserWindow.fromWebContents(event.sender)?.webContents.reloadIgnoringCache();
+  return true;
+});
+ipcMain.handle('update-reset', (event) => {
+  if (!fromApp(event)) return false;
+  fs.rmSync(contentDir(), { recursive: true, force: true });
+  BrowserWindow.fromWebContents(event.sender)?.webContents.reloadIgnoringCache();
+  return true;
 });
 
 app.whenReady().then(() => {

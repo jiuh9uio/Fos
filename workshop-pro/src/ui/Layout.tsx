@@ -4,6 +4,7 @@ import { Menu, X } from 'lucide-react';
 import { MODULES, SECTIONS } from '../modules/registry';
 import { useProjects } from '../store/projects';
 import { useSettings } from '../store/settings';
+import { UpdateBanner } from './DesktopUpdate';
 
 export function Layout() {
   const [open, setOpen] = useState(false);
@@ -43,6 +44,7 @@ export function Layout() {
       </nav>
       {open && <div className="scrim no-print" onClick={() => setOpen(false)} />}
       <main>
+        <UpdateBanner />
         <Suspense fallback={<p className="muted">Lädt …</p>}>
           <Outlet />
         </Suspense>
