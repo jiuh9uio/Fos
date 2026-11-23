@@ -4,6 +4,7 @@ import { fmtLength, fmtVolume } from '../core/units';
 import { DRILL_MATERIALS, DRILL_TOOLS, VC_SOURCE, vcRange, type DrillMaterialId, type DrillToolId } from '../data/drillingData';
 import { useSettings } from '../store/settings';
 import { useModuleState } from '../store/useModuleState';
+import { DrillArt } from '../ui/CalcArt';
 import { Card, Errors, Notice, NumField, PageHeader, SaveBar, SelectField, Stat, Steps } from '../ui/components';
 
 export const DRILL_MODULE = 'bohren';
@@ -64,6 +65,7 @@ export default function DrillingPage() {
     <>
       <PageHeader moduleId={DRILL_MODULE} title="Bohrtechnik" subtitle="Drehzahl, Vorschub, Bearbeitungszeit, Senktiefe und Bohrlochvolumen" />
       <Card title="Werkstoff und Werkzeug">
+        <DrillArt d={Number.isFinite(s.d) ? `Ø ${fmt(s.d, 2)} mm` : undefined} depth={Number.isFinite(s.depth) ? `${fmt(s.depth, 1)} mm tief` : undefined} n={ok ? `n ${fmt(n, 0)} 1/min` : undefined} vf={vf.value !== undefined ? `f ${fmt(s.feed, 2)} mm/U` : undefined} />
         <div className="form-grid">
           <SelectField label="Werkstoff" value={s.material} onChange={(v) => patch({ material: v })} options={DRILL_MATERIALS.map((m) => ({ value: m.id, label: m.label }))} />
           <SelectField label="Bohrertyp" value={s.tool} onChange={(v) => patch({ tool: v })} options={DRILL_TOOLS.map((t) => ({ value: t.id, label: t.label }))} />
