@@ -107,12 +107,15 @@ ipcMain.handle('print-labels', (event, opts) => {
 
 // Inhalts-Update: lädt neue App-Dateien von der Web-Adresse der App, prüft jede Datei per SHA-256
 // und schaltet erst nach vollständiger Prüfung um. Die Programmhülle selbst wird nicht ersetzt.
-async function fetchBytes(url) {
-  const res = await net.fetch(url, { cache: 'no-store' });
+const fetcher = (token) => async (url) => {
+  const res = await net.fetch(url, { cache: 'no-store', headers: core.authHeadersFor(url, token) });
+  if (res.status === 404 && new URL(url).hostname === 'raw.githubusercontent.com') throw new Error('Auf GitHub nicht gefunden – bei einem privaten Repository fehlt der Zugriffsschlüssel oder er hat keine Leserechte.');
+  if (res.status === 401 || res.status === 403) throw new Error('Zugriff verweigert – Zugriffsschlüssel prüfen.');
   if (!res.ok) throw new Error(`Download fehlgeschlagen (${res.status}): ${url}`);
   return Buffer.from(await res.arrayBuffer());
-}
-async function checkUpdate(url) {
+};
+async function checkUpdate(url, token) {
+  const fetchBytes = fetcher(token);
   const base = core.normalizeBase(url);
   const manifest = core.validateManifest(JSON.parse((await fetchBytes(`${base}update.json`)).toString('utf8')));
   const cur = active();
@@ -122,10 +125,10 @@ async function checkUpdate(url) {
   return { status: 'bereit', version: manifest.version };
 }
 ipcMain.handle('update-info', (event) => (fromApp(event) ? { shell: app.getVersion(), ...active(), dir: undefined } : null));
-ipcMain.handle('update-check', async (event, url) => {
+ipcMain.handle('update-check', async (event, url, token) => {
   if (!fromApp(event)) return { status: 'fehler', message: 'Ungültige Anfrage' };
   try {
-    return await checkUpdate(url);
+    return await checkUpdate(url, token);
   } catch (e) {
     return { status: 'fehler', message: e instanceof Error ? e.message : 'Unbekannter Fehler' };
   }

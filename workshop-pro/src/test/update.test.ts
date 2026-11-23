@@ -12,10 +12,31 @@ const core = createRequire(import.meta.url)('../../electron/update-core.cjs') as
   installContent: (o: { base: string; manifest: unknown; contentDir: string; fetchBytes: (u: string) => Promise<Buffer> }) => Promise<string>;
   activeContent: (c: string, b: string, v: string) => { dir: string; version: string; source: string };
   sha256: (b: Buffer) => string;
+  githubBase: (o: { owner: string; repo: string; branch: string; dir: string }) => string;
+  authHeadersFor: (url: string, token: unknown) => Record<string, string>;
 };
 
 const file = (path: string, text: string) => ({ path, size: Buffer.byteLength(text), sha256: core.sha256(Buffer.from(text)), text });
 const manifest = (version: string, files: ReturnType<typeof file>[]) => ({ format: 'workshop-pro-update', version, files: files.map(({ path, size, sha256 }) => ({ path, size, sha256 })) });
+
+describe('Update von GitHub', () => {
+  const token = 'github_pat_' + 'A1b2C3d4E5'.repeat(4);
+  it('Rohdaten-Adresse aus Besitzer, Repository, Zweig und Ordner – auch bei Zweignamen mit Schrägstrich', () => {
+    expect(core.githubBase({ owner: 'jiuh9uio', repo: 'Website', branch: 'claude/workshop-pro-app-lozgih', dir: 'werkstatt' })).toBe('https://raw.githubusercontent.com/jiuh9uio/Website/claude/workshop-pro-app-lozgih/werkstatt/');
+    expect(core.normalizeBase(core.githubBase({ owner: 'a', repo: 'b', branch: 'main', dir: 'werkstatt' }))).toBe('https://raw.githubusercontent.com/a/b/main/werkstatt/');
+    expect(() => core.githubBase({ owner: 'a/b', repo: 'c', branch: 'main', dir: 'x' })).toThrow();
+    expect(() => core.githubBase({ owner: 'a', repo: 'c', branch: '../x', dir: 'x' })).toThrow();
+  });
+  it('Zugriffsschlüssel geht nur an raw.githubusercontent.com über https', () => {
+    expect(core.authHeadersFor('https://raw.githubusercontent.com/a/b/main/werkstatt/update.json', token)).toEqual({ Authorization: `token ${token}` });
+    expect(core.authHeadersFor('https://example.org/werkstatt/update.json', token)).toEqual({});
+    expect(core.authHeadersFor('https://raw.githubusercontent.com.evil.example/x', token)).toEqual({});
+    expect(core.authHeadersFor('http://raw.githubusercontent.com/a/b/main/x', token)).toEqual({});
+    expect(core.authHeadersFor('https://raw.githubusercontent.com/a/b/main/x', '')).toEqual({});
+    expect(core.authHeadersFor('https://raw.githubusercontent.com/a/b/main/x', 'kurz')).toEqual({});
+    expect(core.authHeadersFor('https://raw.githubusercontent.com/a/b/main/x', 'mit leerzeichen und\nzeilenumbruch 1234567890')).toEqual({});
+  });
+});
 
 describe('Inhalts-Update des Windows-Programms', () => {
   it('Versionsvergleich', () => {

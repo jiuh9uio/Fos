@@ -51,6 +51,28 @@ function validateManifest(m) {
   return m;
 }
 
+/** Adresse des veröffentlichten Web-Ordners in einem GitHub-Repository (Rohdateien eines Zweigs). */
+function githubBase({ owner, repo, branch, dir }) {
+  const ok = (v) => typeof v === 'string' && /^[A-Za-z0-9._\-/]+$/.test(v) && !v.split('/').some((p) => p === '..' || p === '');
+  if (!ok(owner) || owner.includes('/') || !ok(repo) || repo.includes('/') || !ok(branch) || !ok(dir)) throw new Error('Die GitHub-Angaben sind ungültig.');
+  return `https://raw.githubusercontent.com/${owner}/${repo}/${branch}/${dir}/`;
+}
+
+/**
+ * Zugriffsschlüssel nur an GitHubs Rohdaten-Server senden, nie an eine andere Adresse.
+ * Liefert die Kopfzeilen für den Abruf (leer, wenn kein Schlüssel passt).
+ */
+function authHeadersFor(url, token) {
+  if (typeof token !== 'string' || !/^[A-Za-z0-9_]{20,255}$/.test(token)) return {};
+  let u;
+  try {
+    u = new URL(url);
+  } catch {
+    return {};
+  }
+  return u.protocol === 'https:' && u.hostname === 'raw.githubusercontent.com' ? { Authorization: `token ${token}` } : {};
+}
+
 const sha256 = (buf) => crypto.createHash('sha256').update(buf).digest('hex');
 
 /**
@@ -97,4 +119,4 @@ function activeContent(contentDir, bundledDir, bundledVersion) {
   return { dir: bundledDir, version: bundledVersion, source: 'programm' };
 }
 
-module.exports = { compareVersions, normalizeBase, validateManifest, installContent, activeContent, sha256 };
+module.exports = { githubBase, authHeadersFor, compareVersions, normalizeBase, validateManifest, installContent, activeContent, sha256 };
