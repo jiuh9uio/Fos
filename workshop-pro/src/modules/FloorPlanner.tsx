@@ -1,6 +1,6 @@
-import { useMemo, useRef, useState } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
 import { Crosshair, Plus, Printer, Trash2 } from 'lucide-react';
-import { planGeometry, PLAN_TEMPLATES, supportPoints, type FloorPlan, type PlanGeometry, type PlanRect } from '../calc/floorplan';
+import { isFree, planGeometry, PLAN_TEMPLATES, rectBounds, rectPts, supportPoints, type FloorPlan, type PlanGeometry, type PlanRect } from '../calc/floorplan';
 import type { Pt } from '../calc/flooring';
 import { layPattern, PATTERNS, type PatternId, type PatternResult } from '../calc/parquet';
 import { FLOOR_SHOP_DEFAULTS, floorShopping, slabShopping, TILE_SHOP_DEFAULTS, tileShopping, type FloorShopOptions, type ShopItem, type TileShopOptions } from '../calc/shopping';
@@ -8,7 +8,7 @@ import { fmt, uid } from '../core/num';
 import { fmtArea, fmtLength } from '../core/units';
 import { useSettings } from '../store/settings';
 import { useModuleState } from '../store/useModuleState';
-import { Card, Errors, Notice, NumField, NumInput, SaveBar, SelectField, Steps } from '../ui/components';
+import { Card, Errors, Notice, NumField, SaveBar, SelectField, Steps } from '../ui/components';
 import { attempt, PlanFrame, ShopCard, Slider } from './FloorShared';
 
 export const PLANNER_MODULE = 'boden-planer';
@@ -40,48 +40,73 @@ const DEFAULTS: PlannerState = {
   floorShop: FLOOR_SHOP_DEFAULTS, tileShop: TILE_SHOP_DEFAULTS, slopePercent: 2, centerSupport: false, supportReserve: 5,
 };
 const DUMMY_ROOM = { length: 1, width: 1, cutLength: 0, cutWidth: 0 };
-const clonePlan = (p: FloorPlan): FloorPlan => ({ rooms: p.rooms.map((r) => ({ ...r, id: uid('r') })), cutouts: p.cutouts.map((r) => ({ ...r, id: uid('c') })) });
+const clonePlan = (p: FloorPlan): FloorPlan => ({ rooms: p.rooms.map((r) => ({ ...r, id: uid('r'), pts: r.pts?.map((q) => ({ ...q })) })), cutouts: p.cutouts.map((r) => ({ ...r, id: uid('c'), pts: r.pts?.map((q) => ({ ...q })) })) });
+const ptsStr = (p: Pt[]) => p.map((q) => `${q.x.toFixed(2)},${q.y.toFixed(2)}`).join(' ');
 
-/** Zeichnung des Grundrisses mit Belag. Im Bearbeitungsmodus lassen sich Räume und Aussparungen mit dem Finger verschieben. */
-export function PlanSvg({ plan, geo, result, supports, flat, onMove }: { plan: FloorPlan; geo: PlanGeometry; result?: PatternResult | null; supports?: Pt[]; flat?: boolean; onMove?: (kind: 'rooms' | 'cutouts', id: string, x: number, y: number) => void }) {
+type Kind = 'rooms' | 'cutouts';
+interface PlanEdit {
+  /** ganze Fläche verschieben (dx, dy gegenüber dem Beginn der Geste) */
+  onShift: (kind: Kind, id: string, origin: PlanRect, dx: number, dy: number) => void;
+  /** einzelnen Eckpunkt einer freien Form setzen */
+  onVertex: (kind: Kind, id: string, index: number, x: number, y: number) => void;
+}
+
+/** Zeichnung des Grundrisses mit Belag. Im Bearbeitungsmodus lassen sich Flächen und Eckpunkte mit dem Finger verschieben. */
+export function PlanSvg({ plan, geo, result, supports, flat, edit }: { plan: FloorPlan; geo: PlanGeometry; result?: PatternResult | null; supports?: Pt[]; flat?: boolean; edit?: PlanEdit }) {
   const { bbox } = geo;
+  const clipId = useId().replace(/:/g, '');
   const W = bbox.x1 - bbox.x0, H = bbox.y1 - bbox.y0, big = Math.max(W, H);
   const m = big * 0.11, fs = big * 0.03, sw = big / 260;
-  const drag = useRef<{ kind: 'rooms' | 'cutouts'; id: string; sx: number; sy: number; ox: number; oy: number; k: number } | null>(null);
-  const start = (kind: 'rooms' | 'cutouts', r: PlanRect) => (e: React.PointerEvent<SVGRectElement>) => {
-    if (!onMove) return;
-    const ctm = e.currentTarget.ownerSVGElement?.getScreenCTM();
+  const drag = useRef<{ kind: Kind; origin: PlanRect; vertex: number | null; sx: number; sy: number; k: number } | null>(null);
+  const start = (kind: Kind, r: PlanRect, vertex: number | null) => (e: React.PointerEvent<SVGElement>) => {
+    if (!edit) return;
+    const ctm = (e.currentTarget as SVGGraphicsElement).ownerSVGElement?.getScreenCTM();
     if (!ctm || !ctm.a) return;
+    e.stopPropagation();
     e.currentTarget.setPointerCapture(e.pointerId);
-    drag.current = { kind, id: r.id, sx: e.clientX, sy: e.clientY, ox: r.x, oy: r.y, k: 1 / ctm.a };
+    drag.current = { kind, origin: { ...r, pts: r.pts?.map((q) => ({ ...q })) }, vertex, sx: e.clientX, sy: e.clientY, k: 1 / ctm.a };
   };
   const move = (e: React.PointerEvent) => {
     const d = drag.current;
-    if (!d || !onMove) return;
+    if (!d || !edit) return;
     const snap = (v: number) => Math.round(v / 50) * 50;
-    onMove(d.kind, d.id, snap(d.ox + (e.clientX - d.sx) * d.k), snap(d.oy + (e.clientY - d.sy) * d.k));
+    const dx = (e.clientX - d.sx) * d.k, dy = (e.clientY - d.sy) * d.k;
+    if (d.vertex === null) edit.onShift(d.kind, d.origin.id, d.origin, snap(dx), snap(dy));
+    else {
+      const p = d.origin.pts![d.vertex];
+      edit.onVertex(d.kind, d.origin.id, d.vertex, snap(p.x + dx), snap(p.y + dy));
+    }
   };
   const end = () => { drag.current = null; };
   const dx = bbox.x0 - m * 0.55, dy = bbox.y0 - m * 0.55, t = fs * 0.45;
-  const label = (r: PlanRect, cls: string) => (r.w > fs * 5 && r.h > fs * 2.6 ? (
-    <g key={`l${r.id}`} className={cls} pointerEvents="none">
-      <text x={r.x + r.w / 2} y={r.y + r.h / 2 - fs * 0.15} fontSize={fs} textAnchor="middle" fontWeight="700">{r.name}</text>
-      <text x={r.x + r.w / 2} y={r.y + r.h / 2 + fs * 0.95} fontSize={fs * 0.78} textAnchor="middle">{fmt(r.w / 1000, 2)} × {fmt(r.h / 1000, 2)} m</text>
-    </g>
-  ) : null);
+  const label = (r: PlanRect, cls: string) => {
+    const b = rectBounds(r), w = b.x1 - b.x0, h = b.y1 - b.y0;
+    return w > fs * 5 && h > fs * 2.6 ? (
+      <g key={`l${r.id}`} className={cls} pointerEvents="none">
+        <text x={b.x0 + w / 2} y={b.y0 + h / 2 - fs * 0.15} fontSize={fs} textAnchor="middle" fontWeight="700">{r.name}</text>
+        <text x={b.x0 + w / 2} y={b.y0 + h / 2 + fs * 0.95} fontSize={fs * 0.78} textAnchor="middle">{fmt(w / 1000, 2)} × {fmt(h / 1000, 2)} m</text>
+      </g>
+    ) : null;
+  };
+  const handles = (kind: Kind, r: PlanRect) => (isFree(r) && edit ? r.pts!.map((q, i) => <circle key={`${r.id}-${i}`} data-vertex={`${r.id}-${i}`} cx={q.x} cy={q.y} r={big / 55} className="plan-vertex" strokeWidth={sw} onPointerDown={start(kind, r, i)} />) : null);
   const bar = big > 6000 ? 2000 : big > 2500 ? 1000 : 250;
   return (
-    <svg className={`sheet-svg tile-svg ${onMove ? 'plan-edit' : ''}`} viewBox={`${bbox.x0 - m} ${bbox.y0 - m} ${W + m * 1.4} ${H + m * 1.75}`} role="img" aria-label={`Grundriss mit ${plan.rooms.length} Raumflächen und ${plan.cutouts.length} Aussparungen`} onPointerMove={move} onPointerUp={end} onPointerCancel={end}>
-      {!result && geo.rawBoxes.map((b, i) => <rect key={i} x={b.x0} y={b.y0} width={b.x1 - b.x0} height={b.y1 - b.y0} className="plan-area" />)}
-      {result?.pieces.map((p, i) => p.polys.map((poly, j) => (
-        <polygon key={`${i}-${j}`} data-piece={p.kind} data-full={p.full ? '1' : '0'} points={poly.map((q) => `${q.x.toFixed(2)},${q.y.toFixed(2)}`).join(' ')} className={`plan-piece ${p.full ? `full tone-${flat ? 0 : p.tone}` : 'cutp'}`} strokeWidth={big / 430} />
-      )))}
-      {onMove && plan.rooms.map((r) => <rect key={r.id} data-room={r.id} x={r.x} y={r.y} width={r.w} height={r.h} className="plan-handle" strokeWidth={sw * 0.8} onPointerDown={start('rooms', r)} />)}
-      {plan.cutouts.map((r) => <rect key={r.id} data-cutout={r.id} x={r.x} y={r.y} width={r.w} height={r.h} className={`plan-cutout ${onMove ? 'plan-handle' : ''}`} strokeWidth={sw * 0.8} strokeDasharray={`${sw * 4} ${sw * 3}`} onPointerDown={start('cutouts', r)} />)}
-      {geo.outline.map((s, i) => <line key={`o${i}`} x1={s.x1} y1={s.y1} x2={s.x2} y2={s.y2} className="tile-outline" strokeWidth={sw * 2} strokeLinecap="square" />)}
+    <svg className={`sheet-svg tile-svg ${edit ? 'plan-edit' : ''}`} viewBox={`${bbox.x0 - m} ${bbox.y0 - m} ${W + m * 1.4} ${H + m * 1.75}`} role="img" aria-label={`Grundriss mit ${plan.rooms.length} Raumflächen und ${plan.cutouts.length} Aussparungen`} onPointerMove={move} onPointerUp={end} onPointerCancel={end}>
+      {result && <defs><clipPath id={clipId}>{geo.parts.map((p, i) => <polygon key={i} points={ptsStr(p)} />)}</clipPath></defs>}
+      {!result && geo.rawParts.map((p, i) => <polygon key={i} points={ptsStr(p)} className="plan-area" />)}
+      {result && (
+        <g clipPath={`url(#${clipId})`}>
+          {result.pieces.map((p, i) => <polygon key={i} data-piece={p.kind} data-full={p.full ? '1' : '0'} points={ptsStr(p.outline)} className={`plan-piece ${p.full ? `full tone-${flat ? 0 : p.tone}` : 'cutp'}`} strokeWidth={big / 430} />)}
+        </g>
+      )}
+      {edit && plan.rooms.map((r) => <polygon key={r.id} data-room={r.id} points={ptsStr(rectPts(r))} className="plan-handle" strokeWidth={sw * 0.8} onPointerDown={start('rooms', r, null)} />)}
+      {plan.cutouts.map((r) => <polygon key={r.id} data-cutout={r.id} points={ptsStr(rectPts(r))} className={`plan-cutout ${edit ? 'plan-handle' : ''}`} strokeWidth={sw * 0.8} strokeDasharray={`${sw * 4} ${sw * 3}`} onPointerDown={start('cutouts', r, null)} />)}
+      {geo.outline.map((sg, i) => <line key={`o${i}`} x1={sg.x1} y1={sg.y1} x2={sg.x2} y2={sg.y2} className="tile-outline" strokeWidth={sw * 2} strokeLinecap="round" />)}
       {supports?.map((p, i) => <circle key={`s${i}`} data-support cx={p.x} cy={p.y} r={big / 190} className="plan-support" />)}
       {plan.rooms.filter((r) => !/durchgang/i.test(r.name)).map((r) => label(r, 'plan-label'))}
       {plan.cutouts.map((r) => label(r, 'plan-label cut'))}
+      {plan.rooms.map((r) => handles('rooms', r))}
+      {plan.cutouts.map((r) => handles('cutouts', r))}
       <g className="tile-dim" strokeWidth={sw * 0.5}>
         <line x1={bbox.x0} y1={dy} x2={bbox.x1} y2={dy} /><line x1={bbox.x0} y1={dy - t} x2={bbox.x0} y2={dy + t} /><line x1={bbox.x1} y1={dy - t} x2={bbox.x1} y2={dy + t} />
         <text x={(bbox.x0 + bbox.x1) / 2} y={dy - fs * 0.6} fontSize={fs} textAnchor="middle">{fmt(W / 1000, 2)} m</text>
@@ -94,25 +119,53 @@ export function PlanSvg({ plan, geo, result, supports, flat, onMove }: { plan: F
   );
 }
 
-function RectRows({ list, kind, set, remove, lu }: { list: PlanRect[]; kind: string; set: (id: string, p: Partial<PlanRect>) => void; remove: (id: string) => void; lu: string }) {
-  void lu;
+function RectRows({ list, kind, set, remove }: { list: PlanRect[]; kind: string; set: (id: string, p: Partial<PlanRect>) => void; remove: (id: string) => void }) {
+  const toFree = (r: PlanRect) => set(r.id, { pts: rectPts(r).map((q) => ({ ...q })) });
+  const toRect = (r: PlanRect) => { const b = rectBounds(r); set(r.id, { pts: undefined, x: b.x0, y: b.y0, w: b.x1 - b.x0, h: b.y1 - b.y0 }); };
+  /** Neuer Eckpunkt in der Mitte der längsten Kante */
+  const addCorner = (r: PlanRect) => {
+    const p = r.pts!;
+    let best = 0, len = -1;
+    p.forEach((q, i) => { const n = p[(i + 1) % p.length]; const l = Math.hypot(n.x - q.x, n.y - q.y); if (l > len) { len = l; best = i; } });
+    const q = p[best], n = p[(best + 1) % p.length];
+    set(r.id, { pts: [...p.slice(0, best + 1), { x: Math.round((q.x + n.x) / 2), y: Math.round((q.y + n.y) / 2) }, ...p.slice(best + 1)] });
+  };
   return (
-    <div className="table-wrap">
-      <table className="grid">
-        <thead><tr><th>{kind}</th><th>Länge</th><th>Breite</th><th title="Abstand der linken Kante vom Nullpunkt">Position X</th><th title="Abstand der oberen Kante vom Nullpunkt">Position Y</th><th /></tr></thead>
-        <tbody>
-          {list.map((r) => (
-            <tr key={r.id}>
-              <td><input type="text" value={r.name} aria-label={`Bezeichnung ${kind}`} onChange={(e) => set(r.id, { name: e.target.value })} /></td>
-              <td><NumInput length value={r.w} ariaLabel={`${r.name} Länge`} onChange={(v) => set(r.id, { w: v })} /></td>
-              <td><NumInput length value={r.h} ariaLabel={`${r.name} Breite`} onChange={(v) => set(r.id, { h: v })} /></td>
-              <td><NumInput length value={r.x} ariaLabel={`${r.name} Position X`} onChange={(v) => set(r.id, { x: v })} /></td>
-              <td><NumInput length value={r.y} ariaLabel={`${r.name} Position Y`} onChange={(v) => set(r.id, { y: v })} /></td>
-              <td><button className="btn icon ghost" aria-label={`${r.name} entfernen`} onClick={() => remove(r.id)}><Trash2 size={16} /></button></td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <div className="rect-list">
+      {list.map((r) => (
+        <div key={r.id} className="subform op-row" data-rect={r.id}>
+          <div className="form-grid">
+            <label className="field"><span className="field-label">{kind}</span><input type="text" value={r.name} aria-label={`Bezeichnung ${kind}`} onChange={(e) => set(r.id, { name: e.target.value })} /></label>
+            {!isFree(r) && <>
+              <NumField label="Länge" length value={r.w} onChange={(v) => set(r.id, { w: v })} />
+              <NumField label="Breite" length value={r.h} onChange={(v) => set(r.id, { h: v })} />
+              <NumField label="Position X" length value={r.x} onChange={(v) => set(r.id, { x: v })} />
+              <NumField label="Position Y" length value={r.y} onChange={(v) => set(r.id, { y: v })} />
+            </>}
+          </div>
+          {isFree(r) && (
+            <details className="advanced" open>
+              <summary>Eckpunkte ({r.pts!.length}) – in der Zeichnung verschiebbar</summary>
+              <div className="pts-grid">
+                {r.pts!.map((q, i) => (
+                  <span key={i} className="door-row">
+                    <NumField label={`Ecke ${i + 1}: X`} length value={q.x} onChange={(v) => set(r.id, { pts: r.pts!.map((o, k) => (k === i ? { ...o, x: v } : o)) })} />
+                    <NumField label="Y" length value={q.y} onChange={(v) => set(r.id, { pts: r.pts!.map((o, k) => (k === i ? { ...o, y: v } : o)) })} />
+                    <button className="btn icon ghost" aria-label={`Ecke ${i + 1} entfernen`} disabled={r.pts!.length <= 3} onClick={() => set(r.id, { pts: r.pts!.filter((_, k) => k !== i) })}><Trash2 size={16} /></button>
+                  </span>
+                ))}
+              </div>
+            </details>
+          )}
+          <div className="variants">
+            {isFree(r) ? <>
+              <button className="btn small" onClick={() => addCorner(r)}><Plus size={14} /> Ecke</button>
+              <button className="btn small" onClick={() => toRect(r)}>Wieder Rechteck</button>
+            </> : <button className="btn small" onClick={() => toFree(r)}>Schräge Wände (freie Form)</button>}
+            <button className="btn small danger" onClick={() => remove(r.id)}><Trash2 size={14} /> Entfernen</button>
+          </div>
+        </div>
+      ))}
     </div>
   );
 }
@@ -141,19 +194,24 @@ export function FloorPlanner({ initialPattern }: { initialPattern?: string | nul
   }
   const setRect = (kind: 'rooms' | 'cutouts') => (id: string, p: Partial<PlanRect>) => setState((st) => ({ ...st, plan: { ...st.plan, [kind]: st.plan[kind].map((r) => (r.id === id ? { ...r, ...p } : r)) } }));
   const removeRect = (kind: 'rooms' | 'cutouts') => (id: string) => setState((st) => ({ ...st, plan: { ...st.plan, [kind]: st.plan[kind].filter((r) => r.id !== id) } }));
+  const edit: PlanEdit = {
+    onShift: (kind, id, o, dx, dy) => setRect(kind)(id, o.pts ? { pts: o.pts.map((q) => ({ x: q.x + dx, y: q.y + dy })) } : { x: o.x + dx, y: o.y + dy }),
+    onVertex: (kind, id, index, x, y) => setState((st) => ({ ...st, plan: { ...st.plan, [kind]: st.plan[kind].map((r) => (r.id === id && r.pts ? { ...r, pts: r.pts.map((q, k) => (k === index ? { x, y } : q)) } : r)) } })),
+  };
   const addRect = (kind: 'rooms' | 'cutouts', name: string, w: number, h: number) => setState((st) => {
-    const right = Math.max(0, ...st.plan.rooms.map((r) => r.x + r.w));
-    const first = st.plan.rooms[0];
-    const r: PlanRect = kind === 'rooms' ? { id: uid('r'), name, x: right, y: first?.y ?? 0, w, h } : { id: uid('c'), name, x: first?.x ?? 0, y: first?.y ?? 0, w, h };
+    const bounds = st.plan.rooms.map(rectBounds);
+    const right = Math.max(0, ...bounds.map((b) => b.x1));
+    const first = bounds[0];
+    const r: PlanRect = kind === 'rooms' ? { id: uid('r'), name, x: right, y: first?.y0 ?? 0, w, h } : { id: uid('c'), name, x: first?.x0 ?? 0, y: first?.y0 ?? 0, w, h };
     return { ...st, plan: { ...st.plan, [kind]: [...st.plan[kind], r] } };
   });
 
   const geoRaw = useMemo(() => attempt(() => planGeometry(s.plan, 0)), [s.plan]);
   const geo = useMemo(() => attempt(() => planGeometry(s.plan, s.gap)), [s.plan, s.gap]);
   const jointed = s.covering === 'fliesen' || s.covering === 'platten';
-  const lay = useMemo(() => (geo.value ? attempt(() => layPattern({ pattern: s.pattern, room: DUMMY_ROOM, gap: 0, boxes: geo.value!.boxes, plankLength: s.length + (jointed ? s.joint : 0), plankWidth: s.width + (jointed ? s.joint : 0), direction: s.direction, diagonal: s.diagonal, offsetX: s.offsetX, offsetY: s.offsetY, wastePercent: s.wastePercent })) : { value: undefined, error: undefined }), [geo.value, s.pattern, s.length, s.width, s.joint, jointed, s.direction, s.diagonal, s.offsetX, s.offsetY, s.wastePercent]);
+  const lay = useMemo(() => (geo.value ? attempt(() => layPattern({ pattern: s.pattern, room: DUMMY_ROOM, gap: 0, ...(geo.value!.mode === 'box' ? { boxes: geo.value!.boxes } : { parts: geo.value!.parts }), plankLength: s.length + (jointed ? s.joint : 0), plankWidth: s.width + (jointed ? s.joint : 0), direction: s.direction, diagonal: s.diagonal, offsetX: s.offsetX, offsetY: s.offsetY, wastePercent: s.wastePercent })) : { value: undefined, error: undefined }), [geo.value, s.pattern, s.length, s.width, s.joint, jointed, s.direction, s.diagonal, s.offsetX, s.offsetY, s.wastePercent]);
   const r = lay.value;
-  const supports = useMemo(() => (r && geo.value && s.covering === 'platten' ? supportPoints(r.pieces, geo.value.boxes, s.centerSupport) : undefined), [r, geo.value, s.covering, s.centerSupport]);
+  const supports = useMemo(() => (r && geo.value && s.covering === 'platten' ? supportPoints(r.pieces, geo.value.parts, s.centerSupport, geo.value.outline.flatMap((o) => [{ x: o.x1, y: o.y1 }, { x: o.x2, y: o.y2 }]), s.gap * 1.5 + 1) : undefined), [r, geo.value, s.covering, s.centerSupport]);
   const need = r ? r.kinds.reduce((a, k) => a + k.need, 0) : 0;
   const [plural, singular] = COVER_PIECE[s.covering];
   const title = `${COVER_LABEL[s.covering].split(' ')[0]} ${s.plan.rooms.filter((x) => !/durchgang/i.test(x.name)).map((x) => x.name).join(', ')}`;
@@ -174,7 +232,7 @@ export function FloorPlanner({ initialPattern }: { initialPattern?: string | nul
   return (
     <>
       <Card className="step-card">
-        <StepHead n="01" title="Grundriss anlegen" text="Räume mit ihren Maßen eintragen, Nischen und Aussparungen abziehen. Räume und Aussparungen lassen sich in der Zeichnung mit dem Finger verschieben." />
+        <StepHead n="01" title="Grundriss anlegen" text="Räume mit ihren Maßen eintragen, Nischen und Aussparungen abziehen. Flächen und – bei schrägen Wänden – einzelne Ecken lassen sich in der Zeichnung mit dem Finger verschieben." />
         <div className="variants no-print">
           <span className="muted small">Vorlage:</span>
           {PLAN_TEMPLATES.map((t) => <button key={t.key} className="btn small" onClick={() => patch({ plan: clonePlan(t.plan), offsetX: 0, offsetY: 0 })}>{t.name}</button>)}
@@ -182,7 +240,7 @@ export function FloorPlanner({ initialPattern }: { initialPattern?: string | nul
         {geoRaw.error && <Errors errors={[geoRaw.error]} />}
         {geoRaw.value && (
           <div className="plan-frame no-print">
-            <PlanSvg plan={s.plan} geo={geoRaw.value} onMove={(kind, id, x, y) => setRect(kind)(id, { x, y })} />
+            <PlanSvg plan={s.plan} geo={geoRaw.value} edit={edit} />
             <div className="plan-summary">
               <div><span>Bodenfläche</span><b data-area>{fmtArea(geoRaw.value.area, lu)}</b></div>
               <div><span>Umfang</span><b>{fmt(geoRaw.value.perimeter / 1000, 2)} m</b></div>
@@ -195,9 +253,9 @@ export function FloorPlanner({ initialPattern }: { initialPattern?: string | nul
           <button className="btn small" onClick={() => addRect('cutouts', `Aussparung ${s.plan.cutouts.length + 1}`, 1000, 600)}><Plus size={14} /> Aussparung</button>
         </div>
         <div className="no-print">
-          <RectRows list={s.plan.rooms} kind="Raum" set={setRect('rooms')} remove={removeRect('rooms')} lu={lu} />
-          {s.plan.cutouts.length > 0 && <RectRows list={s.plan.cutouts} kind="Aussparung" set={setRect('cutouts')} remove={removeRect('cutouts')} lu={lu} />}
-          <p className="muted small">Räume, die sich berühren oder überlappen, bilden eine gemeinsame Fläche. Für eine Türöffnung zwischen zwei Räumen einen „Durchgang“ in Wandstärke dazwischen setzen – dann läuft das Verlegeraster durch. Schräge Wände und runde Formen sind nicht abbildbar.</p>
+          <RectRows list={s.plan.rooms} kind="Raum" set={setRect('rooms')} remove={removeRect('rooms')} />
+          {s.plan.cutouts.length > 0 && <RectRows list={s.plan.cutouts} kind="Aussparung" set={setRect('cutouts')} remove={removeRect('cutouts')} />}
+          <p className="muted small">Räume, die sich berühren oder überlappen, bilden eine gemeinsame Fläche. Für eine Türöffnung zwischen zwei Räumen einen „Durchgang“ in Wandstärke dazwischen setzen – dann läuft das Verlegeraster durch. Für schräge Wände eine Fläche auf „freie Form“ stellen und die Eckpunkte in der Zeichnung verschieben oder als Maße eintragen. Rundungen lassen sich mit mehreren Ecken annähern.</p>
         </div>
       </Card>
 

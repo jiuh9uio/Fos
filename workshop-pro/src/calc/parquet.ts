@@ -14,6 +14,7 @@
  */
 import { CalcError, requireNonNegative, requirePositive } from '../core/num';
 import { boxesArea, clipToBox, polyArea, roomBoxes, type Box, type Pt, type Room } from './flooring';
+import { clipConvex, polyBox } from './polygeo';
 
 export type PatternId =
   | 'fischgraet1' | 'fischgraet2' | 'fischgraet3'
@@ -196,6 +197,8 @@ export interface PatternInput {
   wastePercent: number;
   /** Verlegefläche als disjunkte Rechtecke (Grundriss-Planer); ersetzt Raum und Dehnfuge */
   boxes?: Box[];
+  /** Verlegefläche als konvexe, gegen den Uhrzeigersinn orientierte Teilflächen (Grundrisse mit schrägen Wänden) */
+  parts?: Pt[][];
 }
 
 export interface PatternPiece { kind: string; tone: 0 | 1 | 2; full: boolean; area: number; polys: Pt[][]; /** ungeschnittener Umriss des Stücks */ outline: Pt[] }
@@ -223,11 +226,13 @@ export function layPattern(i: PatternInput): PatternResult {
   requireNonNegative(i.wastePercent, 'Verschnittzuschlag');
   if (!Number.isFinite(i.offsetX) || !Number.isFinite(i.offsetY)) throw new CalcError('Die Musterverschiebung muss eine Zahl sein.');
   const geo = patternGeometry(i.pattern, i.plankLength, i.plankWidth);
-  const boxes = i.boxes ?? roomBoxes(i.room, i.gap);
-  if (boxes.length === 0) throw new CalcError('Keine Verlegefläche vorhanden.');
-  const netArea = boxesArea(boxes);
-  const bx0 = Math.min(...boxes.map((b) => b.x0)), by0 = Math.min(...boxes.map((b) => b.y0));
-  const bx1 = Math.max(...boxes.map((b) => b.x1)), by1 = Math.max(...boxes.map((b) => b.y1));
+  const parts = i.parts && i.parts.length ? i.parts.map((p) => ({ p, b: polyBox(p) })) : null;
+  const boxes = parts ? [] : i.boxes ?? roomBoxes(i.room, i.gap);
+  if (!parts && boxes.length === 0) throw new CalcError('Keine Verlegefläche vorhanden.');
+  const netArea = parts ? parts.reduce((a, x) => a + polyArea(x.p), 0) : boxesArea(boxes);
+  const ext = parts ? parts.map((x) => x.b) : boxes;
+  const bx0 = Math.min(...ext.map((b) => b.x0)), by0 = Math.min(...ext.map((b) => b.y0));
+  const bx1 = Math.max(...ext.map((b) => b.x1)), by1 = Math.max(...ext.map((b) => b.y1));
   const cx = (bx0 + bx1) / 2 + i.offsetX, cy = (by0 + by1) / 2 + i.offsetY;
   const angle = geo.baseAngle + (i.direction === 'breite' ? 90 : 0) + (i.diagonal ? 45 : 0);
   const rad = (angle * Math.PI) / 180;
@@ -273,6 +278,17 @@ export function layPattern(i: PatternInput): PatternResult {
           if (maxX <= bx0 || minX >= bx1 || maxY <= by0 || minY >= by1) continue;
           const polys: Pt[][] = [];
           let area = 0;
+          if (parts) {
+            for (const part of parts) {
+              if (maxX <= part.b.x0 || minX >= part.b.x1 || maxY <= part.b.y0 || minY >= part.b.y1) continue;
+              const c = clipConvex(poly, part.p);
+              const ar = c.length >= 3 ? polyArea(c) : 0;
+              if (ar > 1e-3) {
+                polys.push(c);
+                area += ar;
+              }
+            }
+          }
           for (const box of boxes) {
             const c = clipToBox(poly, box);
             const ar = c.length >= 3 ? polyArea(c) : 0;

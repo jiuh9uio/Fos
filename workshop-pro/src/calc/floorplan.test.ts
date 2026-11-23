@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CalcError } from '../core/num';
 import { boxesArea } from './flooring';
-import { PLAN_TEMPLATES, planGeometry, supportPoints, type FloorPlan } from './floorplan';
+import { PLAN_TEMPLATES, planGeometry, rectPts, supportPoints, type FloorPlan } from './floorplan';
 import { layPattern, PATTERNS } from './parquet';
 
 const rect: FloorPlan = { rooms: [{ id: 'a', name: 'Raum', x: 0, y: 0, w: 4000, h: 3000 }], cutouts: [] };
@@ -59,9 +59,9 @@ describe('Grundriss', () => {
   it('alle Vorlagen und alle Muster: Belag deckt die Verlegefläche genau', () => {
     for (const t of PLAN_TEMPLATES) {
       const g = planGeometry(t.plan, 8);
-      expect(disjoint(g.boxes), t.key).toBe(true);
+      if (g.mode === 'box') expect(disjoint(g.boxes), t.key).toBe(true);
       for (const p of PATTERNS) {
-        const r = layPattern({ pattern: p.id, room: { length: 1, width: 1, cutLength: 0, cutWidth: 0 }, gap: 0, boxes: g.boxes, plankLength: 500, plankWidth: 100, direction: 'laenge', diagonal: false, offsetX: 13, offsetY: 7, wastePercent: 10 });
+        const r = layPattern({ pattern: p.id, room: { length: 1, width: 1, cutLength: 0, cutWidth: 0 }, gap: 0, ...(g.mode === 'box' ? { boxes: g.boxes } : { parts: g.parts }), plankLength: 500, plankWidth: 100, direction: 'laenge', diagonal: false, offsetX: 13, offsetY: 7, wastePercent: 10 });
         expect(r.warnings, `${t.key} ${p.id}`).toEqual([]);
         expect(r.laidArea).toBeCloseTo(g.netArea, 0);
       }
@@ -72,8 +72,8 @@ describe('Grundriss', () => {
     const g = planGeometry({ rooms: [{ id: 'a', name: 'T', x: 0, y: 0, w: 1200, h: 1200 }], cutouts: [] }, 0);
     const r = layPattern({ pattern: 'parallel', room: { length: 1, width: 1, cutLength: 0, cutWidth: 0 }, gap: 0, boxes: g.boxes, plankLength: 600, plankWidth: 600, direction: 'laenge', diagonal: false, offsetX: 300, offsetY: 300, wastePercent: 0 });
     expect(r.full).toBe(4);
-    expect(supportPoints(r.pieces, g.boxes, false)).toHaveLength(9);
-    expect(supportPoints(r.pieces, g.boxes, true)).toHaveLength(13);
+    expect(supportPoints(r.pieces, g.parts, false)).toHaveLength(9);
+    expect(supportPoints(r.pieces, g.parts, true)).toHaveLength(13);
   });
 
   it('Stelzlager bei Zuschnitten: Lager auch am Rand der Fläche', () => {
@@ -82,6 +82,68 @@ describe('Grundriss', () => {
     const r = layPattern({ pattern: 'parallel', room: { length: 1, width: 1, cutLength: 0, cutWidth: 0 }, gap: 0, boxes: g.boxes, plankLength: 600, plankWidth: 600, direction: 'laenge', diagonal: false, offsetX: -150, offsetY: 0, wastePercent: 0 });
     expect(r.full).toBe(1);
     expect(r.cut).toBe(1);
-    expect(supportPoints(r.pieces, g.boxes, false)).toHaveLength(6);
+    expect(supportPoints(r.pieces, g.parts, false)).toHaveLength(6);
+  });
+
+  describe('schräge Wände', () => {
+    const asFree = (plan: FloorPlan): FloorPlan => ({ rooms: plan.rooms.map((r) => ({ ...r, pts: rectPts(r) })), cutouts: plan.cutouts.map((r) => ({ ...r, pts: rectPts(r) })) });
+
+    it('Vieleck-Rechnung stimmt mit der Raster-Rechnung überein (rechtwinklige Vorlagen als freie Form)', () => {
+      for (const t of PLAN_TEMPLATES.filter((x) => x.key !== 'schraeg')) {
+        const box = planGeometry(t.plan, 10), poly = planGeometry(asFree(t.plan), 10);
+        expect(poly.mode).toBe('poly');
+        expect(poly.area, t.key).toBeCloseTo(box.area, 1);
+        expect(poly.perimeter, t.key).toBeCloseTo(box.perimeter, 0);
+        // An einspringenden Ecken rundet die Vieleck-Rechnung die Fuge aus – Abweichung nur dort, wenige mm² je Ecke
+        expect(Math.abs(poly.netArea - box.netArea), t.key).toBeLessThan(400);
+      }
+    });
+
+    it('Trapezraum: Fläche, Umfang und Randfuge', () => {
+      const tr: FloorPlan = { rooms: [{ id: 'a', name: 'Raum', x: 0, y: 0, w: 0, h: 0, pts: [{ x: 0, y: 0 }, { x: 4000, y: 0 }, { x: 3000, y: 3000 }, { x: 0, y: 3000 }] }], cutouts: [] };
+      const g = planGeometry(tr, 0);
+      expect(g.area).toBeCloseTo(((4000 + 3000) / 2) * 3000, 3);
+      expect(g.perimeter).toBeCloseTo(4000 + 3000 + 3000 + Math.hypot(1000, 3000), 3);
+      const e = planGeometry(tr, 10);
+      // Verlegefläche = Fläche − Fuge · Umfang + Eckanteile (klein, positiv)
+      const approx = g.area - 10 * g.perimeter;
+      expect(e.netArea).toBeGreaterThan(approx);
+      expect(e.netArea).toBeLessThan(approx + 1000);
+    });
+
+    it('alle Muster decken Grundrisse mit schrägen Wänden genau', () => {
+      const g = planGeometry(PLAN_TEMPLATES.find((t) => t.key === 'schraeg')!.plan, 8);
+      for (const p of PATTERNS) {
+        for (const diagonal of [false, true]) {
+          const r = layPattern({ pattern: p.id, room: { length: 1, width: 1, cutLength: 0, cutWidth: 0 }, gap: 0, parts: g.parts, plankLength: 500, plankWidth: 100, direction: 'laenge', diagonal, offsetX: 13, offsetY: 7, wastePercent: 10 });
+          expect(r.warnings, p.id).toEqual([]);
+          expect(r.laidArea).toBeCloseTo(g.netArea, 0);
+          expect(r.full).toBeGreaterThan(0);
+        }
+      }
+    });
+
+    it('schräge Aussparung und überlappende freie Räume', () => {
+      const plan: FloorPlan = {
+        rooms: [{ id: 'a', name: 'A', x: 0, y: 0, w: 3000, h: 2000 }, { id: 'b', name: 'B', x: 0, y: 0, w: 0, h: 0, pts: [{ x: 2000, y: 0 }, { x: 5000, y: 0 }, { x: 5000, y: 2000 }, { x: 2000, y: 2000 }] }],
+        cutouts: [{ id: 'c', name: 'Dreieck', x: 0, y: 0, w: 0, h: 0, pts: [{ x: 0, y: 0 }, { x: 1000, y: 0 }, { x: 0, y: 1000 }] }],
+      };
+      const g = planGeometry(plan, 0);
+      expect(g.area).toBeCloseTo(5000 * 2000 - 500000, 2);
+      // Umfang: Rechteck 14000 − zwei Katheten 2000 + Hypotenuse
+      expect(g.perimeter).toBeCloseTo(14000 - 2000 + Math.hypot(1000, 1000), 0);
+    });
+
+    it('sich selbst schneidende Form wird abgelehnt', () => {
+      expect(() => planGeometry({ rooms: [{ id: 'a', name: 'X', x: 0, y: 0, w: 0, h: 0, pts: [{ x: 0, y: 0 }, { x: 2000, y: 2000 }, { x: 2000, y: 0 }, { x: 0, y: 2000 }] }], cutouts: [] }, 0)).toThrow(CalcError);
+    });
+
+    it('Stelzlager am schrägen Rand', () => {
+      const g = planGeometry(PLAN_TEMPLATES.find((t) => t.key === 'schraeg')!.plan, 0);
+      const r = layPattern({ pattern: 'parallel', room: { length: 1, width: 1, cutLength: 0, cutWidth: 0 }, gap: 0, parts: g.parts, plankLength: 600, plankWidth: 600, direction: 'laenge', diagonal: false, offsetX: 0, offsetY: 0, wastePercent: 0 });
+      const sup = supportPoints(r.pieces, g.parts, false);
+      expect(sup.length).toBeGreaterThan(r.full);
+      for (const p of sup) expect(g.parts.some((c) => c.length >= 3 && p.x >= g.bbox.x0 - 0.01 && p.x <= g.bbox.x1 + 0.01)).toBe(true);
+    });
   });
 });

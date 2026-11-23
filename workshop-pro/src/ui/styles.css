@@ -802,3 +802,7 @@ tr.row-done td:nth-child(2) { text-decoration: line-through; }
 .plan-edit { touch-action: pan-y; }
 @media print { .plan-cutout { fill: #fff; stroke: #000; } .plan-support { fill: #000; } }
 .plan-edit, .plan-edit text { -webkit-user-select: none; user-select: none; }
+.plan-vertex { fill: var(--surface); stroke: var(--accent); cursor: grab; touch-action: none; }
+.plan-vertex:active { fill: var(--accent); cursor: grabbing; }
+.rect-list .op-row { margin: 0.5rem 0; } .rect-list .variants { margin: 0.2rem 0 0; }
+.pts-grid { display: grid; gap: 0.3rem 1rem; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); }
