@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Copy, Plus, Printer, Trash2, Zap } from 'lucide-react';
+import { Copy, Plus, Printer, Share2, Trash2, Zap } from 'lucide-react';
 import { uid } from '../core/num';
 import { COMMON_WOOD_SCREW_D, COMMON_WOOD_SCREW_L, SCREW_TYPES } from '../data/screwData';
 import { useModuleState } from '../store/useModuleState';
@@ -50,6 +50,40 @@ export function LabelView({ item, w, h }: { item: LabelItem; w: number; h: numbe
     </div>
   );
 }
+
+/**
+ * Etikett als PNG zeichnen (Standard 300 dpi) – gleiche Zeilenaufteilung und Schriftgrößen wie die Druckansicht.
+ * Für Etikettendrucker, die nur über die Hersteller-App drucken: Bild teilen oder speichern und dort öffnen.
+ */
+export function labelCanvas(item: LabelItem, w: number, h: number, dpi = 300): HTMLCanvasElement {
+  const k = dpi / 25.4; // px je mm
+  const c = document.createElement('canvas');
+  c.width = Math.round(w * k);
+  c.height = Math.round(h * k);
+  const ctx = c.getContext('2d');
+  if (!ctx) throw new Error('Zeichenfläche nicht verfügbar.');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, c.width, c.height);
+  ctx.fillStyle = '#000';
+  ctx.textBaseline = 'top';
+  const lines: { text: string; size: number; weight: number }[] = [];
+  if (item.title) lines.push({ text: item.title, size: labelFont(item.title, w, h * 0.17), weight: 600 });
+  if (item.size) lines.push({ text: item.size, size: labelFont(item.size, w, h * (item.title || item.detail ? 0.4 : 0.6)), weight: 800 });
+  if (item.detail) lines.push({ text: item.detail, size: labelFont(item.detail, w, h * 0.14), weight: 400 });
+  const gap = 0.4;
+  const total = lines.reduce((a, l) => a + l.size * 1.05, 0) + gap * Math.max(0, lines.length - 1);
+  let y = (h - total) / 2;
+  for (const l of lines) {
+    ctx.font = `${l.weight} ${l.size * k}px Arial, Helvetica, sans-serif`;
+    // Sicherheitsnetz: zu breite Zeilen auf die nutzbare Breite stauchen
+    ctx.fillText(l.text, 2 * k, y * k, (w - 4) * k);
+    y += l.size * 1.05 + gap;
+  }
+  return c;
+}
+
+const canvasBlob = (c: HTMLCanvasElement) => new Promise<Blob>((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('Bild konnte nicht erzeugt werden.'))), 'image/png'));
+const fileName = (l: LabelItem, i: number) => `etikett-${String(i + 1).padStart(2, '0')}-${(l.size || l.title || 'leer').replace(/[^\wäöüÄÖÜß]+/g, '_').slice(0, 30)}.png`;
 
 function setPrintMode(on: boolean, w = 0, h = 0) {
   document.documentElement.classList.toggle('print-labels', on);
@@ -101,6 +135,31 @@ export function LabelsTab() {
       setPrintMode(false);
     }
   };
+  const shareImages = async () => {
+    try {
+      const items = s.labels.filter((l) => l.title || l.size || l.detail);
+      const files = await Promise.all(items.map(async (l, i) => new File([await canvasBlob(labelCanvas(l, w, h))], fileName(l, i), { type: 'image/png' })));
+      if (!files.length) return;
+      const nav = navigator as Navigator & { canShare?: (d: { files: File[] }) => boolean };
+      if (nav.share && nav.canShare?.({ files })) {
+        await nav.share({ files, title: 'Etiketten' });
+        setMsg({ kind: 'ok', text: `${files.length} Etikettenbild(er) geteilt.` });
+      } else {
+        for (const f of files) {
+          const url = URL.createObjectURL(f);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = f.name;
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 2000);
+        }
+        setMsg({ kind: 'ok', text: `${files.length} Etikettenbild(er) gespeichert (${Math.round((w / 25.4) * 300)} × ${Math.round((h / 25.4) * 300)} Pixel, 300 dpi).` });
+      }
+    } catch (e) {
+      if (e instanceof DOMException && e.name === 'AbortError') return; // Teilen abgebrochen
+      setMsg({ kind: 'error', text: e instanceof Error ? e.message : 'Bilder konnten nicht erzeugt werden.' });
+    }
+  };
   const generate = () => {
     const lengths = gen.lengths.split(/[;,\s]+/).map((x) => x.trim().replace(',', '.')).filter(Boolean).map(Number).filter((n) => Number.isFinite(n) && n > 0);
     if (!lengths.length) { setMsg({ kind: 'error', text: 'Bitte mindestens eine Länge angeben, z. B. „30, 40, 50“.' }); return; }
@@ -135,12 +194,14 @@ export function LabelsTab() {
         <div className="row-actions">
           <button className="btn primary" disabled={!valid || total === 0} onClick={printDialog}><Printer size={16} /> {total} Etikett(en) drucken</button>
           {api && <button className="btn" disabled={!valid || total === 0} onClick={printDirect}><Zap size={16} /> Direkt drucken</button>}
+          <button className="btn" disabled={!valid || s.labels.length === 0} onClick={shareImages}><Share2 size={16} /> Als Bilder teilen / speichern</button>
         </div>
         {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
         <p className="muted small">
           Gedruckt wird ein Etikett je Seite im gewählten Format – der Etikettendrucker muss im Betriebssystem installiert sein (Treiber des Herstellers). Im Druckdialog den Etikettendrucker wählen, Ränder „Keine“ und Skalierung 100 %.
-          {api ? ' „Direkt drucken“ sendet ohne Dialog an den oben gewählten Drucker.' : ' Im Windows-Programm gibt es zusätzlich „Direkt drucken“ ohne Dialog.'} Vom iPad aus geht es nur, wenn der Drucker AirPrint unterstützt.
+          {api ? ' „Direkt drucken“ sendet ohne Dialog an den oben gewählten Drucker.' : ' Im Windows-Programm gibt es zusätzlich „Direkt drucken“ ohne Dialog.'} Vom Handy oder iPad: direkt drucken nur mit AirPrint- (Apple) bzw. Mopria-fähigem Drucker (Android) im selben WLAN.
         </p>
+        <p className="muted small">Für Bluetooth-Etikettendrucker, die nur über die Hersteller-App drucken: „Als Bilder teilen / speichern“ erzeugt je Etikett ein PNG in Originalgröße (300 dpi), das sich in der Drucker-App öffnen lässt. Stückzahlen stellst du dann dort ein.</p>
       </Card>
 
       <Card title="Schrauben-Etiketten erzeugen">
