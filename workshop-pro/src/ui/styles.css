@@ -720,3 +720,25 @@ tr.row-done td:nth-child(2) { text-decoration: line-through; }
 .tool-advice .tool-name { font-size: 1.35rem; font-weight: 780; letter-spacing: -0.02em; line-height: 1.2; }
 .tool-advice details { margin-top: 0.35rem; font-size: 0.86rem; } .tool-advice summary { cursor: pointer; color: var(--muted); }
 .tool-advice ul { margin: 0.3rem 0 0; padding-left: 1.1rem; }
+
+/* Trockenbau */
+.dry-svg { max-height: 46vh; }
+.dry-board { fill: var(--surface-2); stroke: var(--muted); }
+.dry-joint { stroke: var(--muted); stroke-dasharray: 40 30; }
+.dry-stud { stroke: var(--bau); }
+.dry-uw { stroke: var(--accent); }
+.dry-door { fill: var(--bg); stroke: var(--danger); }
+.dry-hanger { fill: var(--danger); }
+.door-row { display: inline-flex; align-items: flex-end; gap: 0.4rem; flex-wrap: wrap; }
+.door-row .field { width: 8.5rem; }
+.shop-group h4 { margin-top: 1rem; }
+.shop-list { list-style: none; margin: 0; padding: 0; }
+.shop-list li { display: flex; align-items: center; gap: 0.8rem; padding: 0.65rem 0.4rem; border-top: 1px solid var(--border); cursor: pointer; border-radius: 10px; transition: background 0.15s, opacity 0.2s; }
+.shop-list li:hover { background: var(--surface-2); }
+.shop-list li.got { opacity: 0.45; } .shop-list li.got strong { text-decoration: line-through; }
+.shop-list input[type='checkbox'] { width: 24px; height: 24px; flex: none; }
+.shop-qty { flex: none; min-width: 5.2rem; font-size: 1.25rem; font-weight: 780; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; color: var(--accent); }
+.shop-qty small { font-size: 0.72rem; font-weight: 600; color: var(--muted); }
+.shop-list .grow { gap: 0; }
+@media print { .shop-list li { padding: 2mm 0; opacity: 1 !important; } .shop-list li::before { content: '☐'; font-size: 13pt; } .shop-qty { color: #000; font-size: 11pt; min-width: 24mm; } .shop-list li.got strong { text-decoration: none; } }
+@media print { .card.shop-card { break-inside: auto; } .shop-list li { break-inside: avoid; } }
