@@ -6,7 +6,7 @@ import { sawSteps, type PieceInfo, type SawStep } from '../../calc/cutting/sawGu
 import { CalcError, fmt } from '../../core/num';
 import { fmtLength } from '../../core/units';
 import { useSettings } from '../../store/settings';
-import { recommend } from '../../calc/cutting/machines';
+import { recommend, SAW_TYPES } from '../../calc/cutting/machines';
 import { useMachines } from '../../store/machines';
 import { useGuide } from '../../ui/useGuide';
 import { ToolAdvice } from './MachinePark';
@@ -99,7 +99,7 @@ export function SawGuide({ sheet, sheetNo, kerf, trim, thickness, partIndex, don
               <b data-fence>{fmtLength(step.fence, lu)}</b>
               <small>Fertigmaß ohne Sägefuge · Schnittlänge {fmtLength(step.horizontal ? step.piece.w : step.piece.h, lu)}</small>
             </div>
-            {rec && <ToolAdvice rec={rec} count={machines.length} />}
+            {rec && <ToolAdvice rec={rec} count={machines.filter((m) => SAW_TYPES.includes(m.type)).length} />}
             <dl>
               <dt>Werkstück auf der Säge</dt>
               <dd>{i === 0 ? (trim > 0 ? `Ganze Platte, rundum ${fmtLength(trim, lu)} besäumt` : 'Ganze Platte') : 'Zwischenstück'} · {fmtLength(step.piece.w, lu, false)} × {fmtLength(step.piece.h, lu)}</dd>

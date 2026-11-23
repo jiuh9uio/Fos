@@ -8,7 +8,10 @@ import { fmtLength } from '../core/units';
 import { removeProgram, saveProgram, usePrograms } from '../store/programs';
 import { useSettings } from '../store/settings';
 import { useModuleState } from '../store/useModuleState';
+import { recommendWork, WORK_TYPES } from '../calc/cutting/machines';
+import { useMachines } from '../store/machines';
 import { useGuide } from '../ui/useGuide';
+import { MachinePark, ToolAdvice } from './cutting/MachinePark';
 import { Card, Errors, Notice, NumField, PageHeader, SelectField, Tabs } from '../ui/components';
 
 export const PROGRAM_MODULE = 'programme';
@@ -81,6 +84,8 @@ function WorkGuide({ name, part, plan, qty, onClose }: { name: string; part: Wor
   const step = g < total ? plan.steps[i] : null;
   const doneIds = useMemo(() => new Set(plan.steps.slice(0, i).map((s) => s.opId)), [plan, i]);
   const lastOfPiece = step !== null && i === n - 1;
+  const machines = useMachines();
+  const rec = step ? recommendWork(machines, step.job) : null;
   return createPortal(
     <div className="saw-guide no-print" role="dialog" aria-modal="true" aria-label={`Bearbeitungsführung ${name}`}>
       <header>
@@ -99,6 +104,7 @@ function WorkGuide({ name, part, plan, qty, onClose }: { name: string; part: Wor
             <div className="saw-fence two">
               {step.main.map((mv) => <div key={mv.label}><span>{mv.label}</span><b data-main>{fmtLength(mv.value, lu)}</b></div>)}
             </div>
+            {rec && <ToolAdvice rec={rec} count={machines.filter((m) => WORK_TYPES.includes(m.type)).length} />}
             <dl>
               {!step.toolChange && i > 0 && <><dt>Werkzeug</dt><dd>{step.tool} (bleibt eingespannt)</dd></>}
               {step.settings.map((s) => <div key={s.label}><dt>{s.label}</dt><dd>{s.text}</dd></div>)}
@@ -248,6 +254,8 @@ export default function ProgramsPage() {
               </div>
             ))}
           </Card>
+
+          <MachinePark types={WORK_TYPES} title="Meine Fräsen und Bohrmaschinen" />
 
           <Errors errors={plan.errors} />
           <Card

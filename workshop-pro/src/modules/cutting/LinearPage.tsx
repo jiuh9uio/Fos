@@ -9,7 +9,7 @@ import { useSettings } from '../../store/settings';
 import { useModuleState } from '../../store/useModuleState';
 import { Card, Errors, Notice, NumField, NumInput, SaveBar, Stat } from '../../ui/components';
 import { barSteps } from '../../calc/cutting/sawGuide';
-import { recommend } from '../../calc/cutting/machines';
+import { recommend, SAW_TYPES } from '../../calc/cutting/machines';
 import { useMachines } from '../../store/machines';
 import { useGuide } from '../../ui/useGuide';
 import { MachinePark, ToolAdvice } from './MachinePark';
@@ -97,7 +97,7 @@ function LinearGuide({ sig, bars, trimStart, kerf, partIndex, onClose }: { sig: 
               <b data-fence>{fmtLength(step.stop, lu)}</b>
               <small>{step.kind === 'anschnitt' ? 'Stangenanfang sauber schneiden' : 'Fertigmaß des Teils, ohne Sägefuge'}</small>
             </div>
-            {rec && <ToolAdvice rec={rec} count={machines.length} />}
+            {rec && <ToolAdvice rec={rec} count={machines.filter((m) => SAW_TYPES.includes(m.type)).length} />}
             {rec?.best && <p className="muted small">Der Stangenquerschnitt ist nicht erfasst – Schnittbreite und -höhe der Säge selbst prüfen.</p>}
             <dl>
               {step.cut && <><dt>Es entsteht</dt><dd><strong>Teil {step.cut.label} · {step.cut.name}</strong></dd></>}
@@ -203,7 +203,7 @@ export function LinearPage() {
         </div>
       </Card>
 
-      <MachinePark />
+      <MachinePark types={SAW_TYPES} />
 
       <Errors errors={solution.errors} />
 

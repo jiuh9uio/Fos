@@ -36,6 +36,8 @@ export interface PlanStep {
   shapes: Shape[];
   /** Einzelpositionen (Lochreihe) */
   positions: { x: number; y: number }[];
+  /** Kenngrößen für den Gerätevorschlag */
+  job: { op: 'bohren' | 'falz' | 'nut' | 'einsetznut' | 'tasche'; depth: number; d?: number; edgeDist?: number };
 }
 
 export interface Plan { steps: PlanStep[]; errors: string[]; shapes: { opId: string; shapes: Shape[] }[] }
@@ -142,9 +144,25 @@ function check(op: Op, part: WorkPart, name: string): string[] {
 
 const EDGE_TEXT = { vorn: 'vordere Längskante', hinten: 'hintere Längskante', links: 'linke Querkante', rechts: 'rechte Querkante' } as const;
 
+function jobOf(op: Op, part: WorkPart): PlanStep['job'] {
+  const eff = (d: number) => (d <= EPS || d >= part.thickness - EPS ? part.thickness : d);
+  const edge = (x: number, y: number) => Math.min(x, part.length - x, y, part.width - y);
+  switch (op.type) {
+    case 'bohrung': return { op: 'bohren', depth: eff(op.depth), d: op.d, edgeDist: edge(op.x, op.y) };
+    case 'lochreihe': return { op: 'bohren', depth: eff(op.depth), d: op.d, edgeDist: Math.max(...holePositions(op).map((p) => edge(p.x, p.y))) };
+    case 'nut': {
+      const run = op.axis === 'x' ? part.length : part.width;
+      const full = op.from <= EPS && (op.to <= 0 || op.to >= run - EPS);
+      return { op: full ? 'nut' : 'einsetznut', depth: op.depth };
+    }
+    case 'falz': return { op: 'falz', depth: op.depth };
+    case 'tasche': return { op: 'tasche', depth: eff(op.depth) };
+  }
+}
+
 function step(op: Op, part: WorkPart, nr: number): Omit<PlanStep, 'toolChange'> {
   const shapes = opShapes(op, part);
-  const base = { opId: op.id, type: op.type, shapes, positions: [] as { x: number; y: number }[] };
+  const base = { opId: op.id, type: op.type, shapes, positions: [] as { x: number; y: number }[], job: jobOf(op, part) };
   switch (op.type) {
     case 'bohrung':
       return { ...base, title: `Bohrung ${nr}`, tool: `Bohrer Ø ${fm(op.d)} mm`, main: [{ label: 'X ab linker Kante', value: op.x }, { label: 'Y ab Vorderkante', value: op.y }], settings: [{ label: 'Tiefe', text: depthText(op.depth, part.thickness) }] };

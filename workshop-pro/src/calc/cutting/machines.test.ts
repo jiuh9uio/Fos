@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkMachine, machineErrors, recommend, type CutJob, type Machine } from './machines';
+import { checkMachine, machineErrors, recommend, recommendWork, type CutJob, type Machine } from './machines';
 
 const base = { cutHeight: 0, ripWidth: 0, maxCutLength: 0, crossWidth: 0, maxPiece: 0 };
 const tisch: Machine = { ...base, id: 't', type: 'tisch', name: 'Tischkreissäge', ripWidth: 600, cutHeight: 70, maxPiece: 1300 };
@@ -42,5 +42,38 @@ describe('Werkzeugvorschlag', () => {
     const r = recommend([leer], job({}));
     expect(r.best).toBeNull();
     expect(r.incomplete).toHaveLength(1);
+  });
+
+  it('Sägevorschlag ignoriert Fräsen und Bohrmaschinen', () => {
+    const of: Machine = { ...base, id: 'o', type: 'oberfraese', name: 'Oberfräse', maxDepth: 55 };
+    const r = recommend([of], job({}));
+    expect(r.best).toBeNull();
+    expect(r.others).toHaveLength(0);
+  });
+});
+
+describe('Gerätevorschlag Bohren und Fräsen', () => {
+  const of: Machine = { ...base, id: 'o', type: 'oberfraese', name: 'Oberfräse', maxDepth: 55 };
+  const tf: Machine = { ...base, id: 'f', type: 'tischfraese', name: 'Frästisch' };
+  const sb: Machine = { ...base, id: 'b', type: 'staenderbohr', name: 'Ständerbohrmaschine', maxDia: 16, throat: 150, stroke: 60 };
+  const as: Machine = { ...base, id: 'a', type: 'bohrschrauber', name: 'Akkuschrauber', maxDia: 35 };
+  const all = [of, tf, sb, as, tisch];
+  it('Loch nahe der Kante: Ständerbohrmaschine; Loch in Plattenmitte: Akkuschrauber (Ausladung reicht nicht)', () => {
+    expect(recommendWork(all, { op: 'bohren', depth: 13, d: 5, edgeDist: 37 }).best!.machine.id).toBe('b');
+    const r = recommendWork(all, { op: 'bohren', depth: 19, d: 8, edgeDist: 280 });
+    expect(r.best!.machine.id).toBe('a');
+    expect(r.others.find((c) => c.machine.id === 'b')!.reasons.join(' ')).toContain('Ausladung');
+  });
+  it('durchgehende Nut und Falz: Frästisch; Einsetznut und Tasche: Oberfräse', () => {
+    expect(recommendWork(all, { op: 'nut', depth: 8 }).best!.machine.id).toBe('f');
+    expect(recommendWork(all, { op: 'falz', depth: 9 }).best!.machine.id).toBe('f');
+    expect(recommendWork(all, { op: 'einsetznut', depth: 8 }).best!.machine.id).toBe('o');
+    expect(recommendWork(all, { op: 'tasche', depth: 10 }).best!.machine.id).toBe('o');
+  });
+  it('zu tief für die Oberfräse und kein Frästisch: kein Vorschlag', () => {
+    expect(recommendWork([of], { op: 'tasche', depth: 60 }).best).toBeNull();
+  });
+  it('Sägen werden beim Bohren und Fräsen nicht bewertet', () => {
+    expect(recommendWork([tisch], { op: 'nut', depth: 8 }).others).toHaveLength(0);
   });
 });

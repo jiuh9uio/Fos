@@ -8,6 +8,7 @@ import { addRemnant, removeRemnant, useRemnants } from '../../store/projects';
 import { useSettings } from '../../store/settings';
 import { useModuleState } from '../../store/useModuleState';
 import { Card, Errors, Notice, NumField, NumInput, SaveBar, Stat } from '../../ui/components';
+import { SAW_TYPES } from '../../calc/cutting/machines';
 import { MachinePark } from './MachinePark';
 import { SawGuide } from './SawGuide';
 import { partColor, SheetSvg } from './SheetSvg';
@@ -257,7 +258,7 @@ export function PanelPage() {
         <p className="muted small">„Längs“: Werkstücklänge parallel zur Plattenlänge (Faser läuft in Längsrichtung des Teils). „Frei drehbar“ nur bei richtungslosem Material.</p>
       </Card>
 
-      <MachinePark />
+      <MachinePark types={SAW_TYPES} />
 
       <Errors errors={solution.errors} />
 
