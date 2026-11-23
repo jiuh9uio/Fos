@@ -97,7 +97,7 @@ export default function SettingsPage() {
           className="btn danger"
           onClick={() => {
             if (!confirm('Wirklich ALLE lokalen Daten (Projekte, Entwürfe, Reststücklager, Einstellungen) löschen?')) return;
-            Object.keys(localStorage).filter((k) => k.startsWith('wp.')).forEach((k) => localStorage.removeItem(k));
+            Object.keys(localStorage).filter((k) => k.startsWith('wp.') || k.startsWith('wpsecret.')).forEach((k) => localStorage.removeItem(k));
             location.reload();
           }}
         >

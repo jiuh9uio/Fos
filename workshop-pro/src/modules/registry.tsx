@@ -1,5 +1,5 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
-import { Axe, BookOpen, Calculator, ClipboardList, Globe, Hammer, Package, Stethoscope, Anvil, Boxes, Cog, Drill, LayoutGrid, Wrench, FolderKanban, Grid2x2, LayoutDashboard, Puzzle, Ruler, Settings, Shapes, Star, Table2, type LucideIcon } from 'lucide-react';
+import { Axe, BookOpen, Bot, ShieldCheck, Calculator, ClipboardList, Globe, Hammer, Package, Stethoscope, Anvil, Boxes, Cog, Drill, LayoutGrid, Wrench, FolderKanban, Grid2x2, LayoutDashboard, Puzzle, Ruler, Settings, Shapes, Star, Table2, type LucideIcon } from 'lucide-react';
 
 /**
  * Zentrale Modulregistrierung. Ein neues Modul benötigt nur einen Eintrag hier
@@ -45,7 +45,7 @@ export const MODULES: ModuleDef[] = [
     component: lazy(() => import('./JointsPage')),
   },
   {
-    id: 'gewinde', section: 'Holz & Werkstatt', path: '/gewinde', title: 'Gewinde & Schrauben', icon: Ruler, status: 'fertig', description: 'ISO-Gewinde, Schrauben-Nachschlagewerk, Etikettendruck für Schraubenkästen',
+    id: 'gewinde', section: 'Holz & Werkstatt', path: '/gewinde', title: 'Gewinde & Schrauben', icon: Ruler, status: 'fertig', description: 'ISO-Gewinde, Schrauben, Dübel- und Ankerkatalog, Etikettendruck',
     planned: ['Gewindetoleranzen'],
     component: lazy(() => import('./ThreadsPage')),
   },
@@ -58,10 +58,12 @@ export const MODULES: ModuleDef[] = [
   { id: 'haustechnik', section: 'Bau & Technik', path: '/haustechnik', title: 'Haustechnik', icon: Wrench, status: 'fertig', description: 'SHK, Anzugsmomente, Elektro-Rechner, Leitungsdimensionierung, Ausbau', component: lazy(() => import('./TechnikPage')) },
   { id: 'bau', section: 'Bau & Technik', path: '/bau', title: 'Bau & Ausbau', icon: Hammer, status: 'fertig', description: 'Rohbau, Trockenbau, Maler, Fliesen, Dach, Türen und Fenster, Garten', component: lazy(() => import('./BauPage')) },
   { id: 'metall', section: 'Bau & Technik', path: '/metall', title: 'Metall & Mechanik', icon: Anvil, status: 'fertig', description: 'Profilgewichte, Zerspanung, Schweißen, Mechanik, Hydraulik, Druckluft', component: lazy(() => import('./MetallPage')) },
+  { id: 'pruefung', section: 'Bau & Technik', path: '/pruefung', title: 'Elektroprüfung', icon: ShieldCheck, status: 'fertig', description: 'Messprotokolle: Sichtprüfung, Messwerte je Stromkreis, Auswertung, Druck', component: lazy(() => import('./InspectionPage')) },
   { id: 'diagnose', section: 'Bau & Technik', path: '/diagnose', title: 'Diagnose', icon: Stethoscope, status: 'fertig', description: 'Störungen Schritt für Schritt eingrenzen und am Gerät dokumentieren', component: lazy(() => import('./DiagnosisPage')) },
   { id: 'inventar', section: 'Betrieb', path: '/inventar', title: 'Inventar & Wartung', icon: ClipboardList, status: 'fertig', description: 'Objekte, Anlagen, Werkzeuge, Messgeräte, Wartungsfristen, QR-Codes', component: lazy(() => import('./InventoryPage')) },
   { id: 'lager', section: 'Betrieb', path: '/lager', title: 'Material & Lager', icon: Package, status: 'fertig', description: 'Artikel, Bestände, Mindestbestand, Bestellliste', component: lazy(() => import('./StockPage')) },
   { id: 'kalkulation', section: 'Betrieb', path: '/kalkulation', title: 'Kalkulation', icon: Calculator, status: 'fertig', description: 'Projektkosten, Angebotspreis netto/brutto, Stundensatz', component: lazy(() => import('./CostingPage')) },
+  { id: 'assistent', section: 'Wissen', path: '/assistent', title: 'KI-Assistent', icon: Bot, status: 'fertig', description: 'Fragen in normaler Sprache; rechnet mit den Rechnern der App (eigener API-Schlüssel nötig)', component: lazy(() => import('./AssistantPage')) },
   { id: 'nachschlagen', section: 'Wissen', path: '/nachschlagen', title: 'Nachschlagen', icon: Globe, status: 'fertig', description: 'Websuche für Herstellerangaben, eigene Werte-Datenbank mit Quellen', component: lazy(() => import('./LookupPage')) },
   { id: 'geometrie', section: 'Wissen', path: '/geometrie', title: 'Geometrie', icon: Shapes, status: 'fertig', description: 'Flächen, Körper, Winkel, Gehrung, Schifter, Gewicht, Einheiten', component: lazy(() => import('./GeometryPage')) },
   {

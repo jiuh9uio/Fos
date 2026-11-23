@@ -1,1 +1,0 @@
-import{N as e,O as t,dt as n,pt as r}from"./index-Bxoc2f-a.js";var i=r(n(),1);function a(n,r,a){let[o,s]=(0,i.useState)(()=>{let e=t(n,null);return typeof e!=`object`||!e?r:a?a(e,r):{...r,...e}});return(0,i.useEffect)(()=>{e(n,o)},[n,o]),{state:o,setState:s,patch:(0,i.useCallback)(e=>s(t=>({...t,...e})),[]),reset:(0,i.useCallback)(()=>s(r),[r])}}export{a as t};

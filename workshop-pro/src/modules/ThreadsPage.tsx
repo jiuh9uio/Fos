@@ -4,6 +4,7 @@ import { COARSE_THREADS, FINE_THREADS, THREAD_CHECKED, threadLabel, type ThreadS
 import { useModuleState } from '../store/useModuleState';
 import { useSearchParams } from 'react-router-dom';
 import { Card, Errors, Notice, NumField, PageHeader, SaveBar, SelectField, Stat, Steps, Tabs } from '../ui/components';
+import { AnchorsTab } from './AnchorsTab';
 import { LabelsTab } from './LabelsTab';
 import { ScrewsTab } from './ScrewsTab';
 
@@ -14,18 +15,19 @@ const DEFAULTS: ThreadState = { series: 'regel', index: 8, d: 6, p: 1, depth: 12
 
 const mm = (v: number, d = 3) => `${fmt(v, d)} mm`;
 
-type ThreadTab = 'gewinde' | 'schrauben' | 'etiketten';
+type ThreadTab = 'gewinde' | 'schrauben' | 'duebel' | 'etiketten';
 
 export default function ThreadsPage() {
   const [params, setParams] = useSearchParams();
   const t = params.get('teil');
-  const tab: ThreadTab = t === 'schrauben' || t === 'etiketten' ? t : 'gewinde';
+  const tab: ThreadTab = t === 'schrauben' || t === 'etiketten' || t === 'duebel' ? t : 'gewinde';
   return (
     <>
-      <PageHeader moduleId={THREAD_MODULE} title="Gewinde & Schrauben" subtitle="Metrische Gewinde, Schrauben-Nachschlagewerk und Etikettendruck für Schraubenkästen" />
-      <Tabs<ThreadTab> value={tab} onChange={(v) => setParams(v === 'gewinde' ? {} : { teil: v }, { replace: true })} tabs={[{ id: 'gewinde', label: 'Gewinde' }, { id: 'schrauben', label: 'Schrauben' }, { id: 'etiketten', label: 'Etiketten drucken' }]} />
+      <PageHeader moduleId={THREAD_MODULE} title="Gewinde & Schrauben" subtitle="Metrische Gewinde, Schrauben, Dübel- und Ankerkatalog, Etikettendruck" />
+      <Tabs<ThreadTab> value={tab} onChange={(v) => setParams(v === 'gewinde' ? {} : { teil: v }, { replace: true })} tabs={[{ id: 'gewinde', label: 'Gewinde' }, { id: 'schrauben', label: 'Schrauben' }, { id: 'duebel', label: 'Dübel & Anker' }, { id: 'etiketten', label: 'Etiketten drucken' }]} />
       {tab === 'gewinde' && <ThreadTabView />}
       {tab === 'schrauben' && <ScrewsTab />}
+      {tab === 'duebel' && <AnchorsTab />}
       {tab === 'etiketten' && <LabelsTab />}
     </>
   );

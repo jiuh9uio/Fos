@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.6.0. Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.7.0. Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -19,7 +19,7 @@ Legende: ✅ umgesetzt und getestet · 🟡 teilweise · ⏳ offen (bewusst noch
 
 | # | Thema | Stand | Umgesetzt in 0.5.0 | Offen |
 |---|---|---|---|---|
-| 1 | Elektrotechnik | 🟡 | Grundlagen (Reihen-/Parallelschaltung, Spannungs-/Stromteiler, Wirkungsgrad, Stern/Dreieck, Neutralleiterstrom, Transformator, Blindwiderstände, Arbeit) zusätzlich zu den vorhandenen Rechnern und der Leitungsdimensionierung | Schmelzsicherungen, Selektivität, thermische Kurzschlussfestigkeit, Verlegearten E/F/Erde, weitere Isolierstoffe; Nachschlagewerk Schutztechnik (RCD-Typen, AFDD, SPD, Netzsysteme); interaktive Schaltbilder; strukturierte Prüfprotokolle |
+| 1 | Elektrotechnik | 🟡 | ab 0.7.0: Messprotokolle (Sichtprüfung, Messwerte je Stromkreis, Auswertung gegen editierbare Grenzwerte, Druck, Vermerk in der Anlagenhistorie); Grundlagen (Reihen-/Parallelschaltung, Spannungs-/Stromteiler, Wirkungsgrad, Stern/Dreieck, Neutralleiterstrom, Transformator, Blindwiderstände, Arbeit) zusätzlich zu den vorhandenen Rechnern und der Leitungsdimensionierung | Schmelzsicherungen, Selektivität, thermische Kurzschlussfestigkeit, Verlegearten E/F/Erde, weitere Isolierstoffe; Nachschlagewerk Schutztechnik (RCD-Typen, AFDD, SPD, Netzsysteme); interaktive Schaltbilder; strukturierte Prüfprotokolle |
 | 2 | Sanitär / Rohrleitungen | 🟡 | Druckverlust (Darcy-Weisbach, Reynolds, Swamee-Jain), Einzelwiderstände, Förderhöhe/Pumpenleistung, Füllzeit, Rohrbogen/Etage, Querschnitt aus Volumenstrom | Rohr-Maßtabellen je Werkstoff, Schellenabstände, Dämmstärken, Anschlussmaße (alles Norm-/Herstellerdaten, die erst verifiziert werden müssen) |
 | 3 | Heizung | 🟡 | Überschlägige Heizlast, U-Wert, Heizkörper bei anderen Systemtemperaturen, Wärmemenge/Aufheizzeit, Pufferspeicher, Fußbodenheizung-Rohrlänge, Wärmepumpe (COP/JAZ), Heizkosten | Rohrnetzdimensionierung, hydraulischer Abgleich als geführter Ablauf |
 | 4 | Lüftung / Klima | 🟡 | Luftwechsel, Kanal rund/eckig, Druckverlust, Ventilatorleistung, Lufterwärmung, Wärmerückgewinnung, Mischluft, Taupunkt, Luftfeuchte, Kondensationsprüfung | Filterdatenbank, Lüftungsprotokolle, Ventilatorkennlinien, Kühllast; Sollwerte für Küchenabluft nur mit verifizierten Regelwerksdaten |
@@ -28,7 +28,7 @@ Legende: ✅ umgesetzt und getestet · 🟡 teilweise · ⏳ offen (bewusst noch
 | 7 | Fliesen / Bodenbeläge | 🟡 | Fugenmörtel, Kleber, Sockel, Ausgleichsmasse, Diagonalverlegung, Paketbedarf (+ Fischgrät/Dielen/Fliesenbedarf) | grafischer Fliesen-Verlegeplaner mit Türöffnungen und Aussparungen |
 | 8 | Maler | 🟡 | Tapete, Beschichtung nach Verbrauch, Schichtdicke/Ergiebigkeit, Materialkosten (+ Farbe, Wandfläche) | Beschichtungsdatenbank |
 | 9 | Metall | ✅ | Profilgewichte (7 Formen), Längenausdehnung, Teilkreis-Lochbild, Abwicklung; Drehen, Fräsen, Gewindeschneiden, Rautiefe; Kehl-/V-Naht, Streckenenergie, Schweißzeit | Biegeradien-Tabellen, Schweißpositionsübersicht |
-| 10 | Befestigung / Dübel | ⏳ | – (Holzschrauben-Regeln und Schraubenarten vorhanden) | Dübel-/Ankerkatalog. Tragfähigkeiten nur mit produktbezogenen Zulassungsdaten – deshalb als Katalog ohne Lastwerte geplant, mit Websuche zur Zulassung |
+| 10 | Befestigung / Dübel | 🟡 | ab 0.7.0: Katalog mit 16 Befestigungsarten (Prinzip, Untergründe, Montage, Produktbeispiele von fischer, Hilti, TOX, Würth, Upat), Auswahl nach Untergrund und Last, Montagerechner für Kunststoffdübel, Suche nach Zulassungen | Lastwerte, Rand- und Achsabstände (bewusst nicht: nur aus der Zulassung des Produkts); Maßtabellen je Produkt |
 | 11 | Werkzeugdatenbank | ✅ | Inventar-Art „Werkzeug“ mit Stammdaten, Garantie, Wartung, Historie, QR-Code | Fotos/Dateien in der App (benötigt IndexedDB-Ablage) |
 | 12 | Messgeräte | 🟡 | Inventar-Art „Messgerät“ mit Kalibrierintervallen und Messwert-Historie | Messunsicherheits- und Toleranzrechner, Zertifikatsablage |
 | 13 | Gebäudeverwaltung | ✅ | Objekte, Anlagen mit eindeutiger Kennung, Wartungsintervalle, Kalender, Mängel, Reparaturhistorie, Kosten, Ersatzteile aus dem Lager, QR-Code je Gerät | Raum-/Etagenstruktur als eigene Datensätze, Erinnerungen als Benachrichtigung (benötigt Push/Server) |
@@ -37,7 +37,7 @@ Legende: ✅ umgesetzt und getestet · 🟡 teilweise · ⏳ offen (bewusst noch
 | 16 | Nachschlagewerk | 🟡 | Globale Volltextsuche über Module, alle Rechner, Materialien, Normen, Verbindungen, Schrauben, Diagnosen | redaktionelle Wissensartikel mit Quellen und Gültigkeitsstand |
 | 17 | Lager | ✅ | Artikel, Lagerorte, Bestände nur über Buchungen, Mindestbestand, Bestellliste nach Lieferant, Lagerwert, Etikett je Artikel | Reservierungen für Projekte, Barcode-Scan mit Kamera |
 | 18 | Projekt / Kalkulation | ✅ | Zuschlagskalkulation netto/brutto, Deckungsbeitrag, Stundensatz; ab 0.6.0: Projektstatus und Kunde, Aufgaben mit Terminen und Fortschritt, Zeiterfassung mit Stoppuhr, Ausgaben, Lagerentnahme mit Projektbezug, Nachkalkulation (Soll-Ist), Angebot mit Positionen aus der Kalkulation und Druck/PDF | Fotos, Kalenderansicht, Rechnungsstellung (bewusst nicht: steuerrechtliche Pflichtangaben) |
-| 19 | KI-Assistent | ⏳ | – | setzt einen Server bzw. API-Schlüssel voraus; Architekturvorgabe: Zahlen ausschließlich aus den Rechenmodulen (siehe 4.4) |
+| 19 | KI-Assistent | 🟡 | ab 0.7.0: Assistent auf Basis der Claude Messages API mit eigenem API-Schlüssel des Nutzers, direkt aus der App (kein eigener Server); Werkzeuge: App-Suche, Rechner beschreiben, Rechner ausführen (`runCalc`), Wartungsübersicht nach Freigabe | Erläuterung von Zeichnungen, Materiallisten-Unterstützung, Gesprächsverlauf speichern; Live-Test mit echtem Schlüssel steht aus |
 | 20 | Spezialmodule | 🟡 | Dach & Fassade, Garten, Türen & Fenster (Glasgewicht, Maßkette), Energie (Amortisation, Wasser), Druckluft, Hydraulik, Mechanik | Zahnrad-/Federauslegung vertieft, Beschläge/Schließtechnik als Katalog |
 | 21 | Verknüpfung | 🟡 | siehe Abschnitt 4.2 | Elektroprojekt (Stromkreise → Leitungsrechner → Material → Prüfprotokoll), Raumprojekt |
 | 22 | Softwarequalität | ✅ | 213 Tests, zentrale Einheiten, Rechenweg, Datensicherung/Wiederherstellung, Offline, mobil geprüft | Barrierefreiheits-Audit, Versionskennzeichnung je Datensatz in der Oberfläche |
@@ -80,7 +80,8 @@ Grundsätze: Verknüpfung nur über IDs; Bestände ändern sich ausschließlich 
 1. **Möbelprojekt:** Korpusrechner → Zuschnittliste → Plattenzuschnitt → Materialliste im Projekt → Kalkulation → Angebot (Positionen aus der Kalkulation) → Zeiten, Ausgaben und Lagerentnahmen → Nachkalkulation.
 2. **Wartung:** Aufgabe am Gerät → „Erledigt“ mit Messwerten → Ersatzteil wird aus dem Lager ausgebucht (Buchung trägt Gerätebezug) → Kosten und nächste Fälligkeit in Historie und Kalender → Dashboard.
 3. **Störung:** Diagnosebaum → Ursache und Weg werden als offener Mangel in die Gerätehistorie geschrieben → erscheint im Wartungskalender und auf dem Dashboard.
-4. **KI-Assistent (geplant):** darf nur Rechner auswählen und befüllen (`runCalc`) und Suchtreffer erklären; numerische Ergebnisse, Normangaben und Produktdaten kommen nie aus dem Sprachmodell.
+4. **KI-Assistent:** wählt Rechner über die Suche aus und führt sie über `runCalc` aus (`assistant/tools.ts`); numerische Ergebnisse, Normangaben und Produktdaten kommen nie aus dem Sprachmodell. Die Gesprächsschleife (`assistant/loop.ts`) ist vom Netz getrennt und wird mit simulierten Antworten getestet.
+6. **Elektroprüfung:** Messprotokoll nutzt Messgeräte und Anlagen aus dem Inventar und vermerkt das Ergebnis in der Anlagenhistorie.
 5. **Lager → Etiketten / Kalkulation:** Artikel als Lagerplatz-Etikett drucken; Artikel mit Preis in die Kalkulation übernehmen.
 
 ## 5. Priorisierung und Entwicklungsplan
@@ -92,7 +93,7 @@ Grundsätze: Verknüpfung nur über IDs; Bestände ändern sich ausschließlich 
 | C ✅ 0.6.0 | Projektmanagement: Aufgaben, Zeiterfassung, Nachkalkulation, Angebotsdruck, Lagerentnahme je Projekt | benötigt Kalkulation und Lager aus A; offen: Lager-Reservierungen |
 | D | Nachschlagewerke mit Datenprüfung: Rohrmaße, Dübel-/Ankerkatalog, Beschichtungen, Schutztechnik | jeder Datensatz braucht Quelle und Prüfdatum – langsam, aber nur so zulässig |
 | E | Grafischer Fliesen-Verlegeplaner; Trockenbau-Plattenoptimierung | nutzt vorhandene Raum- und Zuschnittlogik |
-| F | 2D-Zeichnungseditor mit Bemaßung, SVG-/DXF-Export | großes, eigenständiges Paket |
+| F | 2D-Zeichnungseditor: Empfehlung, ihn nicht als vollwertiges CAD zu bauen, sondern höchstens als bemaßte Skizze (siehe Einschätzung im Projektverlauf) | großes, eigenständiges Paket mit unsicherem Nutzen |
 | G | Dateiablage (Fotos, Anleitungen) in IndexedDB; Kamera-Scan für QR/Barcode | Speicherarchitektur ändern, siehe 7 |
 | H | Geräteabgleich und KI-Assistent | erfordern einen Server – Grundsatzentscheidung nötig |
 
@@ -120,12 +121,13 @@ Grundsätze: Verknüpfung nur über IDs; Bestände ändern sich ausschließlich 
 | react, react-dom, react-router-dom | Oberfläche, Routing | ja (gebündelt) |
 | lucide-react | Symbole | ja (gebündelt) |
 | qrcode-generator | QR-Codes für Geräteetiketten | ja (gebündelt) – neu in 0.5.0 |
+| @anthropic-ai/sdk | KI-Assistent (Claude Messages API) | ja, wird erst beim Öffnen des Assistenten nachgeladen – neu in 0.7.0 |
 | vite, @vitejs/plugin-react, typescript | Build | nein |
 | vite-plugin-pwa (Workbox) | Offline-Betrieb | nur Build |
 | vitest, jsdom, @testing-library/react | Tests | nein |
 | electron, electron-builder | Windows-Programm | nur Desktop-Paket |
 
-Keine Serverkomponente, keine Analyse- oder Trackingdienste. Die einzige ausgehende Verbindung ist die vom Nutzer ausgelöste Websuche.
+Keine eigene Serverkomponente, keine Analyse- oder Trackingdienste. Ausgehende Verbindungen gibt es nur, wenn der Nutzer sie auslöst: die Websuche und – mit hinterlegtem API-Schlüssel – der KI-Assistent (api.anthropic.com). Der Schlüssel liegt nur lokal und ist nicht Teil der Datensicherung.
 
 ## 9. Umgang mit Fach- und Normdaten (verbindlich für alle Stufen)
 

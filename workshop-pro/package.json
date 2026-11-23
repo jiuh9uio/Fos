@@ -1,7 +1,7 @@
 {
   "name": "workshop-pro",
   "private": true,
-  "version": "0.6.0",
+  "version": "0.7.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -14,6 +14,7 @@
     "publish:web": "npm run build && node scripts/publish-web.mjs"
   },
   "devDependencies": {
+    "@anthropic-ai/sdk": "^1.12.0",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
@@ -23,14 +24,14 @@
     "electron-builder": "^26.18.0",
     "jsdom": "^31.0.1",
     "lucide-react": "^1.77.0",
+    "qrcode-generator": "^2.0.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.6",
     "typescript": "^7.0.2",
     "vite": "^8.3.8",
     "vite-plugin-pwa": "^2.0.0",
-    "vitest": "^5.1.1",
-    "qrcode-generator": "^2.0.4"
+    "vitest": "^5.1.1"
   },
   "description": "Werkstattrechner und Nachschlagewerk für Holz- und Metallbearbeitung",
   "author": "Workshop Pro",
@@ -64,6 +65,5 @@
       "de",
       "en-US"
     ]
-  },
-  "dependencies": {}
+  }
 }

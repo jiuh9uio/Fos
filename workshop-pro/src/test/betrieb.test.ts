@@ -140,8 +140,10 @@ describe('Datensicherung', () => {
     addAsset('werkzeug', 'Oberfräse');
     addArticle('Leim');
     localStorage.setItem('fremd', 'bleibt');
+    localStorage.setItem('wpsecret.aiKey', 'sk-ant-geheim'); // API-Schlüssel darf nie in die Sicherung
     const json = JSON.stringify(createBackup('test'));
     expect(Object.keys(parseBackup(json).data).sort()).toEqual(['wp.assets', 'wp.stock']);
+    expect(json).not.toContain('sk-ant-geheim');
     localStorage.setItem('wp.projects', '[{"id":"x"}]');
     localStorage.removeItem('wp.stock');
     const res = restoreBackup(json);

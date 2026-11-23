@@ -5,6 +5,7 @@
 import { GEOMETRY_CALCS } from '../calc/geometry';
 import { MILL_CALCS, SAW_CALCS } from '../calc/machining';
 import type { CalcDef } from '../core/calcdef';
+import { ANCHOR_TYPES } from '../data/anchorData';
 import { DIAG_TREES } from '../data/diagnosis';
 import { JOINTS } from '../data/jointsData';
 import { MATERIALS } from '../data/materialsDb';
@@ -14,10 +15,23 @@ import { MODULES } from './registry';
 import { TECH_SETS } from './TechnikPage';
 import { BAU_TABS, METALL_TABS } from './TradePage';
 
-export interface SearchEntry { title: string; sub: string; path: string; kind: 'Modul' | 'Rechner' | 'Material' | 'Norm' | 'Verbindung' | 'Schraube' | 'Diagnose'; text: string }
+export interface SearchEntry { title: string; sub: string; path: string; kind: 'Modul' | 'Rechner' | 'Material' | 'Norm' | 'Verbindung' | 'Schraube' | 'Dübel' | 'Diagnose'; text: string }
 
 const calcs = (list: CalcDef[], path: string, where: string): SearchEntry[] =>
   list.map((c) => ({ title: c.title, sub: `${where} · ${c.group}`, path: `${path}?rechner=${c.id}`, kind: 'Rechner', text: `${c.title} ${c.group} ${c.description ?? ''} ${c.inputs.map((i) => i.label).join(' ')} ${c.formula.join(' ')}` }));
+
+export interface CalcEntry { key: string; def: CalcDef; path: string; module: string }
+let calcCache: CalcEntry[] | null = null;
+/** Alle deklarativen Rechner der App mit eindeutigem Schlüssel „modul/id“ (Grundlage für Suche und Assistent). */
+export function allCalcs(): CalcEntry[] {
+  if (calcCache) return calcCache;
+  const add = (list: CalcDef[], path: string, module: string): CalcEntry[] => list.map((def) => ({ key: `${path.slice(1)}/${def.id}`, def, path: `${path}?rechner=${def.id}`, module }));
+  calcCache = [
+    ...add(GEOMETRY_CALCS, '/geometrie', 'Geometrie'), ...add(MILL_CALCS, '/fraesen', 'Fräsen'), ...add(SAW_CALCS, '/saegen', 'Sägen'),
+    ...add(Object.values(TECH_SETS).flat(), '/haustechnik', 'Haustechnik'), ...add(BAU_TABS.flatMap((t) => t.calcs), '/bau', 'Bau & Ausbau'), ...add(METALL_TABS.flatMap((t) => t.calcs), '/metall', 'Metall & Mechanik'),
+  ];
+  return calcCache;
+}
 
 let cache: SearchEntry[] | null = null;
 export function searchIndex(): SearchEntry[] {
@@ -34,6 +48,7 @@ export function searchIndex(): SearchEntry[] {
     ...NORMS.map((n): SearchEntry => ({ title: n.id, sub: n.title, path: '/normen', kind: 'Norm', text: `${n.id} ${n.title} ${n.area} ${n.note ?? ''}` })),
     ...JOINTS.map((j): SearchEntry => ({ title: j.name, sub: `Holzverbindung · ${j.group}`, path: '/holzverbindungen', kind: 'Verbindung', text: `${j.name} ${j.description} ${j.uses.join(' ')}` })),
     ...SCREW_TYPES.map((t): SearchEntry => ({ title: t.name, sub: 'Schraubenart', path: '/gewinde?teil=schrauben', kind: 'Schraube', text: `${t.name} ${t.description} ${t.uses.join(' ')}` })),
+    ...ANCHOR_TYPES.map((a): SearchEntry => ({ title: a.name, sub: 'Dübel & Anker', path: '/gewinde?teil=duebel', kind: 'Dübel', text: `${a.name} ${a.principle} ${a.products.map((p) => `${p.brand} ${p.name}`).join(' ')} ${a.notes.join(' ')}` })),
     ...DIAG_TREES.map((t): SearchEntry => ({ title: t.title, sub: `Diagnose · ${t.category}`, path: '/diagnose', kind: 'Diagnose', text: `${t.title} ${t.category} ${t.nodes.map((n) => n.question).join(' ')}` })),
   ];
   return cache;
