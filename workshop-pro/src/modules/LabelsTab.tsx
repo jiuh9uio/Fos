@@ -85,7 +85,7 @@ export function labelCanvas(item: LabelItem, w: number, h: number, dpi = 300): H
 const canvasBlob = (c: HTMLCanvasElement) => new Promise<Blob>((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('Bild konnte nicht erzeugt werden.'))), 'image/png'));
 const fileName = (l: LabelItem, i: number) => `etikett-${String(i + 1).padStart(2, '0')}-${(l.size || l.title || 'leer').replace(/[^\wäöüÄÖÜß]+/g, '_').slice(0, 30)}.png`;
 
-function setPrintMode(on: boolean, w = 0, h = 0) {
+export function setPrintMode(on: boolean, w = 0, h = 0) {
   document.documentElement.classList.toggle('print-labels', on);
   document.getElementById('label-page-style')?.remove();
   if (on) {

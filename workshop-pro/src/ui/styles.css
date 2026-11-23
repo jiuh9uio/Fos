@@ -246,3 +246,31 @@ input.copies { width: 4.5rem; min-height: 38px; font: inherit; color: var(--text
   html.print-labels .label-sheet .label { break-after: page; page-break-after: always; border: 0; }
   html.print-labels .label-sheet .label:last-child { break-after: auto; page-break-after: auto; }
 }
+
+/* Navigation in Abschnitten */
+.nav-heading { padding: 0.7rem 1.15rem 0.1rem; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.nav-section ul { padding-top: 0.15rem; padding-bottom: 0.15rem; }
+.sidebar a { min-height: 40px; padding-top: 0.45rem; padding-bottom: 0.45rem; }
+
+/* Betrieb: Inventar, Lager, Diagnose, Suche */
+.badge { display: inline-block; font-size: 0.72rem; font-weight: 600; padding: 0.12rem 0.5rem; border-radius: 99px; border: 1px solid var(--border); margin-left: 0.3rem; white-space: nowrap; }
+.badge.good { color: var(--ok); border-color: var(--ok); } .badge.warn { color: var(--warn); border-color: var(--warn); } .badge.bad { color: var(--danger); border-color: var(--danger); }
+.grow { flex: 1 1 260px; min-width: 0; display: grid; gap: 0.35rem; }
+.linklike { font: inherit; color: var(--text); background: none; border: 0; padding: 0.2rem 0; text-align: left; cursor: pointer; min-height: 40px; }
+.linklike:hover strong { color: var(--accent); }
+.subform { border: 1px solid var(--border); border-radius: 8px; padding: 0.75rem; margin: 0.5rem 0; background: var(--surface-2); display: grid; gap: 0.5rem; }
+.subform input[type='text'], .subform select, .subform textarea, .subform .num { background: var(--surface); }
+input[type='date'] { width: 100%; min-height: 42px; font: inherit; color: var(--text); background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 0.4rem 0.6rem; }
+.qr { width: 150px; height: 150px; flex: none; border-radius: 6px; }
+.qr-row { display: flex; gap: 1rem; flex-wrap: wrap; align-items: flex-start; }
+.qr-row > div { flex: 1 1 240px; }
+.label.label-qr { flex-direction: row; align-items: center; gap: 2mm; }
+.label.label-qr > div { white-space: normal; min-width: 0; }
+.diag-question { font-size: 1.1rem; font-weight: 600; }
+.diag-options { display: grid; gap: 0.5rem; }
+.diag-options .btn { justify-content: flex-start; white-space: normal; text-align: left; min-height: 48px; }
+button.tile { font: inherit; text-align: left; cursor: pointer; }
+.search-results { list-style: none; margin: 0.5rem 0 0; padding: 0; }
+.search-results a { display: block; padding: 0.5rem 0.25rem; border-top: 1px solid var(--border); color: var(--text); text-decoration: none; }
+.search-results a:hover strong { color: var(--accent); }
+.big-search input { min-height: 50px; font-size: 1.05rem; }

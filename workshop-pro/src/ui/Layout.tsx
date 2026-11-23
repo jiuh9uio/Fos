@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
-import { MODULES } from '../modules/registry';
+import { MODULES, SECTIONS } from '../modules/registry';
 import { useProjects } from '../store/projects';
 import { useSettings } from '../store/settings';
 
@@ -23,17 +23,22 @@ export function Layout() {
       </header>
       <nav className={`sidebar no-print ${open ? 'open' : ''}`} aria-label="Hauptnavigation">
         <div className="brand desktop">Workshop <b>Pro</b></div>
-        <ul>
-          {MODULES.map((m) => (
-            <li key={m.id} className={m.id === 'projekte' ? 'sep' : ''}>
-              <NavLink to={m.path} end={m.path === '/'} className={({ isActive }) => (isActive ? 'active' : '')}>
-                <m.icon size={18} aria-hidden />
-                <span>{m.title}</span>
-                {m.status === 'geplant' && <span className="dot" title="Geplant – noch nicht implementiert" aria-label="geplant" />}
-              </NavLink>
-            </li>
-          ))}
-        </ul>
+        {SECTIONS.map((sec) => (
+          <div key={sec} className="nav-section">
+            {sec !== 'Start' && <div className="nav-heading">{sec}</div>}
+            <ul>
+              {MODULES.filter((m) => m.section === sec).map((m) => (
+                <li key={m.id}>
+                  <NavLink to={m.path} end={m.path === '/'} className={({ isActive }) => (isActive ? 'active' : '')}>
+                    <m.icon size={18} aria-hidden />
+                    <span>{m.title}</span>
+                    {m.status === 'geplant' && <span className="dot" title="Geplant – noch nicht implementiert" aria-label="geplant" />}
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
         {active && <div className="active-project"><span className="muted small">Aktives Projekt</span><span className="ellipsis">{active.name}</span></div>}
       </nav>
       {open && <div className="scrim no-print" onClick={() => setOpen(false)} />}

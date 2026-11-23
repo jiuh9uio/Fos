@@ -5,6 +5,7 @@ import { TOOTH_FORMS } from '../data/normsData';
 import { useModuleState } from '../store/useModuleState';
 import { CalcCollection, type CollectionState } from '../ui/CalcCollection';
 import { Card, Field, Notice, PageHeader } from '../ui/components';
+import { useCalcParam } from '../ui/useCalcParam';
 
 const CUTTERS: [string, string, string][] = [
   ['Nutfräser', 'Nuten, Falze, Schlitze, Ausfräsungen', 'in mehreren Zustellungen arbeiten; Grundschneide nötig zum Eintauchen'],
@@ -41,6 +42,7 @@ function MaterialHint({ mode }: { mode: 'milling' | 'sawing' }) {
 function Machining({ moduleId, mode }: { moduleId: string; mode: 'milling' | 'sawing' }) {
   const calcs = mode === 'milling' ? MILL_CALCS : SAW_CALCS;
   const { state, patch } = useModuleState<CollectionState>(moduleId, { calcId: calcs[0].id, values: {} });
+  useCalcParam(calcs, (calcId) => patch({ calcId }));
   return (
     <>
       {mode === 'milling' ? (

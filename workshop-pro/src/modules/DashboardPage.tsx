@@ -1,17 +1,46 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Search } from 'lucide-react';
+import { dueList, today } from '../calc/maintenance';
+import { openIssues, useAssetDb } from '../store/assets';
+import { orderList, useStock } from '../store/stock';
+import { search, searchIndex } from './searchIndex';
 import { useProjects } from '../store/projects';
 import { useSettings } from '../store/settings';
 import { Card, PageHeader } from '../ui/components';
-import { CALC_MODULES, MODULES, SAVED_ROUTES, STATUS_LABEL } from './registry';
+import { CALC_MODULES, MODULES, SAVED_ROUTES, SECTIONS, STATUS_LABEL } from './registry';
 
 export default function DashboardPage() {
   const projects = useProjects();
   const { favorites, activeProjectId } = useSettings();
   const active = projects.find((p) => p.id === activeProjectId);
   const favs = MODULES.filter((m) => favorites.includes(m.id));
+  const [q, setQ] = useState('');
+  const hits = search(q);
+  const assets = useAssetDb().assets;
+  const due = dueList(assets, today()).filter((d) => d.info.status === 'ueberfaellig' || d.info.status === 'faellig');
+  const issues = assets.reduce((a, x) => a + openIssues(x).length, 0);
+  const orders = orderList(useStock().articles);
   return (
     <>
       <PageHeader title="Workshop Pro" subtitle="Werkstattrechner und Nachschlagewerk für Holz- und Metallbearbeitung" />
+      <Card>
+        <label className="search big-search"><Search size={20} aria-hidden /><input type="search" value={q} placeholder={`Suchen in ${searchIndex().length} Rechnern, Materialien, Normen …`} aria-label="Globale Suche" onChange={(e) => setQ(e.target.value)} /></label>
+        {q.trim().length > 1 && (
+          hits.length === 0 ? <p className="muted">Nichts gefunden.</p> : (
+            <ul className="search-results">{hits.map((h) => <li key={h.kind + h.path + h.title}><Link to={h.path}><strong>{h.title}</strong> <span className="tag">{h.kind}</span><br /><span className="muted small">{h.sub}</span></Link></li>)}</ul>
+          )
+        )}
+      </Card>
+      {(due.length > 0 || issues > 0 || orders.length > 0) && (
+        <Card title="Zu erledigen">
+          <ul className="plain-list">
+            {due.length > 0 && <li><Link to="/inventar"><strong>{due.length} Wartung(en) fällig oder überfällig</strong></Link><span className="muted small">{due.slice(0, 2).map((d) => `${d.task.title} (${d.asset.code})`).join(', ')}{due.length > 2 ? ' …' : ''}</span></li>}
+            {issues > 0 && <li><Link to="/inventar"><strong>{issues} offene(r) Mangel / Störung</strong></Link></li>}
+            {orders.length > 0 && <li><Link to="/lager"><strong>{orders.length} Artikel unter Mindestbestand</strong></Link><span className="muted small">{orders.slice(0, 3).map((o) => o.article.name).join(', ')}{orders.length > 3 ? ' …' : ''}</span></li>}
+          </ul>
+        </Card>
+      )}
       {favs.length > 0 && (
         <Card title="Favoriten">
           <div className="tiles">
@@ -19,18 +48,20 @@ export default function DashboardPage() {
           </div>
         </Card>
       )}
-      <Card title="Module">
-        <div className="tiles">
-          {CALC_MODULES.map((m) => (
-            <Link key={m.id} to={m.path} className={`tile ${m.status}`}>
-              <m.icon size={22} />
-              <strong>{m.title}</strong>
-              <span className="muted small">{m.description}</span>
-              {m.status !== 'fertig' && <span className={`tag ${m.status}`}>{STATUS_LABEL[m.status]}</span>}
-            </Link>
-          ))}
-        </div>
-      </Card>
+      {SECTIONS.filter((sec) => sec !== 'Start' && sec !== 'System').map((sec) => (
+        <Card key={sec} title={sec}>
+          <div className="tiles">
+            {CALC_MODULES.filter((m) => m.section === sec).map((m) => (
+              <Link key={m.id} to={m.path} className={`tile ${m.status}`}>
+                <m.icon size={22} />
+                <strong>{m.title}</strong>
+                <span className="muted small">{m.description}</span>
+                {m.status !== 'fertig' && <span className={`tag ${m.status}`}>{STATUS_LABEL[m.status]}</span>}
+              </Link>
+            ))}
+          </div>
+        </Card>
+      ))}
       <Card title="Aktives Projekt" actions={<Link className="btn small" to="/projekte">Projekte verwalten</Link>}>
         {active ? (
           <>

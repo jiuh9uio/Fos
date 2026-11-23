@@ -148,6 +148,57 @@ describe('Etiketten und Nachschlagedaten', () => {
   });
 });
 
+describe('Gesamtsystem: Suche, Rechnerbestand, QR-Codes', () => {
+  it('Rechner-IDs sind je Modul eindeutig (gespeicherte Werte kollidieren nicht)', async () => {
+    const { TECH_SETS } = await import('../modules/TechnikPage');
+    const { BAU_TABS, METALL_TABS } = await import('../modules/TradePage');
+    for (const [name, list] of [['haustechnik', Object.values(TECH_SETS).flat()], ['bau', BAU_TABS.flatMap((t) => t.calcs)], ['metall', METALL_TABS.flatMap((t) => t.calcs)]] as const) {
+      const ids = list.map((c) => c.id);
+      expect(ids.filter((id, i) => ids.indexOf(id) !== i), name).toEqual([]);
+    }
+  });
+  it('Jeder Rechner aller Gewerke rechnet mit Standardwerten und lehnt ungültige Zahlen ab', async () => {
+    const { TECH_SETS } = await import('../modules/TechnikPage');
+    const { BAU_TABS, METALL_TABS } = await import('../modules/TradePage');
+    const { defaultValues, runCalc } = await import('../core/calcdef');
+    const all = [...Object.values(TECH_SETS).flat(), ...BAU_TABS.flatMap((t) => t.calcs), ...METALL_TABS.flatMap((t) => t.calcs)];
+    expect(all.length).toBeGreaterThan(120);
+    for (const def of all) {
+      const r = runCalc(def, defaultValues(def));
+      expect(r.ok, def.id).toBe(true);
+      if (r.ok) expect(r.outputs.every((o) => Number.isFinite(o.value)), def.id).toBe(true);
+      expect(runCalc(def, { ...defaultValues(def), [def.inputs[0].key]: NaN }).ok, def.id).toBe(false);
+    }
+  });
+  it('Volltextsuche findet Rechner, Materialien, Normen und Diagnosen; Links führen auf vorhandene Routen', async () => {
+    const { search, searchIndex } = await import('../modules/searchIndex');
+    expect(searchIndex().length).toBeGreaterThan(250);
+    expect(search('taupunkt')[0].title).toMatch(/Taupunkt/);
+    expect(search('siebdruck')[0]).toMatchObject({ kind: 'Material' });
+    expect(search('spannungsfall').some((e) => e.kind === 'Rechner')).toBe(true);
+    expect(search('VDE 0298')[0].kind).toBe('Norm');
+    expect(search('motor startet').some((e) => e.kind === 'Diagnose')).toBe(true);
+    expect(search('Fußbodenheizung').length).toBeGreaterThan(0);
+    expect(search('fussbodenheizung').length).toBe(search('Fußbodenheizung').length); // ß/Umlaute tolerant
+    expect(search('xyzgibtesnicht')).toEqual([]);
+    expect(search('')).toEqual([]);
+    const paths = new Set(MODULES.map((m) => m.path));
+    for (const e of searchIndex()) expect(paths.has(e.path.split('?')[0]), e.path).toBe(true);
+  });
+  it('QR-Code: gültige Matrix, Geräte-Link mit hinterlegter Web-Adresse', async () => {
+    const { qrMatrix } = await import('../ui/QrCode');
+    const { assetUrl } = await import('../modules/InventoryPage');
+    const m = qrMatrix('https://example.org/werkstatt/#/inventar?id=ger_abc')!;
+    expect(m.length).toBe(m[0].length);
+    expect((m.length - 17) % 4).toBe(0); // QR-Versionen: 21, 25, 29 … Module
+    // Suchmuster oben links: 7 × 7 mit dunklem Rand
+    expect(m[0].slice(0, 7).every(Boolean)).toBe(true);
+    expect(m[1].slice(1, 6).some(Boolean)).toBe(false);
+    expect(assetUrl('ger_1', 'https://example.org/werkstatt')).toBe('https://example.org/werkstatt/#/inventar?id=ger_1');
+    expect(assetUrl('ger_1', 'https://example.org/werkstatt/#/alt')).toBe('https://example.org/werkstatt/#/inventar?id=ger_1');
+  });
+});
+
 describe('Projektverwaltung', () => {
   it('Speichern, Duplizieren, Export und Import erhalten die Eingaben', () => {
     const p = createProject('Schrank');

@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { applyTheme, updateSettings, useSettings, type Theme } from '../store/settings';
 import type { LengthUnit } from '../core/units';
-import { Card, Notice, PageHeader, SelectField } from '../ui/components';
+import { useRef } from 'react';
+import { createBackup, restoreBackup } from '../store/backup';
+import { Card, Field, Notice, PageHeader, SelectField } from '../ui/components';
 
 interface InstallEvent extends Event { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> }
 
@@ -36,6 +38,8 @@ function InstallCard() {
 
 export default function SettingsPage() {
   const s = useSettings();
+  const file = useRef<HTMLInputElement>(null);
+  const [msg, setMsg] = useState<string | null>(null);
   return (
     <>
       <PageHeader title="Einstellungen" />
@@ -50,6 +54,35 @@ export default function SettingsPage() {
       <InstallCard />
       <Card title="Daten und Offline-Betrieb">
         <Notice>Alle Projekte, Entwürfe und das Reststücklager werden ausschließlich lokal im Browser dieses Geräts gespeichert (localStorage). Für Sicherungen und Gerätewechsel den Projektexport in der Projektverwaltung verwenden.</Notice>
+        <div className="row-actions">
+          <button className="btn primary" onClick={() => {
+            const url = URL.createObjectURL(new Blob([JSON.stringify(createBackup(__APP_VERSION__))], { type: 'application/json' }));
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `workshop-pro-sicherung-${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 2000);
+          }}>Datensicherung erstellen</button>
+          <button className="btn" onClick={() => file.current?.click()}>Sicherung wiederherstellen …</button>
+          <input ref={file} type="file" accept=".json,application/json" hidden onChange={async (e) => {
+            const f = e.target.files?.[0];
+            e.target.value = '';
+            if (!f) return;
+            if (!confirm('Die Wiederherstellung ERSETZT alle Daten auf diesem Gerät durch den Stand der Sicherung. Fortfahren?')) return;
+            try {
+              const r = restoreBackup(await f.text());
+              alert(`Sicherung vom ${new Date(r.createdAt).toLocaleString('de-DE')} wiederhergestellt. Die App wird neu geladen.`);
+              location.reload();
+            } catch (err) {
+              setMsg(err instanceof Error ? err.message : 'Wiederherstellung fehlgeschlagen.');
+            }
+          }} />
+        </div>
+        {msg && <Notice kind="error">{msg}</Notice>}
+        <p className="muted small">Die Datensicherung enthält alles: Projekte, Inventar mit Wartungshistorie, Lager, eigene Werte, Reststücke und Einstellungen. Sie ist auch der Weg, den Datenstand auf ein anderes Gerät zu übertragen (z. B. vom PC aufs Handy).</p>
+        <Field label="Web-Adresse der App (für QR-Codes)" help="Nur nötig im Windows-Programm: die Adresse, unter der die Web-App erreichbar ist. Leer = aktuelle Adresse.">
+          <input type="text" value={s.appUrl} placeholder="https://…/werkstatt/" onChange={(e) => updateSettings({ appUrl: e.target.value })} />
+        </Field>
         <p className="muted small">Nach dem ersten Laden funktioniert die App ohne Internetverbindung (Progressive Web App) und kann über das Browsermenü auf dem Startbildschirm installiert werden.</p>
         <button
           className="btn danger"

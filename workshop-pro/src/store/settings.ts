@@ -10,9 +10,11 @@ export interface Settings {
   activeProjectId: string | null;
   favorites: string[];
   showSteps: boolean;
+  /** Öffentliche Adresse der Web-App für QR-Codes (leer = aktuelle Adresse) */
+  appUrl: string;
 }
 
-const DEFAULTS: Settings = { theme: 'system', lengthUnit: 'mm', activeProjectId: null, favorites: [], showSteps: false };
+const DEFAULTS: Settings = { theme: 'system', lengthUnit: 'mm', activeProjectId: null, favorites: [], showSteps: false, appUrl: '' };
 
 export const settingsStore = createStore<Settings>('wp.settings', DEFAULTS, (raw) => {
   const r = (raw ?? {}) as Partial<Settings>;
@@ -22,6 +24,7 @@ export const settingsStore = createStore<Settings>('wp.settings', DEFAULTS, (raw
     activeProjectId: typeof r.activeProjectId === 'string' ? r.activeProjectId : null,
     favorites: Array.isArray(r.favorites) ? r.favorites.filter((x) => typeof x === 'string') : [],
     showSteps: !!r.showSteps,
+    appUrl: typeof r.appUrl === 'string' ? r.appUrl : '',
   };
 });
 

@@ -1,0 +1,1 @@
+import{D as e,M as t,dt as n,lt as r}from"./index-Da5DrP5s.js";var i=n(r(),1);function a(n,r,a){let[o,s]=(0,i.useState)(()=>{let t=e(n,null);return typeof t!=`object`||!t?r:a?a(t,r):{...r,...t}});return(0,i.useEffect)(()=>{t(n,o)},[n,o]),{state:o,setState:s,patch:(0,i.useCallback)(e=>s(t=>({...t,...e})),[]),reset:(0,i.useCallback)(()=>s(r),[r])}}export{a as t};

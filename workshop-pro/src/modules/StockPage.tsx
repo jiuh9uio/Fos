@@ -1,0 +1,125 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Minus, Plus, Tag, Trash2 } from 'lucide-react';
+import { fmt, uid } from '../core/num';
+import { readDraft, writeDraft } from '../store/projects';
+import { addArticle, book, orderList, removeArticle, STOCK_CATEGORIES, stockValue, updateArticle, useStock, type Article } from '../store/stock';
+import { Card, Field, Notice, NumInput, PageHeader, Stat, Tabs } from '../ui/components';
+
+const money = (v: number) => v.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+
+function ArticleRow({ a }: { a: Article }) {
+  const [open, setOpen] = useState(false);
+  const [qty, setQty] = useState(1);
+  const [reason, setReason] = useState('');
+  const [err, setErr] = useState<string | null>(null);
+  const navigate = useNavigate();
+  const low = a.minQty > 0 && a.qty < a.minQty;
+  const doBook = (sign: 1 | -1) => {
+    try {
+      book(a.id, sign * qty, reason);
+      setErr(null);
+      setReason('');
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : 'Buchung fehlgeschlagen.');
+    }
+  };
+  return (
+    <li>
+      <div className="grow">
+        <button className="linklike" onClick={() => setOpen((o) => !o)} aria-expanded={open}><strong>{a.name}</strong> <span className="muted small">{a.number}{a.location ? ` · ${a.location}` : ''}</span></button>
+        <div className="row-actions">
+          <span className={`badge ${low ? 'bad' : 'good'}`}>{fmt(a.qty, 2)} {a.unit}{a.minQty > 0 ? ` / min. ${fmt(a.minQty, 2)}` : ''}</span>
+          <span className="copies-wrap"><input className="copies" type="number" min={0} step="any" value={qty} aria-label={`Menge für ${a.name}`} onChange={(e) => setQty(Number(e.target.value))} /></span>
+          <button className="btn small" onClick={() => doBook(1)} aria-label="Zugang buchen"><Plus size={14} /> Zugang</button>
+          <button className="btn small" onClick={() => doBook(-1)} aria-label="Entnahme buchen"><Minus size={14} /> Entnahme</button>
+        </div>
+        {err && <Notice kind="error">{err}</Notice>}
+        {open && (
+          <div className="subform">
+            <div className="form-grid">
+              <Field label="Bezeichnung"><input type="text" value={a.name} onChange={(e) => updateArticle(a.id, { name: e.target.value })} /></Field>
+              <Field label="Artikelnummer"><input type="text" value={a.number} onChange={(e) => updateArticle(a.id, { number: e.target.value })} /></Field>
+              <Field label="Kategorie"><select value={a.category} onChange={(e) => updateArticle(a.id, { category: e.target.value })}>{STOCK_CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select></Field>
+              <Field label="Lagerort"><input type="text" value={a.location} placeholder="z. B. Regal 2, Kasten B4" onChange={(e) => updateArticle(a.id, { location: e.target.value })} /></Field>
+              <Field label="Einheit"><input type="text" value={a.unit} onChange={(e) => updateArticle(a.id, { unit: e.target.value })} /></Field>
+              <Field label="Mindestbestand"><NumInput value={a.minQty} onChange={(v) => updateArticle(a.id, { minQty: Number.isFinite(v) && v >= 0 ? v : 0 })} ariaLabel="Mindestbestand" /></Field>
+              <Field label="Einkaufspreis netto je Einheit"><NumInput value={a.price ?? NaN} allowEmpty unit="€" onChange={(v) => updateArticle(a.id, { price: Number.isNaN(v) ? null : v })} ariaLabel="Einkaufspreis" /></Field>
+              <Field label="Lieferant"><input type="text" value={a.supplier} onChange={(e) => updateArticle(a.id, { supplier: e.target.value })} /></Field>
+              <Field label="Buchungsgrund (für die nächste Buchung)"><input type="text" value={reason} placeholder="z. B. Projekt Schrank Müller" onChange={(e) => setReason(e.target.value)} /></Field>
+            </div>
+            <div className="row-actions">
+              <button className="btn small" onClick={() => {
+                // Verknüpfung Lager → Etikettendruck: Artikel als Etikett in die Etikettenliste übernehmen
+                const d = readDraft<{ labels?: unknown[] }>('etiketten', {});
+                writeDraft('etiketten', { format: '62x29', customW: 60, customH: 30, printer: '', ...d, labels: [...(Array.isArray(d.labels) ? d.labels : []), { id: uid('lb'), title: a.category, size: a.name, detail: [a.number, a.location].filter(Boolean).join(' · '), copies: 1 }] });
+                navigate('/gewinde?teil=etiketten');
+              }}><Tag size={14} /> Etikett für Lagerplatz</button>
+              <button className="btn small danger" onClick={() => { if (confirm(`Artikel „${a.name}“ mit allen Buchungen löschen?`)) removeArticle(a.id); }}><Trash2 size={14} /> Artikel löschen</button>
+            </div>
+          </div>
+        )}
+      </div>
+    </li>
+  );
+}
+
+export default function StockPage() {
+  const db = useStock();
+  const [tab, setTab] = useState<'bestand' | 'bestellen' | 'buchungen'>('bestand');
+  const [name, setName] = useState('');
+  const [q, setQ] = useState('');
+  const [cat, setCat] = useState('Alle');
+  const needle = q.trim().toLowerCase();
+  const list = db.articles.filter((a) => (cat === 'Alle' || a.category === cat) && (!needle || [a.name, a.number, a.location, a.supplier, a.category].join(' ').toLowerCase().includes(needle)));
+  const orders = orderList(db.articles);
+  const bySupplier = [...new Set(orders.map((o) => o.article.supplier || 'ohne Lieferant'))];
+  return (
+    <>
+      <PageHeader moduleId="lager" title="Material & Lager" subtitle="Artikel, Bestände, Mindestbestand, Buchungshistorie und Bestellliste" />
+      <div className="stats">
+        <Stat primary label="Artikel" value={db.articles.length} />
+        <Stat label="Unter Mindestbestand" value={orders.length} />
+        <Stat label="Lagerwert netto" value={money(stockValue(db.articles))} sub="Bestand × Einkaufspreis" />
+      </div>
+      <Tabs value={tab} onChange={setTab} tabs={[{ id: 'bestand', label: 'Bestand' }, { id: 'bestellen', label: `Bestellliste (${orders.length})` }, { id: 'buchungen', label: 'Buchungen' }]} />
+      {tab === 'bestand' && (
+        <Card>
+          <form className="savebar" onSubmit={(e) => { e.preventDefault(); addArticle(name); setName(''); }}>
+            <input type="text" value={name} placeholder="Artikel anlegen – Bezeichnung" aria-label="Bezeichnung des neuen Artikels" onChange={(e) => setName(e.target.value)} />
+            <button className="btn primary" type="submit"><Plus size={16} /> Artikel</button>
+          </form>
+          {db.articles.length > 0 && (
+            <div className="form-grid">
+              <Field label="Suchen"><input type="search" value={q} placeholder="Name, Nummer, Lagerort, Lieferant …" onChange={(e) => setQ(e.target.value)} /></Field>
+              <Field label="Kategorie"><select value={cat} onChange={(e) => setCat(e.target.value)}><option>Alle</option>{STOCK_CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select></Field>
+            </div>
+          )}
+          <ul className="plain-list">{list.map((a) => <ArticleRow key={a.id} a={a} />)}</ul>
+          {list.length === 0 && <p className="muted">{db.articles.length ? 'Kein Treffer.' : 'Noch keine Artikel. Auf den Namen tippen öffnet später die Stammdaten.'}</p>}
+          <p className="muted small">Der Bestand ändert sich nur über Buchungen und kann nicht negativ werden. Ersatzteile lassen sich auch direkt aus einem Wartungseintrag im Inventar ausbuchen.</p>
+        </Card>
+      )}
+      {tab === 'bestellen' && (
+        <Card title="Bestellvorschlag" actions={<button className="btn no-print" onClick={() => window.print()}>Drucken / PDF</button>}>
+          {orders.length === 0 && <p className="muted">Kein Artikel liegt unter seinem Mindestbestand.</p>}
+          {bySupplier.map((sup) => (
+            <div key={sup}>
+              <h3>{sup}</h3>
+              <table className="list"><thead><tr><th>Artikel</th><th>Nummer</th><th>Bestand</th><th>Mindestbestand</th><th>Fehlmenge</th></tr></thead>
+                <tbody>{orders.filter((o) => (o.article.supplier || 'ohne Lieferant') === sup).map(({ article: a, missing }) => <tr key={a.id}><td><strong>{a.name}</strong></td><td>{a.number}</td><td>{fmt(a.qty, 2)} {a.unit}</td><td>{fmt(a.minQty, 2)}</td><td><strong>{fmt(missing, 2)} {a.unit}</strong></td></tr>)}</tbody></table>
+            </div>
+          ))}
+          <p className="muted small">Fehlmenge = Mindestbestand − Bestand. Bestellmengen (Verpackungseinheiten, Reserve) legst du selbst fest.</p>
+        </Card>
+      )}
+      {tab === 'buchungen' && (
+        <Card title="Letzte Buchungen">
+          {db.movements.length === 0 && <p className="muted">Noch keine Buchungen.</p>}
+          <div className="table-wrap"><table className="list"><thead><tr><th>Datum</th><th>Artikel</th><th>Menge</th><th>Bestand danach</th><th>Grund</th></tr></thead>
+            <tbody>{db.movements.slice(0, 200).map((m) => { const a = db.articles.find((x) => x.id === m.articleId); return <tr key={m.id}><td>{new Date(m.date + 'T00:00:00').toLocaleDateString('de-DE')}</td><td>{a?.name ?? '–'}</td><td className={m.delta < 0 ? 'bad-mark' : 'ok-mark'}>{m.delta > 0 ? '+' : ''}{fmt(m.delta, 2)}</td><td>{fmt(m.balance, 2)} {a?.unit}</td><td>{m.reason}</td></tr>; })}</tbody></table></div>
+        </Card>
+      )}
+    </>
+  );
+}

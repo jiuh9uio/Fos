@@ -15,6 +15,7 @@ npm run dist:win   # Windows-Programm nach release/WorkshopPro-<Version>.exe
 
 Verfügbar: Platten- und Leistenzuschnitt, Bohr-, Fräs- und Sägetechnik, metrische Gewinde, Schrauben-Nachschlagewerk mit Etikettendruck, Materialdatenbank, Normenverzeichnis, Geometrie und Einheiten,
 Zinkenrechner mit Verbindungskatalog, Möbelbau (Korpus, Schubkasten, Lochreihe, Scharniere), Boden & Terrasse (Fischgrät-/Dielenverlegeplan, Terrassenplanung), Haustechnik (SHK, Anzugsmomente, Elektro mit Leitungsdimensionierung, Ausbau), Nachschlagen (Websuche und eigene Werte-Datenbank), Projektverwaltung mit Export/Import.
-Noch offen: Kalkulation (Stundensatz, Projektkosten).
+Dazu Bau & Ausbau, Metall & Mechanik, Inventar mit Wartungsplanung und QR-Codes, Lager, Kalkulation, Diagnoseassistent, globale Suche und Datensicherung.
 
 Architektur, Datenmodelle, Algorithmen und Teststrategie: [docs/PLANUNG.md](docs/PLANUNG.md).
+Lückenanalyse, Zielarchitektur und Entwicklungsplan der Erweiterung: [docs/ERWEITERUNG.md](docs/ERWEITERUNG.md).

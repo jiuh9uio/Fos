@@ -1,0 +1,136 @@
+# Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
+
+Stand: Version 0.5.0. Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
+
+## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
+
+| Bereich | Vorhanden |
+|---|---|
+| Holz & Werkstatt | Platten- und Leistenzuschnitt, Bohren, Fräsen, Sägen, Holzverbindungen (Zinken + Katalog), Gewinde, Schrauben, Etikettendruck, Möbelbau (Korpus, Schubkasten, Lochreihe, Scharniere) |
+| Bau & Technik | Fischgrät-/Dielenverlegeplan, Terrasse; Haustechnik mit SHK-Grundrechnern, Anzugsmoment, Elektro-Rechnern, Leitungsdimensionierung, Farbe/Fliesen/Beton |
+| Wissen | Materialdatenbank (23), Normenverzeichnis (51), Werkstatt-Tabellen, Websuche, eigene Werte-Datenbank |
+| System | Projektverwaltung mit Export/Import, Favoriten, Einstellungen, PWA/Offline, Windows-Programm |
+| Architektur | `core` (Zahlen, Einheiten, deklarative Rechner) → `calc` (reine Logik) → `data` → `store` → `ui` → `modules`; 107 Tests |
+
+## 2. Gap-Analyse und Umsetzungsstand je Abschnitt des Master-Prompts
+
+Legende: ✅ umgesetzt und getestet · 🟡 teilweise · ⏳ offen (bewusst noch nicht begonnen, keine Platzhalter in der App)
+
+| # | Thema | Stand | Umgesetzt in 0.5.0 | Offen |
+|---|---|---|---|---|
+| 1 | Elektrotechnik | 🟡 | Grundlagen (Reihen-/Parallelschaltung, Spannungs-/Stromteiler, Wirkungsgrad, Stern/Dreieck, Neutralleiterstrom, Transformator, Blindwiderstände, Arbeit) zusätzlich zu den vorhandenen Rechnern und der Leitungsdimensionierung | Schmelzsicherungen, Selektivität, thermische Kurzschlussfestigkeit, Verlegearten E/F/Erde, weitere Isolierstoffe; Nachschlagewerk Schutztechnik (RCD-Typen, AFDD, SPD, Netzsysteme); interaktive Schaltbilder; strukturierte Prüfprotokolle |
+| 2 | Sanitär / Rohrleitungen | 🟡 | Druckverlust (Darcy-Weisbach, Reynolds, Swamee-Jain), Einzelwiderstände, Förderhöhe/Pumpenleistung, Füllzeit, Rohrbogen/Etage, Querschnitt aus Volumenstrom | Rohr-Maßtabellen je Werkstoff, Schellenabstände, Dämmstärken, Anschlussmaße (alles Norm-/Herstellerdaten, die erst verifiziert werden müssen) |
+| 3 | Heizung | 🟡 | Überschlägige Heizlast, U-Wert, Heizkörper bei anderen Systemtemperaturen, Wärmemenge/Aufheizzeit, Pufferspeicher, Fußbodenheizung-Rohrlänge, Wärmepumpe (COP/JAZ), Heizkosten | Rohrnetzdimensionierung, hydraulischer Abgleich als geführter Ablauf |
+| 4 | Lüftung / Klima | 🟡 | Luftwechsel, Kanal rund/eckig, Druckverlust, Ventilatorleistung, Lufterwärmung, Wärmerückgewinnung, Mischluft, Taupunkt, Luftfeuchte, Kondensationsprüfung | Filterdatenbank, Lüftungsprotokolle, Ventilatorkennlinien, Kühllast; Sollwerte für Küchenabluft nur mit verifizierten Regelwerksdaten |
+| 5 | Bautechnik | 🟡 | Steinbedarf, Mörtel, Putz, Fundament, Schalung, Bewehrungsmengen, Treppe, Dämmstoff (+ Beton aus 0.3) | Nachschlagewerke Betonklassen, Mörtelarten, Wärmeleitfähigkeiten, Befestigungsuntergründe |
+| 6 | Trockenbau | ✅ | Ständerwand ein-/doppelt beplankt, Vorsatzschale, abgehängte Decke, Fugen/Spachtel | Verschnittoptimierung über den vorhandenen Plattenzuschnitt verknüpfen; Brand-/Schallschutz nur als geprüfte Systemaufbauten |
+| 7 | Fliesen / Bodenbeläge | 🟡 | Fugenmörtel, Kleber, Sockel, Ausgleichsmasse, Diagonalverlegung, Paketbedarf (+ Fischgrät/Dielen/Fliesenbedarf) | grafischer Fliesen-Verlegeplaner mit Türöffnungen und Aussparungen |
+| 8 | Maler | 🟡 | Tapete, Beschichtung nach Verbrauch, Schichtdicke/Ergiebigkeit, Materialkosten (+ Farbe, Wandfläche) | Beschichtungsdatenbank |
+| 9 | Metall | ✅ | Profilgewichte (7 Formen), Längenausdehnung, Teilkreis-Lochbild, Abwicklung; Drehen, Fräsen, Gewindeschneiden, Rautiefe; Kehl-/V-Naht, Streckenenergie, Schweißzeit | Biegeradien-Tabellen, Schweißpositionsübersicht |
+| 10 | Befestigung / Dübel | ⏳ | – (Holzschrauben-Regeln und Schraubenarten vorhanden) | Dübel-/Ankerkatalog. Tragfähigkeiten nur mit produktbezogenen Zulassungsdaten – deshalb als Katalog ohne Lastwerte geplant, mit Websuche zur Zulassung |
+| 11 | Werkzeugdatenbank | ✅ | Inventar-Art „Werkzeug“ mit Stammdaten, Garantie, Wartung, Historie, QR-Code | Fotos/Dateien in der App (benötigt IndexedDB-Ablage) |
+| 12 | Messgeräte | 🟡 | Inventar-Art „Messgerät“ mit Kalibrierintervallen und Messwert-Historie | Messunsicherheits- und Toleranzrechner, Zertifikatsablage |
+| 13 | Gebäudeverwaltung | ✅ | Objekte, Anlagen mit eindeutiger Kennung, Wartungsintervalle, Kalender, Mängel, Reparaturhistorie, Kosten, Ersatzteile aus dem Lager, QR-Code je Gerät | Raum-/Etagenstruktur als eigene Datensätze, Erinnerungen als Benachrichtigung (benötigt Push/Server) |
+| 14 | Diagnoseassistent | 🟡 | Entscheidungsbaum-Engine mit Strukturprüfung, 6 Bäume, Dokumentation in die Gerätehistorie | Kategorien Geräte-, Netzwerk-, Sensorfehler; weitere Bäume |
+| 15 | CAD / Zeichnungen | ⏳ | – | 2D-Editor (Linien, Kreise, Maße, Raster, Fang, SVG-/DXF-Export) – eigenes großes Arbeitspaket |
+| 16 | Nachschlagewerk | 🟡 | Globale Volltextsuche über Module, alle Rechner, Materialien, Normen, Verbindungen, Schrauben, Diagnosen | redaktionelle Wissensartikel mit Quellen und Gültigkeitsstand |
+| 17 | Lager | ✅ | Artikel, Lagerorte, Bestände nur über Buchungen, Mindestbestand, Bestellliste nach Lieferant, Lagerwert, Etikett je Artikel | Reservierungen für Projekte, Barcode-Scan mit Kamera |
+| 18 | Projekt / Kalkulation | 🟡 | Zuschlagskalkulation netto/brutto, Deckungsbeitrag, Stundensatz; Übernahme aus Lager und Zuschnitt-Materialliste | Aufgaben, Zeiterfassung, Termine, Nachkalkulation, Angebotsdokument |
+| 19 | KI-Assistent | ⏳ | – | setzt einen Server bzw. API-Schlüssel voraus; Architekturvorgabe: Zahlen ausschließlich aus den Rechenmodulen (siehe 4.4) |
+| 20 | Spezialmodule | 🟡 | Dach & Fassade, Garten, Türen & Fenster (Glasgewicht, Maßkette), Energie (Amortisation, Wasser), Druckluft, Hydraulik, Mechanik | Zahnrad-/Federauslegung vertieft, Beschläge/Schließtechnik als Katalog |
+| 21 | Verknüpfung | 🟡 | siehe Abschnitt 4.2 | Elektroprojekt (Stromkreise → Leitungsrechner → Material → Prüfprotokoll), Raumprojekt |
+| 22 | Softwarequalität | ✅ | 213 Tests, zentrale Einheiten, Rechenweg, Datensicherung/Wiederherstellung, Offline, mobil geprüft | Barrierefreiheits-Audit, Versionskennzeichnung je Datensatz in der Oberfläche |
+
+## 3. Zielarchitektur
+
+```
+core/        Zahlen, Einheiten, CalcDef (deklarative Rechner)
+calc/        reine Logik           + calc/trades/* (Gewerke-Rechner)   + maintenance, costing
+data/        Nachschlagedaten      + diagnosis (Entscheidungsbäume)
+store/       projects, settings, references, assets, stock, backup
+ui/          Designsystem, CalcRunner, CalcCollection, WebLookup, QrCode
+modules/     Seiten + registry (Abschnitte) + searchIndex
+```
+
+### 3.1 Einheitliches Datenmodell
+
+```
+Site ──< Asset (anlage | werkzeug | messgeraet) ──< Task (Intervall, zuletzt)
+                    │                             └─< LogEntry (Wartung, Prüfung, Störung, Diagnose …)
+                    │                                      └── partsUsed ──> Article
+Article ──< Movement (Buchung, Grund, Bezug)
+Project ──< SavedItem (Eingaben je Modul)  ──> Kalkulation (Material aus Lager / Zuschnitt)
+RefEntry (eigene Werte mit Quelle)   RemnantEntry (Reststücke)
+```
+
+Grundsätze: Verknüpfung nur über IDs; Bestände ändern sich ausschließlich über Buchungen; gespeichert werden Eingaben, Ergebnisse werden neu berechnet; Kennungen (A-0001, ART-0001) werden nie neu vergeben.
+
+### 3.2 Erweiterungspunkte
+
+| Was | Aufwand |
+|---|---|
+| Neuer Formelrechner | ein `CalcDef` in einer Sammlung – erscheint automatisch in Reiter, Suche und Sammeltest |
+| Neues Gewerk | Datei in `calc/trades/` + Eintrag in `TradePage` |
+| Neuer Diagnosebaum | Datensatz in `data/diagnosis.ts` – die Strukturprüfung im Test fängt tote Enden und Schleifen ab |
+| Neuer Datenbereich | Store mit Schlüssel `wp.*` – wird von der Datensicherung automatisch erfasst |
+
+## 4. Verknüpfung der Module
+
+1. **Möbelprojekt:** Korpusrechner → Zuschnittliste → Plattenzuschnitt → Materialliste im Projekt → Kalkulation.
+2. **Wartung:** Aufgabe am Gerät → „Erledigt“ mit Messwerten → Ersatzteil wird aus dem Lager ausgebucht (Buchung trägt Gerätebezug) → Kosten und nächste Fälligkeit in Historie und Kalender → Dashboard.
+3. **Störung:** Diagnosebaum → Ursache und Weg werden als offener Mangel in die Gerätehistorie geschrieben → erscheint im Wartungskalender und auf dem Dashboard.
+4. **KI-Assistent (geplant):** darf nur Rechner auswählen und befüllen (`runCalc`) und Suchtreffer erklären; numerische Ergebnisse, Normangaben und Produktdaten kommen nie aus dem Sprachmodell.
+5. **Lager → Etiketten / Kalkulation:** Artikel als Lagerplatz-Etikett drucken; Artikel mit Preis in die Kalkulation übernehmen.
+
+## 5. Priorisierung und Entwicklungsplan
+
+| Stufe | Inhalt | Begründung |
+|---|---|---|
+| A ✅ 0.5.0 | Datenbasis (Inventar, Lager, Sicherung), Wartung, Kalkulation, Diagnose-Engine, Suche, 103 Gewerke-Rechner | Fundament für alle Verknüpfungen; reine Physik ist ohne Fremddaten verifizierbar |
+| B | Elektroprojekt: Stromkreisliste → Leitungsrechner → Materialliste; strukturierte Mess-/Prüfprotokolle als Dokumentation (ohne Bescheinigungscharakter); Leitungsrechner um Schmelzsicherung und Kurzschlussfestigkeit | höchster Nutzen für Elektro, baut auf A auf |
+| C | Projektmanagement: Aufgaben, Zeiterfassung, Nachkalkulation, Angebotsdruck; Lager-Reservierungen | benötigt Kalkulation und Lager aus A |
+| D | Nachschlagewerke mit Datenprüfung: Rohrmaße, Dübel-/Ankerkatalog, Beschichtungen, Schutztechnik | jeder Datensatz braucht Quelle und Prüfdatum – langsam, aber nur so zulässig |
+| E | Grafischer Fliesen-Verlegeplaner; Trockenbau-Plattenoptimierung | nutzt vorhandene Raum- und Zuschnittlogik |
+| F | 2D-Zeichnungseditor mit Bemaßung, SVG-/DXF-Export | großes, eigenständiges Paket |
+| G | Dateiablage (Fotos, Anleitungen) in IndexedDB; Kamera-Scan für QR/Barcode | Speicherarchitektur ändern, siehe 7 |
+| H | Geräteabgleich und KI-Assistent | erfordern einen Server – Grundsatzentscheidung nötig |
+
+## 6. Teststrategie
+
+- **Referenzfälle:** jeder Rechner hat mindestens einen per Hand nachgerechneten Fall mit der Rechnung im Testkommentar.
+- **Sammeltests:** alle Rechner aller Gewerke rechnen mit Standardwerten und lehnen ungültige Zahlen ab; Rechner-IDs sind je Modul eindeutig.
+- **Datenintegrität:** Kennungen eindeutig, Bestand nie negativ, Fristen über Monats-/Jahres-/Schaltjahresgrenzen, Sicherung → Löschen → Wiederherstellung.
+- **Struktur:** Diagnosebäume ohne tote Enden und Schleifen; Suchtreffer verweisen nur auf vorhandene Routen.
+- **Browser:** durchgehender Ablauf Lager → Wartung → Diagnose → Dashboard → Kalkulation → Sicherung; mobile Ansicht ohne horizontales Scrollen.
+
+## 7. Datenmigration
+
+- Alle Daten liegen als JSON unter Schlüsseln `wp.*` im lokalen Speicher. Jeder Store hat eine `normalize`-Funktion, die fehlende Felder ergänzt – ältere Datenstände bleiben lesbar, es gibt keine zerstörenden Migrationen.
+- 0.4 → 0.5: neue Schlüssel `wp.assets`, `wp.stock`; neues Einstellungsfeld `appUrl`. Bestehende Schlüssel sind unverändert.
+- Export-/Sicherungsdateien tragen `format` und `version`; neuere Versionen werden abgelehnt statt falsch gelesen.
+- Geplanter Wechsel auf IndexedDB (Stufe G): einmalige Übernahme der `wp.*`-Schlüssel beim Start, vorher automatische Sicherungsdatei anbieten; `localStorage` bleibt als Rückfallebene lesbar.
+- Grenze heute: `localStorage` fasst je nach Browser etwa 5 MB – ausreichend für Stammdaten und Historien, nicht für Fotos und PDFs.
+
+## 8. Technische Abhängigkeiten
+
+| Paket | Zweck | Laufzeit |
+|---|---|---|
+| react, react-dom, react-router-dom | Oberfläche, Routing | ja (gebündelt) |
+| lucide-react | Symbole | ja (gebündelt) |
+| qrcode-generator | QR-Codes für Geräteetiketten | ja (gebündelt) – neu in 0.5.0 |
+| vite, @vitejs/plugin-react, typescript | Build | nein |
+| vite-plugin-pwa (Workbox) | Offline-Betrieb | nur Build |
+| vitest, jsdom, @testing-library/react | Tests | nein |
+| electron, electron-builder | Windows-Programm | nur Desktop-Paket |
+
+Keine Serverkomponente, keine Analyse- oder Trackingdienste. Die einzige ausgehende Verbindung ist die vom Nutzer ausgelöste Websuche.
+
+## 9. Umgang mit Fach- und Normdaten (verbindlich für alle Stufen)
+
+- Physik und Geometrie werden gerechnet; Konstanten stehen in der Formel bzw. im Hinweis.
+- Produkt- und herstellerabhängige Verbrauchswerte sind Eingaben mit Startwert und dem Hinweis „laut Hersteller“.
+- Richtwerte aus Fachwissen sind als solche gekennzeichnet; Normverweise ohne Abgleich tragen den Vermerk „nicht am Normtext geprüft“.
+- Keine Tragfähigkeiten, Prüffristen, Sollluftmengen oder Auslegungstabellen ohne verifizierte Quelle.
+- Vorabschätzungen (Heizlast, Druckverlust, Leitungsbemessung) sind in der Oberfläche von normgerechter Fachplanung abgegrenzt.
+- Dokumentationsfunktionen erzeugen keine Prüfbescheinigungen.

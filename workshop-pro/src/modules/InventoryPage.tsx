@@ -1,0 +1,287 @@
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useSearchParams } from 'react-router-dom';
+import { ArrowLeft, Check, Plus, Printer, Trash2 } from 'lucide-react';
+import { DUE_LABEL, dueInfo, dueList, INTERVAL_PRESETS, today, type DueStatus } from '../calc/maintenance';
+import { fmt } from '../core/num';
+import {
+  addAsset, addLog, addSite, addTask, ASSET_CATEGORIES, assetCost, KIND_LABEL, LOG_LABEL, openIssues, removeAsset, removeLog, removeSite, removeTask,
+  updateAsset, updateLog, updateSite, updateTask, useAssetDb, type Asset, type AssetKind, type LogType,
+} from '../store/assets';
+import { readDraft } from '../store/projects';
+import { useSettings } from '../store/settings';
+import { book, useStock } from '../store/stock';
+import { Card, Field, Notice, NumInput, PageHeader, Stat, Tabs } from '../ui/components';
+import { QrCode } from '../ui/QrCode';
+import { labelSize, setPrintMode } from './LabelsTab';
+
+type Tab = 'faellig' | AssetKind | 'objekte';
+const money = (v: number) => v.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+const day = (iso: string) => (iso ? new Date(iso + 'T00:00:00').toLocaleDateString('de-DE') : '–');
+const STATUS_CLASS: Record<DueStatus, string> = { ueberfaellig: 'bad', offen: 'warn', faellig: 'warn', ok: 'good' };
+
+/** Adresse, die der QR-Code eines Geräts öffnet. In der Desktop-App nur mit hinterlegter Web-Adresse sinnvoll. */
+export function assetUrl(id: string, appUrl: string): string {
+  const base = appUrl.trim() || (location.protocol.startsWith('http') ? location.origin + location.pathname : '');
+  return base ? `${base.replace(/#.*$/, '').replace(/\/?$/, '/')}#/inventar?id=${id}` : '';
+}
+
+function StatusBadge({ status, days }: { status: DueStatus; days: number | null }) {
+  return <span className={`badge ${STATUS_CLASS[status]}`}>{DUE_LABEL[status]}{days !== null && status !== 'ok' ? ` (${days < 0 ? `${-days} Tage drüber` : days === 0 ? 'heute' : `in ${days} Tagen`})` : ''}</span>;
+}
+
+function LogForm({ asset, taskId, onDone }: { asset: Asset; taskId?: string; onDone: () => void }) {
+  const stock = useStock();
+  const task = asset.tasks.find((t) => t.id === taskId);
+  const [f, setF] = useState({ date: today(), type: (task ? (asset.kind === 'messgeraet' ? 'kalibrierung' : 'wartung') : 'stoerung') as LogType, text: task ? task.title : '', measurements: '', cost: 0, by: '', open: !task, articleId: '', qty: 1 });
+  const [err, setErr] = useState<string | null>(null);
+  const save = () => {
+    try {
+      if (!f.text.trim()) throw new Error('Bitte kurz beschreiben, was gemacht oder festgestellt wurde.');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(f.date)) throw new Error('Bitte ein gültiges Datum wählen.');
+      let parts: { articleId: string; name: string; qty: number }[] | undefined;
+      if (f.articleId) {
+        const art = stock.articles.find((a) => a.id === f.articleId);
+        if (!art) throw new Error('Artikel nicht gefunden.');
+        if (!(f.qty > 0)) throw new Error('Die Entnahmemenge muss größer als 0 sein.');
+        // Verknüpfung Wartung ↔ Lager: Ersatzteil wird mit Bezug auf das Gerät ausgebucht
+        book(art.id, -f.qty, `${LOG_LABEL[f.type]} ${asset.code} ${asset.name}`, asset.id, f.date);
+        parts = [{ articleId: art.id, name: art.name, qty: f.qty }];
+      }
+      const partCost = parts ? (stock.articles.find((a) => a.id === f.articleId)?.price ?? 0) * f.qty : 0;
+      addLog(asset.id, { date: f.date, type: f.type, text: f.text.trim(), measurements: f.measurements.trim(), cost: (Number.isFinite(f.cost) ? f.cost : 0) + partCost, by: f.by.trim(), taskId, partsUsed: parts, open: (f.type === 'stoerung' && f.open) || undefined });
+      onDone();
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : 'Speichern fehlgeschlagen.');
+    }
+  };
+  return (
+    <div className="subform">
+      <div className="form-grid">
+        <Field label="Datum"><input type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></Field>
+        <Field label="Art"><select value={f.type} onChange={(e) => setF({ ...f, type: e.target.value as LogType })}>{(Object.keys(LOG_LABEL) as LogType[]).map((t) => <option key={t} value={t}>{LOG_LABEL[t]}</option>)}</select></Field>
+        <Field label="Durchgeführt von"><input type="text" value={f.by} onChange={(e) => setF({ ...f, by: e.target.value })} /></Field>
+        <Field label="Kosten netto (ohne Lagerteile)"><NumInput value={f.cost} unit="€" onChange={(v) => setF({ ...f, cost: v })} ariaLabel="Kosten" /></Field>
+      </div>
+      <Field label="Beschreibung / Befund / Maßnahme"><textarea rows={2} value={f.text} onChange={(e) => setF({ ...f, text: e.target.value })} /></Field>
+      <Field label="Messwerte / Prüfergebnis (optional)" help="z. B. Riso 250 MΩ · Zs 0,62 Ω · Volumenstrom 420 m³/h"><input type="text" value={f.measurements} onChange={(e) => setF({ ...f, measurements: e.target.value })} /></Field>
+      {stock.articles.length > 0 && (
+        <div className="form-grid">
+          <Field label="Ersatzteil aus dem Lager (optional)"><select value={f.articleId} onChange={(e) => setF({ ...f, articleId: e.target.value })}><option value="">– keines –</option>{stock.articles.map((a) => <option key={a.id} value={a.id}>{a.name} (Bestand {fmt(a.qty, 2)} {a.unit})</option>)}</select></Field>
+          {f.articleId && <Field label="Menge"><NumInput value={f.qty} onChange={(v) => setF({ ...f, qty: v })} ariaLabel="Menge Ersatzteil" /></Field>}
+        </div>
+      )}
+      {f.type === 'stoerung' && <label className="check"><input type="checkbox" checked={f.open} onChange={(e) => setF({ ...f, open: e.target.checked })} /> als offenen Mangel führen</label>}
+      {err && <Notice kind="error">{err}</Notice>}
+      <div className="row-actions"><button className="btn primary" onClick={save}><Check size={16} /> Eintrag speichern</button><button className="btn ghost" onClick={onDone}>Abbrechen</button></div>
+    </div>
+  );
+}
+
+function AssetDetail({ asset, onBack }: { asset: Asset; onBack: () => void }) {
+  const db = useAssetDb();
+  const { appUrl } = useSettings();
+  const [logFor, setLogFor] = useState<string | null | undefined>(undefined); // undefined = zu, null = freier Eintrag, string = Aufgabe
+  const [newTask, setNewTask] = useState({ title: '', days: 365 });
+  const set = (p: Partial<Asset>) => updateAsset(asset.id, p);
+  const url = assetUrl(asset.id, appUrl);
+  const t = today();
+  const { w, h } = labelSize(readDraft('etiketten', { format: '62x29', customW: 60, customH: 30 }));
+  useEffect(() => {
+    const off = () => setPrintMode(false);
+    window.addEventListener('afterprint', off);
+    return () => { window.removeEventListener('afterprint', off); setPrintMode(false); };
+  }, []);
+  const links = asset.links.split('\n').map((l) => l.trim()).filter(Boolean);
+  return (
+    <>
+      <p className="no-print"><button className="btn ghost" onClick={onBack}><ArrowLeft size={16} /> Zur Liste</button></p>
+      <Card title={`${asset.code} · ${asset.name}`} actions={<button className="btn icon" aria-label="Gerät löschen" title="Löschen" onClick={() => { if (confirm(`„${asset.name}“ mit Aufgaben und Historie löschen?`)) { removeAsset(asset.id); onBack(); } }}><Trash2 size={16} /></button>}>
+        <div className="stats">
+          <Stat primary label="Kennung" value={asset.code} sub={KIND_LABEL[asset.kind]} />
+          <Stat label="Offene Mängel" value={openIssues(asset).length} />
+          <Stat label="Kosten laut Historie" value={money(assetCost(asset))} sub={asset.price !== null ? `Anschaffung ${money(asset.price)}` : undefined} />
+          {asset.warrantyUntil && <Stat label="Garantie bis" value={day(asset.warrantyUntil)} sub={asset.warrantyUntil < t ? 'abgelaufen' : 'läuft'} />}
+        </div>
+        <div className="form-grid">
+          <Field label="Bezeichnung"><input type="text" value={asset.name} onChange={(e) => set({ name: e.target.value })} /></Field>
+          <Field label="Kategorie"><select value={asset.category} onChange={(e) => set({ category: e.target.value })}>{ASSET_CATEGORIES[asset.kind].map((c) => <option key={c}>{c}</option>)}</select></Field>
+          <Field label="Objekt"><select value={asset.siteId ?? ''} onChange={(e) => set({ siteId: e.target.value || null })}><option value="">– ohne –</option>{db.sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Field>
+          <Field label="Standort (Etage, Raum, Lagerplatz)"><input type="text" value={asset.location} onChange={(e) => set({ location: e.target.value })} /></Field>
+          <Field label="Hersteller"><input type="text" value={asset.manufacturer} onChange={(e) => set({ manufacturer: e.target.value })} /></Field>
+          <Field label="Modell / Typ"><input type="text" value={asset.model} onChange={(e) => set({ model: e.target.value })} /></Field>
+          <Field label="Seriennummer"><input type="text" value={asset.serial} onChange={(e) => set({ serial: e.target.value })} /></Field>
+          <Field label="Kaufdatum"><input type="date" value={asset.purchaseDate} onChange={(e) => set({ purchaseDate: e.target.value })} /></Field>
+          <Field label="Kaufpreis netto"><NumInput value={asset.price ?? NaN} allowEmpty unit="€" onChange={(v) => set({ price: Number.isNaN(v) ? null : v })} ariaLabel="Kaufpreis" /></Field>
+          <Field label="Garantie bis"><input type="date" value={asset.warrantyUntil} onChange={(e) => set({ warrantyUntil: e.target.value })} /></Field>
+        </div>
+        <Field label="Technische Daten, Zubehör, Ersatzteile, Notizen"><textarea rows={3} value={asset.notes} onChange={(e) => set({ notes: e.target.value })} /></Field>
+        <Field label="Links zu Anleitung, Datenblatt, Fotos (eine Adresse je Zeile)"><textarea rows={2} value={asset.links} onChange={(e) => set({ links: e.target.value })} /></Field>
+        {links.length > 0 && <p className="small">{links.map((l) => (/^https?:\/\//i.test(l) ? <a key={l} href={l} target="_blank" rel="noopener noreferrer" style={{ marginRight: '1rem' }}>{l.replace(/^https?:\/\//, '').slice(0, 50)}</a> : <span key={l} className="muted" style={{ marginRight: '1rem' }}>{l}</span>))}</p>}
+        <p className="muted small">Dateien und Fotos werden nicht in der App gespeichert (der lokale Speicher ist dafür zu klein) – stattdessen den Link zum Ablageort eintragen.</p>
+      </Card>
+
+      <Card title={asset.kind === 'messgeraet' ? 'Kalibrier- und Prüfintervalle' : 'Wartungs- und Prüfaufgaben'}>
+        {asset.tasks.length === 0 && <p className="muted">Noch keine wiederkehrenden Aufgaben.</p>}
+        <ul className="plain-list">
+          {asset.tasks.map((task) => {
+            const info = dueInfo(task, t);
+            return (
+              <li key={task.id}>
+                <div className="grow">
+                  <input type="text" className="title-input" value={task.title} aria-label="Aufgabe" onChange={(e) => updateTask(asset.id, task.id, { title: e.target.value })} />
+                  <div className="small muted">alle <input className="copies" type="number" min={1} value={task.intervalDays} aria-label="Intervall in Tagen" onChange={(e) => updateTask(asset.id, task.id, { intervalDays: Math.max(1, Math.floor(Number(e.target.value) || 1)) })} /> Tage · zuletzt {day(task.lastDone)} · nächste {day(info.nextDue ?? '')} <StatusBadge status={info.status} days={info.daysLeft} /></div>
+                  <input type="text" value={task.checklist} placeholder="Checkliste / Prüfpunkte (optional)" aria-label="Checkliste" onChange={(e) => updateTask(asset.id, task.id, { checklist: e.target.value })} />
+                </div>
+                <span className="row-actions">
+                  <button className="btn small primary" onClick={() => setLogFor(task.id)}><Check size={14} /> Erledigt</button>
+                  <button className="btn icon ghost" aria-label="Aufgabe löschen" onClick={() => removeTask(asset.id, task.id)}><Trash2 size={16} /></button>
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+        {typeof logFor === 'string' && <LogForm asset={asset} taskId={logFor} onDone={() => setLogFor(undefined)} />}
+        <div className="savebar no-print">
+          <input type="text" value={newTask.title} placeholder="Neue Aufgabe, z. B. Filterwechsel" aria-label="Neue Aufgabe" onChange={(e) => setNewTask({ ...newTask, title: e.target.value })} />
+          <select value={newTask.days} aria-label="Intervall" style={{ width: 'auto' }} onChange={(e) => setNewTask({ ...newTask, days: Number(e.target.value) })}>{INTERVAL_PRESETS.map((p) => <option key={p.days} value={p.days}>{p.label}</option>)}</select>
+          <button className="btn" onClick={() => { addTask(asset.id, newTask.title, newTask.days); setNewTask({ ...newTask, title: '' }); }}><Plus size={16} /> Aufgabe</button>
+        </div>
+        <p className="muted small">Intervalle legst du selbst fest – nach Herstellerangabe, Betriebsanweisung oder den für die Anlage geltenden Vorschriften. Die App gibt keine Prüffristen vor.</p>
+      </Card>
+
+      <Card title="Historie" actions={<button className="btn no-print" onClick={() => setLogFor(null)}><Plus size={16} /> Eintrag (Störung, Reparatur, Prüfung …)</button>}>
+        {logFor === null && <LogForm asset={asset} onDone={() => setLogFor(undefined)} />}
+        {asset.log.length === 0 && <p className="muted">Noch keine Einträge.</p>}
+        <ul className="plain-list">
+          {asset.log.map((l) => (
+            <li key={l.id}>
+              <div className="grow">
+                <strong>{day(l.date)} · {LOG_LABEL[l.type]}</strong>{l.open && <span className="badge bad">offen</span>}{l.by && <span className="muted small"> · {l.by}</span>}
+                <div>{l.text}</div>
+                {l.measurements && <div className="small">Messwerte: {l.measurements}</div>}
+                {(l.cost > 0 || l.partsUsed?.length) && <div className="small muted">{l.partsUsed?.map((p) => `${fmt(p.qty, 2)} × ${p.name}`).join(', ')}{l.partsUsed?.length && l.cost > 0 ? ' · ' : ''}{l.cost > 0 ? money(l.cost) : ''}</div>}
+              </div>
+              <span className="row-actions">
+                {l.open && <button className="btn small" onClick={() => updateLog(asset.id, l.id, { open: false })}>Behoben</button>}
+                <button className="btn icon ghost" aria-label="Eintrag löschen" onClick={() => { if (confirm('Historieneintrag löschen? Lagerbuchungen bleiben bestehen.')) removeLog(asset.id, l.id); }}><Trash2 size={16} /></button>
+              </span>
+            </li>
+          ))}
+        </ul>
+        <Notice>Die Historie dokumentiert, was du einträgst. Sie ist kein Prüfprotokoll im Sinne von VDE- oder DGUV-Vorschriften und keine Prüfbescheinigung – Prüfungen und Freigaben bleiben den dafür befähigten Personen vorbehalten.</Notice>
+      </Card>
+
+      <Card title="QR-Code und Geräteetikett">
+        {url ? (
+          <div className="qr-row">
+            <QrCode text={url} />
+            <div>
+              <p className="small">Scannen öffnet diese Geräteseite in der App. Die Daten liegen lokal: Auf einem anderen Handy erscheint das Gerät nur, wenn dort derselbe Datenstand eingespielt wurde (Einstellungen → Datensicherung).</p>
+              <p className="small muted" style={{ overflowWrap: 'anywhere' }}>{url}</p>
+              <button className="btn no-print" onClick={() => { setPrintMode(true, w, h); setTimeout(() => window.print(), 50); }}><Printer size={16} /> Etikett drucken ({w} × {h} mm)</button>
+            </div>
+          </div>
+        ) : (
+          <Notice kind="warn">Für QR-Codes aus dem Windows-Programm bitte unter Einstellungen die Web-Adresse der App eintragen – sonst gibt es nichts, wohin der Code führen kann.</Notice>
+        )}
+      </Card>
+      {url && createPortal(
+        <div className="label-sheet" aria-hidden>
+          <div className="label label-qr" style={{ width: `${w}mm`, height: `${h}mm` }}>
+            <QrCode text={url} sizeMm={Math.min(h - 3, w * 0.45)} />
+            <div><div className="label-size" style={{ fontSize: `${Math.min(h * 0.26, 7)}mm` }}>{asset.code}</div><div className="label-title" style={{ fontSize: `${Math.min(h * 0.13, 3.6)}mm`, whiteSpace: 'normal' }}>{asset.name}</div></div>
+          </div>
+        </div>, document.body)}
+    </>
+  );
+}
+
+export default function InventoryPage() {
+  const db = useAssetDb();
+  const [params, setParams] = useSearchParams();
+  const [tab, setTab] = useState<Tab>('faellig');
+  const [q, setQ] = useState('');
+  const [name, setName] = useState('');
+  const selected = db.assets.find((a) => a.id === params.get('id'));
+  const open = (id: string) => setParams({ id });
+  const t = today();
+  const due = dueList(db.assets, t);
+  const urgent = due.filter((d) => d.info.status !== 'ok');
+  const issues = db.assets.flatMap((a) => openIssues(a).map((l) => ({ a, l })));
+
+  if (params.get('id') && !selected) {
+    return (<><PageHeader title="Inventar & Wartung" /><Notice kind="warn">Dieses Gerät ist auf diesem Gerät nicht gespeichert. QR-Codes verweisen auf lokale Daten – Datenstand über Einstellungen → Datensicherung übertragen.</Notice><p><button className="btn" onClick={() => setParams({})}>Zur Übersicht</button></p></>);
+  }
+  if (selected) return (<><PageHeader moduleId="inventar" title="Inventar & Wartung" subtitle={`${KIND_LABEL[selected.kind]} · ${db.sites.find((s) => s.id === selected.siteId)?.name ?? 'ohne Objekt'}`} /><AssetDetail asset={selected} onBack={() => setParams({})} /></>);
+
+  const kind = tab === 'faellig' || tab === 'objekte' ? null : tab;
+  const needle = q.trim().toLowerCase();
+  const list = kind ? db.assets.filter((a) => a.kind === kind && (!needle || [a.code, a.name, a.category, a.location, a.manufacturer, a.model, a.serial].join(' ').toLowerCase().includes(needle))) : [];
+  return (
+    <>
+      <PageHeader moduleId="inventar" title="Inventar & Wartung" subtitle="Objekte, Anlagen, Werkzeuge und Messgeräte mit Wartungsfristen, Historie und QR-Codes" />
+      <Tabs<Tab> value={tab} onChange={setTab} tabs={[{ id: 'faellig', label: `Fällig (${urgent.length})` }, { id: 'anlage', label: `Anlagen (${db.assets.filter((a) => a.kind === 'anlage').length})` }, { id: 'werkzeug', label: `Werkzeuge (${db.assets.filter((a) => a.kind === 'werkzeug').length})` }, { id: 'messgeraet', label: `Messgeräte (${db.assets.filter((a) => a.kind === 'messgeraet').length})` }, { id: 'objekte', label: `Objekte (${db.sites.length})` }]} />
+      {tab === 'faellig' && (
+        <>
+          <div className="stats">
+            <Stat primary label="Überfällig" value={due.filter((d) => d.info.status === 'ueberfaellig').length} />
+            <Stat label="Bald fällig (14 Tage)" value={due.filter((d) => d.info.status === 'faellig').length} />
+            <Stat label="Noch nie durchgeführt" value={due.filter((d) => d.info.status === 'offen').length} />
+            <Stat label="Offene Mängel" value={issues.length} />
+            <Stat label="Geräte gesamt" value={db.assets.length} />
+          </div>
+          <Card title="Wartungskalender">
+            {due.length === 0 && <p className="muted">Noch keine Aufgaben. Lege unter Anlagen, Werkzeuge oder Messgeräte ein Gerät an und gib ihm wiederkehrende Aufgaben.</p>}
+            <ul className="plain-list">
+              {due.map(({ asset, task, info }) => (
+                <li key={task.id}><button className="linklike grow" onClick={() => open(asset.id)}><strong>{task.title}</strong> – {asset.code} {asset.name}<br /><span className="small muted">nächste Fälligkeit {day(info.nextDue ?? '')}</span></button><StatusBadge status={info.status} days={info.daysLeft} /></li>
+              ))}
+            </ul>
+          </Card>
+          {issues.length > 0 && <Card title="Offene Mängel und Störungen"><ul className="plain-list">{issues.map(({ a, l }) => <li key={l.id}><button className="linklike grow" onClick={() => open(a.id)}><strong>{a.code} {a.name}</strong><br /><span className="small">{day(l.date)} · {l.text}</span></button></li>)}</ul></Card>}
+        </>
+      )}
+      {kind && (
+        <Card>
+          <form className="savebar" onSubmit={(e) => { e.preventDefault(); const a = addAsset(kind, name); setName(''); open(a.id); }}>
+            <input type="text" value={name} placeholder={`${KIND_LABEL[kind]} anlegen – Bezeichnung`} aria-label="Bezeichnung des neuen Geräts" onChange={(e) => setName(e.target.value)} />
+            <button className="btn primary" type="submit"><Plus size={16} /> Anlegen</button>
+          </form>
+          {db.assets.some((a) => a.kind === kind) && <input type="search" value={q} placeholder="Suchen: Kennung, Name, Standort, Hersteller, Seriennummer …" aria-label="Geräte durchsuchen" onChange={(e) => setQ(e.target.value)} />}
+          <ul className="plain-list">
+            {list.map((a) => {
+              const worst = dueList([a], t)[0];
+              return <li key={a.id}><button className="linklike grow" onClick={() => open(a.id)}><strong>{a.code} · {a.name}</strong><br /><span className="small muted">{[a.category, db.sites.find((s) => s.id === a.siteId)?.name, a.location, a.manufacturer, a.model].filter(Boolean).join(' · ')}</span></button>{worst && <StatusBadge status={worst.info.status} days={worst.info.daysLeft} />}{openIssues(a).length > 0 && <span className="badge bad">{openIssues(a).length} Mangel</span>}</li>;
+            })}
+          </ul>
+          {list.length === 0 && <p className="muted">{needle ? 'Kein Treffer.' : 'Noch nichts angelegt.'}</p>}
+        </Card>
+      )}
+      {tab === 'objekte' && (
+        <>
+          <Card>
+            <form className="savebar" onSubmit={(e) => { e.preventDefault(); addSite(name); setName(''); }}>
+              <input type="text" value={name} placeholder="Objekt / Gebäude anlegen – Name" aria-label="Name des Objekts" onChange={(e) => setName(e.target.value)} />
+              <button className="btn primary" type="submit"><Plus size={16} /> Objekt</button>
+            </form>
+          </Card>
+          {db.sites.map((s) => {
+            const own = db.assets.filter((a) => a.siteId === s.id);
+            return (
+              <Card key={s.id} title={<input className="title-input" type="text" value={s.name} aria-label="Objektname" onChange={(e) => updateSite(s.id, { name: e.target.value })} />} actions={<button className="btn icon" aria-label="Objekt löschen" onClick={() => { if (confirm(`Objekt „${s.name}“ löschen? Die ${own.length} zugeordneten Geräte bleiben erhalten.`)) removeSite(s.id); }}><Trash2 size={16} /></button>}>
+                <div className="form-grid">
+                  <Field label="Adresse"><input type="text" value={s.address} onChange={(e) => updateSite(s.id, { address: e.target.value })} /></Field>
+                  <Field label="Gebäudeteile, Etagen, Räume"><input type="text" value={s.areas} placeholder="z. B. Haus A: EG, 1. OG; Keller: Heizraum" onChange={(e) => updateSite(s.id, { areas: e.target.value })} /></Field>
+                </div>
+                <Field label="Notizen (Ansprechpartner, Schlüssel, Besonderheiten)"><textarea rows={2} value={s.notes} onChange={(e) => updateSite(s.id, { notes: e.target.value })} /></Field>
+                <p className="small"><strong>{own.length} Geräte</strong>{own.length > 0 && ': '}{own.map((a, i) => <span key={a.id}>{i > 0 && ', '}<button className="linklike" onClick={() => open(a.id)}>{a.code} {a.name}</button></span>)}</p>
+              </Card>
+            );
+          })}
+          {db.sites.length === 0 && <p className="muted">Noch keine Objekte. Geräte lassen sich auch ohne Objekt führen.</p>}
+        </>
+      )}
+    </>
+  );
+}

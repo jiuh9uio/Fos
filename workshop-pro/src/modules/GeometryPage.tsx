@@ -5,6 +5,7 @@ import { convert, QUANTITY_LABEL, UNITS, type Quantity } from '../core/units';
 import { useModuleState } from '../store/useModuleState';
 import { Card, Field, NumInput, PageHeader, SaveBar, Stat } from '../ui/components';
 import { CalcRunner } from '../ui/CalcRunner';
+import { useCalcParam } from '../ui/useCalcParam';
 
 export const GEO_MODULE = 'geometrie';
 interface GeoState { calcId: string; values: Record<string, Record<string, number>> }
@@ -40,6 +41,7 @@ function UnitConverter() {
 
 export default function GeometryPage() {
   const { state, patch } = useModuleState<GeoState>(GEO_MODULE, DEFAULTS);
+  useCalcParam(GEOMETRY_CALCS, (calcId) => patch({ calcId }));
   const def = GEOMETRY_CALCS.find((c) => c.id === state.calcId) ?? GEOMETRY_CALCS[0];
   return (
     <>
