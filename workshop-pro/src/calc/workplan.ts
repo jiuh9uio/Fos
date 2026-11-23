@@ -226,6 +226,37 @@ export function buildPlan(part: WorkPart, ops: Op[]): Plan {
   return { steps, errors, shapes: ops.map((op) => ({ opId: op.id, shapes: opShapes(op, part) })) };
 }
 
+/**
+ * Spiegelt alle Bearbeitungen, z. B. um aus der linken Schrankseite die rechte zu machen.
+ * 'y' = vorn ↔ hinten (Y wird gespiegelt), 'x' = links ↔ rechts (X wird gespiegelt).
+ */
+export function mirrorOps(part: WorkPart, ops: Op[], axis: 'x' | 'y'): Op[] {
+  const L = part.length, W = part.width;
+  return ops.map((op): Op => {
+    switch (op.type) {
+      case 'bohrung': return axis === 'y' ? { ...op, y: W - op.y } : { ...op, x: L - op.x };
+      case 'lochreihe': {
+        const span = (Math.max(1, op.count) - 1) * op.spacing;
+        if (axis === 'y') return { ...op, y: op.axis === 'y' ? W - op.y - span : W - op.y };
+        return { ...op, x: op.axis === 'x' ? L - op.x - span : L - op.x };
+      }
+      case 'nut': {
+        // Nut quer zur Spiegelrichtung: Abstand spiegeln; Nut in Spiegelrichtung: Anfang und Ende tauschen
+        const acrossMirrored = (op.axis === 'x') === (axis === 'y');
+        if (acrossMirrored) return { ...op, pos: (axis === 'y' ? W : L) - op.pos - op.width };
+        const run = op.axis === 'x' ? L : W;
+        const to = op.to > 0 ? op.to : run;
+        return { ...op, from: run - to, to: op.from > 0 ? run - op.from : 0 };
+      }
+      case 'falz': {
+        const swap = axis === 'y' ? { vorn: 'hinten', hinten: 'vorn', links: 'links', rechts: 'rechts' } as const : { vorn: 'vorn', hinten: 'hinten', links: 'rechts', rechts: 'links' } as const;
+        return { ...op, edge: swap[op.edge] };
+      }
+      case 'tasche': return axis === 'y' ? { ...op, y: W - op.y - op.h } : { ...op, x: L - op.x - op.w };
+    }
+  });
+}
+
 /* ---------- Programmdatei ---------- */
 export const PROGRAM_FORMAT = 'workshop-pro-programm';
 export interface Program { id: string; name: string; note: string; part: WorkPart; ops: Op[]; savedAt: string }

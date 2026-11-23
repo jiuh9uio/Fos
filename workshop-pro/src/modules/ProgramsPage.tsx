@@ -1,20 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { createPortal } from 'react-dom';
-import { Check, ChevronLeft, ChevronRight, Download, FolderOpen, Play, Plus, Printer, Save, Trash2, Upload, X } from 'lucide-react';
-import { buildPlan, OP_LABEL, parseProgramFile, programFile, type Op, type OpType, type Plan, type PlanStep, type WorkPart } from '../calc/workplan';
+import { Check, ChevronLeft, ChevronRight, Download, FlipHorizontal2, FlipVertical2, FolderOpen, Play, Plus, Printer, Save, Trash2, Upload, X } from 'lucide-react';
+import { buildPlan, mirrorOps, OP_LABEL, parseProgramFile, programFile, type Op, type OpType, type Plan, type PlanStep, type WorkPart } from '../calc/workplan';
 import { fmt, uid } from '../core/num';
 import { fmtLength } from '../core/units';
 import { removeProgram, saveProgram, usePrograms } from '../store/programs';
 import { useSettings } from '../store/settings';
 import { useModuleState } from '../store/useModuleState';
+import { useGuide } from '../ui/useGuide';
 import { Card, Errors, Notice, NumField, PageHeader, SelectField, Tabs } from '../ui/components';
 
 export const PROGRAM_MODULE = 'programme';
 
-interface ProgState { tab: 'programm' | 'bibliothek'; name: string; note: string; part: WorkPart; ops: Op[] }
+interface ProgState { tab: 'programm' | 'bibliothek'; qty: number; name: string; note: string; part: WorkPart; ops: Op[] }
 
 const DEFAULTS: ProgState = {
-  tab: 'programm', name: 'Beispiel Schrankseite', note: '',
+  tab: 'programm', qty: 1, name: 'Beispiel Schrankseite', note: '',
   part: { length: 720, width: 560, thickness: 19 },
   ops: [
     { id: 'o1', type: 'lochreihe', axis: 'x', x: 48, y: 37, spacing: 32, count: 20, d: 5, depth: 13 },
@@ -67,31 +69,24 @@ function stepLead(s: PlanStep): string {
 }
 
 /** Vollbild-Führung durch die Bearbeitungsschritte, wie die Sägeführung. */
-function WorkGuide({ name, part, plan, onClose }: { name: string; part: WorkPart; plan: Plan; onClose: () => void }) {
+function WorkGuide({ name, part, plan, qty, onClose }: { name: string; part: WorkPart; plan: Plan; qty: number; onClose: () => void }) {
   const { lengthUnit: lu } = useSettings();
   const n = plan.steps.length;
-  const [i, setI] = useState(0);
-  const step = i < n ? plan.steps[i] : null;
+  const total = n * qty;
+  const sig = useMemo(() => `programm|${qty}|${JSON.stringify([part, plan.steps.map((s) => [s.title, s.tool, s.main, s.settings])])}`, [part, plan, qty]);
+  const [g, setG] = useGuide(sig, total, onClose);
+  // g zählt über alle Werkstücke: Stück = g / n, Schritt = g mod n
+  const piece = Math.min(qty, Math.floor(g / n) + 1);
+  const i = g < total ? g % n : n;
+  const step = g < total ? plan.steps[i] : null;
   const doneIds = useMemo(() => new Set(plan.steps.slice(0, i).map((s) => s.opId)), [plan, i]);
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-      else if (e.key === 'ArrowLeft') setI((x) => Math.max(0, x - 1));
-      else if (e.key === 'ArrowRight') setI((x) => Math.min(n, x + 1));
-    };
-    window.addEventListener('keydown', onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      document.body.style.overflow = prev;
-    };
-  }, [n, onClose]);
+  const lastOfPiece = step !== null && i === n - 1;
   return createPortal(
     <div className="saw-guide no-print" role="dialog" aria-modal="true" aria-label={`Bearbeitungsführung ${name}`}>
       <header>
         <strong>Bearbeitung · {name || 'Werkstück'}</strong>
         <span className="muted small ellipsis">{fmtLength(part.length, lu, false)} × {fmtLength(part.width, lu, false)} × {fmtLength(part.thickness, lu)}</span>
+        {qty > 1 && <span className="badge" data-piece>Stück {piece} von {qty}</span>}
         <button className="btn icon ghost" aria-label="Führung schließen" onClick={onClose}><X size={20} /></button>
       </header>
       <div className="saw-progress" aria-hidden>{plan.steps.map((s, k) => <i key={s.opId} className={k < i ? 'past' : k === i ? 'now' : ''} />)}</div>
@@ -100,21 +95,22 @@ function WorkGuide({ name, part, plan, onClose }: { name: string; part: WorkPart
           <div className="saw-view"><PartSvg part={part} plan={plan} current={step.opId} doneIds={doneIds} /></div>
           <div className="saw-panel">
             <span className="saw-kicker">Schritt {i + 1} von {n} · {stepLead(step)} · {step.title}</span>
-            {step.toolChange && <div className="tool-change" data-toolchange><strong>Werkzeug einsetzen:</strong> {step.tool}</div>}
+            {(step.toolChange || (i === 0 && piece > 1)) && <div className="tool-change" data-toolchange><strong>Werkzeug einsetzen:</strong> {step.tool}</div>}
             <div className="saw-fence two">
               {step.main.map((mv) => <div key={mv.label}><span>{mv.label}</span><b data-main>{fmtLength(mv.value, lu)}</b></div>)}
             </div>
             <dl>
-              {!step.toolChange && <><dt>Werkzeug</dt><dd>{step.tool} (bleibt eingespannt)</dd></>}
+              {!step.toolChange && i > 0 && <><dt>Werkzeug</dt><dd>{step.tool} (bleibt eingespannt)</dd></>}
               {step.settings.map((s) => <div key={s.label}><dt>{s.label}</dt><dd>{s.text}</dd></div>)}
               {step.positions.length > 0 && <div><dt>Alle Positionen (X / Y in mm)</dt><dd className="pos-list">{step.positions.map((p, k) => <span key={k}>{k + 1}: {fmt(p.x, 2)} / {fmt(p.y, 2)}</span>)}</dd></div>}
             </dl>
           </div>
         </div>
-      ) : <p className="saw-done"><Check size={28} /> Alle {n} Bearbeitungen sind erledigt.</p>}
+      ) : <p className="saw-done"><Check size={28} /> {qty > 1 ? `Alle ${qty} Werkstücke sind fertig bearbeitet.` : `Alle ${n} Bearbeitungen sind erledigt.`}</p>}
       <footer>
-        <button className="btn" disabled={i === 0} onClick={() => setI(i - 1)}><ChevronLeft size={18} /> Zurück</button>
-        {step ? <button className="btn primary saw-next" onClick={() => setI(i + 1)}><Check size={18} /> Erledigt <ChevronRight size={18} /></button> : <button className="btn primary saw-next" onClick={onClose}>Fertig</button>}
+        <button className="btn" disabled={g === 0} onClick={() => setG(g - 1)}><ChevronLeft size={18} /> Zurück</button>
+        {g > 0 && <button className="btn" onClick={() => setG(0)}>Von vorn</button>}
+        {step ? <button className="btn primary saw-next" onClick={() => setG(g + 1)}><Check size={18} /> {lastOfPiece && piece < qty ? `Erledigt – weiter mit Stück ${piece + 1}` : 'Erledigt'} <ChevronRight size={18} /></button> : <button className="btn primary saw-next" onClick={onClose}>Fertig</button>}
       </footer>
     </div>,
     document.body,
@@ -182,7 +178,7 @@ export default function ProgramsPage() {
   const { lengthUnit: lu } = useSettings();
   const { state: s, setState, patch } = useModuleState<ProgState>(PROGRAM_MODULE, DEFAULTS, (raw, d) => {
     const r = raw as Partial<ProgState>;
-    return { tab: r.tab === 'bibliothek' ? 'bibliothek' : 'programm', name: typeof r.name === 'string' ? r.name : d.name, note: typeof r.note === 'string' ? r.note : '', part: { ...d.part, ...(r.part ?? {}) }, ops: Array.isArray(r.ops) ? r.ops : d.ops };
+    return { tab: r.tab === 'bibliothek' ? 'bibliothek' : 'programm', qty: typeof r.qty === 'number' ? r.qty : 1, name: typeof r.name === 'string' ? r.name : d.name, note: typeof r.note === 'string' ? r.note : '', part: { ...d.part, ...(r.part ?? {}) }, ops: Array.isArray(r.ops) ? r.ops : d.ops };
   });
   const programs = usePrograms();
   const plan = useMemo(() => buildPlan(s.part, s.ops), [s.part, s.ops]);
@@ -198,6 +194,22 @@ export default function ProgramsPage() {
     setMsg(null);
     if (start) setGuide(true);
   };
+  const qty = Number.isInteger(s.qty) && s.qty >= 1 && s.qty <= 999 ? s.qty : 1;
+  // Übergabe aus dem Zuschnitt: neues, leeres Programm mit den Maßen des Teils
+  const [params, setParams] = useSearchParams();
+  const neu = params.get('neu');
+  useEffect(() => {
+    if (!neu) return;
+    try {
+      const x = JSON.parse(neu) as { name?: string; length?: number; width?: number; thickness?: number };
+      if (typeof x.length === 'number' && typeof x.width === 'number' && typeof x.thickness === 'number') {
+        setState((st) => ({ ...st, tab: 'programm', qty: 1, name: typeof x.name === 'string' ? x.name : 'Werkstück', note: 'aus Zuschnitt übernommen', part: { length: x.length!, width: x.width!, thickness: x.thickness! }, ops: [] }));
+        setMsg({ kind: 'ok', text: 'Maße aus dem Zuschnitt übernommen – jetzt Bearbeitungen hinzufügen.' });
+      }
+    } catch { /* ungültiger Link – ignorieren */ }
+    setParams({}, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [neu]);
   const shapesOnly = useMemo(() => ({ shapes: plan.errors.length ? [] : plan.shapes }), [plan]);
 
   return (
@@ -214,12 +226,20 @@ export default function ProgramsPage() {
               <NumField label="Länge (X)" length value={s.part.length} onChange={(v) => setPart({ length: v })} />
               <NumField label="Breite (Y)" length value={s.part.width} onChange={(v) => setPart({ width: v })} />
               <NumField label="Materialstärke" length value={s.part.thickness} onChange={(v) => setPart({ thickness: v })} />
+              <NumField label="Stückzahl" value={s.qty} onChange={(v) => patch({ qty: v })} help="gleiche Werkstücke nacheinander abarbeiten" />
             </div>
             <label className="field"><span className="field-label">Notiz (Material, Sichtseite, Kante am Anschlag …)</span><input type="text" value={s.note} onChange={(e) => patch({ note: e.target.value })} /></label>
             <p className="muted small">Alle Maße beziehen sich auf die Bezugsecke vorn links: X entlang der Länge, Y entlang der Breite. Das Werkstück liegt mit der Bearbeitungsseite nach oben.</p>
           </Card>
 
           <Card title={`Bearbeitungen (${s.ops.length})`} className="no-print" actions={<>{(Object.keys(OP_LABEL) as OpType[]).map((t) => <button key={t} className="btn small" onClick={() => setState((st) => ({ ...st, ops: [...st.ops, newOp(t, st.part)] }))}><Plus size={14} /> {OP_LABEL[t]}</button>)}</>}>
+            {s.ops.length > 0 && (
+              <div className="variants">
+                <span className="muted small">Spiegeln (z. B. linke → rechte Seite):</span>
+                <button className="btn small" onClick={() => setState((st) => ({ ...st, ops: mirrorOps(st.part, st.ops, 'y') }))}><FlipVertical2 size={14} /> vorn ↔ hinten</button>
+                <button className="btn small" onClick={() => setState((st) => ({ ...st, ops: mirrorOps(st.part, st.ops, 'x') }))}><FlipHorizontal2 size={14} /> links ↔ rechts</button>
+              </div>
+            )}
             {s.ops.length === 0 && <p className="muted">Noch keine Bearbeitung. Oben Bohrung, Lochreihe, Nut, Falz oder Tasche hinzufügen.</p>}
             {s.ops.map((op) => (
               <div key={op.id} className={`subform op-row ${picked === op.id ? 'picked' : ''}`} onFocus={() => setPicked(op.id)}>
@@ -235,7 +255,7 @@ export default function ProgramsPage() {
             actions={<span className="no-print row-actions">
               <button className="btn" onClick={() => window.print()}><Printer size={16} /> Drucken / PDF</button>
               <button className="btn" onClick={() => { try { saveProgram(s); setMsg({ kind: 'ok', text: `„${s.name.trim()}“ in der Bibliothek gespeichert.` }); } catch (e) { setMsg({ kind: 'error', text: (e as Error).message }); } }}><Save size={16} /> In Bibliothek speichern</button>
-              <button className="btn primary" disabled={plan.steps.length === 0} onClick={() => setGuide(true)}><Play size={16} /> Bearbeitung starten</button>
+              <button className="btn primary" disabled={plan.steps.length === 0} onClick={() => setGuide(true)}><Play size={16} /> Bearbeitung starten{qty > 1 ? ` (${qty} Stück)` : ''}</button>
             </span>}
           >
             <p className="print-only"><strong>{s.name}</strong> · {fmtLength(s.part.length, lu, false)} × {fmtLength(s.part.width, lu, false)} × {fmtLength(s.part.thickness, lu)}{s.note ? ` · ${s.note}` : ''}</p>
@@ -296,7 +316,7 @@ export default function ProgramsPage() {
           <p className="muted small">Programme liegen lokal auf diesem Gerät und sind in der Datensicherung enthalten. Über „Datei“ lassen sie sich auf ein anderes Gerät übertragen (z. B. vom Büro-PC aufs Werkstatt-Tablet).</p>
         </Card>
       )}
-      {guide && plan.steps.length > 0 && <WorkGuide name={s.name} part={s.part} plan={plan} onClose={() => setGuide(false)} />}
+      {guide && plan.steps.length > 0 && <WorkGuide name={s.name} part={s.part} plan={plan} qty={qty} onClose={() => setGuide(false)} />}
     </>
   );
 }

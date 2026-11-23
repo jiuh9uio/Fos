@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { optimizePanels, type PartSpec } from './panel';
-import { sawSteps } from './sawGuide';
+import { optimizeLinear } from './linear';
+import { barSteps, sawSteps } from './sawGuide';
 
 const opt = { kerf: 3.2, trim: 10, minRemnantLength: 300, minRemnantWidth: 150 };
 const parts: PartSpec[] = [
@@ -41,5 +42,23 @@ describe('Sägeführung', () => {
     const sh = sol.best!.sheets[0];
     const s = sawSteps(sh, opt.kerf, opt.trim)[0];
     expect(s.piece).toEqual({ x: 10, y: 10, w: 2780, h: 2050 });
+  });
+});
+
+describe('Schnittführung Leisten', () => {
+  const lin = optimizeLinear([{ id: 'a', name: 'Lang', length: 1200, qty: 3 }, { id: 'b', name: 'Kurz', length: 395, qty: 4 }], [{ id: 's', name: 'Stange', length: 2000, qty: null }], { kerf: 3, minRest: 200, trimStart: 5 }).best!;
+  it('je Stange ein Anschnitt und ein Schritt je Teil mit der Teillänge als Anschlagmaß', () => {
+    const steps = barSteps(lin.bars, 5);
+    expect(steps.filter((s) => s.kind === 'anschnitt')).toHaveLength(lin.bars.length);
+    expect(steps.filter((s) => s.kind === 'teil')).toHaveLength(7);
+    for (const s of steps) expect(s.stop).toBe(s.kind === 'anschnitt' ? 5 : s.cut!.length);
+    expect(steps.filter((s) => s.kind === 'teil').map((s) => s.cut!.label).sort()).toEqual(lin.bars.flatMap((b) => b.cuts.map((c) => c.label)).sort());
+  });
+  it('ohne Anschnitt entfällt der Schritt; Stangenende ohne Rest braucht keinen Trennschnitt', () => {
+    const exact = optimizeLinear([{ id: 'a', name: 'A', length: 997, qty: 1 }, { id: 'b', name: 'B', length: 1000, qty: 1 }], [{ id: 's', name: 'S', length: 2000, qty: null }], { kerf: 3, minRest: 100, trimStart: 0 }).best!;
+    const steps = barSteps(exact.bars, 0);
+    expect(steps).toHaveLength(2);
+    expect(steps[1].endOfBar).toBe(true);
+    expect(steps[0].endOfBar).toBe(false);
   });
 });

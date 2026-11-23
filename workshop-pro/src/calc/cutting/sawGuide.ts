@@ -7,6 +7,7 @@
  * kein solches Stück, bricht die Führung mit einem Fehler ab, statt etwas zu erfinden.
  */
 import { CalcError } from '../../core/num';
+import type { Bar, LinCut } from './linear';
 import type { Cut, Placement, Rect, SheetLayout } from './panel';
 
 export type PieceKind = 'teil' | 'zwischen' | 'rest' | 'abfall';
@@ -67,4 +68,29 @@ export function sawSteps(sheet: SheetLayout, kerf: number, trim: number): SawSte
     steps.push({ index, cut, horizontal, piece, a, b, fence: horizontal ? a.h : a.w, aInfo: classify(a, sheet), bInfo: b ? classify(b, sheet) : null });
   });
   return steps;
+}
+
+/* ---------- Leisten / Stangen ---------- */
+export interface BarStep {
+  bar: number;
+  /** 'anschnitt' = Stangenanfang sauber schneiden, 'teil' = Teil auf Länge schneiden */
+  kind: 'anschnitt' | 'teil';
+  /** Maß am Längenanschlag */
+  stop: number;
+  cut?: LinCut;
+  /** laufende Nummer des Teils in dieser Stange */
+  nr: number;
+  of: number;
+  /** true, wenn nach diesem Teil nichts mehr übrig ist (kein Trennschnitt nötig) */
+  endOfBar: boolean;
+}
+
+/** Schrittfolge für den Leistenzuschnitt: je Stange optional der Anschnitt, dann jedes Teil in Planreihenfolge. */
+export function barSteps(bars: Bar[], trimStart: number): BarStep[] {
+  const out: BarStep[] = [];
+  bars.forEach((b, bi) => {
+    if (trimStart > TOL) out.push({ bar: bi, kind: 'anschnitt', stop: trimStart, nr: 0, of: b.cuts.length, endOfBar: false });
+    b.cuts.forEach((c, ci) => out.push({ bar: bi, kind: 'teil', stop: c.length, cut: c, nr: ci + 1, of: b.cuts.length, endOfBar: ci === b.cuts.length - 1 && b.rest <= TOL }));
+  });
+  return out;
 }

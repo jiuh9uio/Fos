@@ -712,3 +712,6 @@ tr.row-done td:nth-child(2) { text-decoration: line-through; }
 .tool-change { padding: 0.7rem 0.9rem; border-radius: 14px; background: color-mix(in srgb, var(--warn) 14%, var(--surface)); border: 1px solid color-mix(in srgb, var(--warn) 45%, transparent); }
 .pos-list { display: flex; flex-wrap: wrap; gap: 0.25rem 0.9rem; font-variant-numeric: tabular-nums; font-size: 0.88rem; max-height: 9.5rem; overflow-y: auto; }
 @media print { .op-shape circle, .op-shape rect { fill: #bbb; } .work-part { fill: #f2f2f2; } }
+.bar-guide .saw-view .bar-svg { width: 100%; }
+.saw-guide > header .badge { background: var(--accent-bg); color: var(--accent); border-color: var(--accent); font-size: 0.8rem; }
+.saw-guide > footer { flex-wrap: wrap; }

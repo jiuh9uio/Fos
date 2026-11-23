@@ -1,5 +1,6 @@
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
-import { Archive, Check, Play, Plus, Printer, RotateCcw, Trash2, X } from 'lucide-react';
+import { Archive, Check, ListChecks, Play, Plus, Printer, RotateCcw, Trash2, X } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { optimizePanels, type Cut, type SheetLayout, type Grain, type PanelOptions, type PartSpec, type StockSpec } from '../../calc/cutting/panel';
 import { fmt, uid } from '../../core/num';
 import { fmtArea, fmtLength, type LengthUnit } from '../../core/units';
@@ -73,8 +74,8 @@ export function cutText(c: Cut, lu: LengthUnit): string {
 }
 
 /** Platte mit antippbaren Teilen, Sägefortschritt und Schnittfolge Schritt für Schritt. */
-function SheetCard({ sh, si, trim, kerf, partIndex, showCuts, selected, onSelect, done, toggleDone, children }: {
-  sh: SheetLayout; si: number; trim: number; kerf: number; partIndex: (id: string) => number; showCuts: boolean;
+function SheetCard({ sh, si, sig, thickness, trim, kerf, partIndex, showCuts, selected, onSelect, done, toggleDone, children }: {
+  sh: SheetLayout; si: number; sig: string; thickness: number; trim: number; kerf: number; partIndex: (id: string) => number; showCuts: boolean;
   selected: string | null; onSelect: (l: string | null) => void; done: Set<string>; toggleDone: (l: string) => void; children?: React.ReactNode;
 }) {
   const { lengthUnit: lu } = useSettings();
@@ -90,11 +91,12 @@ function SheetCard({ sh, si, trim, kerf, partIndex, showCuts, selected, onSelect
           <span className="chip" style={{ background: partColor(partIndex(sel.partId)) }}>{sel.label}</span>
           <span className="grow"><strong>{sel.name}</strong><span className="muted small">{fmtLength(sel.w, lu, false)} × {fmtLength(sel.h, lu)} · Position x {fmtLength(sel.x, lu, false)} / y {fmtLength(sel.y, lu)}{sel.rotated ? ' · gedreht' : ''}</span></span>
           <button className={`btn small ${done.has(sel.label) ? 'active' : ''}`} onClick={() => toggleDone(sel.label)}><Check size={14} /> {done.has(sel.label) ? 'Gesägt' : 'Als gesägt markieren'}</button>
+          <Link className="btn small" to={`/programme?neu=${encodeURIComponent(JSON.stringify({ name: `${sel.name} ${sel.label}`, length: sel.rotated ? sel.h : sel.w, width: sel.rotated ? sel.w : sel.h, thickness }))}`}><ListChecks size={14} /> Bohren / Fräsen planen</Link>
           <button className="btn icon ghost" aria-label="Auswahl aufheben" onClick={() => onSelect(null)}><X size={16} /></button>
         </div>
       )}
       {n > 0 && <div className="stepper no-print"><button className="btn primary" onClick={() => setGuide(true)}><Play size={16} /> Sägeführung starten ({n} Schnitte)</button></div>}
-      {guide && <SawGuide sheet={sh} sheetNo={si + 1} kerf={kerf} trim={trim} partIndex={partIndex} done={done} markDone={toggleDone} onClose={() => setGuide(false)} />}
+      {guide && <SawGuide sig={`${sig}|${si}`} sheet={sh} sheetNo={si + 1} kerf={kerf} trim={trim} partIndex={partIndex} done={done} markDone={toggleDone} onClose={() => setGuide(false)} />}
       <p className="muted small">Ausnutzung {fmt((sh.partsArea / (sh.length * sh.width)) * 100, 1)} % · {sh.placements.length} Teile · {n} Schnitte · Maße in mm, Länge × Breite wie gezeichnet. <span className="no-print">Teil antippen für Maße und Position.</span></p>
       <div className="table-wrap">
         <table className="list">
@@ -308,7 +310,7 @@ export function PanelPage() {
           </Card>
 
           {result.sheets.map((sh, si) => (
-            <SheetCard key={si} sh={sh} si={si} trim={deferred.options.trim} kerf={deferred.options.kerf} partIndex={partIndex} showCuts={showCuts} selected={selected} onSelect={setSelected} done={done} toggleDone={toggleDone}>
+            <SheetCard key={si} sh={sh} si={si} sig={sig} thickness={deferred.thickness} trim={deferred.options.trim} kerf={deferred.options.kerf} partIndex={partIndex} showCuts={showCuts} selected={selected} onSelect={setSelected} done={done} toggleDone={toggleDone}>
               {sh.remnants.length > 0 && (
                 <>
                   <h3>Verwertbare Reststücke</h3>

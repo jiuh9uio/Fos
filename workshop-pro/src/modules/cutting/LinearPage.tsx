@@ -1,5 +1,6 @@
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
-import { Archive, Plus, Printer, Trash2 } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { Archive, Check, ChevronLeft, ChevronRight, Play, Plus, Printer, Trash2, X } from 'lucide-react';
 import { optimizeLinear, type Bar, type LinOptions, type LinPart, type LinStock } from '../../calc/cutting/linear';
 import { fmt, uid } from '../../core/num';
 import { fmtLength } from '../../core/units';
@@ -7,6 +8,8 @@ import { addRemnant, removeRemnant, useRemnants } from '../../store/projects';
 import { useSettings } from '../../store/settings';
 import { useModuleState } from '../../store/useModuleState';
 import { Card, Errors, Notice, NumField, NumInput, SaveBar, Stat } from '../../ui/components';
+import { barSteps } from '../../calc/cutting/sawGuide';
+import { useGuide } from '../../ui/useGuide';
 import { partColor } from './SheetSvg';
 
 export const LINEAR_MODULE = 'zuschnitt-leiste';
@@ -35,7 +38,7 @@ function sanitize(raw: unknown, d: LinearState): LinearState {
 }
 
 /** Maßstäbliche Stangendarstellung direkt aus den berechneten Schnittpositionen. */
-export function BarSvg({ bar, partIndex }: { bar: Bar; partIndex: (id: string) => number }) {
+export function BarSvg({ bar, partIndex, current, doneCount }: { bar: Bar; partIndex: (id: string) => number; current?: string | null; doneCount?: number }) {
   const L = bar.length;
   const H = L / 22;
   const fs = H * 0.42;
@@ -45,7 +48,7 @@ export function BarSvg({ bar, partIndex }: { bar: Bar; partIndex: (id: string) =
       <rect className="sheet-bg" x={0} y={0} width={L} height={H} strokeWidth={L / 1200} />
       {bar.cuts.map((c) => (
         <g key={c.label}>
-          <rect data-part={c.label} x={c.start} y={0} width={c.length} height={H} fill={partColor(partIndex(c.partId))} className="part" strokeWidth={L / 1500} />
+          <rect data-part={c.label} x={c.start} y={0} width={c.length} height={H} fill={partColor(partIndex(c.partId))} className={`part ${current !== undefined && current !== c.label ? 'dim' : ''} ${current === c.label ? 'sel' : ''} ${doneCount !== undefined && bar.cuts.indexOf(c) < doneCount ? 'done' : ''}`} strokeWidth={L / (current === c.label ? 400 : 1500)} />
           {c.length > fs * 3 && (
             <text x={c.start + c.length / 2} y={H / 2} fontSize={fs} className="part-label" textAnchor="middle" dominantBaseline="central">
               <tspan fontWeight="700">{c.label}</tspan>{c.length > fs * 9 && <tspan> · {fmt(c.length, 1)}</tspan>}
@@ -62,11 +65,57 @@ export function BarSvg({ bar, partIndex }: { bar: Bar; partIndex: (id: string) =
   );
 }
 
+/** Vollbild-Schnittführung für Leisten: je Schritt das Maß am Längenanschlag. */
+function LinearGuide({ sig, bars, trimStart, kerf, partIndex, onClose }: { sig: string; bars: Bar[]; trimStart: number; kerf: number; partIndex: (id: string) => number; onClose: () => void }) {
+  const { lengthUnit: lu } = useSettings();
+  const steps = useMemo(() => barSteps(bars, trimStart), [bars, trimStart]);
+  const n = steps.length;
+  const [i, setI] = useGuide(`leiste|${sig}`, n, onClose);
+  const step = i < n ? steps[i] : null;
+  const bar = step ? bars[step.bar] : null;
+  return createPortal(
+    <div className="saw-guide no-print" role="dialog" aria-modal="true" aria-label="Schnittführung Leisten">
+      <header>
+        <strong>Schnittführung · Leisten</strong>
+        <span className="muted small ellipsis">{bars.length} Stange(n) · Schnittfuge {fmtLength(kerf, lu)}</span>
+        <button className="btn icon ghost" aria-label="Schnittführung schließen" onClick={onClose}><X size={20} /></button>
+      </header>
+      <div className="saw-progress" aria-hidden>{steps.map((_, k) => <i key={k} className={k < i ? 'past' : k === i ? 'now' : ''} />)}</div>
+      {step && bar ? (
+        <div className="saw-body bar-guide">
+          <div className="saw-view"><BarSvg bar={bar} partIndex={partIndex} current={step.cut?.label ?? null} doneCount={step.kind === 'teil' ? step.nr - 1 : 0} /></div>
+          <div className="saw-panel">
+            <span className="saw-kicker">Stange {step.bar + 1} von {bars.length} · {step.kind === 'anschnitt' ? 'Anschnitt' : `Teil ${step.nr} von ${step.of}`}</span>
+            {(step.kind === 'anschnitt' || (step.nr === 1 && trimStart <= 0)) && <div className="tool-change"><strong>Neue Stange auflegen:</strong> {bar.stockName} {fmtLength(bar.length, lu)}</div>}
+            <div className="saw-fence">
+              <span>{step.kind === 'anschnitt' ? 'Anschnitt abtrennen' : 'Längenanschlag'}</span>
+              <b data-fence>{fmtLength(step.stop, lu)}</b>
+              <small>{step.kind === 'anschnitt' ? 'Stangenanfang sauber schneiden' : 'Fertigmaß des Teils, ohne Sägefuge'}</small>
+            </div>
+            <dl>
+              {step.cut && <><dt>Es entsteht</dt><dd><strong>Teil {step.cut.label} · {step.cut.name}</strong></dd></>}
+              {step.endOfBar && <><dt>Hinweis</dt><dd>Das Teil ist das Stangenende – kein Trennschnitt nötig, Länge nachmessen.</dd></>}
+              {step.kind === 'teil' && step.nr === step.of && !step.endOfBar && <><dt>Danach bleibt</dt><dd>{bar.restUsable ? 'Reststück' : 'Abfall'} {fmtLength(bar.rest, lu)}</dd></>}
+            </dl>
+          </div>
+        </div>
+      ) : <p className="saw-done"><Check size={28} /> Alle {bars.length} Stangen sind zugeschnitten.</p>}
+      <footer>
+        <button className="btn" disabled={i === 0} onClick={() => setI(i - 1)}><ChevronLeft size={18} /> Zurück</button>
+        {i > 0 && <button className="btn" onClick={() => setI(0)}>Von vorn</button>}
+        {step ? <button className="btn primary saw-next" onClick={() => setI(i + 1)}><Check size={18} /> Schnitt erledigt <ChevronRight size={18} /></button> : <button className="btn primary saw-next" onClick={onClose}>Fertig</button>}
+      </footer>
+    </div>,
+    document.body,
+  );
+}
+
 export function LinearPage() {
   const { lengthUnit: lu } = useSettings();
   const { state, setState, patch } = useModuleState<LinearState>(LINEAR_MODULE, DEFAULTS, sanitize);
   const [variant, setVariant] = useState(0);
   const [booked, setBooked] = useState<Set<number>>(new Set());
+  const [guide, setGuide] = useState(false);
   const lager = useRemnants().filter((r) => r.kind === 'leiste');
   const deferred = useDeferredValue(state);
   const solution = useMemo(() => {
@@ -176,7 +225,7 @@ export function LinearPage() {
             <p className="muted small">Verfahren: {result.method}. Heuristik – ein guter, nicht garantiert optimaler Plan.</p>
           </Card>
 
-          <Card title="Zuschnittplan">
+          <Card title="Zuschnittplan" actions={<button className="btn primary no-print" onClick={() => setGuide(true)}><Play size={16} /> Schnittführung starten</button>}>
             <ol className="bar-list">
               {result.bars.map((b, bi) => (
                 <li key={bi}>
@@ -194,6 +243,7 @@ export function LinearPage() {
               ))}
             </ol>
           </Card>
+          {guide && <LinearGuide sig={JSON.stringify([deferred.parts, deferred.stocks, deferred.options, variant])} bars={result.bars} trimStart={deferred.options.trimStart} kerf={deferred.options.kerf} partIndex={partIndex} onClose={() => setGuide(false)} />}
           <SaveBar moduleId={LINEAR_MODULE} defaultTitle={`Leistenzuschnitt ${state.material}`} input={state} />
         </>
       )}
