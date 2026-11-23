@@ -8,6 +8,7 @@ import { PATTERNS } from '../calc/parquet';
 import type { CalcDef } from '../core/calcdef';
 import { ANCHOR_TYPES } from '../data/anchorData';
 import { DIAG_TREES } from '../data/diagnosis';
+import { GUIDES } from '../data/guides';
 import { JOINTS } from '../data/jointsData';
 import { MATERIALS } from '../data/materialsDb';
 import { NORMS } from '../data/normsData';
@@ -16,7 +17,7 @@ import { MODULES } from './registry';
 import { TECH_SETS } from './TechnikPage';
 import { BAU_TABS, METALL_TABS } from './TradePage';
 
-export interface SearchEntry { title: string; sub: string; path: string; kind: 'Modul' | 'Rechner' | 'Material' | 'Norm' | 'Verbindung' | 'Schraube' | 'Dübel' | 'Diagnose'; text: string }
+export interface SearchEntry { title: string; sub: string; path: string; kind: 'Modul' | 'Anleitung' | 'Rechner' | 'Material' | 'Norm' | 'Verbindung' | 'Schraube' | 'Dübel' | 'Diagnose'; text: string }
 
 const calcs = (list: CalcDef[], path: string, where: string): SearchEntry[] =>
   list.map((c) => ({ title: c.title, sub: `${where} · ${c.group}`, path: `${path}?rechner=${c.id}`, kind: 'Rechner', text: `${c.title} ${c.group} ${c.description ?? ''} ${c.inputs.map((i) => i.label).join(' ')} ${c.formula.join(' ')}` }));
@@ -52,6 +53,7 @@ export function searchIndex(): SearchEntry[] {
     ...JOINTS.map((j): SearchEntry => ({ title: j.name, sub: `Holzverbindung · ${j.group}`, path: '/holzverbindungen', kind: 'Verbindung', text: `${j.name} ${j.description} ${j.uses.join(' ')}` })),
     ...SCREW_TYPES.map((t): SearchEntry => ({ title: t.name, sub: 'Schraubenart', path: '/gewinde?teil=schrauben', kind: 'Schraube', text: `${t.name} ${t.description} ${t.uses.join(' ')}` })),
     ...ANCHOR_TYPES.map((a): SearchEntry => ({ title: a.name, sub: 'Dübel & Anker', path: '/gewinde?teil=duebel', kind: 'Dübel', text: `${a.name} ${a.principle} ${a.products.map((p) => `${p.brand} ${p.name}`).join(' ')} ${a.notes.join(' ')}` })),
+    ...GUIDES.map((g): SearchEntry => ({ title: g.title, sub: `Anleitung · ${g.trade}`, path: `/anleitungen?id=${g.id}`, kind: 'Anleitung', text: `${g.title} ${g.summary} ${g.trade} ${g.steps.map((x) => x.title).join(' ')} tauschen wechseln erneuern reparieren` })),
     ...DIAG_TREES.map((t): SearchEntry => ({ title: t.title, sub: `Diagnose · ${t.category}`, path: '/diagnose', kind: 'Diagnose', text: `${t.title} ${t.category} ${t.nodes.map((n) => n.question).join(' ')}` })),
   ];
   return cache;

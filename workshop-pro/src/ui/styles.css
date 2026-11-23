@@ -742,3 +742,15 @@ tr.row-done td:nth-child(2) { text-decoration: line-through; }
 .shop-list .grow { gap: 0; }
 @media print { .shop-list li { padding: 2mm 0; opacity: 1 !important; } .shop-list li::before { content: '☐'; font-size: 13pt; } .shop-qty { color: #000; font-size: 11pt; min-width: 24mm; } .shop-list li.got strong { text-decoration: none; } }
 @media print { .card.shop-card { break-inside: auto; } .shop-list li { break-inside: avoid; } }
+
+/* Arbeitsanleitungen */
+.guide-cols { display: grid; gap: 0.5rem 2rem; } @media (min-width: 760px) { .guide-cols { grid-template-columns: 1fr 1fr; } }
+.guide-steps { margin: 0; padding-left: 1.4rem; display: grid; gap: 0.9rem; }
+.guide-steps li > strong { display: block; } .guide-steps li > span { display: block; }
+.guide-warn { display: flex; gap: 0.55rem; align-items: flex-start; margin-top: 0.4rem; padding: 0.6rem 0.8rem; border-radius: 12px; background: color-mix(in srgb, var(--warn) 13%, var(--surface)); border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent); }
+.guide-warn svg { flex: none; color: var(--warn); margin-top: 2px; }
+.guide-step { flex: 1; min-height: 0; overflow-y: auto; padding: clamp(1rem, 0.5rem + 3vw, 3rem); max-width: 60rem; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 0.9rem; }
+.guide-step h2 { font-size: clamp(1.7rem, 1.2rem + 2.6vw, 3rem); font-weight: 800; letter-spacing: -0.035em; line-height: 1.1; }
+.guide-step > p { font-size: clamp(1.05rem, 0.95rem + 0.6vw, 1.4rem); line-height: 1.5; margin: 0; }
+.guide-step .guide-warn { font-size: 1.02rem; }
+.guide-step > p.small { font-size: 0.9rem; }
