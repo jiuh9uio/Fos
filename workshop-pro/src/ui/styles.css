@@ -758,3 +758,24 @@ tr.row-done td:nth-child(2) { text-decoration: line-through; }
 .tile-plan .plank.cut { fill-opacity: 0.5; }
 @media print { .tile-plan .plank.tone-0 { fill: #ddd; stroke: #fff; } }
 .page-head { flex-wrap: wrap; } .page-head-actions { flex-wrap: wrap; } @media (max-width: 600px) { .page-head-actions:has(.btn:not(.icon)) { flex: 1 1 100%; } }
+
+/* Fliesenplan */
+.plan-frame { border: 1px solid var(--border); border-radius: 18px; overflow: hidden; background: var(--surface-2); background-image: radial-gradient(color-mix(in srgb, var(--muted) 28%, transparent) 1px, transparent 1px); background-size: 18px 18px; }
+.plan-frame .tile-svg { max-height: 62vh; margin: 0; padding: 0.4rem; }
+.tile-full { fill: color-mix(in srgb, var(--accent) 20%, var(--surface)); stroke: var(--surface); }
+.tile-cut { fill: color-mix(in srgb, var(--holz) 34%, var(--surface)); stroke: var(--surface); }
+.tile-full, .tile-cut { transition: fill 0.15s; }
+.tile-svg polygon[data-piece]:hover { fill: var(--accent); }
+.tile-outline { fill: none; stroke: var(--text); stroke-linejoin: miter; }
+.tile-dim line { stroke: var(--muted); } .tile-dim text { fill: var(--muted); stroke: none; font-family: var(--font); }
+.plan-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1.4rem; padding: 0.2rem 1.1rem 0.7rem; color: var(--muted); font-size: 0.9rem; }
+.plan-legend i { display: inline-block; width: 14px; height: 14px; border-radius: 4px; margin-right: 0.45rem; vertical-align: -2px; border: 1px solid color-mix(in srgb, var(--text) 25%, transparent); }
+.lg-full { background: color-mix(in srgb, var(--accent) 20%, var(--surface)); } .lg-cut { background: color-mix(in srgb, var(--holz) 34%, var(--surface)); }
+.plan-size { margin-left: auto; }
+.plan-frame details { padding: 0 1.1rem 0.5rem; margin: 0; }
+.plan-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.8rem 1.5rem; padding: 1.1rem 1.2rem; background: var(--surface); border-top: 1px solid var(--border); }
+.plan-summary div { display: grid; gap: 0.2rem; }
+.plan-summary span { font-size: 0.82rem; color: var(--muted); }
+.plan-summary b { font-size: clamp(1.8rem, 1.3rem + 2vw, 2.6rem); font-weight: 760; letter-spacing: -0.03em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.plan-summary small { font-size: 0.5em; font-weight: 600; color: var(--muted); }
+@media print { .plan-frame { background: #fff; } .tile-full { fill: #eee; stroke: #fff; } .tile-cut { fill: #bbb; stroke: #fff; } }

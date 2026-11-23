@@ -334,6 +334,31 @@ function FloorShop({ s, patch, pieces, netArea, name }: { s: FloorState; patch: 
   );
 }
 
+/** Fliesenplan: Raumumriss mit Maßketten, ganze Fliesen und Zuschnitte in zwei Farben. Geometrie = Rechenergebnis. */
+export function TilePlanSvg({ r, room }: { r: PatternResult; room: Room }) {
+  const big = Math.max(room.length, room.width);
+  const m = big * 0.11, fs = big * 0.032, sw = big / 260;
+  const cut = room.cutLength > 0 && room.cutWidth > 0;
+  const outline = cut
+    ? `0,0 ${room.length},0 ${room.length},${room.width - room.cutWidth} ${room.length - room.cutLength},${room.width - room.cutWidth} ${room.length - room.cutLength},${room.width} 0,${room.width}`
+    : `0,0 ${room.length},0 ${room.length},${room.width} 0,${room.width}`;
+  const dx = -m * 0.55, dy = -m * 0.55, t = fs * 0.45;
+  return (
+    <svg className="sheet-svg tile-svg" viewBox={`${-m} ${-m} ${room.length + m * 1.4} ${room.width + m * 1.4}`} role="img" aria-label={`Fliesenplan: ${r.full} ganze Fliesen, ${r.cut} Zuschnitte`}>
+      {r.pieces.map((p, i) => p.polys.map((poly, j) => (
+        <polygon key={`${i}-${j}`} data-piece={p.kind} data-full={p.full ? '1' : '0'} points={poly.map((q) => `${q.x.toFixed(2)},${q.y.toFixed(2)}`).join(' ')} className={p.full ? 'tile-full' : 'tile-cut'} strokeWidth={sw * 0.6} />
+      )))}
+      <polygon points={outline} className="tile-outline" strokeWidth={sw * 2} />
+      <g className="tile-dim" strokeWidth={sw * 0.5}>
+        <line x1={0} y1={dy} x2={room.length} y2={dy} /><line x1={0} y1={dy - t} x2={0} y2={dy + t} /><line x1={room.length} y1={dy - t} x2={room.length} y2={dy + t} />
+        <text x={room.length / 2} y={dy - fs * 0.6} fontSize={fs} textAnchor="middle">{fmt(room.length / 1000, 2)} m</text>
+        <line x1={dx} y1={0} x2={dx} y2={room.width} /><line x1={dx - t} y1={0} x2={dx + t} y2={0} /><line x1={dx - t} y1={room.width} x2={dx + t} y2={room.width} />
+        <text x={dx - fs * 0.6} y={room.width / 2} fontSize={fs} textAnchor="middle" transform={`rotate(-90 ${dx - fs * 0.6} ${room.width / 2})`}>{fmt(room.width / 1000, 2)} m</text>
+      </g>
+    </svg>
+  );
+}
+
 function Tiles({ s, patch }: { s: FloorState; patch: (p: Partial<FloorState>) => void }) {
   const { lengthUnit: lu } = useSettings();
   const t = s.tile, o = s.tileShop;
@@ -361,17 +386,27 @@ function Tiles({ s, patch }: { s: FloorState; patch: (p: Partial<FloorState>) =>
       {error && <Errors errors={[error]} />}
       {r && (
         <Card title="Verlegeplan" actions={<button className="btn no-print" onClick={() => window.print()}><Printer size={16} /> Drucken / PDF</button>}>
-          <div className="tile-plan"><PatternSvg r={r} room={s.room} /></div>
-          <div className="slider-row no-print">
-            <Slider label="Raster verschieben →" value={t.offsetX} min={-span} max={span} onChange={(v) => set({ offsetX: v })} />
-            <Slider label="Raster verschieben ↓" value={t.offsetY} min={-span} max={span} onChange={(v) => set({ offsetY: v })} />
-            <button className="btn" disabled={t.offsetX === 0 && t.offsetY === 0} onClick={() => set({ offsetX: 0, offsetY: 0 })}><Crosshair size={16} /> Zentrieren</button>
-          </div>
-          <p className="muted small">Kräftig = ganze Fliesen, hell = angeschnitten. Das Raster so verschieben, dass an gegenüberliegenden Wänden gleich breite Anschnitte entstehen und keine schmalen Streifen bleiben.</p>
-          <div className="stats">
-            <Stat primary label="Fliesen" value={`${need} Stück`} sub={`${r.full} ganz + ${r.cut} angeschnitten + ${fmt(t.wastePercent, 1)} %`} />
-            <Stat primary label="Einkaufsmenge" value={fmtArea(need * o.tileLength * o.tileWidth, lu)} sub={`Verlegefläche ${fmtArea(r.netArea, lu)}`} />
-            <Stat label="Rastermaß" value={`${fmtLength(o.tileLength + o.jointWidth, lu, false)} × ${fmtLength(o.tileWidth + o.jointWidth, lu)}`} sub="Fliese + Fuge" />
+          <div className="plan-frame">
+            <TilePlanSvg r={r} room={s.room} />
+            <div className="plan-legend">
+              <span><i className="lg-full" /> Ganze Fliesen</span>
+              <span><i className="lg-cut" /> Zuschnitte</span>
+              <span className="plan-size">{fmt(o.tileLength / 10, 1)} × {fmt(o.tileWidth / 10, 1)} cm</span>
+            </div>
+            <details className="advanced no-print" open={t.offsetX !== 0 || t.offsetY !== 0}>
+              <summary>Versatz mit Reglern einstellen</summary>
+              <div className="slider-row">
+                <Slider label="Raster verschieben →" value={t.offsetX} min={-span} max={span} onChange={(v) => set({ offsetX: v })} />
+                <Slider label="Raster verschieben ↓" value={t.offsetY} min={-span} max={span} onChange={(v) => set({ offsetY: v })} />
+                <button className="btn" disabled={t.offsetX === 0 && t.offsetY === 0} onClick={() => set({ offsetX: 0, offsetY: 0 })}><Crosshair size={16} /> Zentrieren</button>
+              </div>
+              <p className="muted small">Das Raster so verschieben, dass an gegenüberliegenden Wänden gleich breite Zuschnitte entstehen und keine schmalen Streifen bleiben. Die Stückzahlen rechnen mit.</p>
+            </details>
+            <div className="plan-summary">
+              <div><span>Ganze / zugeschnitten</span><b data-count>{r.full} <small>/ {r.cut}</small></b></div>
+              <div><span>Fliesen inkl. {fmt(t.wastePercent, 1)} % Reserve</span><b data-need>{need}</b></div>
+              <div><span>Verlegefläche</span><b>{fmtArea(r.netArea, lu)}</b></div>
+            </div>
           </div>
           {r.warnings.map((w, i) => <Notice key={i} kind="warn">{w}</Notice>)}
           <Steps steps={r.steps} formula={['Rastermaß = Fliesenmaß + Fugenbreite', 'Bedarf = aufrunden((ganze + angeschnittene) · (1 + Zuschlag))']} />
