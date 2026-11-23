@@ -3,6 +3,7 @@
  * Gespeichert werden ausschließlich Eingaben – Ergebnisse werden beim Öffnen neu berechnet
  * und bleiben damit immer konsistent zur aktuellen Berechnungslogik.
  */
+import type { Expense, OfferLine, ProjectTask, TimeEntry } from '../calc/project';
 import { uid } from '../core/num';
 import { settingsStore } from './settings';
 import { createStore, readJson, useStore, writeJson } from './storage';
@@ -25,6 +26,32 @@ export interface Project {
   createdAt: string;
   updatedAt: string;
   items: SavedItem[];
+  /* Projektmanagement (ab 0.6) – alle Felder optional, ältere Projekte bleiben gültig */
+  status?: ProjectStatus;
+  customer?: string;
+  customerAddress?: string;
+  tasks?: ProjectTask[];
+  times?: TimeEntry[];
+  expenses?: Expense[];
+  /** laufende Stoppuhr */
+  timer?: { start: string; text: string } | null;
+  offer?: Offer;
+  /** vereinbarter Auftragswert netto (für die Nachkalkulation) */
+  orderValue?: number | null;
+}
+
+export type ProjectStatus = 'anfrage' | 'angebot' | 'auftrag' | 'abgeschlossen';
+export const PROJECT_STATUS: Record<ProjectStatus, string> = { anfrage: 'Anfrage', angebot: 'Angebot', auftrag: 'Auftrag', abgeschlossen: 'Abgeschlossen' };
+
+export interface Offer {
+  number: string;
+  date: string;
+  validDays: number;
+  subject: string;
+  intro: string;
+  closing: string;
+  vatPercent: number;
+  lines: OfferLine[];
 }
 
 function normalize(raw: unknown): Project[] {
@@ -50,7 +77,7 @@ export function createProject(name: string): Project {
   return p;
 }
 
-export function updateProject(id: string, patch: Partial<Pick<Project, 'name' | 'notes'>>) {
+export function updateProject(id: string, patch: Partial<Omit<Project, 'id' | 'createdAt' | 'items'>>) {
   projectStore.set((list) => list.map((p) => (p.id === id ? { ...p, ...patch, updatedAt: now() } : p)));
 }
 
@@ -70,6 +97,11 @@ export function duplicateProject(id: string): Project | null {
     updatedAt: now(),
   };
   copy.items = copy.items.map((i) => ({ ...i, id: uid('itm') }));
+  // Ist-Daten (Zeiten, Ausgaben, laufende Uhr) gehören zum Original, nicht zur Kopie
+  copy.times = [];
+  copy.expenses = [];
+  copy.timer = null;
+  copy.tasks = (copy.tasks ?? []).map((t) => ({ ...t, id: uid('auf'), status: 'offen' as const }));
   projectStore.set((list) => [copy, ...list]);
   return copy;
 }
@@ -114,6 +146,14 @@ export function importProject(json: string): Project {
     createdAt: typeof src.createdAt === 'string' ? src.createdAt : now(),
     updatedAt: now(),
     items: src.items.map((i) => ({ id: uid('itm'), moduleId: i.moduleId, title: i.title, savedAt: typeof i.savedAt === 'string' ? i.savedAt : now(), input: i.input })),
+    status: src.status,
+    customer: typeof src.customer === 'string' ? src.customer : undefined,
+    customerAddress: typeof src.customerAddress === 'string' ? src.customerAddress : undefined,
+    tasks: Array.isArray(src.tasks) ? src.tasks : undefined,
+    times: Array.isArray(src.times) ? src.times : undefined,
+    expenses: Array.isArray(src.expenses) ? src.expenses : undefined,
+    offer: src.offer && Array.isArray(src.offer.lines) ? src.offer : undefined,
+    orderValue: typeof src.orderValue === 'number' ? src.orderValue : undefined,
   };
   projectStore.set((list) => [p, ...list]);
   return p;

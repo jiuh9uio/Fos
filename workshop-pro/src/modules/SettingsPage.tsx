@@ -51,6 +51,15 @@ export default function SettingsPage() {
         <label className="check"><input type="checkbox" checked={s.showSteps} onChange={(e) => updateSettings({ showSteps: e.target.checked })} /> Formeln und Rechenweg standardmäßig aufklappen</label>
         <p className="muted small">Gewinde-, Schnittgeschwindigkeits- und Drehzahlangaben bleiben unabhängig von dieser Einstellung metrisch. Zeichnungsbeschriftungen der Zuschnittpläne sind immer in mm.</p>
       </Card>
+      <Card title="Firmenangaben für Angebote">
+        <div className="form-grid">
+          <Field label="Firmenname"><input type="text" value={s.company.name} onChange={(e) => updateSettings({ company: { ...s.company, name: e.target.value } })} /></Field>
+          <Field label="Steuernummer / USt-IdNr."><input type="text" value={s.company.taxId} onChange={(e) => updateSettings({ company: { ...s.company, taxId: e.target.value } })} /></Field>
+        </div>
+        <Field label="Anschrift"><textarea rows={2} value={s.company.address} onChange={(e) => updateSettings({ company: { ...s.company, address: e.target.value } })} /></Field>
+        <Field label="Kontakt (Telefon, E-Mail)"><textarea rows={2} value={s.company.contact} onChange={(e) => updateSettings({ company: { ...s.company, contact: e.target.value } })} /></Field>
+        <Field label="Fußzeile (Bankverbindung, Hinweise)" help="Erscheint unter jedem Angebot. Rechtliche Hinweise wie die Kleinunternehmerregelung trägst du hier selbst ein."><textarea rows={2} value={s.company.footer} onChange={(e) => updateSettings({ company: { ...s.company, footer: e.target.value } })} /></Field>
+      </Card>
       <InstallCard />
       <Card title="Daten und Offline-Betrieb">
         <Notice>Alle Projekte, Entwürfe und das Reststücklager werden ausschließlich lokal im Browser dieses Geräts gespeichert (localStorage). Für Sicherungen und Gerätewechsel den Projektexport in der Projektverwaltung verwenden.</Notice>

@@ -1,0 +1,99 @@
+/**
+ * Projektmanagement – reine Logik: Angebotspositionen aus der Kalkulation, Ist-Kosten, Nachkalkulation.
+ *
+ * Angebot aus Kalkulation: Gemeinkosten, Gewinn und Rabatt werden anteilig auf die Kostengruppen verteilt,
+ *   Faktor = Netto-Angebotspreis / Herstellkosten;  Position = Gruppenkosten · Faktor (auf Cent gerundet).
+ *   Die Rundungsdifferenz wird der größten Position zugeschlagen, sodass die Summe exakt dem Nettopreis entspricht.
+ * Angebotssummen: Netto = Σ round(Menge · Einzelpreis), USt = round(Netto · Satz), Brutto = Netto + USt.
+ * Nachkalkulation: Ist-Selbstkosten = (Ist-Material · (1 + MGK) + Ist-Arbeit + Ist-Sonstiges) · (1 + VwGK);
+ *   Ergebnis = Auftragswert netto − Ist-Selbstkosten.
+ */
+import { CalcError, isNum } from '../core/num';
+import type { CostingInput, CostingResult } from './costing';
+
+export const cents = (v: number) => Math.round((v + Math.sign(v) * 1e-9) * 100) / 100;
+
+export interface OfferLine { id: string; text: string; qty: number; unit: string; price: number }
+export interface OfferTotals { lines: number[]; net: number; vat: number; gross: number }
+
+export function offerTotals(lines: OfferLine[], vatPercent: number): OfferTotals {
+  if (!isNum(vatPercent) || vatPercent < 0 || vatPercent > 100) throw new CalcError('Umsatzsteuersatz muss zwischen 0 und 100 % liegen.');
+  const sums = lines.map((l, i) => {
+    if (!isNum(l.qty) || !isNum(l.price) || l.qty < 0) throw new CalcError(`Position ${i + 1}: Menge und Einzelpreis müssen gültige Zahlen sein.`);
+    return cents(l.qty * l.price);
+  });
+  const net = cents(sums.reduce((a, b) => a + b, 0));
+  const vat = cents((net * vatPercent) / 100);
+  return { lines: sums, net, vat, gross: cents(net + vat) };
+}
+
+/** Pauschalpositionen je Kostengruppe, Summe = Netto-Angebotspreis der Kalkulation. */
+export function offerFromCosting(r: CostingResult): { text: string; amount: number }[] {
+  const groups = [
+    { text: 'Material', amount: r.material + r.materialOverhead },
+    { text: 'Arbeitsleistung', amount: r.labor },
+    { text: 'Maschineneinsatz', amount: r.machines },
+    { text: 'Fremdleistungen', amount: r.external },
+  ].filter((g) => g.amount > 0);
+  if (!groups.length || r.production <= 0) return [];
+  const factor = r.net / r.production;
+  const out = groups.map((g) => ({ text: g.text, amount: cents(g.amount * factor) }));
+  const diff = cents(cents(r.net) - out.reduce((a, g) => a + g.amount, 0));
+  if (diff !== 0) {
+    const big = out.reduce((a, g) => (g.amount > a.amount ? g : a), out[0]);
+    big.amount = cents(big.amount + diff);
+  }
+  return out;
+}
+
+export interface TimeEntry { id: string; date: string; hours: number; rate: number; who: string; text: string }
+export interface Expense { id: string; date: string; text: string; amount: number; material: boolean }
+
+export interface ActualInput {
+  times: TimeEntry[];
+  expenses: Expense[];
+  /** Materialentnahmen aus dem Lager (netto, positiv) */
+  stockMaterial: number;
+}
+export interface Actuals { hours: number; labor: number; material: number; other: number; direct: number }
+
+export function actuals(i: ActualInput): Actuals {
+  const hours = i.times.reduce((a, t) => a + (isNum(t.hours) ? t.hours : 0), 0);
+  const labor = i.times.reduce((a, t) => a + (isNum(t.hours) && isNum(t.rate) ? t.hours * t.rate : 0), 0);
+  const expMat = i.expenses.filter((e) => e.material).reduce((a, e) => a + (isNum(e.amount) ? e.amount : 0), 0);
+  const other = i.expenses.filter((e) => !e.material).reduce((a, e) => a + (isNum(e.amount) ? e.amount : 0), 0);
+  const material = expMat + (isNum(i.stockMaterial) ? i.stockMaterial : 0);
+  return { hours, labor, material, other, direct: labor + material + other };
+}
+
+export interface PostCalc {
+  plannedHours: number; actualHours: number; hoursDiff: number;
+  plannedCost: number; actualCost: number; costDiff: number;
+  orderValue: number; plannedResult: number; actualResult: number; actualMarginPercent: number;
+}
+
+/** Soll-Ist-Vergleich. `plan` ist die Kalkulation (Eingaben und Ergebnis), `orderValue` der vereinbarte Nettopreis. */
+export function postCalculation(plan: { input: CostingInput; result: CostingResult } | null, a: Actuals, orderValue: number): PostCalc {
+  const mgk = plan ? plan.input.materialOverheadPercent / 100 : 0;
+  const vwgk = plan ? plan.input.overheadPercent / 100 : 0;
+  const actualCost = (a.material * (1 + mgk) + a.labor + a.other) * (1 + vwgk);
+  const plannedCost = plan ? plan.result.cost : 0;
+  const plannedHours = plan ? plan.result.laborHours : 0;
+  return {
+    plannedHours, actualHours: a.hours, hoursDiff: a.hours - plannedHours,
+    plannedCost, actualCost, costDiff: actualCost - plannedCost,
+    orderValue, plannedResult: orderValue - plannedCost, actualResult: orderValue - actualCost,
+    actualMarginPercent: orderValue > 0 ? ((orderValue - actualCost) / orderValue) * 100 : 0,
+  };
+}
+
+/** Laufzeit einer Stoppuhr in Stunden, auf volle Minuten gerundet. */
+export function timerHours(startIso: string, now: Date): number {
+  const start = Date.parse(startIso);
+  if (Number.isNaN(start)) return 0;
+  return Math.max(0, Math.round((now.getTime() - start) / 60000)) / 60;
+}
+
+export type TaskStatus = 'offen' | 'laeuft' | 'erledigt';
+export interface ProjectTask { id: string; title: string; status: TaskStatus; due: string; who: string }
+export const progress = (tasks: ProjectTask[]) => (tasks.length ? (tasks.filter((t) => t.status === 'erledigt').length / tasks.length) * 100 : 0);

@@ -1,6 +1,10 @@
 import { useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Copy, Download, FolderOpen, Plus, Trash2, Upload } from 'lucide-react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { ClipboardList, Copy, Download, FolderOpen, Plus, Trash2, Upload } from 'lucide-react';
+import { progress } from '../calc/project';
+import { fmt } from '../core/num';
+import { PROJECT_STATUS } from '../store/projects';
+import { ProjectDetail } from './ProjectDetail';
 import { optimizeLinear } from '../calc/cutting/linear';
 import { optimizePanels } from '../calc/cutting/panel';
 import { fmtLength } from '../core/units';
@@ -46,7 +50,7 @@ export function materialList(items: SavedItem[]): { key: string; label: string; 
   return [...map.values()];
 }
 
-function ProjectCard({ p, active }: { p: Project; active: boolean }) {
+function ProjectCard({ p, active, onOpen }: { p: Project; active: boolean; onOpen: () => void }) {
   const navigate = useNavigate();
   const materials = materialList(p.items);
   return (
@@ -54,6 +58,7 @@ function ProjectCard({ p, active }: { p: Project; active: boolean }) {
       title={<input className="title-input" type="text" value={p.name} aria-label="Projektname" onChange={(e) => updateProject(p.id, { name: e.target.value })} />}
       actions={
         <>
+          <button className="btn small primary" onClick={onOpen}><ClipboardList size={14} /> Aufgaben, Zeiten, Angebot</button>
           {active ? <span className="tag accent">Aktiv</span> : <button className="btn small" onClick={() => updateSettings({ activeProjectId: p.id })}>Aktivieren</button>}
           <button className="btn icon" title="Duplizieren" aria-label="Projekt duplizieren" onClick={() => duplicateProject(p.id)}><Copy size={16} /></button>
           <button className="btn icon" title="Exportieren" aria-label="Projekt exportieren" onClick={() => download(`${p.name.replace(/[^\wäöüÄÖÜß-]+/g, '_')}.workshop.json`, exportProject(p))}><Download size={16} /></button>
@@ -61,6 +66,7 @@ function ProjectCard({ p, active }: { p: Project; active: boolean }) {
         </>
       }
     >
+      <p className="small muted">{PROJECT_STATUS[p.status ?? 'anfrage']}{p.customer ? ` · ${p.customer}` : ''}{p.tasks?.length ? ` · Aufgaben ${fmt(progress(p.tasks), 0)} % erledigt` : ''}{p.timer ? ' · Stoppuhr läuft' : ''}</p>
       <textarea rows={2} placeholder="Notizen zum Projekt" value={p.notes} aria-label="Notizen" onChange={(e) => updateProject(p.id, { notes: e.target.value })} />
       {p.items.length === 0 ? (
         <p className="muted">Noch keine Berechnungen. In jedem Rechner unten „Im Projekt speichern“ wählen.</p>
@@ -107,6 +113,9 @@ export default function ProjectsPage() {
   const [name, setName] = useState('');
   const [msg, setMsg] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const file = useRef<HTMLInputElement>(null);
+  const [params, setParams] = useSearchParams();
+  const detail = projects.find((p) => p.id === params.get('id'));
+  if (detail) return (<><div className="no-print"><PageHeader title="Projekt" subtitle="Aufgaben, Zeiterfassung, Nachkalkulation und Angebot" /></div><ProjectDetail p={detail} onBack={() => setParams({})} /></>);
   return (
     <>
       <PageHeader title="Projektverwaltung" subtitle="Berechnungen projektbezogen speichern, wieder öffnen, exportieren und importieren" />
@@ -136,7 +145,7 @@ export default function ProjectsPage() {
         {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
       </Card>
       {projects.length === 0 && <p className="muted">Noch keine Projekte vorhanden.</p>}
-      {projects.map((p) => <ProjectCard key={p.id} p={p} active={p.id === activeProjectId} />)}
+      {projects.map((p) => <ProjectCard key={p.id} p={p} active={p.id === activeProjectId} onOpen={() => { updateSettings({ activeProjectId: p.id }); setParams({ id: p.id }); }} />)}
     </>
   );
 }

@@ -21,6 +21,9 @@ export default function DashboardPage() {
   const due = dueList(assets, today()).filter((d) => d.info.status === 'ueberfaellig' || d.info.status === 'faellig');
   const issues = assets.reduce((a, x) => a + openIssues(x).length, 0);
   const orders = orderList(useStock().articles);
+  const soon = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+  const projectTasks = projects.flatMap((p) => (p.tasks ?? []).filter((t) => t.status !== 'erledigt' && t.due && t.due <= soon).map((t) => ({ p, t })));
+  const timers = projects.filter((p) => p.timer);
   return (
     <>
       <PageHeader title="Workshop Pro" subtitle="Werkstattrechner und Nachschlagewerk für Holz- und Metallbearbeitung" />
@@ -32,9 +35,11 @@ export default function DashboardPage() {
           )
         )}
       </Card>
-      {(due.length > 0 || issues > 0 || orders.length > 0) && (
+      {(due.length > 0 || issues > 0 || orders.length > 0 || projectTasks.length > 0 || timers.length > 0) && (
         <Card title="Zu erledigen">
           <ul className="plain-list">
+            {timers.map((p) => <li key={p.id}><Link to={`/projekte?id=${p.id}`}><strong>Stoppuhr läuft: {p.name}</strong></Link></li>)}
+            {projectTasks.length > 0 && <li><Link to={`/projekte?id=${projectTasks[0].p.id}`}><strong>{projectTasks.length} Projektaufgabe(n) fällig in den nächsten 7 Tagen</strong></Link><span className="muted small">{projectTasks.slice(0, 2).map((x) => `${x.t.title} (${x.p.name})`).join(', ')}{projectTasks.length > 2 ? ' …' : ''}</span></li>}
             {due.length > 0 && <li><Link to="/inventar"><strong>{due.length} Wartung(en) fällig oder überfällig</strong></Link><span className="muted small">{due.slice(0, 2).map((d) => `${d.task.title} (${d.asset.code})`).join(', ')}{due.length > 2 ? ' …' : ''}</span></li>}
             {issues > 0 && <li><Link to="/inventar"><strong>{issues} offene(r) Mangel / Störung</strong></Link></li>}
             {orders.length > 0 && <li><Link to="/lager"><strong>{orders.length} Artikel unter Mindestbestand</strong></Link><span className="muted small">{orders.slice(0, 3).map((o) => o.article.name).join(', ')}{orders.length > 3 ? ' …' : ''}</span></li>}

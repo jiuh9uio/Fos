@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.5.0. Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.6.0. Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -36,7 +36,7 @@ Legende: ✅ umgesetzt und getestet · 🟡 teilweise · ⏳ offen (bewusst noch
 | 15 | CAD / Zeichnungen | ⏳ | – | 2D-Editor (Linien, Kreise, Maße, Raster, Fang, SVG-/DXF-Export) – eigenes großes Arbeitspaket |
 | 16 | Nachschlagewerk | 🟡 | Globale Volltextsuche über Module, alle Rechner, Materialien, Normen, Verbindungen, Schrauben, Diagnosen | redaktionelle Wissensartikel mit Quellen und Gültigkeitsstand |
 | 17 | Lager | ✅ | Artikel, Lagerorte, Bestände nur über Buchungen, Mindestbestand, Bestellliste nach Lieferant, Lagerwert, Etikett je Artikel | Reservierungen für Projekte, Barcode-Scan mit Kamera |
-| 18 | Projekt / Kalkulation | 🟡 | Zuschlagskalkulation netto/brutto, Deckungsbeitrag, Stundensatz; Übernahme aus Lager und Zuschnitt-Materialliste | Aufgaben, Zeiterfassung, Termine, Nachkalkulation, Angebotsdokument |
+| 18 | Projekt / Kalkulation | ✅ | Zuschlagskalkulation netto/brutto, Deckungsbeitrag, Stundensatz; ab 0.6.0: Projektstatus und Kunde, Aufgaben mit Terminen und Fortschritt, Zeiterfassung mit Stoppuhr, Ausgaben, Lagerentnahme mit Projektbezug, Nachkalkulation (Soll-Ist), Angebot mit Positionen aus der Kalkulation und Druck/PDF | Fotos, Kalenderansicht, Rechnungsstellung (bewusst nicht: steuerrechtliche Pflichtangaben) |
 | 19 | KI-Assistent | ⏳ | – | setzt einen Server bzw. API-Schlüssel voraus; Architekturvorgabe: Zahlen ausschließlich aus den Rechenmodulen (siehe 4.4) |
 | 20 | Spezialmodule | 🟡 | Dach & Fassade, Garten, Türen & Fenster (Glasgewicht, Maßkette), Energie (Amortisation, Wasser), Druckluft, Hydraulik, Mechanik | Zahnrad-/Federauslegung vertieft, Beschläge/Schließtechnik als Katalog |
 | 21 | Verknüpfung | 🟡 | siehe Abschnitt 4.2 | Elektroprojekt (Stromkreise → Leitungsrechner → Material → Prüfprotokoll), Raumprojekt |
@@ -77,7 +77,7 @@ Grundsätze: Verknüpfung nur über IDs; Bestände ändern sich ausschließlich 
 
 ## 4. Verknüpfung der Module
 
-1. **Möbelprojekt:** Korpusrechner → Zuschnittliste → Plattenzuschnitt → Materialliste im Projekt → Kalkulation.
+1. **Möbelprojekt:** Korpusrechner → Zuschnittliste → Plattenzuschnitt → Materialliste im Projekt → Kalkulation → Angebot (Positionen aus der Kalkulation) → Zeiten, Ausgaben und Lagerentnahmen → Nachkalkulation.
 2. **Wartung:** Aufgabe am Gerät → „Erledigt“ mit Messwerten → Ersatzteil wird aus dem Lager ausgebucht (Buchung trägt Gerätebezug) → Kosten und nächste Fälligkeit in Historie und Kalender → Dashboard.
 3. **Störung:** Diagnosebaum → Ursache und Weg werden als offener Mangel in die Gerätehistorie geschrieben → erscheint im Wartungskalender und auf dem Dashboard.
 4. **KI-Assistent (geplant):** darf nur Rechner auswählen und befüllen (`runCalc`) und Suchtreffer erklären; numerische Ergebnisse, Normangaben und Produktdaten kommen nie aus dem Sprachmodell.
@@ -89,7 +89,7 @@ Grundsätze: Verknüpfung nur über IDs; Bestände ändern sich ausschließlich 
 |---|---|---|
 | A ✅ 0.5.0 | Datenbasis (Inventar, Lager, Sicherung), Wartung, Kalkulation, Diagnose-Engine, Suche, 103 Gewerke-Rechner | Fundament für alle Verknüpfungen; reine Physik ist ohne Fremddaten verifizierbar |
 | B | Elektroprojekt: Stromkreisliste → Leitungsrechner → Materialliste; strukturierte Mess-/Prüfprotokolle als Dokumentation (ohne Bescheinigungscharakter); Leitungsrechner um Schmelzsicherung und Kurzschlussfestigkeit | höchster Nutzen für Elektro, baut auf A auf |
-| C | Projektmanagement: Aufgaben, Zeiterfassung, Nachkalkulation, Angebotsdruck; Lager-Reservierungen | benötigt Kalkulation und Lager aus A |
+| C ✅ 0.6.0 | Projektmanagement: Aufgaben, Zeiterfassung, Nachkalkulation, Angebotsdruck, Lagerentnahme je Projekt | benötigt Kalkulation und Lager aus A; offen: Lager-Reservierungen |
 | D | Nachschlagewerke mit Datenprüfung: Rohrmaße, Dübel-/Ankerkatalog, Beschichtungen, Schutztechnik | jeder Datensatz braucht Quelle und Prüfdatum – langsam, aber nur so zulässig |
 | E | Grafischer Fliesen-Verlegeplaner; Trockenbau-Plattenoptimierung | nutzt vorhandene Raum- und Zuschnittlogik |
 | F | 2D-Zeichnungseditor mit Bemaßung, SVG-/DXF-Export | großes, eigenständiges Paket |
@@ -107,6 +107,7 @@ Grundsätze: Verknüpfung nur über IDs; Bestände ändern sich ausschließlich 
 ## 7. Datenmigration
 
 - Alle Daten liegen als JSON unter Schlüsseln `wp.*` im lokalen Speicher. Jeder Store hat eine `normalize`-Funktion, die fehlende Felder ergänzt – ältere Datenstände bleiben lesbar, es gibt keine zerstörenden Migrationen.
+- 0.5 → 0.6: Projekte erhalten optionale Felder (Status, Kunde, Aufgaben, Zeiten, Ausgaben, Angebot, Auftragswert); ältere Projekte und Exportdateien bleiben ohne Umwandlung gültig. Neues Einstellungsfeld `company`.
 - 0.4 → 0.5: neue Schlüssel `wp.assets`, `wp.stock`; neues Einstellungsfeld `appUrl`. Bestehende Schlüssel sind unverändert.
 - Export-/Sicherungsdateien tragen `format` und `version`; neuere Versionen werden abgelehnt statt falsch gelesen.
 - Geplanter Wechsel auf IndexedDB (Stufe G): einmalige Übernahme der `wp.*`-Schlüssel beim Start, vorher automatische Sicherungsdatei anbieten; `localStorage` bleibt als Rückfallebene lesbar.

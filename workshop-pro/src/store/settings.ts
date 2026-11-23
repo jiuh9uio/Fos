@@ -12,9 +12,14 @@ export interface Settings {
   showSteps: boolean;
   /** Öffentliche Adresse der Web-App für QR-Codes (leer = aktuelle Adresse) */
   appUrl: string;
+  company: Company;
 }
 
-const DEFAULTS: Settings = { theme: 'system', lengthUnit: 'mm', activeProjectId: null, favorites: [], showSteps: false, appUrl: '' };
+/** Angaben für den Angebotskopf */
+export interface Company { name: string; address: string; contact: string; taxId: string; footer: string }
+const NO_COMPANY: Company = { name: '', address: '', contact: '', taxId: '', footer: '' };
+
+const DEFAULTS: Settings = { theme: 'system', lengthUnit: 'mm', activeProjectId: null, favorites: [], showSteps: false, appUrl: '', company: NO_COMPANY };
 
 export const settingsStore = createStore<Settings>('wp.settings', DEFAULTS, (raw) => {
   const r = (raw ?? {}) as Partial<Settings>;
@@ -25,6 +30,7 @@ export const settingsStore = createStore<Settings>('wp.settings', DEFAULTS, (raw
     favorites: Array.isArray(r.favorites) ? r.favorites.filter((x) => typeof x === 'string') : [],
     showSteps: !!r.showSteps,
     appUrl: typeof r.appUrl === 'string' ? r.appUrl : '',
+    company: { ...NO_COMPANY, ...(r.company && typeof r.company === 'object' ? r.company : {}) },
   };
 });
 
