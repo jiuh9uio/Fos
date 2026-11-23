@@ -8,6 +8,7 @@ import { addRemnant, removeRemnant, useRemnants } from '../../store/projects';
 import { useSettings } from '../../store/settings';
 import { useModuleState } from '../../store/useModuleState';
 import { Card, Errors, Notice, NumField, NumInput, SaveBar, Stat } from '../../ui/components';
+import { MachinePark } from './MachinePark';
 import { SawGuide } from './SawGuide';
 import { partColor, SheetSvg } from './SheetSvg';
 
@@ -96,7 +97,7 @@ function SheetCard({ sh, si, sig, thickness, trim, kerf, partIndex, showCuts, se
         </div>
       )}
       {n > 0 && <div className="stepper no-print"><button className="btn primary" onClick={() => setGuide(true)}><Play size={16} /> Sägeführung starten ({n} Schnitte)</button></div>}
-      {guide && <SawGuide sig={`${sig}|${si}`} sheet={sh} sheetNo={si + 1} kerf={kerf} trim={trim} partIndex={partIndex} done={done} markDone={toggleDone} onClose={() => setGuide(false)} />}
+      {guide && <SawGuide sig={`${sig}|${si}`} thickness={thickness} sheet={sh} sheetNo={si + 1} kerf={kerf} trim={trim} partIndex={partIndex} done={done} markDone={toggleDone} onClose={() => setGuide(false)} />}
       <p className="muted small">Ausnutzung {fmt((sh.partsArea / (sh.length * sh.width)) * 100, 1)} % · {sh.placements.length} Teile · {n} Schnitte · Maße in mm, Länge × Breite wie gezeichnet. <span className="no-print">Teil antippen für Maße und Position.</span></p>
       <div className="table-wrap">
         <table className="list">
@@ -255,6 +256,8 @@ export function PanelPage() {
         </div>
         <p className="muted small">„Längs“: Werkstücklänge parallel zur Plattenlänge (Faser läuft in Längsrichtung des Teils). „Frei drehbar“ nur bei richtungslosem Material.</p>
       </Card>
+
+      <MachinePark />
 
       <Errors errors={solution.errors} />
 

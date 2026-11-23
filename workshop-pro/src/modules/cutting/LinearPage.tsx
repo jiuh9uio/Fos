@@ -9,7 +9,10 @@ import { useSettings } from '../../store/settings';
 import { useModuleState } from '../../store/useModuleState';
 import { Card, Errors, Notice, NumField, NumInput, SaveBar, Stat } from '../../ui/components';
 import { barSteps } from '../../calc/cutting/sawGuide';
+import { recommend } from '../../calc/cutting/machines';
+import { useMachines } from '../../store/machines';
 import { useGuide } from '../../ui/useGuide';
+import { MachinePark, ToolAdvice } from './MachinePark';
 import { partColor } from './SheetSvg';
 
 export const LINEAR_MODULE = 'zuschnitt-leiste';
@@ -73,6 +76,8 @@ function LinearGuide({ sig, bars, trimStart, kerf, partIndex, onClose }: { sig: 
   const [i, setI] = useGuide(`leiste|${sig}`, n, onClose);
   const step = i < n ? steps[i] : null;
   const bar = step ? bars[step.bar] : null;
+  const machines = useMachines();
+  const rec = step && bar ? recommend(machines, { kind: 'leiste', cutLength: 0, fence: step.stop, pieceLong: bar.length, thickness: 0 }) : null;
   return createPortal(
     <div className="saw-guide no-print" role="dialog" aria-modal="true" aria-label="Schnittführung Leisten">
       <header>
@@ -92,6 +97,8 @@ function LinearGuide({ sig, bars, trimStart, kerf, partIndex, onClose }: { sig: 
               <b data-fence>{fmtLength(step.stop, lu)}</b>
               <small>{step.kind === 'anschnitt' ? 'Stangenanfang sauber schneiden' : 'Fertigmaß des Teils, ohne Sägefuge'}</small>
             </div>
+            {rec && <ToolAdvice rec={rec} count={machines.length} />}
+            {rec?.best && <p className="muted small">Der Stangenquerschnitt ist nicht erfasst – Schnittbreite und -höhe der Säge selbst prüfen.</p>}
             <dl>
               {step.cut && <><dt>Es entsteht</dt><dd><strong>Teil {step.cut.label} · {step.cut.name}</strong></dd></>}
               {step.endOfBar && <><dt>Hinweis</dt><dd>Das Teil ist das Stangenende – kein Trennschnitt nötig, Länge nachmessen.</dd></>}
@@ -195,6 +202,8 @@ export function LinearPage() {
           </table>
         </div>
       </Card>
+
+      <MachinePark />
 
       <Errors errors={solution.errors} />
 

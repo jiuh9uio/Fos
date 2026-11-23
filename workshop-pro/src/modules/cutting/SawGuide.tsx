@@ -6,7 +6,10 @@ import { sawSteps, type PieceInfo, type SawStep } from '../../calc/cutting/sawGu
 import { CalcError, fmt } from '../../core/num';
 import { fmtLength } from '../../core/units';
 import { useSettings } from '../../store/settings';
+import { recommend } from '../../calc/cutting/machines';
+import { useMachines } from '../../store/machines';
 import { useGuide } from '../../ui/useGuide';
+import { ToolAdvice } from './MachinePark';
 import { partColor } from './SheetSvg';
 
 function pieceText(info: PieceInfo | null, r: Rect | null, lu: Parameters<typeof fmtLength>[1]): { title: string; sub: string } {
@@ -52,8 +55,8 @@ export function SawStepSvg({ sheet, step, partIndex }: { sheet: SheetLayout; ste
 }
 
 /** Vollbild-Sägeführung: ein Schnitt je Bildschirm, große Maße, Weiter/Zurück wie an einer Maschinensteuerung. */
-export function SawGuide({ sheet, sheetNo, kerf, trim, partIndex, done, markDone, onClose, sig }: {
-  sig: string; sheet: SheetLayout; sheetNo: number; kerf: number; trim: number; partIndex: (id: string) => number;
+export function SawGuide({ sheet, sheetNo, kerf, trim, thickness, partIndex, done, markDone, onClose, sig }: {
+  sig: string; thickness: number; sheet: SheetLayout; sheetNo: number; kerf: number; trim: number; partIndex: (id: string) => number;
   done: Set<string>; markDone: (label: string) => void; onClose: () => void;
 }) {
   const { lengthUnit: lu } = useSettings();
@@ -74,6 +77,8 @@ export function SawGuide({ sheet, sheetNo, kerf, trim, partIndex, done, markDone
     for (const info of [step.aInfo, step.bInfo]) if (info?.kind === 'teil' && !done.has(info.part!.label)) markDone(info.part!.label);
     setI(i + 1);
   };
+  const machines = useMachines();
+  const rec = step ? recommend(machines, { kind: 'platte', cutLength: step.horizontal ? step.piece.w : step.piece.h, fence: step.fence, pieceLong: Math.max(step.piece.w, step.piece.h), thickness }) : null;
   const a = step ? pieceText(step.aInfo, step.a, lu) : null;
   const b = step ? pieceText(step.bInfo, step.b, lu) : null;
   return createPortal(
@@ -94,6 +99,7 @@ export function SawGuide({ sheet, sheetNo, kerf, trim, partIndex, done, markDone
               <b data-fence>{fmtLength(step.fence, lu)}</b>
               <small>Fertigmaß ohne Sägefuge · Schnittlänge {fmtLength(step.horizontal ? step.piece.w : step.piece.h, lu)}</small>
             </div>
+            {rec && <ToolAdvice rec={rec} count={machines.length} />}
             <dl>
               <dt>Werkstück auf der Säge</dt>
               <dd>{i === 0 ? (trim > 0 ? `Ganze Platte, rundum ${fmtLength(trim, lu)} besäumt` : 'Ganze Platte') : 'Zwischenstück'} · {fmtLength(step.piece.w, lu, false)} × {fmtLength(step.piece.h, lu)}</dd>

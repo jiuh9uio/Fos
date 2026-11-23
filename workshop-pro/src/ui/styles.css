@@ -715,3 +715,8 @@ tr.row-done td:nth-child(2) { text-decoration: line-through; }
 .bar-guide .saw-view .bar-svg { width: 100%; }
 .saw-guide > header .badge { background: var(--accent-bg); color: var(--accent); border-color: var(--accent); font-size: 0.8rem; }
 .saw-guide > footer { flex-wrap: wrap; }
+.tool-advice { display: grid; gap: 0.15rem; padding: 0.8rem 1rem; border-radius: 16px; background: color-mix(in srgb, var(--bau) 12%, var(--surface)); border: 1px solid color-mix(in srgb, var(--bau) 45%, transparent); }
+.tool-advice.none { background: var(--surface); border-color: var(--border); }
+.tool-advice .tool-name { font-size: 1.35rem; font-weight: 780; letter-spacing: -0.02em; line-height: 1.2; }
+.tool-advice details { margin-top: 0.35rem; font-size: 0.86rem; } .tool-advice summary { cursor: pointer; color: var(--muted); }
+.tool-advice ul { margin: 0.3rem 0 0; padding-left: 1.1rem; }
