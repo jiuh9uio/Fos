@@ -1,1 +1,0 @@
-import{P as e,gt as t,k as n,pt as r}from"./index-BpIY62X0.js";var i=t(r(),1);function a(t,r,a){let[o,s]=(0,i.useState)(()=>{let e=n(t,null);return typeof e!=`object`||!e?r:a?a(e,r):{...r,...e}});return(0,i.useEffect)(()=>{e(t,o)},[t,o]),{state:o,setState:s,patch:(0,i.useCallback)(e=>s(t=>({...t,...e})),[]),reset:(0,i.useCallback)(()=>s(r),[r])}}export{a as t};

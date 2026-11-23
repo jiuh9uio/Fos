@@ -1,11 +1,14 @@
 import { useMemo, useState } from 'react';
-import { Search } from 'lucide-react';
+import { Printer, Search } from 'lucide-react';
+import { pinBoardSegments } from '../calc/template';
+import { printPlan, TemplateSheet, type TemplateSpec } from './JointTemplate';
 import { angleToRatio, dovetail, dovetailVariants, fingerJoint, ratioToAngle, type DovetailInput, type DovetailResult } from '../calc/dovetail';
 import { CalcError, fmt } from '../core/num';
 import { fmtLength } from '../core/units';
 import { JOINTS, STRENGTH_NOTE, type Joint } from '../data/jointsData';
 import { useSettings } from '../store/settings';
 import { useModuleState } from '../store/useModuleState';
+import { JointDiagram } from '../ui/Diagrams';
 import { Card, Errors, Notice, NumField, PageHeader, SaveBar, SelectField, Stat, Steps, Tabs } from '../ui/components';
 
 export const JOINT_MODULE = 'verbindungen';
@@ -49,6 +52,15 @@ export function DovetailSvg({ r, width, lu }: { r: DovetailResult; width: number
       <text x={width / 2} y={r.depth + body / 2} fontSize={fs} textAnchor="middle" dominantBaseline="central" className="dim muted-fill">Schwalbenbrett · Grundlinie gestrichelt · {fmt(r.angle, 1)}°</text>
     </svg>
   );
+}
+
+/** Die beiden Schablonen einer Schwalbenschwanzzinkung: Fläche des Schwalbenbretts und Hirnholz des Zinkenbretts. */
+export function dovetailTemplates(i: DovetailInput, r: DovetailResult): TemplateSpec[] {
+  const sub = `Brettbreite ${fmt(i.width, 1)} mm · ${i.tails} Schwalben · Verhältnis 1 : ${fmt(i.ratio, 2)} (${fmt(r.angle, 1)}°)`;
+  return [
+    { title: 'Schwalbenbrett – Riss auf der Brettfläche', subtitle: `${sub} · Zinkentiefe ${fmt(r.depth, 1)} mm`, width: i.width, depth: r.depth, segments: r.segments, endLabel: 'Brettende (Stirnkante)', baseLabel: 'Grundlinie' },
+    { title: 'Zinkenbrett – Riss auf dem Hirnholz', subtitle: `${sub} · Brettdicke ${fmt(i.pinBoardThickness, 1)} mm`, width: i.width, depth: i.pinBoardThickness, segments: pinBoardSegments(r, i.pinBoardThickness), endLabel: 'Außenfläche des Zinkenbretts', baseLabel: 'Innenfläche' },
+  ];
 }
 
 function DovetailCalc({ state, onChange }: { state: JointState['dt']; onChange: (p: Partial<JointState['dt']>) => void }) {
@@ -97,6 +109,11 @@ function DovetailCalc({ state, onChange }: { state: JointState['dt']; onChange: 
               <Stat label="Zuschnittlänge je Brett" value={fmtLength(state.length + 2 * state.allowance, lu)} sub="Fertigmaß + Überstand an beiden Enden" />
             </div>
             {result.warnings.map((w, i) => <Notice key={i} kind="warn">{w}</Notice>)}
+            <div className="row-actions no-print">
+              <button className="btn primary" onClick={printPlan}><Printer size={16} /> Anreißschablone 1:1 drucken</button>
+              <span className="muted small">Zwei Schablonen in Originalgröße (Schwalbenbrett und Zinkenbrett) mit Kontrollmaß; breite Bretter werden auf mehrere A4-Seiten aufgeteilt.</span>
+            </div>
+            <TemplateSheet specs={dovetailTemplates(state, result)} />
             <Steps
               formula={['t = Dicke Zinkenbrett + Überstand', 's = t / v   (Verhältnis 1 : v, α = arctan(1 / v))', 'S = (B − 2e − (n − 1) · p) / n', 'Schwalbe schmal = S − 2s', 'Zinken breit = p + 2s', 'Randzinken breit = e + s']}
               steps={[
@@ -177,6 +194,10 @@ function FingerCalc({ state, onChange }: { state: JointState['finger']; onChange
             <Stat label="Finger Brett A / Brett B" value={`${r.fingersBoardA} / ${r.fingersBoardB}`} sub="Brett A beginnt und endet mit Finger" />
             <Stat label="Fingertiefe" value={fmtLength(r.depth, lu)} sub="= Holzstärke des Gegenstücks" />
           </div>
+          <div className="row-actions no-print">
+            <button className="btn primary" onClick={printPlan}><Printer size={16} /> Anreißschablone 1:1 drucken</button>
+          </div>
+          <TemplateSheet specs={[{ title: 'Fingerzinken – Brett A (beginnt mit Finger)', subtitle: `Brettbreite ${fmt(state.width, 1)} mm · ${r.count} Teilungen zu ${fmt(r.fingerWidth, 2)} mm`, width: state.width, depth: r.depth, segments: Array.from({ length: r.count }, (_, k) => ({ type: k % 2 === 0 ? 'schwalbe' as const : 'zinken' as const, x0End: k * r!.fingerWidth, x1End: (k + 1) * r!.fingerWidth, x0Base: k * r!.fingerWidth, x1Base: (k + 1) * r!.fingerWidth })), endLabel: 'Brettende', baseLabel: 'Grundlinie (Fingertiefe)' }]} />
           <Steps formula={['Teilungen N = nächste ungerade Zahl zu B / Wunschbreite', 'Fingerbreite = B / N']} steps={[`B / Wunschbreite = ${fmt(state.width / state.target, 2)} → N = ${r.count}`, `Fingerbreite = ${fmt(state.width, 2)} / ${r.count} = ${fmt(r.fingerWidth, 3)} mm`]} />
         </>
       )}
@@ -191,7 +212,7 @@ function JointCard({ j }: { j: Joint }) {
   return (
     <details className="joint">
       <summary><strong>{j.name}</strong><span className="tag">{j.group}</span>{j.calculator && <span className="tag accent">Rechner</span>}</summary>
-      <p>{j.description}</p>
+      <div className="joint-intro"><JointDiagram id={j.id} /><p>{j.description}</p></div>
       <div className="joint-grid">
         {list('Einsatzgebiete', j.uses)}
         {list('Vorteile', j.pros)}
@@ -202,7 +223,7 @@ function JointCard({ j }: { j: Joint }) {
         {j.rules && list('Faustregeln (Werkstattempfehlung)', j.rules)}
         <div><h4>Belastbarkeit</h4><p>{j.strength}</p></div>
       </div>
-      {!j.calculator && <p className="muted small">Zeichnung und Maßrechner für diese Verbindung sind noch nicht implementiert.</p>}
+      <p className="muted small">Schemaskizze, nicht maßstäblich.{j.calculator ? ' Maßrechner mit 1:1-Schablone im Reiter oben.' : ' Ein Maßrechner für diese Verbindung ist noch nicht vorhanden.'}</p>
     </details>
   );
 }

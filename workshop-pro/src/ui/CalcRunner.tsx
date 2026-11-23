@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { defaultValues, runCalc, type CalcDef } from '../core/calcdef';
 import { useSettings } from '../store/settings';
 import { Errors, Field, formatValue, Notice, NumInput, Stat, Steps } from './components';
+import { CalcDiagram, hasCalcDiagram } from './Diagrams';
 
 /** Rendert einen deklarativen Rechner (CalcDef): Formular, Ergebnis, Rechenweg. */
 export function CalcRunner({ def, values, onChange }: { def: CalcDef; values?: Record<string, number>; onChange?: (v: Record<string, number>) => void }) {
@@ -17,6 +18,8 @@ export function CalcRunner({ def, values, onChange }: { def: CalcDef; values?: R
   return (
     <div className="calc">
       {def.description && <p className="muted">{def.description}</p>}
+      <div className={hasCalcDiagram(def.id) ? 'calc-top' : undefined}>
+      <CalcDiagram id={def.id} />
       <div className="form-grid">
         {def.inputs.map((i) =>
           i.options ? (
@@ -38,6 +41,7 @@ export function CalcRunner({ def, values, onChange }: { def: CalcDef; values?: R
             </Field>
           ),
         )}
+      </div>
       </div>
       {run.ok ? (
         <>

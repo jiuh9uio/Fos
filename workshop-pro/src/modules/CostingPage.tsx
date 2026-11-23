@@ -106,7 +106,7 @@ export default function CostingPage() {
                 <Stat label="Marge" value={`${fmt(r.marginPercent, 1)} %`} sub="(Netto − Selbstkosten) / Netto" />
                 <Stat label="Arbeitsstunden" value={fmt(r.laborHours, 1)} />
               </div>
-              <table className="list">
+              <div className="table-wrap"><table className="list sums">
                 <tbody>
                   <tr><td>Materialkosten</td><td>{money(r.material)}</td></tr>
                   <tr><td>+ Materialgemeinkosten ({fmt(s.materialOverheadPercent, 1)} %)</td><td>{money(r.materialOverhead)}</td></tr>
@@ -122,7 +122,7 @@ export default function CostingPage() {
                   <tr><td>+ Umsatzsteuer ({fmt(s.vatPercent, 1)} %)</td><td>{money(r.vat)}</td></tr>
                   <tr><td><strong>= Angebotspreis brutto</strong></td><td><strong>{money(r.gross)}</strong></td></tr>
                 </tbody>
-              </table>
+              </table></div>
               <Notice>Rechenhilfe für die Zuschlagskalkulation. Alle Eingaben sind Nettowerte; die Umsatzsteuer kommt erst am Ende dazu. Die Zuschlagssätze müssen aus der eigenen Buchhaltung stammen – die Vorgaben sind nur Startwerte. Keine Steuer- oder Rechtsberatung; das Ergebnis ist kein Angebot im rechtlichen Sinn.</Notice>
               <Steps formula={['Herstellkosten = Material + MGK + Arbeit + Maschinen + Fremdleistungen', 'Selbstkosten = Herstellkosten · (1 + VwGK)', 'Netto = Selbstkosten · (1 + Gewinn) · (1 − Rabatt)', 'Brutto = Netto · (1 + USt)', 'Deckungsbeitrag = Netto − variable Kosten']} steps={[`Herstellkosten = ${fmt(r.material)} + ${fmt(r.materialOverhead)} + ${fmt(r.labor)} + ${fmt(r.machines)} + ${fmt(r.external)} = ${fmt(r.production)} €`, `Selbstkosten = ${fmt(r.production)} + ${fmt(r.overhead)} = ${fmt(r.cost)} €`, `Netto = ${fmt(r.cost)} + ${fmt(r.profit)} − ${fmt(r.discount)} = ${fmt(r.net)} €`, `Brutto = ${fmt(r.net)} + ${fmt(r.vat)} = ${fmt(r.gross)} €`]} />
             </Card>

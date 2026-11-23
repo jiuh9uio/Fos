@@ -255,3 +255,34 @@ describe('Zinken', () => {
     expect(() => fingerJoint(20, 12, 10)).toThrow();
   });
 });
+
+import { pinBoardSegments, tiles } from './template';
+describe('Anreißschablone 1:1', () => {
+  it('Aufteilung auf Seiten: lückenlos, mit Überlappung, nie breiter als die Seite', () => {
+    expect(tiles(150, 180)).toEqual([{ index: 0, x0: 0, x1: 150 }]);
+    const t = tiles(400, 180, 10); // Schritt 170: 0–180, 170–350, 340–400
+    expect(t.map((x) => [x.x0, x.x1])).toEqual([[0, 180], [170, 350], [340, 400]]);
+    for (const w of [181, 300, 555.5, 1200]) {
+      const parts = tiles(w, 180, 10);
+      expect(parts[0].x0).toBe(0);
+      expect(parts.at(-1)!.x1).toBeCloseTo(w, 9);
+      parts.forEach((x, i) => { expect(x.x1 - x.x0).toBeLessThanOrEqual(180 + 1e-9); if (i > 0) expect(parts[i - 1].x1 - x.x0).toBeCloseTo(10, 9); });
+    }
+    expect(() => tiles(0, 180)).toThrow();
+    expect(() => tiles(100, 180, 180)).toThrow();
+  });
+  it('Zinkenbrett-Riss: an der Außenfläche identisch zum Schwalbenbrett, an der Innenfläche anteilig entlang der Flanke', () => {
+    const base = { width: 150, pinBoardThickness: 18, tailBoardThickness: 18, tails: 3, ratio: 6, pinNarrow: 6, edgePinNarrow: 6 };
+    const r0 = dovetail({ ...base, allowance: 0 });
+    expect(pinBoardSegments(r0, 18)).toEqual(r0.segments); // ohne Überstand deckungsgleich
+    const r = dovetail({ ...base, allowance: 2 }); // Tiefe 20, Versatz 20/6
+    const p = pinBoardSegments(r, 18);
+    const tail = p.find((s) => s.type === 'schwalbe')!;
+    const orig = r.segments.find((s) => s.type === 'schwalbe')!;
+    expect(tail.x0End).toBe(orig.x0End);
+    // Flanke 1:6 → nach 18 mm Tiefe 3 mm Versatz
+    expect(tail.x0Base - tail.x0End).toBeCloseTo(3, 9);
+    expect(tail.x1End - tail.x1Base).toBeCloseTo(3, 9);
+    for (let i = 1; i < p.length; i++) expect(p[i].x0Base).toBeCloseTo(p[i - 1].x1Base, 9);
+  });
+});

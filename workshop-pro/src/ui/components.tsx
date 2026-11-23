@@ -5,6 +5,7 @@ import { fmt, parseNum, round } from '../core/num';
 import { fmtArea, fmtLength, fmtVolume, fromMm, toMm, type LengthUnit } from '../core/units';
 import { saveItem } from '../store/projects';
 import { toggleFavorite, useSettings } from '../store/settings';
+import { MODULES } from '../modules/registry';
 
 export function Card({ title, children, actions, className = '' }: { title?: ReactNode; children: ReactNode; actions?: ReactNode; className?: string }) {
   return (
@@ -20,12 +21,17 @@ export function Card({ title, children, actions, className = '' }: { title?: Rea
   );
 }
 
+/** Kurzname je Navigationsabschnitt für die Farbgebung */
+export const SECTION_CLASS: Record<string, string> = { 'Holz & Werkstatt': 'holz', 'Bau & Technik': 'bau', Betrieb: 'betrieb', Wissen: 'wissen', System: 'system', Start: 'system' };
+
 export function PageHeader({ moduleId, title, subtitle, children }: { moduleId?: string; title: string; subtitle?: string; children?: ReactNode }) {
   const { favorites } = useSettings();
   const fav = moduleId ? favorites.includes(moduleId) : false;
+  const mod = moduleId ? MODULES.find((m) => m.id === moduleId) : undefined;
   return (
     <div className="page-head">
-      <div>
+      {mod && <span className={`head-icon sec-${SECTION_CLASS[mod.section] ?? 'x'}`} aria-hidden><mod.icon size={24} /></span>}
+      <div className="page-title">
         <h1>{title}</h1>
         {subtitle && <p className="muted">{subtitle}</p>}
       </div>

@@ -7,7 +7,7 @@ import { orderList, useStock } from '../store/stock';
 import { search, searchIndex } from './searchIndex';
 import { useProjects } from '../store/projects';
 import { useSettings } from '../store/settings';
-import { Card, PageHeader } from '../ui/components';
+import { Card, SECTION_CLASS } from '../ui/components';
 import { CALC_MODULES, MODULES, SAVED_ROUTES, SECTIONS, STATUS_LABEL } from './registry';
 
 export default function DashboardPage() {
@@ -26,7 +26,10 @@ export default function DashboardPage() {
   const timers = projects.filter((p) => p.timer);
   return (
     <>
-      <PageHeader title="Workshop Pro" subtitle="Werkstattrechner und Nachschlagewerk für Holz- und Metallbearbeitung" />
+      <div className="hero">
+        <h1>Workshop <b>Pro</b></h1>
+        <p>Rechnen, planen, nachschlagen und dokumentieren – für Werkstatt, Baustelle und Gebäude.</p>
+      </div>
       <Card>
         <label className="search big-search"><Search size={20} aria-hidden /><input type="search" value={q} placeholder={`Suchen in ${searchIndex().length} Rechnern, Materialien, Normen …`} aria-label="Globale Suche" onChange={(e) => setQ(e.target.value)} /></label>
         {q.trim().length > 1 && (
@@ -49,7 +52,7 @@ export default function DashboardPage() {
       {favs.length > 0 && (
         <Card title="Favoriten">
           <div className="tiles">
-            {favs.map((m) => <Link key={m.id} to={m.path} className="tile"><m.icon size={22} /><strong>{m.title}</strong></Link>)}
+            {favs.map((m) => <Link key={m.id} to={m.path} className="tile"><span className={`tile-icon sec-${SECTION_CLASS[m.section] ?? 'x'}`}><m.icon size={22} /></span><strong>{m.title}</strong></Link>)}
           </div>
         </Card>
       )}
@@ -58,10 +61,10 @@ export default function DashboardPage() {
           <div className="tiles">
             {CALC_MODULES.filter((m) => m.section === sec).map((m) => (
               <Link key={m.id} to={m.path} className={`tile ${m.status}`}>
-                <m.icon size={22} />
+                <span className={`tile-icon sec-${SECTION_CLASS[sec] ?? 'x'}`}><m.icon size={22} /></span>
                 <strong>{m.title}</strong>
                 <span className="muted small">{m.description}</span>
-                {m.status !== 'fertig' && <span className={`tag ${m.status}`}>{STATUS_LABEL[m.status]}</span>}
+                {(m.status === 'teilweise' || m.status === 'geplant') && <span className={`tag ${m.status}`}>{STATUS_LABEL[m.status]}</span>}
               </Link>
             ))}
           </div>
