@@ -2,7 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Crosshair, Printer } from 'lucide-react';
 import { deck, type DeckInput, type DeckResult } from '../calc/deck';
-import { herringbone, plankRows, type Box, type HerringboneAlign, type HerringboneResult, type PlankRowResult, type Room } from '../calc/flooring';
+import { herringbone, plankRows, type HerringboneAlign, type HerringboneResult, type PlankRowResult, type Room } from '../calc/flooring';
 import { layPattern, PATTERNS, type PatternId, type PatternResult } from '../calc/parquet';
 import { deckShopping, FLOOR_SHOP_DEFAULTS, floorShopping, TILE_SHOP_DEFAULTS, tileShopping, type FloorPiece, type FloorShopOptions, type ShopItem, type TileShopOptions } from '../calc/shopping';
 import { CalcError, fmt } from '../core/num';
@@ -49,41 +49,55 @@ function attempt<T>(fn: () => T): { value?: T; error?: string } {
   }
 }
 
-function RoomOutline({ boxes, room }: { boxes: Box[]; room: Room }) {
+/** Gemeinsamer Rahmen aller Verlegepläne: Bildausschnitt mit Platz für die Maßketten. */
+function planViewBox(room: Room): string {
+  const m = Math.max(room.length, room.width) * 0.11;
+  return `${-m} ${-m} ${room.length + m * 1.4} ${room.width + m * 1.4}`;
+}
+
+/** Raumumriss und Maßketten über dem Belag. */
+function PlanDecor({ room }: { room: Room }) {
+  const big = Math.max(room.length, room.width);
+  const m = big * 0.11, fs = big * 0.032, sw = big / 260;
   const cut = room.cutLength > 0 && room.cutWidth > 0;
-  const pts = cut
+  const outline = cut
     ? `0,0 ${room.length},0 ${room.length},${room.width - room.cutWidth} ${room.length - room.cutLength},${room.width - room.cutWidth} ${room.length - room.cutLength},${room.width} 0,${room.width}`
     : `0,0 ${room.length},0 ${room.length},${room.width} 0,${room.width}`;
+  const dx = -m * 0.55, dy = -m * 0.55, t = fs * 0.45;
   return (
     <>
-      <polygon points={pts} className="room-wall" />
-      {boxes.map((b, i) => <rect key={i} x={b.x0} y={b.y0} width={b.x1 - b.x0} height={b.y1 - b.y0} className="room-floor" />)}
+      <polygon points={outline} className="tile-outline" strokeWidth={sw * 2} />
+      <g className="tile-dim" strokeWidth={sw * 0.5}>
+        <line x1={0} y1={dy} x2={room.length} y2={dy} /><line x1={0} y1={dy - t} x2={0} y2={dy + t} /><line x1={room.length} y1={dy - t} x2={room.length} y2={dy + t} />
+        <text x={room.length / 2} y={dy - fs * 0.6} fontSize={fs} textAnchor="middle">{fmt(room.length / 1000, 2)} m</text>
+        <line x1={dx} y1={0} x2={dx} y2={room.width} /><line x1={dx - t} y1={0} x2={dx + t} y2={0} /><line x1={dx - t} y1={room.width} x2={dx + t} y2={room.width} />
+        <text x={dx - fs * 0.6} y={room.width / 2} fontSize={fs} textAnchor="middle" transform={`rotate(-90 ${dx - fs * 0.6} ${room.width / 2})`}>{fmt(room.width / 1000, 2)} m</text>
+      </g>
     </>
   );
 }
+const pieceStroke = (room: Room) => Math.max(room.length, room.width) / 430;
 
 /** Verlegeplan Fischgrät: gezeichnet werden exakt die berechneten, am Raum geschnittenen Stabpolygone (1 Einheit = 1 mm). */
 export function HerringboneSvg({ r, room }: { r: HerringboneResult; room: Room }) {
-  const pad = Math.max(room.length, room.width) * 0.02;
   return (
-    <svg className="sheet-svg floor-svg" viewBox={`${-pad} ${-pad} ${room.length + 2 * pad} ${room.width + 2 * pad}`} role="img" aria-label={`Fischgrät-Verlegeplan mit ${r.pieces.length} Stäben`}>
-      <RoomOutline boxes={r.boxes} room={room} />
+    <svg className="sheet-svg tile-svg" viewBox={planViewBox(room)} role="img" aria-label={`Fischgrät-Verlegeplan mit ${r.pieces.length} Stäben`}>
       {r.pieces.map((p, i) => p.polys.map((poly, j) => (
-        <polygon key={`${i}-${j}`} data-plank={p.kind} data-full={p.full ? '1' : '0'} points={poly.map((q) => `${q.x.toFixed(2)},${q.y.toFixed(2)}`).join(' ')} className={`plank plank-${p.kind} ${p.full ? '' : 'cut'}`} />
+        <polygon key={`${i}-${j}`} data-plank={p.kind} data-full={p.full ? '1' : '0'} points={poly.map((q) => `${q.x.toFixed(2)},${q.y.toFixed(2)}`).join(' ')} className={`plan-piece ${p.full ? `full tone-${p.kind === 'A' ? 0 : 1}` : 'cutp'}`} strokeWidth={pieceStroke(room)} />
       )))}
+      <PlanDecor room={room} />
     </svg>
   );
 }
 
-export function RowsSvg({ r, room }: { r: PlankRowResult; room: Room }) {
+export function RowsSvg({ r, room, plankLength }: { r: PlankRowResult; room: Room; plankLength?: number }) {
   // Rechenkoordinaten: x = Verlegerichtung. Bei Querverlegung für die Anzeige zurücktauschen.
-  const pad = Math.max(room.length, room.width) * 0.02;
   const rect = (x: number, y: number, w: number, h: number) => (r.swapped ? { x: y, y: x, width: h, height: w } : { x, y, width: w, height: h });
-  const boxes = r.swapped ? r.boxes.map((b) => ({ x0: b.y0, y0: b.x0, x1: b.y1, y1: b.x1 })) : r.boxes;
+  const full = (len: number) => plankLength === undefined || len >= plankLength - 0.01;
   return (
-    <svg className="sheet-svg floor-svg" viewBox={`${-pad} ${-pad} ${room.length + 2 * pad} ${room.width + 2 * pad}`} role="img" aria-label={`Verlegeplan mit ${r.rowCount} Dielenreihen`}>
-      <RoomOutline boxes={boxes} room={room} />
-      {r.rows.map((row, i) => row.segments.map((s, j) => <rect key={`${i}-${j}`} data-seg {...rect(row.x0 + s.x, row.y, s.length, row.width)} className={`plank ${s.fromOffcut ? 'plank-B' : 'plank-A'}`} />))}
+    <svg className="sheet-svg tile-svg" viewBox={planViewBox(room)} role="img" aria-label={`Verlegeplan mit ${r.rowCount} Dielenreihen`}>
+      {r.rows.map((row, i) => row.segments.map((sg, j) => <rect key={`${i}-${j}`} data-seg data-full={full(sg.length) ? '1' : '0'} {...rect(row.x0 + sg.x, row.y, sg.length, row.width)} className={`plan-piece ${full(sg.length) ? `full tone-${i % 2}` : 'cutp'}`} strokeWidth={pieceStroke(room)} />))}
+      <PlanDecor room={room} />
     </svg>
   );
 }
@@ -141,12 +155,15 @@ function Herringbone({ s, patch }: { s: FloorState; patch: (p: Partial<FloorStat
       {r && (
         <>
           <Card title="Verlegeplan" actions={<button className="btn no-print" onClick={() => window.print()}><Printer size={16} /> Drucken / PDF</button>}>
-            <HerringboneSvg r={r} room={s.room} />
-            <p className="muted small">Kräftig = ganze Stäbe, hell = an der Wand angeschnitten. Zwei Farben = linke und rechte Stäbe (Sorte A und B).</p>
+            <PlanFrame full="Ganze Stäbe (zwei Töne = links / rechts)" cutLabel="Zuschnitte" size={`${fmt(s.hb.plankLength / 10, 1)} × ${fmt(s.hb.plankWidth / 10, 1)} cm`} summary={[
+              { label: 'Ganze / zugeschnitten', value: <span data-count>{r.fullA + r.fullB} <small>/ {r.cutA + r.cutB}</small></span> },
+              { label: `Stäbe links / rechts inkl. ${fmt(s.hb.wastePercent, 1)} % Reserve`, value: <span data-need>{r.needA} <small>/ {r.needB}</small></span> },
+              { label: 'Verlegefläche', value: fmtArea(r.netArea, lu) },
+            ]}>
+              <HerringboneSvg r={r} room={s.room} />
+            </PlanFrame>
             <div className="stats">
-              <Stat primary label="Stäbe Sorte A / B" value={`${r.needA} / ${r.needB}`} sub={`inkl. ${fmt(s.hb.wastePercent, 1)} % Zuschlag`} />
-              <Stat primary label="Einkaufsmenge" value={fmtArea(r.purchaseArea, lu)} sub={`Verlegefläche ${fmtArea(r.netArea, lu)}`} />
-              <Stat label="Im Plan: ganz / angeschnitten" value={`${r.fullA + r.fullB} / ${r.cutA + r.cutB}`} sub={`rechnerische Untergrenze ${r.minPlanks} Stäbe`} />
+              <Stat label="Einkaufsmenge" value={fmtArea(r.purchaseArea, lu)} sub={`rechnerische Untergrenze ${r.minPlanks} Stäbe`} />
               <Stat label="Bahnbreite" value={fmtLength(r.stripWidth, lu)} sub={`Versatz je Stab ${fmtLength(r.stepLength, lu)}`} />
               {!s.hb.diagonal && <Stat label="Randstreifen an der Wand" value={fmtLength(r.edgeStrip, lu)} sub={r.align === 'spitze' ? 'Spitze auf Raummitte' : 'Bahnmitte auf Raummitte'} />}
             </div>
@@ -190,11 +207,15 @@ function PlankRows({ s, patch }: { s: FloorState; patch: (p: Partial<FloorState>
       {error && <Errors errors={[error]} />}
       {r && (
         <Card title="Verlegeplan" actions={<button className="btn no-print" onClick={() => window.print()}><Printer size={16} /> Drucken / PDF</button>}>
-          <RowsSvg r={r} room={s.room} />
-          <p className="muted small">Hell markiert: Reihenanfang aus dem Reststück der vorherigen Reihe.</p>
+          <PlanFrame full="Ganze Dielen" cutLabel="Zuschnitte und Reststücke" size={`${fmt(s.rows.plankLength / 10, 1)} × ${fmt(s.rows.plankWidth / 10, 1)} cm`} summary={[
+            { label: 'Dielen im Plan', value: <span data-count>{r.planksUsed}</span> },
+            { label: `Dielen inkl. ${fmt(s.rows.wastePercent, 1)} % Reserve`, value: <span data-need>{r.need}</span> },
+            { label: 'Verlegefläche', value: fmtArea(r.netArea, lu) },
+          ]}>
+            <RowsSvg r={r} room={s.room} plankLength={s.rows.plankLength} />
+          </PlanFrame>
           <div className="stats">
-            <Stat primary label="Dielen" value={r.need} sub={`${r.planksUsed} im Plan + ${fmt(s.rows.wastePercent, 1)} %`} />
-            <Stat primary label="Einkaufsmenge" value={fmtArea(r.purchaseArea, lu)} sub={`Verlegefläche ${fmtArea(r.netArea, lu)}`} />
+            <Stat label="Einkaufsmenge" value={fmtArea(r.purchaseArea, lu)} />
             <Stat label="Reihen" value={r.rowCount} />
             <Stat label="Erste / letzte Reihe" value={`${fmtLength(r.firstRowWidth, lu, false)} / ${fmtLength(r.lastRowWidth, lu)}`} />
           </div>
@@ -259,16 +280,36 @@ function Deck({ s, patch }: { s: FloorState; patch: (p: Partial<FloorState>) => 
   );
 }
 
-/** Verlegeplan eines Musters: gezeichnet werden exakt die berechneten, am Raum geschnittenen Polygone. */
-export function PatternSvg({ r, room }: { r: PatternResult; room: Room }) {
-  const pad = Math.max(room.length, room.width) * 0.02;
+/** Verlegeplan eines Musters oder Fliesenrasters: gezeichnet werden exakt die berechneten, am Raum geschnittenen Polygone. */
+export function PatternSvg({ r, room, flat = false }: { r: PatternResult; room: Room; flat?: boolean }) {
   return (
-    <svg className="sheet-svg floor-svg" viewBox={`${-pad} ${-pad} ${room.length + 2 * pad} ${room.width + 2 * pad}`} role="img" aria-label={`Verlegeplan mit ${r.pieces.length} Stäben`}>
-      <RoomOutline boxes={r.boxes} room={room} />
+    <svg className="sheet-svg tile-svg" viewBox={planViewBox(room)} role="img" aria-label={`Verlegeplan: ${r.full} ganze Stücke, ${r.cut} Zuschnitte`}>
       {r.pieces.map((p, i) => p.polys.map((poly, j) => (
-        <polygon key={`${i}-${j}`} data-piece={p.kind} points={poly.map((q) => `${q.x.toFixed(2)},${q.y.toFixed(2)}`).join(' ')} className={`plank tone-${p.tone} ${p.full ? '' : 'cut'}`} />
+        <polygon key={`${i}-${j}`} data-piece={p.kind} data-full={p.full ? '1' : '0'} points={poly.map((q) => `${q.x.toFixed(2)},${q.y.toFixed(2)}`).join(' ')} className={`plan-piece ${p.full ? `full tone-${flat ? 0 : p.tone}` : 'cutp'}`} strokeWidth={pieceStroke(room)} />
       )))}
+      <PlanDecor room={room} />
     </svg>
+  );
+}
+
+/** Einheitliche Plan-Karte für Fliesen, Parkett und Dielen: Zeichnung, Legende, Versatzregler, große Kennzahlen. */
+function PlanFrame({ children, full, cutLabel, size, sliders, slidersOpen, summary }: { children: React.ReactNode; full: string; cutLabel: string; size: string; sliders?: React.ReactNode; slidersOpen?: boolean; summary: { label: string; value: React.ReactNode }[] }) {
+  return (
+    <div className="plan-frame">
+      {children}
+      <div className="plan-legend">
+        <span><i className="lg-full" /> {full}</span>
+        <span><i className="lg-cut" /> {cutLabel}</span>
+        <span className="plan-size">{size}</span>
+      </div>
+      {sliders && (
+        <details className="advanced no-print" open={slidersOpen}>
+          <summary>Versatz mit Reglern einstellen</summary>
+          {sliders}
+        </details>
+      )}
+      <div className="plan-summary">{summary.map((x) => <div key={x.label}><span>{x.label}</span><b>{x.value}</b></div>)}</div>
+    </div>
   );
 }
 
@@ -334,31 +375,6 @@ function FloorShop({ s, patch, pieces, netArea, name }: { s: FloorState; patch: 
   );
 }
 
-/** Fliesenplan: Raumumriss mit Maßketten, ganze Fliesen und Zuschnitte in zwei Farben. Geometrie = Rechenergebnis. */
-export function TilePlanSvg({ r, room }: { r: PatternResult; room: Room }) {
-  const big = Math.max(room.length, room.width);
-  const m = big * 0.11, fs = big * 0.032, sw = big / 260;
-  const cut = room.cutLength > 0 && room.cutWidth > 0;
-  const outline = cut
-    ? `0,0 ${room.length},0 ${room.length},${room.width - room.cutWidth} ${room.length - room.cutLength},${room.width - room.cutWidth} ${room.length - room.cutLength},${room.width} 0,${room.width}`
-    : `0,0 ${room.length},0 ${room.length},${room.width} 0,${room.width}`;
-  const dx = -m * 0.55, dy = -m * 0.55, t = fs * 0.45;
-  return (
-    <svg className="sheet-svg tile-svg" viewBox={`${-m} ${-m} ${room.length + m * 1.4} ${room.width + m * 1.4}`} role="img" aria-label={`Fliesenplan: ${r.full} ganze Fliesen, ${r.cut} Zuschnitte`}>
-      {r.pieces.map((p, i) => p.polys.map((poly, j) => (
-        <polygon key={`${i}-${j}`} data-piece={p.kind} data-full={p.full ? '1' : '0'} points={poly.map((q) => `${q.x.toFixed(2)},${q.y.toFixed(2)}`).join(' ')} className={p.full ? 'tile-full' : 'tile-cut'} strokeWidth={sw * 0.6} />
-      )))}
-      <polygon points={outline} className="tile-outline" strokeWidth={sw * 2} />
-      <g className="tile-dim" strokeWidth={sw * 0.5}>
-        <line x1={0} y1={dy} x2={room.length} y2={dy} /><line x1={0} y1={dy - t} x2={0} y2={dy + t} /><line x1={room.length} y1={dy - t} x2={room.length} y2={dy + t} />
-        <text x={room.length / 2} y={dy - fs * 0.6} fontSize={fs} textAnchor="middle">{fmt(room.length / 1000, 2)} m</text>
-        <line x1={dx} y1={0} x2={dx} y2={room.width} /><line x1={dx - t} y1={0} x2={dx + t} y2={0} /><line x1={dx - t} y1={room.width} x2={dx + t} y2={room.width} />
-        <text x={dx - fs * 0.6} y={room.width / 2} fontSize={fs} textAnchor="middle" transform={`rotate(-90 ${dx - fs * 0.6} ${room.width / 2})`}>{fmt(room.width / 1000, 2)} m</text>
-      </g>
-    </svg>
-  );
-}
-
 function Tiles({ s, patch }: { s: FloorState; patch: (p: Partial<FloorState>) => void }) {
   const { lengthUnit: lu } = useSettings();
   const t = s.tile, o = s.tileShop;
@@ -386,28 +402,22 @@ function Tiles({ s, patch }: { s: FloorState; patch: (p: Partial<FloorState>) =>
       {error && <Errors errors={[error]} />}
       {r && (
         <Card title="Verlegeplan" actions={<button className="btn no-print" onClick={() => window.print()}><Printer size={16} /> Drucken / PDF</button>}>
-          <div className="plan-frame">
-            <TilePlanSvg r={r} room={s.room} />
-            <div className="plan-legend">
-              <span><i className="lg-full" /> Ganze Fliesen</span>
-              <span><i className="lg-cut" /> Zuschnitte</span>
-              <span className="plan-size">{fmt(o.tileLength / 10, 1)} × {fmt(o.tileWidth / 10, 1)} cm</span>
-            </div>
-            <details className="advanced no-print" open={t.offsetX !== 0 || t.offsetY !== 0}>
-              <summary>Versatz mit Reglern einstellen</summary>
+          <PlanFrame full="Ganze Fliesen" cutLabel="Zuschnitte" size={`${fmt(o.tileLength / 10, 1)} × ${fmt(o.tileWidth / 10, 1)} cm`} slidersOpen={t.offsetX !== 0 || t.offsetY !== 0}
+            sliders={<>
               <div className="slider-row">
                 <Slider label="Raster verschieben →" value={t.offsetX} min={-span} max={span} onChange={(v) => set({ offsetX: v })} />
                 <Slider label="Raster verschieben ↓" value={t.offsetY} min={-span} max={span} onChange={(v) => set({ offsetY: v })} />
                 <button className="btn" disabled={t.offsetX === 0 && t.offsetY === 0} onClick={() => set({ offsetX: 0, offsetY: 0 })}><Crosshair size={16} /> Zentrieren</button>
               </div>
               <p className="muted small">Das Raster so verschieben, dass an gegenüberliegenden Wänden gleich breite Zuschnitte entstehen und keine schmalen Streifen bleiben. Die Stückzahlen rechnen mit.</p>
-            </details>
-            <div className="plan-summary">
-              <div><span>Ganze / zugeschnitten</span><b data-count>{r.full} <small>/ {r.cut}</small></b></div>
-              <div><span>Fliesen inkl. {fmt(t.wastePercent, 1)} % Reserve</span><b data-need>{need}</b></div>
-              <div><span>Verlegefläche</span><b>{fmtArea(r.netArea, lu)}</b></div>
-            </div>
-          </div>
+            </>}
+            summary={[
+              { label: 'Ganze / zugeschnitten', value: <span data-count>{r.full} <small>/ {r.cut}</small></span> },
+              { label: `Fliesen inkl. ${fmt(t.wastePercent, 1)} % Reserve`, value: <span data-need>{need}</span> },
+              { label: 'Verlegefläche', value: fmtArea(r.netArea, lu) },
+            ]}>
+            <PatternSvg r={r} room={s.room} flat />
+          </PlanFrame>
           {r.warnings.map((w, i) => <Notice key={i} kind="warn">{w}</Notice>)}
           <Steps steps={r.steps} formula={['Rastermaß = Fliesenmaß + Fugenbreite', 'Bedarf = aufrunden((ganze + angeschnittene) · (1 + Zuschlag))']} />
         </Card>
@@ -494,16 +504,25 @@ function PatternPlan({ s, patch }: { s: FloorState; patch: (p: Partial<FloorStat
       {error && <Errors errors={[error]} />}
       {r && (
         <Card title="Verlegeplan" actions={<button className="btn no-print" onClick={() => window.print()}><Printer size={16} /> Drucken / PDF</button>}>
-          <PatternSvg r={r} room={s.room} />
-          <div className="slider-row no-print">
-            <Slider label="Muster verschieben →" value={m.offsetX} min={-span} max={span} onChange={(v) => set({ offsetX: v })} />
-            <Slider label="Muster verschieben ↓" value={m.offsetY} min={-span} max={span} onChange={(v) => set({ offsetY: v })} />
-            <button className="btn" disabled={m.offsetX === 0 && m.offsetY === 0} onClick={() => set({ offsetX: 0, offsetY: 0 })}><Crosshair size={16} /> Zentrieren</button>
-          </div>
-          <p className="muted small">Kräftig = ganze Stäbe, hell = an der Wand angeschnitten. Mit den Reglern das Muster verschieben, bis an den Wänden keine schmalen Streifen entstehen – die Stückzahlen rechnen mit.</p>
+          <PlanFrame full="Ganze Stäbe" cutLabel="Zuschnitte" size={`${fmt(m.plankLength / 10, 1)} × ${fmt(m.plankWidth / 10, 1)} cm`} slidersOpen={m.offsetX !== 0 || m.offsetY !== 0}
+            sliders={<>
+              <div className="slider-row">
+                <Slider label="Muster verschieben →" value={m.offsetX} min={-span} max={span} onChange={(v) => set({ offsetX: v })} />
+                <Slider label="Muster verschieben ↓" value={m.offsetY} min={-span} max={span} onChange={(v) => set({ offsetY: v })} />
+                <button className="btn" disabled={m.offsetX === 0 && m.offsetY === 0} onClick={() => set({ offsetX: 0, offsetY: 0 })}><Crosshair size={16} /> Zentrieren</button>
+              </div>
+              <p className="muted small">Das Muster verschieben, bis an den Wänden keine schmalen Streifen entstehen – die Stückzahlen rechnen mit.</p>
+            </>}
+            summary={[
+              { label: 'Ganze / zugeschnitten', value: <span data-count>{r.full} <small>/ {r.cut}</small></span> },
+              { label: `Stück inkl. ${fmt(m.wastePercent, 1)} % Reserve`, value: <span data-need>{r.kinds.reduce((a, k) => a + k.need, 0)}</span> },
+              { label: 'Verlegefläche', value: fmtArea(r.netArea, lu) },
+            ]}>
+            <PatternSvg r={r} room={s.room} />
+          </PlanFrame>
           <div className="stats">
-            {r.kinds.map((k) => <Stat key={k.key} primary label={`${k.label} ${fmtLength(k.length, lu, false)} × ${fmtLength(k.width, lu)}`} value={`${k.need} Stück`} sub={`${k.full} ganz + ${k.cut} angeschnitten + ${fmt(m.wastePercent, 1)} %`} />)}
-            <Stat primary label="Einkaufsmenge" value={fmtArea(r.purchaseArea, lu)} sub={`Verlegefläche ${fmtArea(r.netArea, lu)}`} />
+            {r.kinds.map((k) => <Stat key={k.key} label={`${k.label} ${fmtLength(k.length, lu, false)} × ${fmtLength(k.width, lu)}`} value={`${k.need} Stück`} sub={`${k.full} ganz + ${k.cut} angeschnitten + ${fmt(m.wastePercent, 1)} %`} />)}
+            <Stat label="Einkaufsmenge" value={fmtArea(r.purchaseArea, lu)} />
             {r.info.filter((x) => x.value > 0).map((x) => <Stat key={x.label} label={x.label} value={fmtLength(x.value, lu)} />)}
           </div>
           {r.warnings.map((w, i) => <Notice key={i} kind="warn">{w}</Notice>)}
