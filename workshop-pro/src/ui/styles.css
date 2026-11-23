@@ -694,3 +694,21 @@ tr.row-done td:nth-child(2) { text-decoration: line-through; }
 .saw-guide > footer .btn { min-height: 58px; font-size: 1.05rem; }
 .saw-next { flex: 1; }
 .saw-done { flex: 1; display: flex; align-items: center; justify-content: center; gap: 0.6rem; padding: 2rem; font-size: 1.2rem; font-weight: 650; text-align: center; }
+
+/* Werkstückprogramme */
+.work-part { fill: var(--wood); stroke: var(--part-stroke); }
+.op-shape circle, .op-shape rect { fill: color-mix(in srgb, var(--bau) 55%, transparent); stroke: var(--part-stroke); transition: fill 0.2s, opacity 0.2s; }
+.op-shape[class*='op-shape'] { cursor: pointer; }
+.op-shape.dim { opacity: 0.35; }
+.op-shape.past circle, .op-shape.past rect { fill: color-mix(in srgb, var(--ok) 70%, transparent); opacity: 0.8; }
+.op-shape.now circle, .op-shape.now rect { fill: var(--danger); stroke: var(--text); filter: drop-shadow(0 0 5px var(--danger)); opacity: 1; }
+.origin circle { fill: var(--danger); } .origin text { fill: var(--muted); font-family: var(--font); font-weight: 600; }
+.part-view { max-width: 760px; margin: 0 auto 0.6rem; } .part-view .saw-svg { height: auto; max-height: 60vh; }
+.op-row { transition: border-color 0.2s, box-shadow 0.2s; } .op-row.picked { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+.op-row h3 { margin: 0; } .op-row .card-head { margin-bottom: 0.3rem; } .op-row .form-grid { margin-bottom: 0; }
+.saw-fence.two { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.6rem 1.2rem; }
+.saw-fence.two > div { display: grid; }
+.saw-fence.two b { font-size: clamp(2rem, 1.3rem + 3.2vw, 3.4rem); }
+.tool-change { padding: 0.7rem 0.9rem; border-radius: 14px; background: color-mix(in srgb, var(--warn) 14%, var(--surface)); border: 1px solid color-mix(in srgb, var(--warn) 45%, transparent); }
+.pos-list { display: flex; flex-wrap: wrap; gap: 0.25rem 0.9rem; font-variant-numeric: tabular-nums; font-size: 0.88rem; max-height: 9.5rem; overflow-y: auto; }
+@media print { .op-shape circle, .op-shape rect { fill: #bbb; } .work-part { fill: #f2f2f2; } }
