@@ -12,14 +12,19 @@ und wird mit jeder Phase fortgeschrieben.
 | A Plattenzuschnitt | fertig | mehrere Formate, Stückzahlgrenzen, Fuge, Besäumung, Faserrichtung, Guillotine-Optimierung mit Variantenvergleich, Schnittfolge, Verschnitt/Kosten, Reststücklager, Druck | freies Nesting, direkter PDF-Export |
 | A Leistenzuschnitt | fertig | mehrere Ausgangslängen, Fuge, Anschnitt, Mindestrest, Preise, Reststücke | – |
 | B Bohren | fertig | Drehzahl, vc, Vorschub, Hauptzeit, Senktiefe, Volumen, Richtwertbereiche | Vorschub-Richtwerte (nur mit belastbarer Quelle) |
-| E Gewinde | teilweise | ISO-Regel-/Feingewinde, Kernloch, Profilgeometrie, As, Überdeckung | Schrauben-Nachschlagewerk, Toleranzen |
+| E Gewinde | fertig | ISO-Regel-/Feingewinde, Kernloch, Profilgeometrie, As, Überdeckung | Toleranzen |
 | G Geometrie | fertig | 16 Rechner inkl. Gehrung, Schifter, Gewicht; Einheitenumrechnung | – |
 | D Holzverbindungen | teilweise | Schwalbenschwanz- und Fingerzinkenrechner mit maßstäblicher Zeichnung, Katalog mit 16 Verbindungen | Zeichnungen/Rechner der übrigen Verbindungen |
 | F Möbelbau | fertig | Korpusrechner (2 Konstruktionsarten, Rückwand genutet/aufgesetzt, Sockel, Türen, Kanten), Vorschau, Zuschnittliste, Übergabe an den Zuschnitt; Schubkasten mit Frontteilung; Lochreihe im Raster mit Bohrbild; Topfscharnier-Positionen | Korpusverbinder, Systemzargen |
 | Boden & Terrasse | fertig | Raumaufmaß (Rechteck/L-Form, Dehnfuge); Fischgrät-Verlegeplan mit Ausrichtungsempfehlung und Stückzahl je Stabsorte; Reihenverlegung mit Reststückverwertung; Terrasse mit Unterkonstruktion, Auflagern, Schrauben | weitere Raumformen (Nischen, Schrägen), Doppelfischgrät/Chevron |
 | Haustechnik | fertig | SHK (Rohrinhalt, Fließgeschwindigkeit, Heizleistung, Längenausdehnung, Gefälle, Druck); Anzugsmoment nach VDI-2230-Ansatz, Hebel, Verlängerung, Einheiten; Elektro (Leistung, Spannungsfall, Querschnitt, Motorstrom, Kompensation, Abschaltbedingung, Erdungswiderstand, Kosten) mit Sicherheitsregeln und Aderfarben; Leitungsdimensionierung (Ib ≤ In ≤ Iz mit Verlegeart, Temperatur, Häufung; Spannungsfall; Abschaltbedingung); Ausbau (Farbe, Wandfläche, Fliesen, Beton) | Kurzschlussfestigkeit, Selektivität, Schmelzsicherungen, Verlegearten E/F/Erde; Rohrdimensionierung |
 | Nachschlagen | fertig | Websuche (öffnet Google im Browser, Web/Bilder/PDF, Themen-Vorlagen) und eigene Werte-Datenbank mit Quelle und Prüfdatum, Export/Import | automatisches Auslesen von Suchergebnissen (ohne Server nicht möglich) |
-| C Fräsen, H Sägen, I Material, J Normen, K Kalkulation | geplant | in der App als „Geplant“ gekennzeichnet | vollständig |
+| C Fräsen | fertig | Drehzahl mit harter Begrenzung auf n max, Vorschub ↔ Zahnvorschub, Zustellungen und Zeit, Fräsertypen, Werkstoffhinweise | Richtwerttabellen je Fräserhersteller |
+| H Sägen | fertig | Schnittgeschwindigkeit, Zahnteilung, Zähne im Eingriff (Geometrie), Bandsäge, Fugenverlust, Gehrungslänge, Zahnformen | – |
+| I Materialdatenbank | fertig | 23 Werkstoffe inkl. Siebdruckplatte: Kennwerte (Richtwerte), Feuchte, Sägen, Fräsen, Oberfläche, Besonderheiten; Suche | Datenblatt-Abgleich je Produkt |
+| J Normen & Tabellen | fertig | Normenverzeichnis als Wegweiser (ohne Norminhalte, ohne Ausgabestände), Tabellen: Schrauben-Kopfmaße, Zahnformen, Körnungen, Papierformate | Ausgabestände, Passungstabellen |
+| E Schrauben & Etiketten | fertig | 9 Schraubenarten, Holzschrauben-Rechner (Vorbohren, Länge, Abstände), Maßtabellen; Etikettendruck im exakten Etikettenformat, Direktdruck im Windows-Programm | Senkkopfmaße, Gewindetoleranzen |
+| K Kalkulation | geplant | – | vollständig |
 
 Nicht implementierte Funktionen sind in der Oberfläche ausdrücklich gekennzeichnet; es gibt keine Schein-Schaltflächen.
 
@@ -144,6 +149,13 @@ Maschinen- und Werkzeuggrenzen: Die Drehzahl wird hart auf die eingegebene Höch
 
 Die GitHub-Action `.github/workflows/workshop-pro.yml` testet die App und baut Exe und Web-Paket als Artefakte.
 Daten liegen je Gerät getrennt (PC-Programm und iPad teilen keine Daten); Austausch über den Projektexport.
+
+### Etikettendruck
+
+Die Etiketten werden als eigene Druckseiten im Etikettenformat ausgegeben (`@page { size: B mm H mm; margin: 0 }`, ein Etikett je Seite).
+Damit funktioniert jeder im Betriebssystem installierte Etikettendrucker über den Druckdialog. Im Windows-Programm stellt
+`electron/preload.cjs` zusätzlich Druckerliste und Direktdruck (ohne Dialog) bereit; die Hülle prüft Absender und Maße.
+Ein Test rendert die Druckausgabe als PDF und kontrolliert Seitenzahl und Seitenformat.
 
 ## 10. Bekannte Grenzen
 

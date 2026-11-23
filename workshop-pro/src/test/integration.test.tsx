@@ -114,6 +114,40 @@ describe('Nachschlagen: eigene Werte-Datenbank und Suchlink', () => {
   });
 });
 
+describe('Etiketten und Nachschlagedaten', () => {
+  it('Etikett: Format, Schriftgröße passt in die Breite, Inhalt wird gerendert', async () => {
+    const { LABEL_FORMATS, labelFont, labelSize, LabelView } = await import('../modules/LabelsTab');
+    expect(labelSize({ format: '62x29', customW: 1, customH: 1 })).toEqual({ w: 62, h: 29 });
+    expect(labelSize({ format: 'frei', customW: 70, customH: 35 })).toEqual({ w: 70, h: 35 });
+    for (const f of LABEL_FORMATS.filter((x) => x.id !== 'frei')) expect(`${f.w}x${f.h}`).toBe(f.id);
+    // lange Zeile wird verkleinert: geschätzte Textbreite ≤ nutzbare Breite
+    const long = 'Spanplattenschraube mit Teilgewinde und Fräsrippen';
+    expect(labelFont(long, 62, 5) * long.length * 0.56).toBeLessThanOrEqual(58 + 1e-9);
+    expect(labelFont('4 × 40', 62, 11.6)).toBe(11.6);
+    const { container } = render(<LabelView item={{ id: 'x', title: 'Spanplattenschraube', size: '4,5 × 40', detail: 'TX20', copies: 1 }} w={62} h={29} />);
+    const el = container.querySelector('.label') as HTMLElement;
+    expect(el.style.width).toBe('62mm');
+    expect(el.style.height).toBe('29mm');
+    expect(el.textContent).toBe('Spanplattenschraube4,5 × 40TX20');
+  });
+  it('Materialdatenbank und Normenverzeichnis: vollständig und eindeutig', async () => {
+    const { MATERIALS } = await import('../data/materialsDb');
+    const { NORMS } = await import('../data/normsData');
+    expect(new Set(MATERIALS.map((m) => m.id)).size).toBe(MATERIALS.length);
+    for (const name of ['Fichte', 'Kiefer', 'Buche', 'Eiche', 'Esche', 'Ahorn', 'Birke', 'Nussbaum', 'Lärche', 'MDF', 'HDF', 'OSB', 'Siebdruckplatte']) expect(MATERIALS.some((m) => m.name.startsWith(name)), name).toBe(true);
+    for (const m of MATERIALS) {
+      expect(m.density[0]).toBeGreaterThan(0);
+      expect(m.density[1]).toBeGreaterThanOrEqual(m.density[0]);
+      expect(m.sawing.length && m.milling.length && m.uses.length, m.id).toBeTruthy();
+    }
+    expect(new Set(NORMS.map((n) => n.id)).size).toBe(NORMS.length);
+    for (const n of NORMS) expect(n.title.length, n.id).toBeGreaterThan(10);
+  });
+  it('Alle Module der Navigation sind implementiert', () => {
+    expect(MODULES.filter((m) => !m.component).map((m) => m.id)).toEqual([]);
+  });
+});
+
 describe('Projektverwaltung', () => {
   it('Speichern, Duplizieren, Export und Import erhalten die Eingaben', () => {
     const p = createProject('Schrank');

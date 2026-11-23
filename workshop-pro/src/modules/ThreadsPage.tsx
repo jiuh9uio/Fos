@@ -2,7 +2,10 @@ import { threadEngagement, threadGeometry, threadTurns } from '../calc/threads';
 import { CalcError, fmt } from '../core/num';
 import { COARSE_THREADS, FINE_THREADS, THREAD_CHECKED, threadLabel, type ThreadSize } from '../data/threadData';
 import { useModuleState } from '../store/useModuleState';
-import { Card, Errors, Notice, NumField, PageHeader, SaveBar, SelectField, Stat, Steps } from '../ui/components';
+import { useSearchParams } from 'react-router-dom';
+import { Card, Errors, Notice, NumField, PageHeader, SaveBar, SelectField, Stat, Steps, Tabs } from '../ui/components';
+import { LabelsTab } from './LabelsTab';
+import { ScrewsTab } from './ScrewsTab';
 
 export const THREAD_MODULE = 'gewinde';
 
@@ -11,7 +14,24 @@ const DEFAULTS: ThreadState = { series: 'regel', index: 8, d: 6, p: 1, depth: 12
 
 const mm = (v: number, d = 3) => `${fmt(v, d)} mm`;
 
+type ThreadTab = 'gewinde' | 'schrauben' | 'etiketten';
+
 export default function ThreadsPage() {
+  const [params, setParams] = useSearchParams();
+  const t = params.get('teil');
+  const tab: ThreadTab = t === 'schrauben' || t === 'etiketten' ? t : 'gewinde';
+  return (
+    <>
+      <PageHeader moduleId={THREAD_MODULE} title="Gewinde & Schrauben" subtitle="Metrische Gewinde, Schrauben-Nachschlagewerk und Etikettendruck für Schraubenkästen" />
+      <Tabs<ThreadTab> value={tab} onChange={(v) => setParams(v === 'gewinde' ? {} : { teil: v }, { replace: true })} tabs={[{ id: 'gewinde', label: 'Gewinde' }, { id: 'schrauben', label: 'Schrauben' }, { id: 'etiketten', label: 'Etiketten drucken' }]} />
+      {tab === 'gewinde' && <ThreadTabView />}
+      {tab === 'schrauben' && <ScrewsTab />}
+      {tab === 'etiketten' && <LabelsTab />}
+    </>
+  );
+}
+
+function ThreadTabView() {
   const { state: s, patch } = useModuleState<ThreadState>(THREAD_MODULE, DEFAULTS, (raw, d) => ({ ...d, ...(raw as Partial<ThreadState>), drill: typeof (raw as ThreadState).drill === 'number' ? (raw as ThreadState).drill : NaN }));
   const list = s.series === 'fein' ? FINE_THREADS : COARSE_THREADS;
   const sel: ThreadSize = s.series === 'frei' ? { d: s.d, p: s.p } : list[Math.min(s.index, list.length - 1)];
@@ -39,7 +59,6 @@ export default function ThreadsPage() {
 
   return (
     <>
-      <PageHeader moduleId={THREAD_MODULE} title="Gewinde & Schrauben" subtitle="Metrisches ISO-Gewinde: Kernloch, Profilgeometrie, Spannungsquerschnitt" />
       <Card title="Gewinderechner">
         <div className="form-grid">
           <SelectField label="Gewindeart" value={s.series} onChange={(v) => patch({ series: v, index: v === 'fein' ? 2 : 8, drill: NaN })} options={[{ value: 'regel', label: 'ISO-Regelgewinde' }, { value: 'fein', label: 'ISO-Feingewinde' }, { value: 'frei', label: 'Freie Eingabe (d und P)' }]} />
@@ -122,9 +141,6 @@ export default function ThreadsPage() {
         </p>
       </Card>
 
-      <Card title="Schrauben und Befestigungstechnik">
-        <Notice kind="warn">Noch nicht implementiert: Schrauben-Nachschlagewerk (Holz-, Spanplatten-, Maschinenschrauben …), Vorbohrdurchmesser, Schraubenlängen und -abstände. Anzugsmomente und Tragfähigkeiten werden erst aufgenommen, wenn eine belastbare technische Grundlage hinterlegt ist.</Notice>
-      </Card>
       <SaveBar moduleId={THREAD_MODULE} defaultTitle={`Gewinde ${label}`} input={s} />
     </>
   );

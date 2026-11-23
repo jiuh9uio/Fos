@@ -1,6 +1,6 @@
 // Desktop-Hülle für Workshop Pro: lädt die gebaute Web-App aus dem Programmordner – ohne Internet.
 // Prüfmodus: WORKSHOP_PRO_SELFTEST=1 lädt die App, gibt Kennwerte auf der Konsole aus und beendet sich.
-const { app, BrowserWindow, Menu, net, protocol, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, Menu, net, protocol, shell } = require('electron');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 
@@ -27,7 +27,7 @@ function createWindow() {
     backgroundColor: '#14171c',
     title: 'Workshop Pro',
     autoHideMenuBar: true,
-    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, preload: path.join(__dirname, 'preload.cjs') },
   });
   Menu.setApplicationMenu(
     Menu.buildFromTemplate([
@@ -57,7 +57,7 @@ function createWindow() {
   win.loadURL('app://workshop/index.html');
   if (process.env.WORKSHOP_PRO_SELFTEST) {
     win.webContents.once('did-finish-load', async () => {
-      const js = `new Promise((res) => setTimeout(() => { localStorage.setItem('wp.selftest', 'ok'); res(JSON.stringify({ h1: document.querySelector('h1')?.textContent, nav: document.querySelectorAll('nav a').length, storage: localStorage.getItem('wp.selftest'), origin: location.origin })); }, 1500))`;
+      const js = `new Promise((res) => setTimeout(async () => { localStorage.setItem('wp.selftest', 'ok'); res(JSON.stringify({ h1: document.querySelector('h1')?.textContent, nav: document.querySelectorAll('nav a').length, storage: localStorage.getItem('wp.selftest'), origin: location.origin, desktopApi: typeof window.workshopDesktop?.listPrinters, printers: (await window.workshopDesktop.listPrinters()).length })); }, 1500))`;
       console.log('SELFTEST ' + (await win.webContents.executeJavaScript(js)));
       app.quit();
     });
@@ -71,6 +71,21 @@ app.on('second-instance', () => {
     win.focus();
   }
 });
+// Etikettendruck: nur Aufrufe aus der eigenen App, Maße werden geprüft.
+const fromApp = (event) => event.senderFrame && event.senderFrame.url.startsWith('app://workshop/');
+ipcMain.handle('printers', async (event) => (fromApp(event) ? (await event.sender.getPrintersAsync()).map((p) => ({ name: p.name, displayName: p.displayName, isDefault: p.isDefault })) : []));
+ipcMain.handle('print-labels', (event, opts) => {
+  const w = Number(opts && opts.widthMm);
+  const h = Number(opts && opts.heightMm);
+  if (!fromApp(event) || !(w >= 10 && w <= 300 && h >= 8 && h <= 300)) return { ok: false, reason: 'Ungültige Anfrage' };
+  return new Promise((resolve) => {
+    event.sender.print(
+      { silent: true, deviceName: typeof opts.deviceName === 'string' ? opts.deviceName : '', printBackground: true, margins: { marginType: 'none' }, pageSize: { width: Math.round(w * 1000), height: Math.round(h * 1000) } },
+      (ok, reason) => resolve({ ok, reason: reason || undefined }),
+    );
+  });
+});
+
 app.whenReady().then(() => {
   protocol.handle('app', serveDist);
   createWindow();

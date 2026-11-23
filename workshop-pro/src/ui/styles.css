@@ -204,6 +204,7 @@ table.list tr.current td { background: var(--accent-bg); }
 .tile .tag { margin-left: 0; }
 .calc-picker { display: flex; flex-direction: column; gap: 0.5rem; }
 .calc-group > div { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.15rem; }
+.calc-group .btn.small { white-space: normal; text-align: left; max-width: 100%; }
 .joint { border-top: 1px solid var(--border); padding: 0.35rem 0; }
 .joint summary { color: var(--text); font-size: 0.95rem; min-height: 40px; display: flex; align-items: center; flex-wrap: wrap; }
 .joint-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0 1.2rem; }
@@ -222,4 +223,26 @@ table.list tr.current td { background: var(--accent-bg); }
   .sheet-card { break-before: page; }
   .sheet-svg { max-height: 150mm; }
   .part { fill-opacity: 0.35; }
+}
+
+/* Etiketten */
+.label { box-sizing: border-box; padding: 1mm 2mm; display: flex; flex-direction: column; justify-content: center; gap: 0.4mm; overflow: hidden; background: #fff; color: #000; font-family: Arial, Helvetica, sans-serif; line-height: 1.05; }
+.label > div { white-space: nowrap; overflow: hidden; }
+.label-title { font-weight: 600; }
+.label-size { font-weight: 800; letter-spacing: -0.01em; }
+.label-preview { overflow-x: auto; padding: 2px; }
+.label-preview .label { border: 1px solid var(--border); border-radius: 2px; box-shadow: var(--shadow); }
+.label-list { list-style: none; padding: 0; margin: 0; }
+.label-list li { display: grid; gap: 0.6rem; padding: 0.75rem 0; border-top: 1px solid var(--border); }
+.label-list li:first-child { border-top: 0; }
+.label-fields { display: grid; gap: 0.4rem; }
+@media (min-width: 760px) { .label-list li { grid-template-columns: 1fr auto; align-items: center; } }
+input.copies { width: 4.5rem; min-height: 38px; font: inherit; color: var(--text); background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 0.3rem 0.4rem; }
+.label-sheet { display: none; }
+@media print {
+  html.print-labels, html.print-labels body { margin: 0; padding: 0; background: #fff; }
+  html.print-labels #root { display: none !important; }
+  html.print-labels .label-sheet { display: block; }
+  html.print-labels .label-sheet .label { break-after: page; page-break-after: always; border: 0; }
+  html.print-labels .label-sheet .label:last-child { break-after: auto; page-break-after: auto; }
 }

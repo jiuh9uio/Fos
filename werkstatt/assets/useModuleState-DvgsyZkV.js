@@ -1,0 +1,1 @@
+import{E as e,j as t,ot as n,st as r}from"./index-BtiVHs7a.js";var i=r(n(),1);function a(n,r,a){let[o,s]=(0,i.useState)(()=>{let t=e(n,null);return typeof t!=`object`||!t?r:a?a(t,r):{...r,...t}});return(0,i.useEffect)(()=>{t(n,o)},[n,o]),{state:o,setState:s,patch:(0,i.useCallback)(e=>s(t=>({...t,...e})),[]),reset:(0,i.useCallback)(()=>s(r),[r])}}export{a as t};

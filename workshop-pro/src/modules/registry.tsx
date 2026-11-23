@@ -29,14 +29,12 @@ export const MODULES: ModuleDef[] = [
   },
   { id: 'bohren', path: '/bohren', title: 'Bohren', icon: Drill, status: 'fertig', description: 'Drehzahl, Vorschub, Zeit, Senktiefe, Volumen', component: lazy(() => import('./DrillingPage')) },
   {
-    id: 'fraesen', path: '/fraesen', title: 'Fräsen', icon: Cog, status: 'geplant', description: 'Drehzahl, Zahnvorschub und Zustellung für Oberfräse und Tischfräse',
-    planned: ['Drehzahl und Schnittgeschwindigkeit', 'Vorschubgeschwindigkeit und Zahnvorschub', 'Zustellung und Bearbeitungszeit', 'Fräsertypen: Nut-, Bündig-, Abrund-, Fasen-, Falz-, Profil-, Scheibennutfräser', 'Harte Begrenzung auf die maximal zulässige Werkzeugdrehzahl'],
-    component: null,
+    id: 'fraesen', path: '/fraesen', title: 'Fräsen', icon: Cog, status: 'fertig', description: 'Drehzahl mit Höchstdrehzahl-Grenze, Zahnvorschub, Zustellung, Fräsertypen',
+    component: lazy(() => import('./MillingPage')),
   },
   {
-    id: 'saegen', path: '/saegen', title: 'Sägen', icon: Axe, status: 'geplant', description: 'Schnittwinkel, Schnittgeschwindigkeit, Zahnteilung, Fugenverlust',
-    planned: ['Schnittgeschwindigkeit für Kreis-, Tischkreis-, Kapp-, Band- und Stichsägen', 'Zahnanzahl und Zahnteilung als Auswahlhilfe', 'Schnittfugenverlust', 'Werkstücklängen bei Gehrungsschnitten', 'Hinweis: Gehrungs- und Schifterwinkel sind bereits unter „Geometrie“ verfügbar'],
-    component: null,
+    id: 'saegen', path: '/saegen', title: 'Sägen', icon: Axe, status: 'fertig', description: 'Schnittgeschwindigkeit, Zähne im Eingriff, Zahnformen, Fugenverlust, Gehrungslängen',
+    component: lazy(() => import('./SawingPage')),
   },
   {
     id: 'verbindungen', path: '/holzverbindungen', title: 'Holzverbindungen', icon: Puzzle, status: 'teilweise', description: 'Zinkenrechner mit Zeichnung, Katalog mit 16 Verbindungen',
@@ -44,8 +42,8 @@ export const MODULES: ModuleDef[] = [
     component: lazy(() => import('./JointsPage')),
   },
   {
-    id: 'gewinde', path: '/gewinde', title: 'Gewinde & Schrauben', icon: Ruler, status: 'teilweise', description: 'ISO-Regel- und Feingewinde, Kernloch, Profilgeometrie',
-    planned: ['Schrauben-Nachschlagewerk', 'Vorbohrdurchmesser, Schraubenlängen und -abstände', 'Gewindetoleranzen'],
+    id: 'gewinde', path: '/gewinde', title: 'Gewinde & Schrauben', icon: Ruler, status: 'fertig', description: 'ISO-Gewinde, Schrauben-Nachschlagewerk, Etikettendruck für Schraubenkästen',
+    planned: ['Gewindetoleranzen'],
     component: lazy(() => import('./ThreadsPage')),
   },
   {
@@ -58,14 +56,12 @@ export const MODULES: ModuleDef[] = [
   { id: 'nachschlagen', path: '/nachschlagen', title: 'Nachschlagen', icon: Globe, status: 'fertig', description: 'Websuche für Herstellerangaben, eigene Werte-Datenbank mit Quellen', component: lazy(() => import('./LookupPage')) },
   { id: 'geometrie', path: '/geometrie', title: 'Geometrie', icon: Shapes, status: 'fertig', description: 'Flächen, Körper, Winkel, Gehrung, Schifter, Gewicht, Einheiten', component: lazy(() => import('./GeometryPage')) },
   {
-    id: 'material', path: '/material', title: 'Materialdatenbank', icon: Table2, status: 'geplant', description: 'Holzarten, Holzwerkstoffe, Metalle und Kunststoffe',
-    planned: ['Eigenschaften je Material: Härte, Feuchteverhalten, Bearbeitbarkeit, Anwendungen, Oberflächenbehandlung', 'Kennzeichnung von Richtwerten und Gültigkeitsbedingungen', 'Hinweis: Rohdichte-Richtwerte sind bereits im Gewichtsrechner unter „Geometrie“ hinterlegt'],
-    component: null,
+    id: 'material', path: '/material', title: 'Materialdatenbank', icon: Table2, status: 'fertig', description: 'Hölzer, Plattenwerkstoffe (inkl. Siebdruckplatte), Metalle, Kunststoffe',
+    component: lazy(() => import('./MaterialPage')),
   },
   {
-    id: 'normen', path: '/normen', title: 'Normen & Tabellen', icon: BookOpen, status: 'geplant', description: 'Nachschlagewerk zu DIN-, EN- und ISO-Normen',
-    planned: ['Normverzeichnis mit Bezeichnung, Ausgabestand, Geltungsbereich, Quelle und Prüfdatum', 'Es werden ausschließlich verifizierte Angaben aufgenommen; geschützte Normtexte werden nicht wiedergegeben, sondern auf die offizielle Veröffentlichung verwiesen'],
-    component: null,
+    id: 'normen', path: '/normen', title: 'Normen & Tabellen', icon: BookOpen, status: 'fertig', description: 'Normenverzeichnis als Wegweiser, Werkstatt-Tabellen',
+    component: lazy(() => import('./NormsPage')),
   },
   { id: 'projekte', path: '/projekte', title: 'Projektverwaltung', icon: FolderKanban, status: 'system', description: 'Projekte, gespeicherte Berechnungen, Export und Import', component: lazy(() => import('./ProjectsPage')) },
   { id: 'favoriten', path: '/favoriten', title: 'Favoriten', icon: Star, status: 'system', description: 'Häufig genutzte Rechner', component: lazy(() => import('./FavoritesPage')) },
@@ -80,6 +76,9 @@ export const SAVED_ROUTES: Record<string, { path: string; label: string }> = {
   'zuschnitt-leiste': { path: '/zuschnitt?art=leiste', label: 'Leistenzuschnitt' },
   bohren: { path: '/bohren', label: 'Bohren' },
   gewinde: { path: '/gewinde', label: 'Gewinde' },
+  schrauben: { path: '/gewinde?teil=schrauben', label: 'Holzschraube' },
+  fraesen: { path: '/fraesen', label: 'Fräsen' },
+  saegen: { path: '/saegen', label: 'Sägen' },
   geometrie: { path: '/geometrie', label: 'Geometrie' },
   moebelbau: { path: '/moebelbau', label: 'Korpus' },
   'moebelbau-detail': { path: '/moebelbau?teil=schubkasten', label: 'Möbelbau-Details' },
