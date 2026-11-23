@@ -783,3 +783,22 @@ tr.row-done td:nth-child(2) { text-decoration: line-through; }
 @media print { .plan-frame { background: #fff; } .plan-piece.full { fill: #eee !important; stroke: #fff; } .plan-piece.cutp { fill: #bbb; stroke: #fff; } }
 
 .plan-summary b small { font-size: 0.5em; }
+
+/* Grundriss-Planer */
+.step-head { display: flex; gap: 1.1rem; align-items: baseline; margin-bottom: 0.9rem; }
+.step-head > span { flex: none; font-size: 0.85rem; font-weight: 600; letter-spacing: 0.06em; color: var(--muted); font-variant-numeric: tabular-nums; }
+.step-head h2 { font-size: clamp(1.3rem, 1.1rem + 1vw, 1.7rem); font-weight: 760; letter-spacing: -0.03em; }
+.step-head p { margin: 0.2rem 0 0; }
+.step-card .plan-frame { margin: 0.6rem 0 0.8rem; }
+.plan-area { fill: color-mix(in srgb, var(--accent) 14%, var(--surface)); }
+.plan-handle { fill: transparent; stroke: color-mix(in srgb, var(--accent) 55%, transparent); cursor: grab; touch-action: none; }
+.plan-handle:active { cursor: grabbing; fill: color-mix(in srgb, var(--accent) 18%, transparent); }
+.plan-cutout { fill: color-mix(in srgb, var(--danger) 12%, var(--surface)); stroke: var(--danger); }
+.plan-cutout.plan-handle { fill: color-mix(in srgb, var(--danger) 16%, var(--surface)); }
+.plan-label text { fill: var(--text); font-family: var(--font); paint-order: stroke; stroke: var(--surface); stroke-width: 0.35em; stroke-linejoin: round; }
+.plan-label.cut text { fill: var(--danger); }
+.plan-support { fill: var(--text); stroke: var(--surface); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.plan-scale { stroke: var(--text); }
+.plan-edit { touch-action: pan-y; }
+@media print { .plan-cutout { fill: #fff; stroke: #000; } .plan-support { fill: #000; } }
+.plan-edit, .plan-edit text { -webkit-user-select: none; user-select: none; }

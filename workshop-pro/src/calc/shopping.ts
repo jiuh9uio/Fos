@@ -42,7 +42,7 @@ export interface FloorShopOptions {
 }
 export const FLOOR_SHOP_DEFAULTS: FloorShopOptions = { doorWidth: 900, skirtingLength: 2400, skirtingWastePercent: 10, perPack: 0, underlay: false };
 
-export function floorShopping(pieces: FloorPiece[], netArea: number, room: { length: number; width: number }, o: FloorShopOptions): ShopItem[] {
+export function floorShopping(pieces: FloorPiece[], netArea: number, room: { length: number; width: number } | { perimeter: number }, o: FloorShopOptions): ShopItem[] {
   if (!(o.doorWidth >= 0) || !(o.skirtingLength > 0) || !(o.skirtingWastePercent >= 0)) throw new CalcError('Sockelleisten: Türbreite ≥ 0, Leistenlänge > 0 und Zuschlag ≥ 0 eingeben.');
   if (!Number.isInteger(o.perPack) || o.perPack < 0) throw new CalcError('Stück je Paket muss eine ganze Zahl ≥ 0 sein (0 = einzeln).');
   const items: ShopItem[] = [];
@@ -52,7 +52,7 @@ export function floorShopping(pieces: FloorPiece[], netArea: number, room: { len
     items.push({ key: `stab${i}`, group: 'Belag', name: `${p.label} ${fm(p.length, 0)} × ${fm(p.width, 0)} mm`, qty: p.need, unit: 'Stück', detail: `${fm(area, 2)} m² inkl. Verschnittzuschlag` });
   }
   if (o.perPack > 0 && total > 0) items.push({ key: 'paket', group: 'Belag', name: `Pakete zu ${o.perPack} Stück`, qty: up(total / o.perPack), unit: 'Pakete', detail: `${total} Stück gesamt – bei getrennten Sorten (links/rechts) je Sorte aufrunden` });
-  const perimeter = 2 * (room.length + room.width);
+  const perimeter = 'perimeter' in room ? room.perimeter : 2 * (room.length + room.width);
   const run = perimeter - o.doorWidth;
   if (run <= 0) throw new CalcError('Die Türbreiten sind größer als der Raumumfang.');
   const need = (run / 1000) * (1 + o.skirtingWastePercent / 100);
@@ -76,7 +76,7 @@ export interface TileShopOptions {
 }
 export const TILE_SHOP_DEFAULTS: TileShopOptions = { tileLength: 600, tileWidth: 300, jointWidth: 3, jointDepth: 8, groutDensity: 1.6, adhesivePerM2: 3.5, adhesiveBag: 25, groutBag: 5, perPack: 0, skirtingTileLength: 0, doorWidth: 900 };
 
-export function tileShopping(need: number, netArea: number, room: { length: number; width: number }, o: TileShopOptions): ShopItem[] {
+export function tileShopping(need: number, netArea: number, room: { length: number; width: number } | { perimeter: number }, o: TileShopOptions): ShopItem[] {
   for (const [v, n] of [[o.tileLength, 'Fliesenlänge'], [o.tileWidth, 'Fliesenbreite'], [o.jointDepth, 'Fugentiefe'], [o.groutDensity, 'Dichte Fugenmörtel'], [o.adhesivePerM2, 'Kleberverbrauch'], [o.adhesiveBag, 'Sackgröße Kleber'], [o.groutBag, 'Gebinde Fugenmörtel']] as const) if (!(v > 0)) throw new CalcError(`${n} muss größer als 0 sein.`);
   if (!(o.jointWidth >= 0)) throw new CalcError('Fugenbreite muss ≥ 0 sein.');
   if (!Number.isInteger(o.perPack) || o.perPack < 0) throw new CalcError('Stück je Paket muss eine ganze Zahl ≥ 0 sein (0 = einzeln).');
@@ -91,7 +91,7 @@ export function tileShopping(need: number, netArea: number, room: { length: numb
     items.push({ key: 'fuge', group: 'Verlegematerial', name: `Fugenmörtel, ${fm(o.groutBag, 0)}-kg-Gebinde`, qty: up(grout / o.groutBag), unit: 'Gebinde', detail: `${fm(grout, 2)} kg = ${fm(a, 2)} m² · ${fm(perM2, 3)} kg/m² (Fuge ${fm(o.jointWidth)} × ${fm(o.jointDepth)} mm, Dichte ${fm(o.groutDensity, 2)} kg/dm³)` });
     items.push({ key: 'kreuz', group: 'Verlegematerial', name: `Fliesenkreuze ${fm(o.jointWidth)} mm`, qty: need * 2, unit: 'Stück', detail: 'etwa zwei je Fliese; bei Nivelliersystem entsprechend dessen Angabe' });
   }
-  const run = 2 * (room.length + room.width) - o.doorWidth;
+  const run = ('perimeter' in room ? room.perimeter : 2 * (room.length + room.width)) - o.doorWidth;
   if (run <= 0) throw new CalcError('Die Türbreiten sind größer als der Raumumfang.');
   items.push({ key: 'silikon', group: 'Verlegematerial', name: 'Silikon für Anschluss- und Bewegungsfugen', qty: up1(run / 1000), unit: 'm', detail: 'umlaufende Randfuge; Kartuschen laut Ergiebigkeit auf dem Gebinde' });
   if (o.skirtingTileLength > 0) items.push({ key: 'sockel', group: 'Fliesen', name: `Sockelfliese ${fm(o.skirtingTileLength, 0)} mm`, qty: up((run / o.skirtingTileLength) * 1.1), unit: 'Stück', detail: `${fm(run / 1000, 2)} m Umfang ohne Türen + 10 %` });
@@ -107,4 +107,14 @@ export function deckShopping(d: DeckInput, r: DeckResult): ShopItem[] {
     { key: 'schraube', group: 'Befestigung', name: 'Terrassenschrauben (Edelstahl, laut Dielenhersteller)', qty: r.screws, unit: 'Stück', detail: `${d.screwsPerCrossing} je Kreuzung Diele/Balken, ohne Zuschlag` },
   ];
   return items.filter((i) => i.qty > 0);
+}
+
+/* ---------- Terrassenplatten auf Stelzlagern ---------- */
+export function slabShopping(need: number, slab: { length: number; width: number }, supports: number, supportReservePercent: number, perimeter: number): ShopItem[] {
+  if (!(supportReservePercent >= 0)) throw new CalcError('Reserve Stelzlager muss ≥ 0 sein.');
+  return [
+    { key: 'platte', group: 'Belag', name: `Terrassenplatte ${fm(slab.length, 0)} × ${fm(slab.width, 0)} mm`, qty: need, unit: 'Stück', detail: `${fm((need * slab.length * slab.width) / 1e6, 2)} m² inkl. Verschnittzuschlag` },
+    { key: 'lager', group: 'Unterbau', name: 'Stelzlager (höhenverstellbar, mit Fugenkreuz)', qty: up(supports * (1 + supportReservePercent / 100)), unit: 'Stück', detail: `${supports} Auflagepunkte + ${fm(supportReservePercent)} % Reserve; Höhenbereich nach Aufbauhöhe und Gefälle wählen` },
+    { key: 'rand', group: 'Unterbau', name: 'Randabschluss / Abschlussprofil', qty: up1(perimeter / 1000), unit: 'm', detail: 'gesamter Umfang einschließlich Aussparungen – Abschnitte an Hauswand abziehen' },
+  ];
 }

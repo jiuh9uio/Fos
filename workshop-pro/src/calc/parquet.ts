@@ -194,9 +194,11 @@ export interface PatternInput {
   offsetX: number;
   offsetY: number;
   wastePercent: number;
+  /** Verlegefläche als disjunkte Rechtecke (Grundriss-Planer); ersetzt Raum und Dehnfuge */
+  boxes?: Box[];
 }
 
-export interface PatternPiece { kind: string; tone: 0 | 1 | 2; full: boolean; area: number; polys: Pt[][] }
+export interface PatternPiece { kind: string; tone: 0 | 1 | 2; full: boolean; area: number; polys: Pt[][]; /** ungeschnittener Umriss des Stücks */ outline: Pt[] }
 export interface KindCount extends PatternKind { full: number; cut: number; need: number }
 
 export interface PatternResult {
@@ -221,7 +223,8 @@ export function layPattern(i: PatternInput): PatternResult {
   requireNonNegative(i.wastePercent, 'Verschnittzuschlag');
   if (!Number.isFinite(i.offsetX) || !Number.isFinite(i.offsetY)) throw new CalcError('Die Musterverschiebung muss eine Zahl sein.');
   const geo = patternGeometry(i.pattern, i.plankLength, i.plankWidth);
-  const boxes = roomBoxes(i.room, i.gap);
+  const boxes = i.boxes ?? roomBoxes(i.room, i.gap);
+  if (boxes.length === 0) throw new CalcError('Keine Verlegefläche vorhanden.');
   const netArea = boxesArea(boxes);
   const bx0 = Math.min(...boxes.map((b) => b.x0)), by0 = Math.min(...boxes.map((b) => b.y0));
   const bx1 = Math.max(...boxes.map((b) => b.x1)), by1 = Math.max(...boxes.map((b) => b.y1));
@@ -280,7 +283,7 @@ export function layPattern(i: PatternInput): PatternResult {
           }
           if (!polys.length) continue;
           const isFull = area >= polyArea(poly) - 1e-3;
-          pieces.push({ kind: cp.kind, tone: cp.tone, full: isFull, area, polys: isFull ? [poly] : polys });
+          pieces.push({ kind: cp.kind, tone: cp.tone, full: isFull, area, polys: isFull ? [poly] : polys, outline: poly });
           laidArea += area;
           const c = counts.get(cp.kind)!;
           if (isFull) c.full++;

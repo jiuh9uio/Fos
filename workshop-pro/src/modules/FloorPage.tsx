@@ -1,21 +1,22 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Crosshair, Printer } from 'lucide-react';
 import { deck, type DeckInput, type DeckResult } from '../calc/deck';
 import { herringbone, plankRows, type HerringboneAlign, type HerringboneResult, type PlankRowResult, type Room } from '../calc/flooring';
 import { layPattern, PATTERNS, type PatternId, type PatternResult } from '../calc/parquet';
-import { deckShopping, FLOOR_SHOP_DEFAULTS, floorShopping, TILE_SHOP_DEFAULTS, tileShopping, type FloorPiece, type FloorShopOptions, type ShopItem, type TileShopOptions } from '../calc/shopping';
-import { CalcError, fmt } from '../core/num';
+import { deckShopping, FLOOR_SHOP_DEFAULTS, floorShopping, TILE_SHOP_DEFAULTS, tileShopping, type FloorPiece, type FloorShopOptions, type TileShopOptions } from '../calc/shopping';
+import { fmt } from '../core/num';
 import { fmtArea, fmtLength } from '../core/units';
 import { useSettings } from '../store/settings';
 import { useModuleState } from '../store/useModuleState';
-import { ShopActions, ShopItems, useChecked } from '../ui/ShoppingList';
+import { FloorPlanner } from './FloorPlanner';
+import { attempt, PlanFrame, ShopCard, Slider } from './FloorShared';
 import { Card, Errors, Notice, NumField, PageHeader, SaveBar, SelectField, Stat, Steps, Tabs } from '../ui/components';
 
 export const FLOOR_MODULE = 'boden';
 
 interface FloorState {
-  tab: 'fischgraet' | 'dielen' | 'muster' | 'fliesen' | 'terrasse';
+  tab: 'planer' | 'fischgraet' | 'dielen' | 'muster' | 'fliesen' | 'terrasse';
   room: Room;
   gap: number;
   hb: { plankLength: number; plankWidth: number; direction: 'laenge' | 'breite'; diagonal: boolean; align: HerringboneAlign; wastePercent: number };
@@ -28,7 +29,7 @@ interface FloorState {
 }
 
 const DEFAULTS: FloorState = {
-  tab: 'fischgraet',
+  tab: 'planer',
   room: { length: 4500, width: 3600, cutLength: 0, cutWidth: 0 },
   gap: 10,
   hb: { plankLength: 500, plankWidth: 100, direction: 'laenge', diagonal: false, align: 'auto', wastePercent: 10 },
@@ -39,15 +40,6 @@ const DEFAULTS: FloorState = {
   tileShop: TILE_SHOP_DEFAULTS,
   deck: { length: 4000, width: 3000, boardWidth: 140, boardLength: 4000, gap: 5, joistSpacing: 500, overhang: 50, supportSpacing: 800, screwsPerCrossing: 2, slopePercent: 2, wastePercent: 5 },
 };
-
-function attempt<T>(fn: () => T): { value?: T; error?: string } {
-  try {
-    return { value: fn() };
-  } catch (e) {
-    if (e instanceof CalcError) return { error: e.message };
-    throw e;
-  }
-}
 
 /** Gemeinsamer Rahmen aller Verlegepläne: Bildausschnitt mit Platz für die Maßketten. */
 function planViewBox(room: Room): string {
@@ -292,27 +284,6 @@ export function PatternSvg({ r, room, flat = false }: { r: PatternResult; room: 
   );
 }
 
-/** Einheitliche Plan-Karte für Fliesen, Parkett und Dielen: Zeichnung, Legende, Versatzregler, große Kennzahlen. */
-function PlanFrame({ children, full, cutLabel, size, sliders, slidersOpen, summary }: { children: React.ReactNode; full: string; cutLabel: string; size: string; sliders?: React.ReactNode; slidersOpen?: boolean; summary: { label: string; value: React.ReactNode }[] }) {
-  return (
-    <div className="plan-frame">
-      {children}
-      <div className="plan-legend">
-        <span><i className="lg-full" /> {full}</span>
-        <span><i className="lg-cut" /> {cutLabel}</span>
-        <span className="plan-size">{size}</span>
-      </div>
-      {sliders && (
-        <details className="advanced no-print" open={slidersOpen}>
-          <summary>Versatz mit Reglern einstellen</summary>
-          {sliders}
-        </details>
-      )}
-      <div className="plan-summary">{summary.map((x) => <div key={x.label}><span>{x.label}</span><b>{x.value}</b></div>)}</div>
-    </div>
-  );
-}
-
 interface GalleryItem { key: string; name: string; group: string; description: string }
 const GALLERY: GalleryItem[] = [
   ...PATTERNS.filter((p) => p.group === 'Fischgrät').map((p) => ({ key: p.id as string, name: p.name, group: p.group as string, description: p.description })),
@@ -343,18 +314,6 @@ function PatternThumb({ id }: { id: string }) {
     <svg className="pattern-thumb" viewBox="0 0 900 600" aria-hidden>
       {polys.map((p, i) => <polygon key={i} points={p.pts} className={`plank tone-${p.tone}`} />)}
     </svg>
-  );
-}
-
-/** Einkaufsliste unter einem Verlegeplan: abhaken, kopieren, auf den gemeinsamen Einkaufszettel legen. */
-function ShopCard({ title, source, items, error, children }: { title: string; source: string; items: ShopItem[] | null; error?: string; children?: React.ReactNode }) {
-  const [checked, toggle] = useChecked(`wp.draft.haken-${source}`);
-  return (
-    <Card title="Einkaufsliste" className="shop-card" actions={items && <ShopActions title={title} source={source} items={items} />}>
-      {children}
-      {error && <Errors errors={[error]} />}
-      {items && <><p className="print-only"><strong>{title}</strong></p><ShopItems items={items} checked={checked} onToggle={toggle} /></>}
-    </Card>
   );
 }
 
@@ -473,15 +432,6 @@ function PatternGallery({ s, patch }: { s: FloorState; patch: (p: Partial<FloorS
   );
 }
 
-function Slider({ label, value, min, max, onChange }: { label: string; value: number; min: number; max: number; onChange: (v: number) => void }) {
-  return (
-    <label className="field slider">
-      <span className="field-label">{label} <output>{fmt(value, 0)} mm</output></span>
-      <input type="range" min={min} max={max} step={5} value={value} onChange={(e) => onChange(Number(e.target.value))} />
-    </label>
-  );
-}
-
 function PatternPlan({ s, patch }: { s: FloorState; patch: (p: Partial<FloorState>) => void }) {
   const { lengthUnit: lu } = useSettings();
   const m = s.mu;
@@ -541,32 +491,36 @@ function PatternPlan({ s, patch }: { s: FloorState; patch: (p: Partial<FloorStat
 export default function FloorPage() {
   const { state: s, patch } = useModuleState<FloorState>(FLOOR_MODULE, DEFAULTS, (raw, d) => {
     const r = raw as Partial<FloorState>;
-    return { tab: (['fischgraet', 'dielen', 'muster', 'fliesen', 'terrasse'] as const).find((t) => t === r.tab) ?? d.tab, gap: typeof r.gap === 'number' ? r.gap : d.gap, room: { ...d.room, ...(r.room ?? {}) }, hb: { ...d.hb, ...(r.hb ?? {}) }, rows: { ...d.rows, ...(r.rows ?? {}) }, mu: { ...d.mu, ...(r.mu ?? {}) }, shop: { ...d.shop, ...(r.shop ?? {}) }, tile: { ...d.tile, ...(r.tile ?? {}) }, tileShop: { ...d.tileShop, ...(r.tileShop ?? {}) }, deck: { ...d.deck, ...(r.deck ?? {}) } };
+    return { tab: (['planer', 'fischgraet', 'dielen', 'muster', 'fliesen', 'terrasse'] as const).find((t) => t === r.tab) ?? d.tab, gap: typeof r.gap === 'number' ? r.gap : d.gap, room: { ...d.room, ...(r.room ?? {}) }, hb: { ...d.hb, ...(r.hb ?? {}) }, rows: { ...d.rows, ...(r.rows ?? {}) }, mu: { ...d.mu, ...(r.mu ?? {}) }, shop: { ...d.shop, ...(r.shop ?? {}) }, tile: { ...d.tile, ...(r.tile ?? {}) }, tileShop: { ...d.tileShop, ...(r.tileShop ?? {}) }, deck: { ...d.deck, ...(r.deck ?? {}) } };
   });
   const [params, setParams] = useSearchParams();
   const wanted = params.get('muster');
+  // Einstieg über Suche und Anleitungen: Muster und Fliesen öffnen den Planer, der wilde Verband den Einzelraum-Rechner
+  const [forPlanner, setForPlanner] = useState<string | null>(null);
   useEffect(() => {
     if (!wanted) return;
-    if (wanted === 'fliesen') patch({ tab: 'fliesen' });
-    else if (wanted === 'fischgraet1') patch({ tab: 'fischgraet' });
-    else if (wanted === 'schiffsboden') patch({ tab: 'dielen' });
-    else if (PATTERNS.some((p) => p.id === wanted)) patch({ tab: 'muster', mu: { ...s.mu, pattern: wanted as PatternId, offsetX: 0, offsetY: 0 } });
+    if (wanted === 'schiffsboden') patch({ tab: 'dielen' });
+    else {
+      patch({ tab: 'planer' });
+      setForPlanner(wanted);
+    }
     setParams({}, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wanted]);
   const title = s.tab === 'fischgraet' ? 'Fischgrät' : s.tab === 'dielen' ? 'Dielenboden' : s.tab === 'muster' ? (PATTERNS.find((p) => p.id === s.mu.pattern)?.name ?? 'Parkett') : s.tab === 'fliesen' ? 'Fliesen' : 'Terrasse';
   return (
     <>
-      <PageHeader moduleId={FLOOR_MODULE} title="Boden & Terrasse" subtitle="Parkett in 13 Verlegemustern und Fliesen aus dem Raumaufmaß planen, Terrassen kalkulieren – jeweils mit Einkaufsliste" />
-      <Tabs<'parkett' | 'fliesen' | 'terrasse'> value={s.tab === 'terrasse' || s.tab === 'fliesen' ? s.tab : 'parkett'} onChange={(t) => patch({ tab: t === 'parkett' ? 'fischgraet' : t })} tabs={[{ id: 'parkett', label: 'Parkett & Dielen' }, { id: 'fliesen', label: 'Fliesen' }, { id: 'terrasse', label: 'Terrasse' }]} />
-      {s.tab !== 'terrasse' && s.tab !== 'fliesen' && <PatternGallery s={s} patch={patch} />}
-      {s.tab !== 'terrasse' && <RoomFields s={s} patch={patch} />}
+      <PageHeader moduleId={FLOOR_MODULE} title="Boden & Terrasse" subtitle="Grundriss anlegen, Verlegung ausprobieren, Materialliste mitnehmen – für Fliesen, Parkett, Laminat und Terrassenplatten" />
+      <Tabs<'planer' | 'parkett' | 'fliesen' | 'terrasse'> value={s.tab === 'terrasse' || s.tab === 'fliesen' || s.tab === 'planer' ? s.tab : 'parkett'} onChange={(t) => patch({ tab: t === 'parkett' ? 'fischgraet' : t })} tabs={[{ id: 'planer', label: 'Grundriss-Planer' }, { id: 'parkett', label: 'Einzelraum: Parkett' }, { id: 'fliesen', label: 'Einzelraum: Fliesen' }, { id: 'terrasse', label: 'Holzterrasse' }]} />
+      {s.tab === 'planer' && <FloorPlanner initialPattern={forPlanner} />}
+      {s.tab !== 'terrasse' && s.tab !== 'fliesen' && s.tab !== 'planer' && <PatternGallery s={s} patch={patch} />}
+      {s.tab !== 'terrasse' && s.tab !== 'planer' && <RoomFields s={s} patch={patch} />}
       {s.tab === 'muster' && <PatternPlan s={s} patch={patch} />}
       {s.tab === 'fliesen' && <Tiles s={s} patch={patch} />}
       {s.tab === 'fischgraet' && <Herringbone s={s} patch={patch} />}
       {s.tab === 'dielen' && <PlankRows s={s} patch={patch} />}
       {s.tab === 'terrasse' && <Deck s={s} patch={patch} />}
-      <SaveBar moduleId={FLOOR_MODULE} defaultTitle={`${title} ${fmt((s.tab === 'terrasse' ? s.deck.length : s.room.length) / 1000, 2)} × ${fmt((s.tab === 'terrasse' ? s.deck.width : s.room.width) / 1000, 2)} m`} input={s} />
+      {s.tab !== 'planer' && <SaveBar moduleId={FLOOR_MODULE} defaultTitle={`${title} ${fmt((s.tab === 'terrasse' ? s.deck.length : s.room.length) / 1000, 2)} × ${fmt((s.tab === 'terrasse' ? s.deck.width : s.room.width) / 1000, 2)} m`} input={s} />}
     </>
   );
 }
