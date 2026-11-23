@@ -8,6 +8,7 @@ import { readDraft, writeDraft } from '../store/projects';
 import { useSettings } from '../store/settings';
 import { useModuleState } from '../store/useModuleState';
 import { Card, Errors, Notice, NumField, PageHeader, SaveBar, SelectField, Stat, Steps, Tabs } from '../ui/components';
+import { CabinetShop } from './CabinetShop';
 import { DrawerTab, FittingsTab } from './FurnitureDetails';
 import { PANEL_DEFAULTS, PANEL_MATERIALS, PANEL_MODULE, type PanelState } from './cutting/PanelPage';
 
@@ -63,7 +64,7 @@ export default function CabinetPage() {
   const tab: FurnitureTab = t === 'schubkasten' || t === 'beschlaege' ? t : 'korpus';
   return (
     <>
-      <PageHeader moduleId={CABINET_MODULE} title="Möbelbau" subtitle="Korpusrechner mit Zuschnittliste, Schubkästen, Lochreihen und Scharnierpositionen" />
+      <PageHeader moduleId={CABINET_MODULE} title="Möbelbau" subtitle="Korpusrechner mit Zuschnitt- und Einkaufsliste, Schubkästen, Lochreihen und Scharnierpositionen" />
       <Tabs<FurnitureTab> value={tab} onChange={(v) => setParams(v === 'korpus' ? {} : { teil: v }, { replace: true })} tabs={[{ id: 'korpus', label: 'Korpus' }, { id: 'schubkasten', label: 'Schubkasten' }, { id: 'beschlaege', label: 'Lochreihe & Scharniere' }]} />
       {tab === 'korpus' && <CorpusTab />}
       {tab === 'schubkasten' && <DrawerTab />}
@@ -185,6 +186,7 @@ function CorpusTab() {
             <p className="muted small no-print">Die Übergabe ersetzt die Werkstückliste im Plattenzuschnitt; Rohplatten und Sägeeinstellungen dort bleiben erhalten.</p>
             {sent && <Notice kind="error">{sent}</Notice>}
           </Card>
+          <CabinetShop input={s} result={r} material={s.material} backMaterial={s.backMaterial} />
           <SaveBar moduleId={CABINET_MODULE} defaultTitle={`Korpus ${fmt(s.width, 0)} × ${fmt(s.height, 0)} × ${fmt(s.depth, 0)}`} input={s} />
         </>
       )}

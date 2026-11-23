@@ -52,7 +52,7 @@ export const MODULES: ModuleDef[] = [
     component: lazy(() => import('./ThreadsPage')),
   },
   {
-    id: 'moebelbau', section: 'Holz & Werkstatt', path: '/moebelbau', title: 'Möbelbau', icon: Boxes, status: 'fertig', description: 'Korpus mit Zuschnittliste, Schubkästen, Lochreihen, Scharniere',
+    id: 'moebelbau', section: 'Holz & Werkstatt', path: '/moebelbau', title: 'Möbelbau', icon: Boxes, status: 'fertig', description: 'Korpus mit Zuschnitt- und Einkaufsliste, Schubkästen, Lochreihen, Scharniere',
     planned: ['Korpusverbinder und Systemzargen (herstellerspezifische Bohrbilder)'],
     component: lazy(() => import('./CabinetPage')),
   },
