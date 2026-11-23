@@ -131,7 +131,7 @@ Maschinen- und Werkzeuggrenzen: Die Drehzahl wird hart auf die eingegebene Höch
 | Gerät | Weg | Hinweis |
 |---|---|---|
 | Windows-PC | `npm run dist:win` → `release/WorkshopPro-<Version>.exe` (portable, ohne Installation) | Electron-Hülle (`electron/main.cjs`), lädt die App über das interne Schema `app://`, kein Internet nötig. Unsigniert → Windows SmartScreen fragt beim ersten Start nach. |
-| iPad / iPhone / Android | Web-App über HTTPS aufrufen → „Zum Home-Bildschirm“ | Danach offline nutzbar (Service Worker). Eine frei installierbare Datei gibt es für iPadOS nicht; eine echte App-Store-App erfordert Apple-Entwicklerkonto und Mac. |
+| iPad / iPhone / Android | Web-App im Unterordner `/werkstatt/` über HTTPS aufrufen → „Zum Home-Bildschirm“ (`npm run publish:web` aktualisiert den Ordner) | Danach offline nutzbar (Service Worker). Eine frei installierbare Datei gibt es für iPadOS nicht; eine echte App-Store-App erfordert Apple-Entwicklerkonto und Mac. |
 | Beliebiger Browser | `dist/` auf einen Webserver legen | läuft in jedem Unterordner |
 
 Die GitHub-Action `.github/workflows/workshop-pro.yml` testet die App und baut Exe und Web-Paket als Artefakte.

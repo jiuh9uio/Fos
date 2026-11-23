@@ -1,0 +1,1 @@
+import{E as e,it as t,j as n,rt as r}from"./index-CEMPHLUX.js";var i=t(r(),1);function a(t,r,a){let[o,s]=(0,i.useState)(()=>{let n=e(t,null);return typeof n!=`object`||!n?r:a?a(n,r):{...r,...n}});return(0,i.useEffect)(()=>{n(t,o)},[t,o]),{state:o,setState:s,patch:(0,i.useCallback)(e=>s(t=>({...t,...e})),[]),reset:(0,i.useCallback)(()=>s(r),[r])}}export{a as t};

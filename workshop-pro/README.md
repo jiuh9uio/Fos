@@ -9,6 +9,7 @@ npm test           # Unit- und Integrationstests
 npm run build      # Produktionsbuild nach dist/ (statisch hostbar, beliebiger Unterordner)
 npm run preview    # Build lokal ansehen
 npm run desktop    # als Desktop-Programm starten (Electron)
+npm run publish:web  # Build nach ../werkstatt kopieren (ausgelieferte Web-App fürs iPad)
 npm run dist:win   # Windows-Programm nach release/WorkshopPro-<Version>.exe
 ```
 
