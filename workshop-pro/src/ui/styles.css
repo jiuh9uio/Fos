@@ -178,6 +178,11 @@ table.list tr.current td { background: var(--accent-bg); }
 .bar-head { display: flex; flex-wrap: wrap; gap: 0.3rem 0.6rem; align-items: center; font-size: 0.9rem; }
 .cut-list { font-size: 0.88rem; columns: 2 280px; }
 
+.door { fill: none; stroke: var(--accent); stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+.cabinet-svg { max-height: 60vh; }
+.cabinet-layout { display: grid; gap: 1rem; }
+@media (min-width: 760px) { .cabinet-layout { grid-template-columns: minmax(220px, 1fr) 1.4fr; align-items: start; } }
+
 /* Dashboard, Katalog */
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0.6rem; }
 .tile { display: flex; flex-direction: column; gap: 0.3rem; align-items: flex-start; padding: 0.8rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); color: var(--text); text-decoration: none; }

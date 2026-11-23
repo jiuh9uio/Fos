@@ -15,7 +15,8 @@ und wird mit jeder Phase fortgeschrieben.
 | E Gewinde | teilweise | ISO-Regel-/Feingewinde, Kernloch, Profilgeometrie, As, Überdeckung | Schrauben-Nachschlagewerk, Toleranzen |
 | G Geometrie | fertig | 16 Rechner inkl. Gehrung, Schifter, Gewicht; Einheitenumrechnung | – |
 | D Holzverbindungen | teilweise | Schwalbenschwanz- und Fingerzinkenrechner mit maßstäblicher Zeichnung, Katalog mit 16 Verbindungen | Zeichnungen/Rechner der übrigen Verbindungen |
-| C Fräsen, H Sägen, F Möbelbau, I Material, J Normen, K Kalkulation | geplant | in der App als „Geplant“ gekennzeichnet | vollständig |
+| F Möbelbau | teilweise | Korpusrechner (2 Konstruktionsarten, Rückwand genutet/aufgesetzt, Sockel, Türen, Kanten), Vorschau, Zuschnittliste, Übergabe an den Zuschnitt | Schubladen, Scharniere, Lochreihen, Verbinder |
+| C Fräsen, H Sägen, I Material, J Normen, K Kalkulation | geplant | in der App als „Geplant“ gekennzeichnet | vollständig |
 
 Nicht implementierte Funktionen sind in der Oberfläche ausdrücklich gekennzeichnet; es gibt keine Schein-Schaltflächen.
 
@@ -119,13 +120,24 @@ Maschinen- und Werkzeuggrenzen: Die Drehzahl wird hart auf die eingegebene Höch
 
 1. ✅ Planung, Grundsystem, Rechenbibliothek
 2. ✅ Platten- und Leistenzuschnitt, Bohren, Gewinde, Geometrie, Holzverbindungen (Zinken)
-3. ⏳ Möbelbau/Korpusrechner mit Übergabe an den Zuschnitt
+3. ✅ Möbelbau/Korpusrechner mit Übergabe an den Zuschnitt; Windows-Programm
 4. ⏳ Fräsen, Sägen
 5. ⏳ Materialdatenbank, Normenverzeichnis (nur verifizierte Einträge mit Quelle und Prüfdatum)
 6. ⏳ Werkstatt- und Kalkulationsrechner (Netto/Brutto getrennt)
 7. ⏳ Schrauben-Nachschlagewerk, übrige Verbindungsrechner, direkter PDF-Export, freies Nesting
 
-## 9. Bekannte Grenzen
+## 9. Auslieferung
+
+| Gerät | Weg | Hinweis |
+|---|---|---|
+| Windows-PC | `npm run dist:win` → `release/WorkshopPro-<Version>.exe` (portable, ohne Installation) | Electron-Hülle (`electron/main.cjs`), lädt die App über das interne Schema `app://`, kein Internet nötig. Unsigniert → Windows SmartScreen fragt beim ersten Start nach. |
+| iPad / iPhone / Android | Web-App über HTTPS aufrufen → „Zum Home-Bildschirm“ | Danach offline nutzbar (Service Worker). Eine frei installierbare Datei gibt es für iPadOS nicht; eine echte App-Store-App erfordert Apple-Entwicklerkonto und Mac. |
+| Beliebiger Browser | `dist/` auf einen Webserver legen | läuft in jedem Unterordner |
+
+Die GitHub-Action `.github/workflows/workshop-pro.yml` testet die App und baut Exe und Web-Paket als Artefakte.
+Daten liegen je Gerät getrennt (PC-Programm und iPad teilen keine Daten); Austausch über den Projektexport.
+
+## 10. Bekannte Grenzen
 
 - Zeichnungsbeschriftungen der Zuschnittpläne sind immer in mm.
 - Daten liegen nur lokal im Browser; Sicherung über Projektexport.

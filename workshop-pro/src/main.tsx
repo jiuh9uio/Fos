@@ -6,7 +6,8 @@ import { applyTheme, settingsStore } from './store/settings';
 import './ui/styles.css';
 
 applyTheme(settingsStore.get().theme);
-registerSW({ immediate: true });
+// Service Worker nur über http(s); in der Desktop-App (file://) sind alle Dateien ohnehin lokal.
+if (location.protocol.startsWith('http')) registerSW({ immediate: true });
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

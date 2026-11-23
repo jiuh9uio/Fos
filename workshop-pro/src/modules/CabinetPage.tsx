@@ -1,0 +1,179 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Send } from 'lucide-react';
+import { cabinet, type BackType, type CabinetConstruction, type CabinetInput, type CabinetResult } from '../calc/cabinet';
+import { CalcError, fmt, uid } from '../core/num';
+import { fmtArea, fmtLength } from '../core/units';
+import { readDraft, writeDraft } from '../store/projects';
+import { useSettings } from '../store/settings';
+import { useModuleState } from '../store/useModuleState';
+import { Card, Errors, Notice, NumField, PageHeader, SaveBar, SelectField, Stat, Steps } from '../ui/components';
+import { PANEL_DEFAULTS, PANEL_MATERIALS, PANEL_MODULE, type PanelState } from './cutting/PanelPage';
+
+export const CABINET_MODULE = 'moebelbau';
+
+interface CabinetState extends CabinetInput { material: string; backMaterial: string }
+
+const DEFAULTS: CabinetState = {
+  material: 'Spanplatte beschichtet', backMaterial: 'HDF',
+  width: 800, height: 2000, depth: 580, thickness: 19, backThickness: 8, shelves: 4, doors: 2,
+  construction: 'seiten', backType: 'nut', grooveDepth: 8, backInset: 15, backClearance: 1,
+  plinthHeight: 100, doorGapOuter: 2, doorGapBetween: 3, shelfClearance: 1, shelfSetback: 10, edgeThickness: 1,
+};
+
+/** Maßstäbliche Vorderansicht (1 Einheit = 1 mm) aus den Eingaben und den berechneten Fachbodenhöhen. */
+export function CabinetSvg({ s, r }: { s: CabinetInput; r: CabinetResult }) {
+  const { width: W, height: H, thickness: t, plinthHeight: hs } = s;
+  const pad = Math.max(W, H) * 0.06;
+  const fs = Math.max(W, H) / 40;
+  const y = (h: number) => H - h; // SVG-y aus Höhe über Boden
+  const through = s.construction === 'seiten';
+  const door = r.parts.find((p) => p.key === 'tuer');
+  return (
+    <svg className="joint-svg cabinet-svg" viewBox={`${-pad - fs * 4} ${-pad} ${W + 2 * pad + fs * 4} ${H + 2 * pad + fs * 2}`} role="img" aria-label={`Vorderansicht Korpus ${W} × ${H} mm mit ${s.shelves} Fachböden und ${s.doors} Türen`}>
+      {/* Seiten */}
+      <rect data-part="seite" x={0} y={through ? 0 : t} width={t} height={through ? H : H - 2 * t} className="wood" />
+      <rect data-part="seite" x={W - t} y={through ? 0 : t} width={t} height={through ? H : H - 2 * t} className="wood" />
+      {/* Ober- und Unterboden */}
+      <rect data-part="oberboden" x={through ? t : 0} y={0} width={through ? W - 2 * t : W} height={t} className="wood" />
+      <rect data-part="unterboden" x={through ? t : 0} y={y(hs + t)} width={through ? W - 2 * t : W} height={t} className="wood" />
+      {hs > 0 && <rect data-part="sockel" x={t} y={y(hs)} width={W - 2 * t} height={hs} className="waste" />}
+      {r.shelfHeights.map((h, i) => (
+        <rect key={i} data-part="fachboden" x={t + s.shelfClearance} y={y(h)} width={W - 2 * t - 2 * s.shelfClearance} height={t} className="wood" />
+      ))}
+      {/* Türen (gestrichelt) */}
+      {door && Array.from({ length: s.doors }, (_, i) => (
+        <rect key={`d${i}`} data-door x={s.doorGapOuter + i * (door.width + s.doorGapBetween)} y={s.doorGapOuter} width={door.width} height={door.length} className="door" strokeDasharray={`${fs} ${fs / 2}`} />
+      ))}
+      <line x1={0} y1={H + pad * 0.6} x2={W} y2={H + pad * 0.6} className="dimline" />
+      <text x={W / 2} y={H + pad * 0.6 + fs * 1.3} fontSize={fs} textAnchor="middle" className="dim">{fmt(W, 1)}</text>
+      <line x1={-pad * 0.6} y1={0} x2={-pad * 0.6} y2={H} className="dimline" />
+      <text x={-pad * 0.6 - fs * 0.4} y={H / 2} fontSize={fs} textAnchor="end" dominantBaseline="central" className="dim">{fmt(H, 1)}</text>
+      {s.shelves > 0 && <text x={s.doors === 2 ? W / 4 + t / 2 : W / 2} y={y(hs + t + r.compartmentHeight / 2)} fontSize={fs} textAnchor="middle" dominantBaseline="central" className="dim">licht {fmt(r.compartmentHeight, 1)}</text>}
+    </svg>
+  );
+}
+
+export default function CabinetPage() {
+  const { lengthUnit: lu } = useSettings();
+  const navigate = useNavigate();
+  const { state: s, patch } = useModuleState<CabinetState>(CABINET_MODULE, DEFAULTS);
+  const [sent, setSent] = useState<string | null>(null);
+  let r: CabinetResult | null = null;
+  let error: string | null = null;
+  try {
+    r = cabinet(s);
+  } catch (e) {
+    if (e instanceof CalcError) error = e.message;
+    else throw e;
+  }
+
+  /** Übergibt die Zuschnittliste als Arbeitsstand an den Plattenzuschnitt (Säge-/Platteneinstellungen bleiben erhalten). */
+  const handOver = (back: boolean) => {
+    if (!r) return;
+    const current = readDraft<PanelState | null>(PANEL_MODULE, null) ?? PANEL_DEFAULTS;
+    const list = r.parts.filter((p) => (p.key === 'rueckwand') === back);
+    const next: PanelState = {
+      ...PANEL_DEFAULTS,
+      ...current,
+      material: back ? s.backMaterial : s.material,
+      thickness: back ? s.backThickness : s.thickness,
+      parts: list.map((p) => ({ id: uid('p'), name: p.name, length: p.cutLength, width: p.cutWidth, qty: p.qty, grain: p.grain })),
+    };
+    if (!writeDraft(PANEL_MODULE, next)) {
+      setSent('Übergabe fehlgeschlagen: Der lokale Speicher ist nicht verfügbar.');
+      return;
+    }
+    navigate('/zuschnitt');
+  };
+
+  return (
+    <>
+      <PageHeader moduleId={CABINET_MODULE} title="Möbelbau – Korpusrechner" subtitle="Schrankkorpus mit Fachböden, Rückwand und aufschlagenden Türen; Zuschnittliste mit Übergabe an die Optimierung" />
+      <Card title="Korpus">
+        <div className="form-grid">
+          <NumField label="Gesamtbreite B" length value={s.width} onChange={(v) => patch({ width: v })} />
+          <NumField label="Gesamthöhe H" length value={s.height} onChange={(v) => patch({ height: v })} help="inkl. Sockel" />
+          <NumField label="Korpustiefe T" length value={s.depth} onChange={(v) => patch({ depth: v })} help="ohne Türen" />
+          <NumField label="Materialstärke" length value={s.thickness} onChange={(v) => patch({ thickness: v })} />
+          <NumField label="Anzahl Fachböden" value={s.shelves} onChange={(v) => patch({ shelves: v })} />
+          <NumField label="Anzahl Türen" value={s.doors} onChange={(v) => patch({ doors: v })} help="0 = offenes Regal" />
+          <SelectField<CabinetConstruction> label="Konstruktionsart" value={s.construction} onChange={(v) => patch({ construction: v, ...(v === 'boeden' ? { plinthHeight: 0 } : {}) })} options={[{ value: 'seiten', label: 'Seiten durchlaufend' }, { value: 'boeden', label: 'Böden durchlaufend' }]} />
+          <SelectField<BackType> label="Rückwand" value={s.backType} onChange={(v) => patch({ backType: v })} options={[{ value: 'nut', label: 'eingenutet' }, { value: 'aufgesetzt', label: 'aufgesetzt (geschraubt)' }, { value: 'ohne', label: 'ohne Rückwand' }]} />
+          {s.backType !== 'ohne' && <NumField label="Rückwandstärke" length value={s.backThickness} onChange={(v) => patch({ backThickness: v })} />}
+          <NumField label="Kantenstärke" length value={s.edgeThickness} onChange={(v) => patch({ edgeThickness: v })} help="0 = ohne Kantenmaterial" />
+        </div>
+        <details className="advanced">
+          <summary>Erweiterte Einstellungen: Material, Fugen und Abstände</summary>
+          <div className="form-grid">
+            <label className="field"><span className="field-label">Korpusmaterial</span><input type="text" list="cab-mat" value={s.material} onChange={(e) => patch({ material: e.target.value })} /><datalist id="cab-mat">{PANEL_MATERIALS.map((m) => <option key={m} value={m} />)}</datalist></label>
+            {s.backType !== 'ohne' && <label className="field"><span className="field-label">Rückwandmaterial</span><input type="text" value={s.backMaterial} onChange={(e) => patch({ backMaterial: e.target.value })} /></label>}
+            {s.construction === 'seiten' && <NumField label="Sockelhöhe" length value={s.plinthHeight} onChange={(v) => patch({ plinthHeight: v })} help="0 = kein Sockel" />}
+            {s.backType === 'nut' && <NumField label="Nuttiefe Rückwand" length value={s.grooveDepth} onChange={(v) => patch({ grooveDepth: v })} />}
+            {s.backType === 'nut' && <NumField label="Rücksprung Rückwand" length value={s.backInset} onChange={(v) => patch({ backInset: v })} help="Abstand zur Korpus-Hinterkante" />}
+            {s.backType !== 'ohne' && <NumField label={s.backType === 'nut' ? 'Luft Rückwand in der Nut' : 'Rücksprung Rückwand je Kante'} length value={s.backClearance} onChange={(v) => patch({ backClearance: v })} />}
+            {s.doors > 0 && <NumField label="Türfuge außen (rundum)" length value={s.doorGapOuter} onChange={(v) => patch({ doorGapOuter: v })} />}
+            {s.doors > 1 && <NumField label="Fuge zwischen Türen" length value={s.doorGapBetween} onChange={(v) => patch({ doorGapBetween: v })} />}
+            {s.shelves > 0 && <NumField label="Luft Fachboden je Seite" length value={s.shelfClearance} onChange={(v) => patch({ shelfClearance: v })} />}
+            {s.shelves > 0 && <NumField label="Rücksprung Fachboden vorn" length value={s.shelfSetback} onChange={(v) => patch({ shelfSetback: v })} />}
+          </div>
+          <p className="muted small">Fugen und Abstände sind beschlag- und herstellerabhängig – Werte laut Datenblatt der verwendeten Scharniere und Bodenträger eintragen.</p>
+        </details>
+      </Card>
+
+      {error && <Errors errors={[error]} />}
+      {r && (
+        <>
+          <Card title="Vorschau und Kennwerte">
+            <div className="cabinet-layout">
+              <CabinetSvg s={s} r={r} />
+              <div>
+                <div className="stats">
+                  <Stat primary label="Innenmaß B × H" value={`${fmtLength(r.innerWidth, lu, false)} × ${fmtLength(r.innerHeight, lu)}`} />
+                  <Stat label="Nutzbare Innentiefe" value={fmtLength(r.innerDepth, lu)} />
+                  {s.shelves > 0 && <Stat primary label="Lichte Fachhöhe" value={fmtLength(r.compartmentHeight, lu)} sub={`${s.shelves + 1} Fächer, gleichmäßig`} />}
+                  <Stat label={`Bedarf ${s.material}`} value={fmtArea(r.areaBoard, lu)} sub="Zuschnittfläche netto" />
+                  {r.areaBack > 0 && <Stat label={`Bedarf ${s.backMaterial}`} value={fmtArea(r.areaBack, lu)} />}
+                  {r.edgeLength > 0 && <Stat label="Kantenmaterial" value={`${fmt(r.edgeLength / 1000, 2)} m`} sub="netto, ohne Überstand/Verschnitt" />}
+                </div>
+                {r.warnings.map((w, i) => <Notice key={i} kind="warn">{w}</Notice>)}
+              </div>
+            </div>
+            <Steps steps={r.steps} formula={['Innenbreite = B − 2 · s', 'Innenhöhe = H − Sockel − 2 · s', 'Lichte Fachhöhe = (Innenhöhe − n · s) / (n + 1)', 'Türbreite = (B − 2 · Fuge außen − (Anzahl − 1) · Fuge Mitte) / Anzahl', 'Zuschnittmaß = Fertigmaß − Kantenstärke je bekanteter Kante']} />
+          </Card>
+
+          <Card title="Zuschnittliste">
+            <div className="table-wrap">
+              <table className="list">
+                <thead><tr><th>Teil</th><th>Stk.</th><th>Fertigmaß</th><th>Zuschnittmaß</th><th>Stärke</th><th>Hinweis</th></tr></thead>
+                <tbody>
+                  {r.parts.map((p) => (
+                    <tr key={p.key}>
+                      <td><strong>{p.name}</strong></td>
+                      <td>{p.qty}</td>
+                      <td>{fmtLength(p.length, lu, false)} × {fmtLength(p.width, lu)}</td>
+                      <td>{fmtLength(p.cutLength, lu, false)} × {fmtLength(p.cutWidth, lu)}</td>
+                      <td>{fmtLength(p.thickness, lu)}</td>
+                      <td className="muted small">{p.note}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="muted small">Erstes Maß = Faserrichtung (bei Seiten und Türen die Höhe, bei Böden die Breite). Bohrbilder für Beschläge sind nicht enthalten.</p>
+            <div className="row-actions no-print">
+              <button className="btn primary" onClick={() => handOver(false)}><Send size={16} /> Korpusteile an Zuschnitt übergeben</button>
+              {r.areaBack > 0 && <button className="btn" onClick={() => handOver(true)}><Send size={16} /> Rückwand an Zuschnitt übergeben</button>}
+            </div>
+            <p className="muted small no-print">Die Übergabe ersetzt die Werkstückliste im Plattenzuschnitt; Rohplatten und Sägeeinstellungen dort bleiben erhalten.</p>
+            {sent && <Notice kind="error">{sent}</Notice>}
+          </Card>
+          <SaveBar moduleId={CABINET_MODULE} defaultTitle={`Korpus ${fmt(s.width, 0)} × ${fmt(s.height, 0)} × ${fmt(s.depth, 0)}`} input={s} />
+        </>
+      )}
+      <Card title="Weitere Möbelbau-Rechner">
+        <Notice kind="warn">Noch nicht implementiert: Schubladen und Schubkastenführungen, Topfscharniere, Lochreihen, Korpusverbinder. Diese Maße sind herstellerabhängig und werden erst mit konfigurierbaren Herstellermaßen aufgenommen.</Notice>
+      </Card>
+    </>
+  );
+}

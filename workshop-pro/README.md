@@ -8,10 +8,12 @@ npm run dev        # Entwicklungsserver
 npm test           # Unit- und Integrationstests
 npm run build      # Produktionsbuild nach dist/ (statisch hostbar, beliebiger Unterordner)
 npm run preview    # Build lokal ansehen
+npm run desktop    # als Desktop-Programm starten (Electron)
+npm run dist:win   # Windows-Programm nach release/WorkshopPro-<Version>.exe
 ```
 
 Verfügbar: Platten- und Leistenzuschnitt, Bohrtechnik, metrische Gewinde, Geometrie und Einheiten,
-Zinkenrechner mit Verbindungskatalog, Projektverwaltung mit Export/Import.
+Zinkenrechner mit Verbindungskatalog, Korpusrechner (Möbelbau), Projektverwaltung mit Export/Import.
 Geplante Module sind in der App als solche gekennzeichnet.
 
 Architektur, Datenmodelle, Algorithmen und Teststrategie: [docs/PLANUNG.md](docs/PLANUNG.md).

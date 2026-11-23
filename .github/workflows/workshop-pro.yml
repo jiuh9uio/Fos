@@ -1,0 +1,37 @@
+name: Workshop Pro
+
+# Testet die App und baut das Windows-Programm. Das Ergebnis steht nach dem Lauf
+# unter "Actions → Workshop Pro → Artifacts" zum Download bereit.
+on:
+  push:
+    paths: ['workshop-pro/**', '.github/workflows/workshop-pro.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: workshop-pro
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: workshop-pro/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run dist:win
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WorkshopPro-Windows
+          path: workshop-pro/release/*.exe
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WorkshopPro-Web
+          path: workshop-pro/dist

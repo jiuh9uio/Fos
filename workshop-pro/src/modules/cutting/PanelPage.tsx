@@ -21,7 +21,7 @@ export interface PanelState {
 
 export const PANEL_MATERIALS = ['Spanplatte', 'Spanplatte beschichtet', 'MDF', 'Multiplex', 'Sperrholz', 'OSB', 'Massivholzplatte', 'HPL-beschichtete Platte'];
 
-const DEFAULTS: PanelState = {
+export const PANEL_DEFAULTS: PanelState = {
   material: 'Spanplatte beschichtet',
   thickness: 19,
   options: { kerf: 3.2, trim: 10, minRemnantLength: 300, minRemnantWidth: 150 },
@@ -53,7 +53,7 @@ const GRAIN_OPTIONS: { value: Grain; label: string }[] = [
 
 export function PanelPage() {
   const { lengthUnit: lu } = useSettings();
-  const { state, setState, patch } = useModuleState<PanelState>(PANEL_MODULE, DEFAULTS, sanitize);
+  const { state, setState, patch } = useModuleState<PanelState>(PANEL_MODULE, PANEL_DEFAULTS, sanitize);
   const [variant, setVariant] = useState(0);
   const [showCuts, setShowCuts] = useState(false);
   const [booked, setBooked] = useState<Set<string>>(new Set());
@@ -141,7 +141,7 @@ export function PanelPage() {
         className="no-print"
         actions={
           <>
-            <button className="btn ghost" title="Beispieldaten wiederherstellen" onClick={() => { if (confirm('Alle Eingaben dieses Rechners auf das Beispiel zurücksetzen?')) setState(DEFAULTS); }}><RotateCcw size={16} /></button>
+            <button className="btn ghost" title="Beispieldaten wiederherstellen" onClick={() => { if (confirm('Alle Eingaben dieses Rechners auf das Beispiel zurücksetzen?')) setState(PANEL_DEFAULTS); }}><RotateCcw size={16} /></button>
             <button className="btn primary" onClick={() => setState((s) => ({ ...s, parts: [...s.parts, { id: uid('p'), name: `Teil ${s.parts.length + 1}`, length: 600, width: 400, qty: 1, grain: 'egal' }] }))}><Plus size={16} /> Werkstück</button>
           </>
         }

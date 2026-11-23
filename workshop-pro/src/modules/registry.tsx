@@ -49,9 +49,9 @@ export const MODULES: ModuleDef[] = [
     component: lazy(() => import('./ThreadsPage')),
   },
   {
-    id: 'moebelbau', path: '/moebelbau', title: 'Möbelbau', icon: Boxes, status: 'geplant', description: 'Korpusrechner mit Zuschnittliste und Übergabe an den Zuschnitt',
-    planned: ['Korpuskonfigurator (Breite, Höhe, Tiefe, Böden, Türen, Konstruktionsart)', 'Automatische Zuschnittliste mit Übergabe an die Zuschnittoptimierung', 'Grafische Vorschau', 'Schubladen, Führungen, Topfscharniere, Lochreihen, Sockel – mit konfigurierbaren Herstellermaßen'],
-    component: null,
+    id: 'moebelbau', path: '/moebelbau', title: 'Möbelbau', icon: Boxes, status: 'teilweise', description: 'Korpusrechner mit Vorschau, Zuschnittliste und Übergabe an den Zuschnitt',
+    planned: ['Schubladen und Schubkastenführungen', 'Topfscharniere, Lochreihen, Korpusverbinder (mit konfigurierbaren Herstellermaßen)'],
+    component: lazy(() => import('./CabinetPage')),
   },
   { id: 'geometrie', path: '/geometrie', title: 'Geometrie', icon: Shapes, status: 'fertig', description: 'Flächen, Körper, Winkel, Gehrung, Schifter, Gewicht, Einheiten', component: lazy(() => import('./GeometryPage')) },
   {
@@ -78,6 +78,7 @@ export const SAVED_ROUTES: Record<string, { path: string; label: string }> = {
   bohren: { path: '/bohren', label: 'Bohren' },
   gewinde: { path: '/gewinde', label: 'Gewinde' },
   geometrie: { path: '/geometrie', label: 'Geometrie' },
+  moebelbau: { path: '/moebelbau', label: 'Korpus' },
   verbindungen: { path: '/holzverbindungen', label: 'Holzverbindung' },
 };
 

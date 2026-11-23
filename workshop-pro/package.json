@@ -8,24 +8,60 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "desktop": "npm run build && electron .",
+    "dist:win": "npm run build && electron-builder --win portable --x64"
   },
-  "dependencies": {
+  "dependencies": {},
+  "devDependencies": {
     "lucide-react": "^1.77.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-router-dom": "^7.18.6"
-  },
-  "devDependencies": {
+    "react-router-dom": "^7.18.6",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "electron": "^45.4.1",
+    "electron-builder": "^26.18.0",
     "jsdom": "^31.0.1",
     "typescript": "^7.0.2",
     "vite": "^8.3.8",
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.1"
+  },
+  "description": "Werkstattrechner und Nachschlagewerk für Holz- und Metallbearbeitung",
+  "author": "Workshop Pro",
+  "main": "electron/main.cjs",
+  "build": {
+    "appId": "de.workshoppro.app",
+    "productName": "Workshop Pro",
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "package.json"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "signAndEditExecutable": false
+    },
+    "portable": {
+      "artifactName": "WorkshopPro-${version}.exe"
+    },
+    "electronLanguages": [
+      "de",
+      "en-US"
+    ]
   }
 }
