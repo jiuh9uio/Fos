@@ -1,0 +1,142 @@
+import { useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Copy, Download, FolderOpen, Plus, Trash2, Upload } from 'lucide-react';
+import { optimizeLinear } from '../calc/cutting/linear';
+import { optimizePanels } from '../calc/cutting/panel';
+import { fmtLength } from '../core/units';
+import { createProject, deleteItem, deleteProject, duplicateProject, exportProject, importProject, updateProject, useProjects, writeDraft, type Project, type SavedItem } from '../store/projects';
+import { updateSettings, useSettings } from '../store/settings';
+import { Card, Notice, PageHeader } from '../ui/components';
+import type { LinearState } from './cutting/LinearPage';
+import type { PanelState } from './cutting/PanelPage';
+import { SAVED_ROUTES } from './registry';
+
+function download(name: string, text: string) {
+  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** Materialliste: Rohmaterialbedarf aller gespeicherten Zuschnitte, aus den Eingaben neu berechnet. */
+export function materialList(items: SavedItem[]): { key: string; label: string; qty: number }[] {
+  const map = new Map<string, { key: string; label: string; qty: number }>();
+  const add = (label: string) => {
+    const e = map.get(label);
+    if (e) e.qty += 1;
+    else map.set(label, { key: label, label, qty: 1 });
+  };
+  for (const it of items) {
+    try {
+      if (it.moduleId === 'zuschnitt-platte') {
+        const s = it.input as PanelState;
+        const best = optimizePanels(s.parts, s.stocks, s.options).best;
+        best?.sheets.forEach((sh) => add(`${s.material} ${s.thickness} mm – ${sh.stockName} ${fmtLength(sh.length)} × ${fmtLength(sh.width)}`));
+      } else if (it.moduleId === 'zuschnitt-leiste') {
+        const s = it.input as LinearState;
+        const best = optimizeLinear(s.parts, s.stocks, s.options).best;
+        best?.bars.forEach((b) => add(`${s.material} – ${b.stockName} ${fmtLength(b.length)}`));
+      }
+    } catch {
+      /* beschädigter Eintrag: wird in der Materialliste übersprungen */
+    }
+  }
+  return [...map.values()];
+}
+
+function ProjectCard({ p, active }: { p: Project; active: boolean }) {
+  const navigate = useNavigate();
+  const materials = materialList(p.items);
+  return (
+    <Card
+      title={<input className="title-input" type="text" value={p.name} aria-label="Projektname" onChange={(e) => updateProject(p.id, { name: e.target.value })} />}
+      actions={
+        <>
+          {active ? <span className="tag accent">Aktiv</span> : <button className="btn small" onClick={() => updateSettings({ activeProjectId: p.id })}>Aktivieren</button>}
+          <button className="btn icon" title="Duplizieren" aria-label="Projekt duplizieren" onClick={() => duplicateProject(p.id)}><Copy size={16} /></button>
+          <button className="btn icon" title="Exportieren" aria-label="Projekt exportieren" onClick={() => download(`${p.name.replace(/[^\wäöüÄÖÜß-]+/g, '_')}.workshop.json`, exportProject(p))}><Download size={16} /></button>
+          <button className="btn icon" title="Löschen" aria-label="Projekt löschen" onClick={() => { if (confirm(`Projekt „${p.name}“ mit ${p.items.length} Berechnung(en) löschen?`)) deleteProject(p.id); }}><Trash2 size={16} /></button>
+        </>
+      }
+    >
+      <textarea rows={2} placeholder="Notizen zum Projekt" value={p.notes} aria-label="Notizen" onChange={(e) => updateProject(p.id, { notes: e.target.value })} />
+      {p.items.length === 0 ? (
+        <p className="muted">Noch keine Berechnungen. In jedem Rechner unten „Im Projekt speichern“ wählen.</p>
+      ) : (
+        <ul className="plain-list">
+          {p.items.map((i) => {
+            const route = SAVED_ROUTES[i.moduleId];
+            return (
+              <li key={i.id}>
+                <span>{i.title} <span className="muted">({route?.label ?? i.moduleId}, {new Date(i.savedAt).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })})</span></span>
+                <span className="row-actions">
+                  <button
+                    className="btn small"
+                    disabled={!route}
+                    onClick={() => {
+                      // Übergabe an das Modul: gespeicherte Eingaben werden zum Arbeitsstand
+                      writeDraft(i.moduleId, i.input);
+                      updateSettings({ activeProjectId: p.id });
+                      navigate(route.path);
+                    }}
+                  >
+                    <FolderOpen size={14} /> Öffnen
+                  </button>
+                  <button className="btn icon ghost" aria-label="Berechnung löschen" onClick={() => deleteItem(p.id, i.id)}><Trash2 size={16} /></button>
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {materials.length > 0 && (
+        <>
+          <h3>Materialliste (aus gespeicherten Zuschnitten)</h3>
+          <table className="list"><tbody>{materials.map((m) => <tr key={m.key}><td>{m.qty} ×</td><td>{m.label}</td></tr>)}</tbody></table>
+        </>
+      )}
+    </Card>
+  );
+}
+
+export default function ProjectsPage() {
+  const projects = useProjects();
+  const { activeProjectId } = useSettings();
+  const [name, setName] = useState('');
+  const [msg, setMsg] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
+  const file = useRef<HTMLInputElement>(null);
+  return (
+    <>
+      <PageHeader title="Projektverwaltung" subtitle="Berechnungen projektbezogen speichern, wieder öffnen, exportieren und importieren" />
+      <Card>
+        <form className="savebar" onSubmit={(e) => { e.preventDefault(); createProject(name); setName(''); }}>
+          <input type="text" value={name} placeholder="Name des neuen Projekts" aria-label="Name des neuen Projekts" onChange={(e) => setName(e.target.value)} />
+          <button className="btn primary" type="submit"><Plus size={16} /> Projekt anlegen</button>
+          <button className="btn" type="button" onClick={() => file.current?.click()}><Upload size={16} /> Importieren</button>
+          <input
+            ref={file}
+            type="file"
+            accept=".json,application/json"
+            hidden
+            onChange={async (e) => {
+              const f = e.target.files?.[0];
+              e.target.value = '';
+              if (!f) return;
+              try {
+                const p = importProject(await f.text());
+                setMsg({ kind: 'ok', text: `Projekt „${p.name}“ mit ${p.items.length} Berechnung(en) importiert.` });
+              } catch (err) {
+                setMsg({ kind: 'error', text: err instanceof Error ? err.message : 'Import fehlgeschlagen.' });
+              }
+            }}
+          />
+        </form>
+        {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
+      </Card>
+      {projects.length === 0 && <p className="muted">Noch keine Projekte vorhanden.</p>}
+      {projects.map((p) => <ProjectCard key={p.id} p={p} active={p.id === activeProjectId} />)}
+    </>
+  );
+}

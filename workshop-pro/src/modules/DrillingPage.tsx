@@ -1,0 +1,142 @@
+import { countersinkDepth, drillTime, feedRate, holeVolume, rpmFromVc, tipLength, vcFromRpm } from '../calc/drilling';
+import { CalcError, fmt } from '../core/num';
+import { fmtLength, fmtVolume } from '../core/units';
+import { DRILL_MATERIALS, DRILL_TOOLS, VC_SOURCE, vcRange, type DrillMaterialId, type DrillToolId } from '../data/drillingData';
+import { useSettings } from '../store/settings';
+import { useModuleState } from '../store/useModuleState';
+import { Card, Errors, Notice, NumField, PageHeader, SaveBar, SelectField, Stat, Steps } from '../ui/components';
+
+export const DRILL_MODULE = 'bohren';
+
+interface DrillState {
+  material: DrillMaterialId;
+  tool: DrillToolId;
+  d: number;
+  /** eigene Schnittgeschwindigkeit; NaN = Richtwert-Mitte verwenden */
+  vc: number;
+  maxRpm: number;
+  feed: number;
+  depth: number;
+  extra: number;
+  sinkD: number;
+  sinkAngle: number;
+}
+
+const DEFAULTS: DrillState = { material: 'hartholz', tool: 'holzspiral', d: 8, vc: NaN, maxRpm: 3000, feed: 0.15, depth: 30, extra: 2, sinkD: 16, sinkAngle: 90 };
+
+function attempt<T>(fn: () => T): { value?: T; error?: string } {
+  try {
+    return { value: fn() };
+  } catch (e) {
+    if (e instanceof CalcError) return { error: e.message };
+    throw e;
+  }
+}
+
+export default function DrillingPage() {
+  const { lengthUnit: lu } = useSettings();
+  const { state: s, patch } = useModuleState<DrillState>(DRILL_MODULE, DEFAULTS, (raw, d) => ({ ...d, ...(raw as Partial<DrillState>), vc: typeof (raw as DrillState).vc === 'number' ? (raw as DrillState).vc : NaN }));
+  const tool = DRILL_TOOLS.find((t) => t.id === s.tool)!;
+  const material = DRILL_MATERIALS.find((m) => m.id === s.material)!;
+  const range = vcRange(s.tool, s.material);
+  const ownVc = Number.isFinite(s.vc);
+  const vc = ownVc ? s.vc : range ? (range.min + range.max) / 2 : NaN;
+
+  const errors: string[] = [];
+  const rpm = attempt(() => rpmFromVc(vc, s.d));
+  if (!Number.isFinite(vc)) errors.push('Für diese Kombination ist kein Richtwert hinterlegt – bitte Schnittgeschwindigkeit laut Werkzeughersteller eingeben.');
+  else if (rpm.error) errors.push(rpm.error);
+  const maxOk = Number.isFinite(s.maxRpm) && s.maxRpm > 0;
+  if (!maxOk) errors.push('Höchstdrehzahl muss größer als 0 sein.');
+
+  const nCalc = rpm.value ?? NaN;
+  const limited = maxOk && nCalc > s.maxRpm;
+  const n = limited ? s.maxRpm : nCalc;
+  const ok = errors.length === 0 && Number.isFinite(n);
+  const vcReal = ok ? vcFromRpm(n, s.d) : NaN;
+  const vf = ok ? attempt(() => feedRate(n, s.feed)) : {};
+  const time = vf.value !== undefined ? attempt(() => drillTime(s.depth, vf.value!, s.extra)) : {};
+  const vol = attempt(() => holeVolume(s.d, s.depth, tool.tipAngle));
+  const sink = attempt(() => countersinkDepth(s.sinkD, s.d, s.sinkAngle));
+  const tip = Number.isFinite(s.d) && s.d > 0 ? tipLength(s.d, tool.tipAngle) : 0;
+
+  return (
+    <>
+      <PageHeader moduleId={DRILL_MODULE} title="Bohrtechnik" subtitle="Drehzahl, Vorschub, Bearbeitungszeit, Senktiefe und Bohrlochvolumen" />
+      <Card title="Werkstoff und Werkzeug">
+        <div className="form-grid">
+          <SelectField label="Werkstoff" value={s.material} onChange={(v) => patch({ material: v })} options={DRILL_MATERIALS.map((m) => ({ value: m.id, label: m.label }))} />
+          <SelectField label="Bohrertyp" value={s.tool} onChange={(v) => patch({ tool: v })} options={DRILL_TOOLS.map((t) => ({ value: t.id, label: t.label }))} />
+          <NumField label="Werkzeugdurchmesser" length value={s.d} onChange={(v) => patch({ d: v })} />
+          <NumField label="Höchstdrehzahl (Maschine / Werkzeug)" unit="1/min" value={s.maxRpm} onChange={(v) => patch({ maxRpm: v })} help="Kleinerer Wert aus Maschine und Werkzeugkennzeichnung" />
+          <NumField label="Schnittgeschwindigkeit vc (optional)" unit="m/min" allowEmpty placeholder={range ? `Richtwert ${fmt((range.min + range.max) / 2, 0)}` : 'Herstellerangabe'} value={s.vc} onChange={(v) => patch({ vc: v })} help="Leer = Mitte des Richtwertbereichs" />
+        </div>
+        <p className="muted small">{tool.note}{material.note ? ` ${material.note}` : ''}</p>
+      </Card>
+
+      <Errors errors={errors} />
+      {ok && (
+        <Card title="Drehzahl">
+          <div className="stats">
+            <Stat primary label="Drehzahl n" value={`${fmt(n, 0)} 1/min`} sub={limited ? `rechnerisch ${fmt(nCalc, 0)} – auf Höchstdrehzahl begrenzt` : undefined} />
+            <Stat label="Schnittgeschwindigkeit" value={`${fmt(vcReal, 1)} m/min`} sub={ownVc ? 'eigene Vorgabe' : 'Richtwert-Mitte'} />
+            {range && <Stat label="Empfohlener Bereich" value={`${fmt(rpmFromVc(range.min, s.d), 0)} – ${fmt(rpmFromVc(range.max, s.d), 0)} 1/min`} sub={`vc ${range.min}–${range.max} m/min`} />}
+          </div>
+          {limited && <Notice kind="warn">Die rechnerische Drehzahl liegt über der Höchstdrehzahl. Es wird mit {fmt(s.maxRpm, 0)} 1/min gerechnet; die tatsächliche Schnittgeschwindigkeit beträgt dann {fmt(vcReal, 1)} m/min.</Notice>}
+          {range && ownVc && (s.vc < range.min || s.vc > range.max) && <Notice kind="warn">Die eingegebene Schnittgeschwindigkeit liegt außerhalb des hinterlegten Richtwertbereichs ({range.min}–{range.max} m/min).</Notice>}
+          <Notice>
+            {range ? <>Richtwert-Quelle: {VC_SOURCE}. </> : null}
+            Die Angaben des Werkzeugherstellers und die auf dem Werkzeug angegebene Höchstdrehzahl haben immer Vorrang. Große Durchmesser nur im Bohrständer mit gespanntem Werkstück bohren.
+          </Notice>
+          <Steps
+            formula={['n = vc · 1000 / (π · d)', 'vc = π · d · n / 1000']}
+            steps={[
+              `vc = ${fmt(vc, 1)} m/min${ownVc ? ' (Vorgabe)' : range ? ` (Mitte aus ${range.min}–${range.max})` : ''}`,
+              `n = ${fmt(vc, 1)} · 1000 / (π · ${fmt(s.d, 2)}) = ${fmt(nCalc, 0)} 1/min`,
+              ...(limited ? [`n begrenzt auf ${fmt(s.maxRpm, 0)} 1/min → vc = π · ${fmt(s.d, 2)} · ${fmt(s.maxRpm, 0)} / 1000 = ${fmt(vcReal, 1)} m/min`] : []),
+            ]}
+          />
+        </Card>
+      )}
+
+      <Card title="Vorschub und Bearbeitungszeit">
+        <div className="form-grid">
+          <NumField label="Vorschub je Umdrehung f" unit="mm/U" value={s.feed} onChange={(v) => patch({ feed: v })} help="Laut Hersteller; bei Handvorschub nur Schätzwert" />
+          <NumField label="Bohrtiefe (voller Durchmesser)" length value={s.depth} onChange={(v) => patch({ depth: v })} />
+          <NumField label="Anlauf + Überlauf" length value={s.extra} onChange={(v) => patch({ extra: v })} />
+        </div>
+        {vf.error || time.error || vol.error ? (
+          <Errors errors={[vf.error, time.error, vol.error].filter((e): e is string => !!e)} />
+        ) : ok && vf.value !== undefined && time.value !== undefined && vol.value !== undefined ? (
+          <>
+            <div className="stats">
+              <Stat primary label="Vorschubgeschwindigkeit vf" value={`${fmt(vf.value, 0)} mm/min`} />
+              <Stat primary label="Hauptzeit je Bohrung" value={`${fmt(time.value * 60, 1)} s`} sub={`${fmt(time.value, 3)} min`} />
+              <Stat label="Bohrlochvolumen" value={fmtVolume(vol.value, lu)} sub={tip > 0 ? `inkl. Spitzenkegel (${fmt(tool.tipAngle, 0)}°, ${fmtLength(tip, lu)})` : 'ebener Grund'} />
+              {tip > 0 && <Stat label="Gesamttiefe bis Spitze" value={fmtLength(s.depth + tip, lu)} />}
+            </div>
+            <Notice>Für Vorschübe sind keine Richtwerte hinterlegt – sie hängen stark von Werkzeug, Werkstoff und Maschine ab. Die Zeit gilt für maschinellen, konstanten Vorschub ohne Entspanhübe.</Notice>
+            <Steps
+              formula={['vf = n · f', 'th = (t + la) / vf', 'V = π · d² / 4 · (t + l_Spitze / 3)', 'l_Spitze = (d / 2) / tan(σ / 2)']}
+              steps={[`vf = ${fmt(n, 0)} · ${fmt(s.feed, 3)} = ${fmt(vf.value, 1)} mm/min`, `th = (${fmt(s.depth, 2)} + ${fmt(s.extra, 2)}) / ${fmt(vf.value, 1)} = ${fmt(time.value, 4)} min = ${fmt(time.value * 60, 1)} s`, `V = π · ${fmt(s.d, 2)}² / 4 · (${fmt(s.depth, 2)} + ${fmt(tip, 3)} / 3) = ${fmt(vol.value, 1)} mm³`]}
+            />
+          </>
+        ) : null}
+      </Card>
+
+      <Card title="Senkung (Kegelsenker)">
+        <div className="form-grid">
+          <NumField label="Senkdurchmesser D" length value={s.sinkD} onChange={(v) => patch({ sinkD: v })} help="z. B. Schraubenkopfdurchmesser" />
+          <NumField label="Senkwinkel" unit="°" value={s.sinkAngle} onChange={(v) => patch({ sinkAngle: v })} help="90° für metrische Senkschrauben; Schraubenangabe prüfen" />
+        </div>
+        {sink.error ? <Errors errors={[sink.error]} /> : sink.value !== undefined && (
+          <>
+            <div className="stats"><Stat primary label="Senktiefe" value={fmtLength(sink.value, lu)} sub={`ab Bohrung Ø ${fmtLength(s.d, lu)}`} /></div>
+            <Steps formula={['t = (D − d) / (2 · tan(α / 2))']} steps={[`t = (${fmt(s.sinkD, 2)} − ${fmt(s.d, 2)}) / (2 · tan(${fmt(s.sinkAngle / 2, 1)}°)) = ${fmt(sink.value, 3)} mm`]} />
+          </>
+        )}
+      </Card>
+      <SaveBar moduleId={DRILL_MODULE} defaultTitle={`Bohren Ø ${fmt(s.d, 1)} ${material.label}`} input={s} />
+    </>
+  );
+}

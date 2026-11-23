@@ -1,0 +1,292 @@
+import { useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { Archive, Plus, Printer, RotateCcw, Trash2 } from 'lucide-react';
+import { optimizePanels, type Grain, type PanelOptions, type PartSpec, type StockSpec } from '../../calc/cutting/panel';
+import { fmt, uid } from '../../core/num';
+import { fmtArea, fmtLength } from '../../core/units';
+import { addRemnant, removeRemnant, useRemnants } from '../../store/projects';
+import { useSettings } from '../../store/settings';
+import { useModuleState } from '../../store/useModuleState';
+import { Card, Errors, Notice, NumField, NumInput, SaveBar, Stat } from '../../ui/components';
+import { partColor, SheetSvg } from './SheetSvg';
+
+export const PANEL_MODULE = 'zuschnitt-platte';
+
+export interface PanelState {
+  material: string;
+  thickness: number;
+  options: PanelOptions;
+  stocks: StockSpec[];
+  parts: PartSpec[];
+}
+
+export const PANEL_MATERIALS = ['Spanplatte', 'Spanplatte beschichtet', 'MDF', 'Multiplex', 'Sperrholz', 'OSB', 'Massivholzplatte', 'HPL-beschichtete Platte'];
+
+const DEFAULTS: PanelState = {
+  material: 'Spanplatte beschichtet',
+  thickness: 19,
+  options: { kerf: 3.2, trim: 10, minRemnantLength: 300, minRemnantWidth: 150 },
+  stocks: [{ id: 'st1', name: 'Standardplatte', length: 2800, width: 2070, qty: null, price: null, remnant: false }],
+  parts: [
+    { id: 'p1', name: 'Seite', length: 1800, width: 560, qty: 2, grain: 'laengs' },
+    { id: 'p2', name: 'Boden / Deckel', length: 762, width: 560, qty: 2, grain: 'laengs' },
+    { id: 'p3', name: 'Fachboden', length: 760, width: 540, qty: 3, grain: 'laengs' },
+    { id: 'p4', name: 'Sockelblende', length: 762, width: 100, qty: 1, grain: 'egal' },
+  ],
+};
+
+function sanitize(raw: unknown, d: PanelState): PanelState {
+  const r = raw as Partial<PanelState>;
+  return {
+    material: typeof r.material === 'string' ? r.material : d.material,
+    thickness: typeof r.thickness === 'number' ? r.thickness : d.thickness,
+    options: { ...d.options, ...(r.options ?? {}) },
+    stocks: Array.isArray(r.stocks) && r.stocks.length ? r.stocks.map((s) => ({ ...s, qty: s.qty ?? null })) : d.stocks,
+    parts: Array.isArray(r.parts) ? r.parts : d.parts,
+  };
+}
+
+const GRAIN_OPTIONS: { value: Grain; label: string }[] = [
+  { value: 'egal', label: 'frei drehbar' },
+  { value: 'laengs', label: 'längs zur Platte' },
+  { value: 'quer', label: 'quer zur Platte' },
+];
+
+export function PanelPage() {
+  const { lengthUnit: lu } = useSettings();
+  const { state, setState, patch } = useModuleState<PanelState>(PANEL_MODULE, DEFAULTS, sanitize);
+  const [variant, setVariant] = useState(0);
+  const [showCuts, setShowCuts] = useState(false);
+  const [booked, setBooked] = useState<Set<string>>(new Set());
+  const lager = useRemnants().filter((r) => r.kind === 'platte');
+
+  const deferred = useDeferredValue(state);
+  const solution = useMemo(() => {
+    return optimizePanels(deferred.parts, deferred.stocks, deferred.options);
+  }, [deferred]);
+  useEffect(() => setBooked(new Set()), [solution]);
+  const result = solution.variants[Math.min(variant, solution.variants.length - 1)] ?? null;
+
+  const setPart = (id: string, p: Partial<PartSpec>) => setState((s) => ({ ...s, parts: s.parts.map((x) => (x.id === id ? { ...x, ...p } : x)) }));
+  const setStock = (id: string, p: Partial<StockSpec>) => setState((s) => ({ ...s, stocks: s.stocks.map((x) => (x.id === id ? { ...x, ...p } : x)) }));
+  const setOpt = (p: Partial<PanelOptions>) => patch({ options: { ...state.options, ...p } });
+  const partIndex = (id: string) => state.parts.findIndex((p) => p.id === id);
+  const money = (v: number) => v.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+
+  return (
+    <>
+      <Card title="Material und Säge" className="no-print">
+        <div className="form-grid">
+          <label className="field">
+            <span className="field-label">Plattenwerkstoff</span>
+            <input type="text" list="panel-materials" value={state.material} onChange={(e) => patch({ material: e.target.value })} />
+            <datalist id="panel-materials">{PANEL_MATERIALS.map((m) => <option key={m} value={m} />)}</datalist>
+          </label>
+          <NumField label="Materialstärke" length value={state.thickness} onChange={(v) => patch({ thickness: v })} />
+          <NumField label="Schnittfuge (Sägeblatt)" length value={state.options.kerf} onChange={(v) => setOpt({ kerf: v })} help="Schnittbreite des Sägeblatts" />
+          <NumField label="Besäumzugabe je Kante" length value={state.options.trim} onChange={(v) => setOpt({ trim: v })} help="Randabstand rundum (Besäumschnitt / Sicherheitsabstand)" />
+        </div>
+        <details className="advanced">
+          <summary>Erweiterte Einstellungen</summary>
+          <div className="form-grid">
+            <NumField label="Reststück verwertbar ab Länge" length value={state.options.minRemnantLength} onChange={(v) => setOpt({ minRemnantLength: v })} />
+            <NumField label="Reststück verwertbar ab Breite" length value={state.options.minRemnantWidth} onChange={(v) => setOpt({ minRemnantWidth: v })} />
+          </div>
+        </details>
+      </Card>
+
+      <Card
+        title="Rohplatten"
+        className="no-print"
+        actions={<button className="btn" onClick={() => setState((s) => ({ ...s, stocks: [...s.stocks, { id: uid('st'), name: `Format ${s.stocks.length + 1}`, length: 2500, width: 1250, qty: null, price: null, remnant: false }] }))}><Plus size={16} /> Format</button>}
+      >
+        <div className="table-wrap">
+          <table className="grid">
+            <thead><tr><th>Bezeichnung</th><th>Länge</th><th>Breite</th><th title="leer = unbegrenzt">Anzahl</th><th>Preis netto/Stk.</th><th>Rest</th><th /></tr></thead>
+            <tbody>
+              {state.stocks.map((s) => (
+                <tr key={s.id}>
+                  <td><input type="text" value={s.name} aria-label="Bezeichnung Rohplatte" onChange={(e) => setStock(s.id, { name: e.target.value })} /></td>
+                  <td><NumInput length value={s.length} ariaLabel="Länge Rohplatte" onChange={(v) => setStock(s.id, { length: v })} /></td>
+                  <td><NumInput length value={s.width} ariaLabel="Breite Rohplatte" onChange={(v) => setStock(s.id, { width: v })} /></td>
+                  <td><NumInput value={s.qty ?? NaN} allowEmpty placeholder="∞" ariaLabel="Anzahl Rohplatten" onChange={(v) => setStock(s.id, { qty: Number.isNaN(v) ? null : v })} /></td>
+                  <td><NumInput value={s.price ?? NaN} allowEmpty placeholder="–" unit="€" ariaLabel="Preis je Platte" onChange={(v) => setStock(s.id, { price: Number.isNaN(v) ? null : v })} /></td>
+                  <td className="center"><input type="checkbox" checked={!!s.remnant} aria-label="Reststück – zuerst verbrauchen" title="Reststück – wird zuerst verbraucht" onChange={(e) => setStock(s.id, { remnant: e.target.checked })} /></td>
+                  <td><button className="btn icon ghost" aria-label="Rohplatte entfernen" disabled={state.stocks.length === 1} onClick={() => setState((st) => ({ ...st, stocks: st.stocks.filter((x) => x.id !== s.id) }))}><Trash2 size={16} /></button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="muted small">Anzahl leer = unbegrenzt verfügbar. Faser-/Dekorrichtung verläuft entlang der Plattenlänge. „Rest“ markiert Reststücke, die bevorzugt aufgebraucht werden.</p>
+        {lager.length > 0 && (
+          <details className="advanced">
+            <summary>Reststücklager ({lager.length})</summary>
+            <ul className="plain-list">
+              {lager.map((r) => (
+                <li key={r.id}>
+                  <span>{r.name} – {fmtLength(r.length, lu)} × {fmtLength(r.width, lu)} <span className="muted">({r.material})</span></span>
+                  <span className="row-actions">
+                    <button className="btn small" onClick={() => setState((s) => ({ ...s, stocks: [...s.stocks, { id: uid('st'), name: r.name, length: r.length, width: r.width, qty: 1, price: null, remnant: true }] }))}>Verwenden</button>
+                    <button className="btn icon ghost" aria-label="Aus Lager löschen" onClick={() => removeRemnant(r.id)}><Trash2 size={16} /></button>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+      </Card>
+
+      <Card
+        title="Werkstücke"
+        className="no-print"
+        actions={
+          <>
+            <button className="btn ghost" title="Beispieldaten wiederherstellen" onClick={() => { if (confirm('Alle Eingaben dieses Rechners auf das Beispiel zurücksetzen?')) setState(DEFAULTS); }}><RotateCcw size={16} /></button>
+            <button className="btn primary" onClick={() => setState((s) => ({ ...s, parts: [...s.parts, { id: uid('p'), name: `Teil ${s.parts.length + 1}`, length: 600, width: 400, qty: 1, grain: 'egal' }] }))}><Plus size={16} /> Werkstück</button>
+          </>
+        }
+      >
+        <div className="table-wrap">
+          <table className="grid">
+            <thead><tr><th>Nr.</th><th>Bezeichnung</th><th>Länge</th><th>Breite</th><th>Anzahl</th><th>Faser / Dekor</th><th /></tr></thead>
+            <tbody>
+              {state.parts.map((p, i) => (
+                <tr key={p.id}>
+                  <td><span className="chip" style={{ background: partColor(i) }}>{i + 1}</span></td>
+                  <td><input type="text" value={p.name} aria-label="Bezeichnung Werkstück" onChange={(e) => setPart(p.id, { name: e.target.value })} /></td>
+                  <td><NumInput length value={p.length} ariaLabel="Länge Werkstück" onChange={(v) => setPart(p.id, { length: v })} /></td>
+                  <td><NumInput length value={p.width} ariaLabel="Breite Werkstück" onChange={(v) => setPart(p.id, { width: v })} /></td>
+                  <td><NumInput value={p.qty} ariaLabel="Anzahl" onChange={(v) => setPart(p.id, { qty: v })} /></td>
+                  <td>
+                    <select value={p.grain} aria-label="Faserrichtung" onChange={(e) => setPart(p.id, { grain: e.target.value as Grain })}>
+                      {GRAIN_OPTIONS.map((g) => <option key={g.value} value={g.value}>{g.label}</option>)}
+                    </select>
+                  </td>
+                  <td><button className="btn icon ghost" aria-label="Werkstück entfernen" onClick={() => setState((s) => ({ ...s, parts: s.parts.filter((x) => x.id !== p.id) }))}><Trash2 size={16} /></button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="muted small">„Längs“: Werkstücklänge parallel zur Plattenlänge (Faser läuft in Längsrichtung des Teils). „Frei drehbar“ nur bei richtungslosem Material.</p>
+      </Card>
+
+      <Errors errors={solution.errors} />
+
+      {result && (
+        <>
+          <Card
+            title="Ergebnis"
+            actions={
+              <span className="no-print row-actions">
+                <label className="check"><input type="checkbox" checked={showCuts} onChange={(e) => setShowCuts(e.target.checked)} /> Schnittfolge</label>
+                <button className="btn" onClick={() => window.print()}><Printer size={16} /> Drucken / PDF</button>
+              </span>
+            }
+          >
+            <p className="print-only"><strong>{state.material}</strong>, {fmtLength(state.thickness, lu)} · Schnittfuge {fmtLength(state.options.kerf, lu)} · Besäumung {fmtLength(state.options.trim, lu)}</p>
+            {result.unplaced.length > 0 && (
+              <Notice kind="error">
+                Nicht alle Teile konnten platziert werden:
+                <ul>{result.unplaced.map((u) => <li key={u.partId}>{u.qty} × {u.name} – {u.reason}</li>)}</ul>
+              </Notice>
+            )}
+            <div className="stats">
+              <Stat primary label="Platten" value={result.stats.sheetCount} sub={solution.lowerBoundSheets !== null ? `Flächen-Untergrenze: ${solution.lowerBoundSheets}` : undefined} />
+              <Stat primary label="Materialausnutzung" value={`${fmt(result.stats.utilization * 100, 1)} %`} sub={`${fmtArea(result.stats.partsArea, lu)} von ${fmtArea(result.stats.stockArea, lu)}`} />
+              <Stat label="Verschnitt gesamt" value={fmtArea(result.stats.wasteArea, lu)} sub={`${fmt((1 - result.stats.utilization) * 100, 1)} %`} />
+              <Stat label="davon verwertbare Reste" value={fmtArea(result.stats.remnantArea, lu)} sub={`Abfall inkl. Fugen: ${fmtArea(result.stats.scrapArea, lu)}`} />
+              <Stat label="Schnittlänge" value={`${fmt(result.stats.totalCutLength / 1000, 2)} m`} sub="ohne Besäumschnitte" />
+              {result.stats.totalCost !== null && <Stat label="Materialkosten netto" value={money(result.stats.totalCost)} sub={`Verschnittanteil: ${money(result.stats.wasteCost ?? 0)}`} />}
+            </div>
+            {solution.lowerBoundSheets !== null && result.stats.unplacedCount === 0 && result.stats.sheetCount > solution.lowerBoundSheets && (
+              <Notice>
+                Rein nach Fläche würden {solution.lowerBoundSheets} Platte(n) genügen. Wegen Teileformaten, Faserrichtung, Schnittfugen und der Beschränkung auf durchgehende Sägeschnitte sind praktisch {result.stats.sheetCount} nötig.
+              </Notice>
+            )}
+            {solution.variants.length > 1 && (
+              <div className="variants no-print">
+                <span className="muted">Varianten vergleichen:</span>
+                {solution.variants.map((v, i) => (
+                  <button key={i} className={`btn small ${i === Math.min(variant, solution.variants.length - 1) ? 'active' : ''}`} onClick={() => setVariant(i)}>
+                    {i + 1}: {v.stats.sheetCount} Pl. · {fmt(v.stats.utilization * 100, 1)} % · Reste {fmtArea(v.stats.remnantArea, lu)}
+                  </button>
+                ))}
+              </div>
+            )}
+            <p className="muted small">Strategie: {result.strategy}. Heuristische Optimierung mit durchgehenden (Guillotine-)Schnitten – ein guter, nicht garantiert der mathematisch beste Plan. Maße vor dem Zuschnitt prüfen.</p>
+          </Card>
+
+          {result.sheets.map((sh, si) => (
+            <Card key={si} className="sheet-card" title={`Platte ${si + 1} – ${sh.stockName} (${fmtLength(sh.length, lu)} × ${fmtLength(sh.width, lu)})`}>
+              <SheetSvg sheet={sh} trim={state.options.trim} partIndex={partIndex} showCuts={showCuts} sheetNo={si + 1} />
+              <p className="muted small">Ausnutzung {fmt((sh.partsArea / (sh.length * sh.width)) * 100, 1)} % · {sh.placements.length} Teile · {sh.cuts.length} Schnitte · Maße in mm, Länge × Breite wie gezeichnet</p>
+              <div className="table-wrap">
+                <table className="list">
+                  <thead><tr><th>Nr.</th><th>Teil</th><th>Maß (x × y)</th><th>Position x / y</th><th>gedreht</th></tr></thead>
+                  <tbody>
+                    {sh.placements.map((p) => (
+                      <tr key={p.label}>
+                        <td><span className="chip" style={{ background: partColor(partIndex(p.partId)) }}>{p.label}</span></td>
+                        <td>{p.name}</td>
+                        <td>{fmtLength(p.w, lu, false)} × {fmtLength(p.h, lu)}</td>
+                        <td>{fmtLength(p.x, lu, false)} / {fmtLength(p.y, lu)}</td>
+                        <td>{p.rotated ? 'ja' : '–'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {sh.remnants.length > 0 && (
+                <>
+                  <h3>Verwertbare Reststücke</h3>
+                  <ul className="plain-list">
+                    {sh.remnants.map((r, ri) => {
+                      const key = `${si}-${ri}`;
+                      return (
+                        <li key={key}>
+                          <span>{fmtLength(Math.max(r.w, r.h), lu)} × {fmtLength(Math.min(r.w, r.h), lu)} <span className="muted">({fmtArea(r.w * r.h, lu)}{r.h > r.w ? ', Faser quer zur langen Seite' : ''})</span></span>
+                          <button
+                            className="btn small no-print"
+                            disabled={booked.has(key)}
+                            onClick={() => {
+                              // Im Lager liegt die Faser immer entlang „Länge“ (= Plattenlängsrichtung x)
+                              addRemnant({ kind: 'platte', name: `Rest ${state.material} ${fmt(state.thickness, 1)} mm`, length: r.w, width: r.h, material: `${state.material} ${fmt(state.thickness, 1)} mm` });
+                              setBooked((b) => new Set(b).add(key));
+                            }}
+                          >
+                            <Archive size={14} /> {booked.has(key) ? 'Im Lager' : 'Ins Reststücklager'}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </>
+              )}
+              {showCuts && sh.cuts.length > 0 && (
+                <>
+                  <h3>Schnittfolge</h3>
+                  <ol className="cut-list">
+                    {sh.cuts.map((c) => {
+                      const horizontal = c.y1 === c.y2;
+                      return <li key={c.seq}>{horizontal ? 'Längsschnitt' : 'Querschnitt'} bei {horizontal ? 'y' : 'x'} = {fmtLength(horizontal ? c.y1 : c.x1, lu)} (Fugenmitte), Schnittlänge {fmtLength(Math.abs(c.x2 - c.x1) + Math.abs(c.y2 - c.y1), lu)}</li>;
+                    })}
+                  </ol>
+                </>
+              )}
+            </Card>
+          ))}
+
+          <Card title="Stückliste" className="print-only">
+            <table className="list">
+              <thead><tr><th>Nr.</th><th>Bezeichnung</th><th>Länge</th><th>Breite</th><th>Anzahl</th><th>Faser</th></tr></thead>
+              <tbody>{state.parts.map((p, i) => <tr key={p.id}><td>{i + 1}</td><td>{p.name}</td><td>{fmtLength(p.length, lu)}</td><td>{fmtLength(p.width, lu)}</td><td>{p.qty}</td><td>{GRAIN_OPTIONS.find((g) => g.value === p.grain)?.label}</td></tr>)}</tbody>
+            </table>
+          </Card>
+
+          <SaveBar moduleId={PANEL_MODULE} defaultTitle={`Plattenzuschnitt ${state.material}`} input={state} />
+        </>
+      )}
+    </>
+  );
+}

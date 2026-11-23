@@ -1,0 +1,145 @@
+/**
+ * Projektverwaltung: Projekte mit gespeicherten Berechnungen (Eingabedaten je Modul).
+ * Gespeichert werden ausschließlich Eingaben – Ergebnisse werden beim Öffnen neu berechnet
+ * und bleiben damit immer konsistent zur aktuellen Berechnungslogik.
+ */
+import { uid } from '../core/num';
+import { settingsStore } from './settings';
+import { createStore, readJson, useStore, writeJson } from './storage';
+
+export const EXPORT_FORMAT = 'workshop-pro-projekt';
+export const EXPORT_VERSION = 1;
+
+export interface SavedItem {
+  id: string;
+  moduleId: string;
+  title: string;
+  savedAt: string;
+  input: unknown;
+}
+
+export interface Project {
+  id: string;
+  name: string;
+  notes: string;
+  createdAt: string;
+  updatedAt: string;
+  items: SavedItem[];
+}
+
+function normalize(raw: unknown): Project[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter(isProject);
+}
+
+function isProject(p: unknown): p is Project {
+  const x = p as Project;
+  return !!x && typeof x.id === 'string' && typeof x.name === 'string' && Array.isArray(x.items) &&
+    x.items.every((i) => !!i && typeof i.id === 'string' && typeof i.moduleId === 'string' && typeof i.title === 'string');
+}
+
+export const projectStore = createStore<Project[]>('wp.projects', [], normalize);
+export const useProjects = () => useStore(projectStore);
+
+const now = () => new Date().toISOString();
+
+export function createProject(name: string): Project {
+  const p: Project = { id: uid('prj'), name: name.trim() || 'Neues Projekt', notes: '', createdAt: now(), updatedAt: now(), items: [] };
+  projectStore.set((list) => [p, ...list]);
+  settingsStore.set((s) => ({ ...s, activeProjectId: p.id }));
+  return p;
+}
+
+export function updateProject(id: string, patch: Partial<Pick<Project, 'name' | 'notes'>>) {
+  projectStore.set((list) => list.map((p) => (p.id === id ? { ...p, ...patch, updatedAt: now() } : p)));
+}
+
+export function deleteProject(id: string) {
+  projectStore.set((list) => list.filter((p) => p.id !== id));
+  if (settingsStore.get().activeProjectId === id) settingsStore.set((s) => ({ ...s, activeProjectId: null }));
+}
+
+export function duplicateProject(id: string): Project | null {
+  const src = projectStore.get().find((p) => p.id === id);
+  if (!src) return null;
+  const copy: Project = {
+    ...structuredClone(src),
+    id: uid('prj'),
+    name: `${src.name} (Kopie)`,
+    createdAt: now(),
+    updatedAt: now(),
+  };
+  copy.items = copy.items.map((i) => ({ ...i, id: uid('itm') }));
+  projectStore.set((list) => [copy, ...list]);
+  return copy;
+}
+
+/** Aktives Projekt; legt bei Bedarf eines an. */
+export function ensureActiveProject(): Project {
+  const id = settingsStore.get().activeProjectId;
+  return projectStore.get().find((p) => p.id === id) ?? createProject('Mein Projekt');
+}
+
+export function saveItem(moduleId: string, title: string, input: unknown): { project: Project; item: SavedItem } {
+  const project = ensureActiveProject();
+  const item: SavedItem = { id: uid('itm'), moduleId, title: title.trim() || 'Berechnung', savedAt: now(), input: structuredClone(input) };
+  projectStore.set((list) => list.map((p) => (p.id === project.id ? { ...p, items: [item, ...p.items], updatedAt: now() } : p)));
+  return { project, item };
+}
+
+export function deleteItem(projectId: string, itemId: string) {
+  projectStore.set((list) => list.map((p) => (p.id === projectId ? { ...p, items: p.items.filter((i) => i.id !== itemId), updatedAt: now() } : p)));
+}
+
+export function exportProject(p: Project): string {
+  return JSON.stringify({ format: EXPORT_FORMAT, version: EXPORT_VERSION, exportedAt: now(), project: p }, null, 2);
+}
+
+/** Importiert ein exportiertes Projekt. Wirft bei ungültigem Format einen Fehler mit deutscher Meldung. */
+export function importProject(json: string): Project {
+  let data: { format?: string; version?: number; project?: unknown };
+  try {
+    data = JSON.parse(json);
+  } catch {
+    throw new Error('Die Datei ist kein gültiges JSON.');
+  }
+  if (!data || data.format !== EXPORT_FORMAT) throw new Error('Die Datei ist kein Workshop-Pro-Projektexport.');
+  if (typeof data.version !== 'number' || data.version > EXPORT_VERSION) throw new Error('Die Datei stammt aus einer neueren App-Version.');
+  if (!isProject(data.project)) throw new Error('Die Projektdaten sind unvollständig oder beschädigt.');
+  const src = data.project;
+  const p: Project = {
+    id: uid('prj'),
+    name: src.name,
+    notes: typeof src.notes === 'string' ? src.notes : '',
+    createdAt: typeof src.createdAt === 'string' ? src.createdAt : now(),
+    updatedAt: now(),
+    items: src.items.map((i) => ({ id: uid('itm'), moduleId: i.moduleId, title: i.title, savedAt: typeof i.savedAt === 'string' ? i.savedAt : now(), input: i.input })),
+  };
+  projectStore.set((list) => [p, ...list]);
+  return p;
+}
+
+/* Arbeitsstand je Modul (Entwurf) – überlebt Neuladen und dient als Übergabe zwischen Modulen. */
+const draftKey = (moduleId: string) => `wp.draft.${moduleId}`;
+export const readDraft = <T,>(moduleId: string, fallback: T): T => readJson(draftKey(moduleId), fallback);
+export const writeDraft = (moduleId: string, value: unknown) => writeJson(draftKey(moduleId), value);
+
+/* Reststücklager (projektübergreifend) */
+export interface RemnantEntry {
+  id: string;
+  kind: 'platte' | 'leiste';
+  name: string;
+  length: number;
+  /** nur Platten */
+  width: number;
+  material: string;
+  addedAt: string;
+}
+export const remnantStore = createStore<RemnantEntry[]>('wp.remnants', [], (raw) => (Array.isArray(raw) ? (raw as RemnantEntry[]).filter((r) => r && typeof r.id === 'string' && r.length > 0) : []));
+export const useRemnants = () => useStore(remnantStore);
+export function addRemnant(r: Omit<RemnantEntry, 'id' | 'addedAt'>) {
+  remnantStore.set((list) => [{ ...r, id: uid('rest'), addedAt: now() }, ...list]);
+}
+export function removeRemnant(id: string) {
+  remnantStore.set((list) => list.filter((r) => r.id !== id));
+}

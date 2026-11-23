@@ -1,0 +1,244 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { AlertTriangle, Check, ChevronDown, Info, Save, Star } from 'lucide-react';
+import type { ValueKind } from '../core/calcdef';
+import { fmt, parseNum, round } from '../core/num';
+import { fmtArea, fmtLength, fmtVolume, fromMm, toMm, type LengthUnit } from '../core/units';
+import { saveItem } from '../store/projects';
+import { toggleFavorite, useSettings } from '../store/settings';
+
+export function Card({ title, children, actions, className = '' }: { title?: ReactNode; children: ReactNode; actions?: ReactNode; className?: string }) {
+  return (
+    <section className={`card ${className}`}>
+      {(title || actions) && (
+        <header className="card-head">
+          {title && <h2>{title}</h2>}
+          {actions && <div className="card-actions">{actions}</div>}
+        </header>
+      )}
+      {children}
+    </section>
+  );
+}
+
+export function PageHeader({ moduleId, title, subtitle, children }: { moduleId?: string; title: string; subtitle?: string; children?: ReactNode }) {
+  const { favorites } = useSettings();
+  const fav = moduleId ? favorites.includes(moduleId) : false;
+  return (
+    <div className="page-head">
+      <div>
+        <h1>{title}</h1>
+        {subtitle && <p className="muted">{subtitle}</p>}
+      </div>
+      <div className="page-head-actions no-print">
+        {children}
+        {moduleId && (
+          <button className={`btn icon ${fav ? 'active' : ''}`} onClick={() => toggleFavorite(moduleId)} aria-pressed={fav} title={fav ? 'Aus Favoriten entfernen' : 'Zu Favoriten hinzufügen'}>
+            <Star size={18} fill={fav ? 'currentColor' : 'none'} />
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+interface NumProps {
+  value: number;
+  onChange: (v: number) => void;
+  /** Länge: Wert in mm, Anzeige in der eingestellten Einheit */
+  length?: boolean;
+  unit?: string;
+  placeholder?: string;
+  ariaLabel?: string;
+  allowEmpty?: boolean;
+  id?: string;
+}
+
+/** Zahleneingabe mit deutschem Dezimalkomma. Liefert NaN bei ungültiger/leerer Eingabe. */
+export function NumInput({ value, onChange, length, unit, placeholder, ariaLabel, allowEmpty, id }: NumProps) {
+  const { lengthUnit } = useSettings();
+  const lu: LengthUnit = length ? lengthUnit : 'mm';
+  const toDisplay = (v: number) => (Number.isFinite(v) ? String(round(length ? fromMm(v, lu) : v, 6)).replace('.', ',') : '');
+  const [text, setText] = useState(() => toDisplay(value));
+  const last = useRef(value);
+  useEffect(() => {
+    // Nur von außen geänderte Werte übernehmen (nicht die eigene Eingabe überschreiben)
+    if (!Object.is(last.current, value)) {
+      last.current = value;
+      setText(toDisplay(value));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value]);
+  useEffect(() => {
+    setText(toDisplay(last.current));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lu]);
+  const invalid = !Number.isFinite(value) && !(allowEmpty && text.trim() === '');
+  const suffix = length ? lu : unit;
+  return (
+    <span className={`num ${invalid ? 'invalid' : ''}`}>
+      <input
+        id={id}
+        type="text"
+        inputMode="decimal"
+        autoComplete="off"
+        value={text}
+        placeholder={placeholder}
+        aria-label={ariaLabel}
+        aria-invalid={invalid}
+        onChange={(e) => {
+          setText(e.target.value);
+          const n = parseNum(e.target.value);
+          const v = length && Number.isFinite(n) ? toMm(n, lu) : n;
+          last.current = v;
+          onChange(v);
+        }}
+        onFocus={(e) => e.target.select()}
+      />
+      {suffix && <span className="suffix">{suffix}</span>}
+    </span>
+  );
+}
+
+export function Field({ label, help, children, htmlFor }: { label: string; help?: string; children: ReactNode; htmlFor?: string }) {
+  return (
+    <label className="field" htmlFor={htmlFor}>
+      <span className="field-label">{label}</span>
+      {children}
+      {help && <span className="field-help">{help}</span>}
+    </label>
+  );
+}
+
+export function NumField(props: NumProps & { label: string; help?: string }) {
+  const { label, help, ...rest } = props;
+  return (
+    <Field label={label} help={help}>
+      <NumInput {...rest} ariaLabel={label} />
+    </Field>
+  );
+}
+
+export function SelectField<T extends string | number>({ label, value, onChange, options, help }: { label: string; value: T; onChange: (v: T) => void; options: { value: T; label: string }[]; help?: string }) {
+  return (
+    <Field label={label} help={help}>
+      <select
+        value={String(value)}
+        onChange={(e) => {
+          const o = options.find((x) => String(x.value) === e.target.value);
+          if (o) onChange(o.value);
+        }}
+      >
+        {options.map((o) => (
+          <option key={String(o.value)} value={String(o.value)}>{o.label}</option>
+        ))}
+      </select>
+    </Field>
+  );
+}
+
+export function Notice({ kind = 'info', children }: { kind?: 'info' | 'warn' | 'error' | 'ok'; children: ReactNode }) {
+  const Icon = kind === 'info' ? Info : kind === 'ok' ? Check : AlertTriangle;
+  return (
+    <div className={`notice ${kind}`} role={kind === 'error' ? 'alert' : undefined}>
+      <Icon size={18} aria-hidden />
+      <div>{children}</div>
+    </div>
+  );
+}
+
+export function Errors({ errors }: { errors: string[] }) {
+  if (!errors.length) return null;
+  return (
+    <Notice kind="error">
+      {errors.length === 1 ? errors[0] : <ul>{errors.map((e, i) => <li key={i}>{e}</li>)}</ul>}
+    </Notice>
+  );
+}
+
+/** Wert passend zur Größenart formatieren. */
+export function formatValue(value: number, kind: ValueKind, lu: LengthUnit, unit?: string, decimals?: number): string {
+  switch (kind) {
+    case 'length': return fmtLength(value, lu);
+    case 'area': return fmtArea(value, lu);
+    case 'volume': return fmtVolume(value, lu);
+    case 'angle': return `${fmt(value, decimals ?? 2)}°`;
+    case 'mass': return `${fmt(value, decimals ?? 2)} kg`;
+    case 'percent': return `${fmt(value, decimals ?? 2)} %`;
+    case 'money': return `${value.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+    case 'count': return fmt(value, 0);
+    default: return `${fmt(value, decimals ?? 3)}${unit ? ` ${unit}` : ''}`;
+  }
+}
+
+export function Stat({ label, value, sub, primary }: { label: string; value: ReactNode; sub?: ReactNode; primary?: boolean }) {
+  return (
+    <div className={`stat ${primary ? 'primary' : ''}`}>
+      <div className="stat-label">{label}</div>
+      <div className="stat-value">{value}</div>
+      {sub && <div className="stat-sub">{sub}</div>}
+    </div>
+  );
+}
+
+/** Einklappbarer Rechenweg: allgemeine Formeln und Schritte mit eingesetzten Zahlen. */
+export function Steps({ formula, steps, source }: { formula?: string[]; steps?: string[]; source?: string }) {
+  const { showSteps } = useSettings();
+  return (
+    <details className="steps" open={showSteps}>
+      <summary><ChevronDown size={16} aria-hidden /> Formeln und Rechenweg</summary>
+      {formula && formula.length > 0 && (
+        <>
+          <h4>Formeln</h4>
+          <ul className="mono">{formula.map((f, i) => <li key={i}>{f}</li>)}</ul>
+        </>
+      )}
+      {steps && steps.length > 0 && (
+        <>
+          <h4>Rechenschritte</h4>
+          <ol className="mono">{steps.map((s, i) => <li key={i}>{s}</li>)}</ol>
+        </>
+      )}
+      {source && <p className="muted small">{source}</p>}
+    </details>
+  );
+}
+
+/** Speichert die aktuellen Eingaben eines Moduls im aktiven Projekt. */
+export function SaveBar({ moduleId, defaultTitle, input, disabled }: { moduleId: string; defaultTitle: string; input: unknown; disabled?: boolean }) {
+  const [title, setTitle] = useState('');
+  const [saved, setSaved] = useState<string | null>(null);
+  useEffect(() => {
+    if (!saved) return;
+    const t = setTimeout(() => setSaved(null), 4000);
+    return () => clearTimeout(t);
+  }, [saved]);
+  return (
+    <div className="savebar no-print">
+      <input type="text" value={title} placeholder={`Bezeichnung (z. B. ${defaultTitle})`} aria-label="Bezeichnung der Berechnung" onChange={(e) => setTitle(e.target.value)} />
+      <button
+        className="btn primary"
+        disabled={disabled}
+        onClick={() => {
+          const { project } = saveItem(moduleId, title || defaultTitle, input);
+          setSaved(project.name);
+          setTitle('');
+        }}
+      >
+        <Save size={16} /> Im Projekt speichern
+      </button>
+      {saved && <span className="saved" role="status"><Check size={16} /> Gespeichert in „{saved}“</span>}
+    </div>
+  );
+}
+
+export function Tabs<T extends string>({ value, onChange, tabs }: { value: T; onChange: (v: T) => void; tabs: { id: T; label: string }[] }) {
+  return (
+    <div className="tabs no-print" role="tablist">
+      {tabs.map((t) => (
+        <button key={t.id} role="tab" aria-selected={value === t.id} className={value === t.id ? 'active' : ''} onClick={() => onChange(t.id)}>
+          {t.label}
+        </button>
+      ))}
+    </div>
+  );
+}

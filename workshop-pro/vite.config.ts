@@ -1,0 +1,29 @@
+import { defineConfig } from 'vitest/config';
+import react from '@vitejs/plugin-react';
+import { VitePWA } from 'vite-plugin-pwa';
+
+// base './' + HashRouter: Die gebaute App läuft in jedem Unterverzeichnis eines statischen Hosters.
+export default defineConfig({
+  base: './',
+  define: { __APP_VERSION__: JSON.stringify(process.env.npm_package_version ?? 'dev') },
+  plugins: [
+    react(),
+    VitePWA({
+      registerType: 'autoUpdate',
+      includeAssets: ['icon.svg'],
+      manifest: {
+        name: 'Workshop Pro',
+        short_name: 'Workshop Pro',
+        description: 'Werkstattrechner und Nachschlagewerk für Holz- und Metallbearbeitung',
+        lang: 'de',
+        display: 'standalone',
+        start_url: '.',
+        background_color: '#14171c',
+        theme_color: '#14171c',
+        icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' }],
+      },
+      workbox: { globPatterns: ['**/*.{js,css,html,svg,woff2}'] },
+    }),
+  ],
+  test: { environment: 'jsdom', include: ['src/**/*.test.{ts,tsx}'] },
+});

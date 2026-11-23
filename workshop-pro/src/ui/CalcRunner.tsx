@@ -1,0 +1,57 @@
+import { useState } from 'react';
+import { defaultValues, runCalc, type CalcDef } from '../core/calcdef';
+import { useSettings } from '../store/settings';
+import { Errors, Field, formatValue, Notice, NumInput, Stat, Steps } from './components';
+
+/** Rendert einen deklarativen Rechner (CalcDef): Formular, Ergebnis, Rechenweg. */
+export function CalcRunner({ def, values, onChange }: { def: CalcDef; values?: Record<string, number>; onChange?: (v: Record<string, number>) => void }) {
+  const { lengthUnit } = useSettings();
+  const [local, setLocal] = useState(() => defaultValues(def));
+  const v = { ...defaultValues(def), ...(values ?? local) };
+  const set = (key: string, n: number) => {
+    const next = { ...v, [key]: n };
+    if (onChange) onChange(next);
+    else setLocal(next);
+  };
+  const run = runCalc(def, v);
+  return (
+    <div className="calc">
+      {def.description && <p className="muted">{def.description}</p>}
+      <div className="form-grid">
+        {def.inputs.map((i) =>
+          i.options ? (
+            <Field key={i.key} label={i.label} help={i.help}>
+              <select value={String(v[i.key])} onChange={(e) => set(i.key, Number(e.target.value))}>
+                {!i.options.some((o) => o.value === v[i.key]) && <option value={String(v[i.key])}>Eigener Wert: {v[i.key]} {i.unit}</option>}
+                {i.options.map((o) => <option key={o.label} value={String(o.value)}>{o.label}</option>)}
+              </select>
+            </Field>
+          ) : (
+            <Field key={i.key} label={i.label} help={i.help}>
+              <NumInput
+                value={v[i.key]}
+                onChange={(n) => set(i.key, n)}
+                length={i.kind === 'length'}
+                unit={i.kind === 'angle' ? '°' : i.kind === 'percent' ? '%' : i.kind === 'mass' ? 'kg' : i.kind === 'money' ? '€' : i.unit}
+                ariaLabel={i.label}
+              />
+            </Field>
+          ),
+        )}
+      </div>
+      {run.ok ? (
+        <>
+          <div className="stats">
+            {run.outputs.map((o) => (
+              <Stat key={o.label} label={o.label} primary={o.primary} value={formatValue(o.value, o.kind, lengthUnit, o.unit, o.decimals)} />
+            ))}
+          </div>
+          {run.notes?.map((n, i) => <Notice key={i}>{n}</Notice>)}
+          <Steps formula={def.formula} steps={run.steps} />
+        </>
+      ) : (
+        <Errors errors={run.errors} />
+      )}
+    </div>
+  );
+}

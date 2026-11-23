@@ -1,0 +1,146 @@
+// Integrationstests: Zeichnung ↔ Rechenergebnis, Projektverwaltung, Modulübergabe.
+import { cleanup, render } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { optimizeLinear } from '../calc/cutting/linear';
+import { optimizePanels, type PartSpec } from '../calc/cutting/panel';
+import { dovetail } from '../calc/dovetail';
+import { GEOMETRY_CALCS } from '../calc/geometry';
+import App from '../App';
+import { BarSvg } from '../modules/cutting/LinearPage';
+import { SheetSvg } from '../modules/cutting/SheetSvg';
+import { DovetailSvg } from '../modules/JointsPage';
+import { materialList } from '../modules/ProjectsPage';
+import { MODULES, SAVED_ROUTES } from '../modules/registry';
+import { createProject, duplicateProject, exportProject, importProject, projectStore, readDraft, saveItem, writeDraft } from '../store/projects';
+import { settingsStore } from '../store/settings';
+import { CalcRunner } from '../ui/CalcRunner';
+
+afterEach(cleanup);
+beforeEach(() => {
+  localStorage.clear();
+  projectStore.set([]);
+  settingsStore.set((s) => ({ ...s, activeProjectId: null, lengthUnit: 'mm' }));
+});
+
+const parts: PartSpec[] = [
+  { id: 'a', name: 'Seite', length: 2000, width: 580, qty: 2, grain: 'laengs' },
+  { id: 'b', name: 'Boden', length: 964, width: 580, qty: 3, grain: 'egal' },
+  { id: 'c', name: 'Leiste', length: 700, width: 90, qty: 7, grain: 'quer' },
+];
+const opt = { kerf: 3.2, trim: 10, minRemnantLength: 300, minRemnantWidth: 150 };
+
+describe('Zeichnung stimmt mit dem berechneten Zuschnitt überein', () => {
+  it('Platte: jedes Rechteck im SVG entspricht exakt einer Platzierung (1 Einheit = 1 mm)', () => {
+    const best = optimizePanels(parts, [{ id: 's', name: 'P', length: 2800, width: 2070, qty: null }], opt).best!;
+    expect(best.sheets.length).toBeGreaterThan(0);
+    best.sheets.forEach((sheet, i) => {
+      const { container } = render(<SheetSvg sheet={sheet} trim={opt.trim} partIndex={() => 0} showCuts sheetNo={i + 1} />);
+      const svg = container.querySelector('svg')!;
+      expect(svg.getAttribute('viewBox')).toBe(`0 0 ${sheet.length} ${sheet.width}`);
+      const rects = [...container.querySelectorAll('rect[data-part]')];
+      expect(rects).toHaveLength(sheet.placements.length);
+      for (const p of sheet.placements) {
+        const r = rects.find((x) => x.getAttribute('data-part') === p.label)!;
+        expect([r.getAttribute('x'), r.getAttribute('y'), r.getAttribute('width'), r.getAttribute('height')].map(Number)).toEqual([p.x, p.y, p.w, p.h]);
+      }
+      expect(container.querySelectorAll('rect[data-remnant]')).toHaveLength(sheet.remnants.length);
+      expect(container.querySelectorAll('line.cut-line')).toHaveLength(sheet.cuts.length);
+      cleanup();
+    });
+  });
+
+  it('Leiste: Segmente im SVG entsprechen Schnittposition und Länge', () => {
+    const best = optimizeLinear([{ id: 'a', name: 'A', length: 1200, qty: 3 }, { id: 'b', name: 'B', length: 420, qty: 4 }], [{ id: 's', name: 'S', length: 3000, qty: null }], { kerf: 3, minRest: 300, trimStart: 5 }).best!;
+    for (const bar of best.bars) {
+      const { container } = render(<BarSvg bar={bar} partIndex={() => 0} />);
+      for (const c of bar.cuts) {
+        const r = container.querySelector(`rect[data-part="${c.label}"]`)!;
+        expect([Number(r.getAttribute('x')), Number(r.getAttribute('width'))]).toEqual([c.start, c.length]);
+      }
+      cleanup();
+    }
+  });
+
+  it('Zinken: Polygone der Zeichnung verwenden die berechneten Segmentkoordinaten', () => {
+    const r = dovetail({ width: 150, pinBoardThickness: 18, tailBoardThickness: 18, tails: 3, ratio: 6, pinNarrow: 6, edgePinNarrow: 6, allowance: 0 });
+    const { container } = render(<DovetailSvg r={r} width={150} lu="mm" />);
+    const tails = [...container.querySelectorAll('polygon[data-tail]')];
+    const segs = r.segments.filter((s) => s.type === 'schwalbe');
+    expect(tails).toHaveLength(3);
+    tails.forEach((t, i) => expect(t.getAttribute('points')).toBe(`${segs[i].x0End},0 ${segs[i].x1End},0 ${segs[i].x1Base},18 ${segs[i].x0Base},18`));
+  });
+});
+
+describe('Projektverwaltung', () => {
+  it('Speichern, Duplizieren, Export und Import erhalten die Eingaben', () => {
+    const p = createProject('Schrank');
+    const input = { material: 'MDF', thickness: 19, options: opt, parts, stocks: [{ id: 's', name: 'Platte', length: 2800, width: 2070, qty: null }] };
+    saveItem('zuschnitt-platte', 'Korpus', input);
+    expect(projectStore.get()[0].items).toHaveLength(1);
+    // gespeicherte Eingabe ist eine Kopie, keine Referenz
+    input.parts[0].qty = 99;
+    expect((projectStore.get()[0].items[0].input as typeof input).parts[0].qty).toBe(2);
+    input.parts[0].qty = 2;
+
+    const copy = duplicateProject(p.id)!;
+    expect(copy.name).toBe('Schrank (Kopie)');
+    expect(copy.items[0].id).not.toBe(projectStore.get().find((x) => x.id === p.id)!.items[0].id);
+
+    const json = exportProject(projectStore.get().find((x) => x.id === p.id)!);
+    const imported = importProject(json);
+    expect(imported.id).not.toBe(p.id);
+    expect(imported.items[0].input).toEqual(input);
+    expect(projectStore.get()).toHaveLength(3);
+    // Persistenz im localStorage
+    expect(JSON.parse(localStorage.getItem('wp.projects')!)).toHaveLength(3);
+  });
+
+  it('Import lehnt fremde und beschädigte Dateien ab', () => {
+    expect(() => importProject('kein json')).toThrow(/JSON/);
+    expect(() => importProject('{"format":"anderes"}')).toThrow(/Workshop-Pro/);
+    expect(() => importProject(JSON.stringify({ format: 'workshop-pro-projekt', version: 99, project: {} }))).toThrow(/neueren/);
+    expect(() => importProject(JSON.stringify({ format: 'workshop-pro-projekt', version: 1, project: { id: 'x' } }))).toThrow(/beschädigt/);
+    expect(projectStore.get()).toHaveLength(0);
+  });
+
+  it('Speichern ohne aktives Projekt legt automatisch eines an; Materialliste wird aus Eingaben berechnet', () => {
+    const state = { material: 'MDF', thickness: 19, options: opt, parts, stocks: [{ id: 's', name: 'Platte', length: 2800, width: 2070, qty: null }] };
+    const { project } = saveItem('zuschnitt-platte', 'Korpus', state);
+    expect(settingsStore.get().activeProjectId).toBe(project.id);
+    const list = materialList(projectStore.get()[0].items);
+    const sheets = optimizePanels(parts, state.stocks, opt).best!.stats.sheetCount;
+    expect(list).toHaveLength(1);
+    expect(list[0].qty).toBe(sheets);
+    expect(materialList([{ id: 'x', moduleId: 'zuschnitt-platte', title: 'kaputt', savedAt: '', input: null }])).toEqual([]);
+  });
+
+  it('Arbeitsstand (Übergabe zwischen Modulen) wird gelesen und geschrieben', () => {
+    writeDraft('bohren', { d: 12 });
+    expect(readDraft('bohren', null)).toEqual({ d: 12 });
+    expect(readDraft('unbekannt', 'x')).toBe('x');
+  });
+});
+
+describe('Oberfläche', () => {
+  it('Jede gespeicherte Modulart führt zu einer registrierten Route', () => {
+    for (const r of Object.values(SAVED_ROUTES)) expect(MODULES.some((m) => m.path === r.path.split('?')[0] && m.component)).toBe(true);
+    expect(new Set(MODULES.map((m) => m.id)).size).toBe(MODULES.length);
+  });
+
+  it('Deklarativer Rechner zeigt Ergebnis und Fehlermeldung statt NaN', () => {
+    const def = GEOMETRY_CALCS.find((c) => c.id === 'rechteck')!;
+    const ok = render(<CalcRunner def={def} values={{ a: 800, b: 600 }} />);
+    expect(ok.container.textContent).toContain('0,48 m²');
+    expect(ok.container.textContent).toContain('1.000 mm');
+    cleanup();
+    const bad = render(<CalcRunner def={def} values={{ a: 0, b: 600 }} />);
+    expect(bad.container.querySelector('[role="alert"]')!.textContent).toMatch(/größer als 0/);
+    expect(bad.container.textContent).not.toContain('NaN');
+  });
+
+  it('App startet mit Dashboard und vollständiger Navigation', async () => {
+    const { findByRole, container } = render(<App />);
+    expect(await findByRole('heading', { level: 1, name: 'Workshop Pro' })).toBeTruthy();
+    expect(container.querySelectorAll('nav a')).toHaveLength(MODULES.length);
+  });
+});
