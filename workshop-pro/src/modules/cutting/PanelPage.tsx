@@ -1,5 +1,5 @@
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
-import { Archive, Check, ChevronLeft, ChevronRight, Plus, Printer, RotateCcw, Trash2, X } from 'lucide-react';
+import { Archive, Check, Play, Plus, Printer, RotateCcw, Trash2, X } from 'lucide-react';
 import { optimizePanels, type Cut, type SheetLayout, type Grain, type PanelOptions, type PartSpec, type StockSpec } from '../../calc/cutting/panel';
 import { fmt, uid } from '../../core/num';
 import { fmtArea, fmtLength, type LengthUnit } from '../../core/units';
@@ -7,6 +7,7 @@ import { addRemnant, removeRemnant, useRemnants } from '../../store/projects';
 import { useSettings } from '../../store/settings';
 import { useModuleState } from '../../store/useModuleState';
 import { Card, Errors, Notice, NumField, NumInput, SaveBar, Stat } from '../../ui/components';
+import { SawGuide } from './SawGuide';
 import { partColor, SheetSvg } from './SheetSvg';
 
 export const PANEL_MODULE = 'zuschnitt-platte';
@@ -72,18 +73,18 @@ export function cutText(c: Cut, lu: LengthUnit): string {
 }
 
 /** Platte mit antippbaren Teilen, Sägefortschritt und Schnittfolge Schritt für Schritt. */
-function SheetCard({ sh, si, trim, partIndex, showCuts, selected, onSelect, done, toggleDone, children }: {
-  sh: SheetLayout; si: number; trim: number; partIndex: (id: string) => number; showCuts: boolean;
+function SheetCard({ sh, si, trim, kerf, partIndex, showCuts, selected, onSelect, done, toggleDone, children }: {
+  sh: SheetLayout; si: number; trim: number; kerf: number; partIndex: (id: string) => number; showCuts: boolean;
   selected: string | null; onSelect: (l: string | null) => void; done: Set<string>; toggleDone: (l: string) => void; children?: React.ReactNode;
 }) {
   const { lengthUnit: lu } = useSettings();
-  const [step, setStep] = useState<number | null>(null);
+  const [guide, setGuide] = useState(false);
   const n = sh.cuts.length;
   const sel = sh.placements.find((p) => p.label === selected) ?? null;
   const doneHere = sh.placements.filter((p) => done.has(p.label)).length;
   return (
     <Card className="sheet-card" title={`Platte ${si + 1} – ${sh.stockName} (${fmtLength(sh.length, lu)} × ${fmtLength(sh.width, lu)})`} actions={<span className="badge no-print">{doneHere} / {sh.placements.length} gesägt</span>}>
-      <SheetSvg sheet={sh} trim={trim} partIndex={partIndex} showCuts={showCuts} sheetNo={si + 1} selected={selected} onSelect={onSelect} done={done} cutStep={step} />
+      <SheetSvg sheet={sh} trim={trim} partIndex={partIndex} showCuts={showCuts} sheetNo={si + 1} selected={selected} onSelect={onSelect} done={done} />
       {sel && (
         <div className="part-info no-print" role="status">
           <span className="chip" style={{ background: partColor(partIndex(sel.partId)) }}>{sel.label}</span>
@@ -92,24 +93,8 @@ function SheetCard({ sh, si, trim, partIndex, showCuts, selected, onSelect, done
           <button className="btn icon ghost" aria-label="Auswahl aufheben" onClick={() => onSelect(null)}><X size={16} /></button>
         </div>
       )}
-      {n > 0 && (
-        <div className="stepper no-print">
-          {step === null ? (
-            <button className="btn small" onClick={() => setStep(1)}>Schnitte Schritt für Schritt zeigen</button>
-          ) : (
-            <>
-              <button className="btn icon" aria-label="Vorheriger Schnitt" disabled={step <= 1} onClick={() => setStep(step - 1)}><ChevronLeft size={18} /></button>
-              <label className="field slider">
-                <span className="field-label">Schnitt {step} von {n}</span>
-                <input type="range" min={1} max={n} step={1} value={step} aria-label="Schnitt wählen" onChange={(e) => setStep(Number(e.target.value))} />
-              </label>
-              <button className="btn icon" aria-label="Nächster Schnitt" disabled={step >= n} onClick={() => setStep(step + 1)}><ChevronRight size={18} /></button>
-              <button className="btn icon ghost" aria-label="Schrittanzeige beenden" onClick={() => setStep(null)}><X size={16} /></button>
-              <p className="stepper-text"><strong>{step}.</strong> {cutText(sh.cuts[step - 1], lu)}</p>
-            </>
-          )}
-        </div>
-      )}
+      {n > 0 && <div className="stepper no-print"><button className="btn primary" onClick={() => setGuide(true)}><Play size={16} /> Sägeführung starten ({n} Schnitte)</button></div>}
+      {guide && <SawGuide sheet={sh} sheetNo={si + 1} kerf={kerf} trim={trim} partIndex={partIndex} done={done} markDone={toggleDone} onClose={() => setGuide(false)} />}
       <p className="muted small">Ausnutzung {fmt((sh.partsArea / (sh.length * sh.width)) * 100, 1)} % · {sh.placements.length} Teile · {n} Schnitte · Maße in mm, Länge × Breite wie gezeichnet. <span className="no-print">Teil antippen für Maße und Position.</span></p>
       <div className="table-wrap">
         <table className="list">
@@ -323,7 +308,7 @@ export function PanelPage() {
           </Card>
 
           {result.sheets.map((sh, si) => (
-            <SheetCard key={si} sh={sh} si={si} trim={state.options.trim} partIndex={partIndex} showCuts={showCuts} selected={selected} onSelect={setSelected} done={done} toggleDone={toggleDone}>
+            <SheetCard key={si} sh={sh} si={si} trim={deferred.options.trim} kerf={deferred.options.kerf} partIndex={partIndex} showCuts={showCuts} selected={selected} onSelect={setSelected} done={done} toggleDone={toggleDone}>
               {sh.remnants.length > 0 && (
                 <>
                   <h3>Verwertbare Reststücke</h3>
