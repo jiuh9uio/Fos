@@ -4,7 +4,6 @@ import { Search } from 'lucide-react';
 import { dueList, today } from '../calc/maintenance';
 import { openIssues, useAssetDb } from '../store/assets';
 import { orderList, useStock } from '../store/stock';
-import { openTasks, useRooms } from '../store/rooms';
 import { search, searchIndex } from './searchIndex';
 import { useProjects } from '../store/projects';
 import { useSettings } from '../store/settings';
@@ -25,7 +24,6 @@ export default function DashboardPage() {
   const soon = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
   const projectTasks = projects.flatMap((p) => (p.tasks ?? []).filter((t) => t.status !== 'erledigt' && t.due && t.due <= soon).map((t) => ({ p, t })));
   const timers = projects.filter((p) => p.timer);
-  const roomsOpen = useRooms().filter((r) => openTasks(r).length > 0 || r.status === 'gesperrt');
   return (
     <>
       <div className="hero">
@@ -47,10 +45,9 @@ export default function DashboardPage() {
           )
         )}
       </Card>
-      {(roomsOpen.length > 0 || due.length > 0 || issues > 0 || orders.length > 0 || projectTasks.length > 0 || timers.length > 0) && (
+      {(due.length > 0 || issues > 0 || orders.length > 0 || projectTasks.length > 0 || timers.length > 0) && (
         <Card title="Zu erledigen">
           <ul className="plain-list">
-            {roomsOpen.length > 0 && <li><Link to="/raeume"><strong>{roomsOpen.length} Raum/Räume mit offenen Aufgaben oder gesperrt</strong></Link><span className="muted small">{roomsOpen.slice(0, 3).map((r) => r.name).join(', ')}{roomsOpen.length > 3 ? ' …' : ''}</span></li>}
             {timers.map((p) => <li key={p.id}><Link to={`/projekte?id=${p.id}`}><strong>Stoppuhr läuft: {p.name}</strong></Link></li>)}
             {projectTasks.length > 0 && <li><Link to={`/projekte?id=${projectTasks[0].p.id}`}><strong>{projectTasks.length} Projektaufgabe(n) fällig in den nächsten 7 Tagen</strong></Link><span className="muted small">{projectTasks.slice(0, 2).map((x) => `${x.t.title} (${x.p.name})`).join(', ')}{projectTasks.length > 2 ? ' …' : ''}</span></li>}
             {due.length > 0 && <li><Link to="/inventar"><strong>{due.length} Wartung(en) fällig oder überfällig</strong></Link><span className="muted small">{due.slice(0, 2).map((d) => `${d.task.title} (${d.asset.code})`).join(', ')}{due.length > 2 ? ' …' : ''}</span></li>}
