@@ -16,6 +16,8 @@ contextBridge.exposeInMainWorld('workshopDesktop', {
     fritzSave: (v) => ipcRenderer.invoke('net-fritz-save', { enabled: !!v.enabled, host: String(v.host || ''), port: Number(v.port) || 49000, user: String(v.user || ''), password: String(v.password || ''), auto: !!v.auto, autoAfterMin: Number(v.autoAfterMin) || 5 }),
     fritzInfo: () => ipcRenderer.invoke('net-fritz-info'),
     fritzUsage: () => ipcRenderer.invoke('net-fritz-usage'),
+    fritzLog: (fresh) => ipcRenderer.invoke('net-fritz-log', !!fresh),
+    fritzLine: () => ipcRenderer.invoke('net-fritz-line'),
     fritzAction: (a) => ipcRenderer.invoke('net-fritz-action', a === 'reboot' ? 'reboot' : 'reconnect'),
   },
   printLabels: (opts) => ipcRenderer.invoke('print-labels', { deviceName: String(opts.deviceName || ''), widthMm: Number(opts.widthMm), heightMm: Number(opts.heightMm) }),

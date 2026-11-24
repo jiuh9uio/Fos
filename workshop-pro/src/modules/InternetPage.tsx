@@ -1,15 +1,18 @@
 import { useEffect, useState } from 'react';
-import { Printer, RefreshCw, Router, Search, Wifi, WifiOff } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { Copy, Printer, RefreshCw, Router, Search, Wifi, WifiOff } from 'lucide-react';
 import { DEVICE_KINDS, guessDevice, stripLocalDomain, type DeviceKind } from '../calc/net/devicekind';
+import { EVENT_KIND, dbText, kbitText, lineSummary, providerText } from '../calc/net/line';
 import { mbit, outageDuration, uptimeText, wifiProblem, wifiQrText } from '../calc/net/wifi';
-import { browserOnline, nameDevice, netApi, setRules, setWifi, useNet, type FritzInfo, type FritzSettings, type NetOutage, type NetScan, type NetStatus, type NetUsage } from '../store/net';
+import { browserOnline, nameDevice, netApi, setRules, setWifi, useNet, type FritzInfo, type FritzSettings, type BoxEvent, type BoxEventKind, type LineData, type NetOutage, type NetScan, type NetStatus, type NetUsage } from '../store/net';
 import { useRooms } from '../store/rooms';
 import { Card, Field, Notice, PageHeader, Stat, Tabs } from '../ui/components';
 import { QrCode } from '../ui/QrCode';
 import { reward } from '../ui/reward';
+import { Spark } from '../ui/Spark';
 
 export const INTERNET_MODULE = 'internet';
-type Tab = 'verbindung' | 'geraete' | 'wlan';
+type Tab = 'verbindung' | 'box' | 'geraete' | 'wlan';
 const fmt = (iso: string) => new Date(iso).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' });
 const DesktopOnly = ({ what }: { what: string }) => <Notice>{what} gibt es nur im Windows-Programm am Rechner im Haus – ein Tablet oder Browser darf das Hausnetz nicht durchsuchen bzw. die FRITZ!Box nicht direkt ansprechen.</Notice>;
 
@@ -166,14 +169,92 @@ function WifiCard() {
   );
 }
 
+type EvFilter = 'wichtig' | 'alle';
+/** Ereignisprotokoll und Leitungswerte der FRITZ!Box. */
+export function BoxTab() {
+  const api = netApi();
+  const [log, setLog] = useState<BoxEvent[] | null>(null), [readAt, setReadAt] = useState<string | null>(null);
+  const [line, setLine] = useState<LineData | null>(null), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
+  const [filter, setFilter] = useState<EvFilter>('wichtig'), [copied, setCopied] = useState(false);
+  const load = async (fresh: boolean) => {
+    if (!api) return;
+    setBusy(true); setErr('');
+    try {
+      const l = await api.fritzLog(fresh);
+      if (l.value) { setLog(l.value.events); setReadAt(l.value.readAt); if (l.value.error) setErr(l.value.error); if (fresh && l.value.added) reward('tick', `${l.value.added} neue Meldung${l.value.added === 1 ? '' : 'en'}`); }
+      else if (l.error) setErr(l.error);
+      if (fresh) { const r = await api.fritzLine(); if (r.value) setLine(r.value); else if (r.error) setErr((e) => e || r.error!); }
+    } finally { setBusy(false); }
+  };
+  useEffect(() => { void load(false).then(() => load(true)); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
+  if (!api) return <Card title="FRITZ!Box-Meldungen"><DesktopOnly what="Das Ereignisprotokoll und die Leitungswerte der FRITZ!Box" /></Card>;
+  const shown = (log ?? []).filter((e) => filter === 'alle' || e.kind !== 'info');
+  const counts = (k: BoxEventKind) => (log ?? []).filter((e) => e.kind === k && e.at && Date.now() - Date.parse(e.at) < 7 * 86_400_000).length;
+  const sum = line ? lineSummary(line.history) : null;
+  return (
+    <>
+      <Card title="Ereignisse der FRITZ!Box" actions={<button className="btn" disabled={busy} onClick={() => load(true)}><RefreshCw size={16} /> {busy ? 'Lese …' : 'Jetzt lesen'}</button>}>
+        {err && <Notice kind="error">{err}</Notice>}
+        <div className="stats">
+          <Stat primary label="Störungen (7 Tage)" value={counts('stoerung')} />
+          <Stat label="Neustarts / Updates" value={counts('neustart')} />
+          <Stat label="Anmeldeversuche" value={counts('anmeldung')} />
+        </div>
+        <div className="choice-row" role="group" aria-label="Filter">
+          <button type="button" className={`choice-btn ${filter === 'wichtig' ? 'on' : ''}`} aria-pressed={filter === 'wichtig'} onClick={() => setFilter('wichtig')}>Nur wichtige</button>
+          <button type="button" className={`choice-btn ${filter === 'alle' ? 'on' : ''}`} aria-pressed={filter === 'alle'} onClick={() => setFilter('alle')}>Alle Einträge</button>
+        </div>
+        {log === null ? <p className="muted">Lese …</p> : shown.length === 0 ? <p className="muted">{log.length ? 'Keine Störungen im Protokoll.' : 'Noch nichts gelesen – FRITZ!Box unter „Verbindung“ einrichten.'}</p> : (
+          <ul className="box-events">{shown.slice(0, 150).map((e, i) => (
+            <li key={`${e.stamp}${i}`} className={`tone-${EVENT_KIND[e.kind].tone}`} data-kind={e.kind}>
+              <span className="box-ev-time">{e.stamp || '–'}</span><span className={`badge ${EVENT_KIND[e.kind].tone === 'bad' ? 'bad' : ''}`}>{EVENT_KIND[e.kind].label}</span><span className="grow">{e.text}</span>
+            </li>))}
+          </ul>
+        )}
+        <p className="muted small">{readAt ? `Zuletzt gelesen ${fmt(readAt)}. ` : ''}Das Programm liest das Protokoll alle 5 Minuten im Hintergrund und behält ältere Einträge, auch wenn die Box sie schon gelöscht hat. Neue Störungen erscheinen oben als Hinweis. Die Einordnung erfolgt nach Stichworten im Text – der genaue Wortlaut hängt vom FRITZ!OS ab.</p>
+      </Card>
+
+      <Card title="Leitung zum Anbieter">
+        {!line ? <p className="muted">{busy ? 'Lese …' : 'Noch keine Leitungswerte.'}</p> : (
+          <>
+            <div className="stats">
+              <Stat primary label="Empfangen (Sync)" value={kbitText(line.line.downKbit)} sub={line.line.maxDownKbit ? `möglich: ${kbitText(line.line.maxDownKbit)}` : undefined} />
+              <Stat label="Senden (Sync)" value={kbitText(line.line.upKbit)} sub={line.line.maxUpKbit ? `möglich: ${kbitText(line.line.maxUpKbit)}` : undefined} />
+              <Stat label="Anschluss" value={line.line.access || '–'} sub={line.line.linkUp === null ? undefined : line.line.linkUp ? 'Leitung steht' : 'Leitung nicht aktiv'} />
+            </div>
+            {line.line.dsl && (
+              <div className="stats">
+                <Stat label="Störabstand empf. / senden" value={`${dbText(line.line.snrDown)} / ${dbText(line.line.snrUp)}`} />
+                <Stat label="Dämpfung empf. / senden" value={`${dbText(line.line.attDown)} / ${dbText(line.line.attUp)}`} />
+                <Stat label="Fehlerzähler CRC / FEC" value={`${line.line.crc ?? '–'} / ${line.line.fec ?? '–'}`} sub="seit letzter Synchronisation" />
+              </div>
+            )}
+            <h3 className="sub-h">Verlauf (Messpunkt alle 15 Minuten, 7 Tage)</h3>
+            <div className="spark-grid">
+              <div><span className="small muted">Sync empfangen</span><Spark values={line.history.map((h) => h.downKbit)} label="Verlauf Sync-Rate" /></div>
+              {line.line.dsl && <div><span className="small muted">Störabstand empfangen</span><Spark values={line.history.map((h) => h.snrDown)} label="Verlauf Störabstand" /></div>}
+            </div>
+            {sum && sum.samples > 1 && <p className="small">{sum.samples} Messpunkte über {Math.round(sum.hours)} Std.: <strong>{sum.resyncs} Neusynchronisation{sum.resyncs === 1 ? '' : 'en'}</strong>{sum.crcPerHour !== null ? `, im Schnitt ${Math.round(sum.crcPerHour)} CRC-Fehler je Stunde` : ''}.</p>}
+            <button className="btn" onClick={() => { void navigator.clipboard?.writeText(providerText(sum!, log ?? [])).then(() => { setCopied(true); reward('tick', 'Kopiert'); }); }}><Copy size={16} /> {copied ? 'Kopiert' : 'Text für die Störungsmeldung kopieren'}</button>
+            <p className="muted small">Werte so, wie die FRITZ!Box sie liefert (Störabstand und Dämpfung von AVM in Zehntel dB, hier umgerechnet). Bewertet wird bewusst nicht – ob die Werte für deinen Anschluss gut sind, weiß der Anbieter. Der Verlauf hilft, Abbrüche zu belegen. Bei Kabel- oder Glasfaseranschlüssen liefert die Box meist nur die Geschwindigkeit.</p>
+          </>
+        )}
+      </Card>
+    </>
+  );
+}
+
 /** Internet und Hausnetz – aus dem Schützenhaus-PMS übernommen. */
 export default function InternetPage() {
-  const [tab, setTab] = useState<Tab>('verbindung');
+  const [params] = useSearchParams();
+  const [tab, setTab] = useState<Tab>(() => (params.get('tab') === 'box' ? 'box' : 'verbindung'));
+  useEffect(() => { if (params.get('tab') === 'box') setTab('box'); }, [params]);
   return (
     <>
       <PageHeader moduleId={INTERNET_MODULE} title="Internet & Hausnetz" subtitle="Verbindung und Ausfälle, FRITZ!Box, Geräte im Netz, Gäste-WLAN-Aushang" />
-      <Tabs<Tab> value={tab} onChange={setTab} tabs={[{ id: 'verbindung', label: 'Verbindung' }, { id: 'geraete', label: 'Geräte im Netz' }, { id: 'wlan', label: 'Gäste-WLAN' }]} />
+      <Tabs<Tab> value={tab} onChange={setTab} tabs={[{ id: 'verbindung', label: 'Verbindung' }, { id: 'box', label: 'FRITZ!Box-Meldungen' }, { id: 'geraete', label: 'Geräte im Netz' }, { id: 'wlan', label: 'Gäste-WLAN' }]} />
       {tab === 'verbindung' && <Connection />}
+      {tab === 'box' && <BoxTab />}
       {tab === 'geraete' && <Devices />}
       {tab === 'wlan' && <WifiCard />}
     </>

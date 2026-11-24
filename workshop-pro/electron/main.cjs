@@ -172,10 +172,12 @@ netHandle('net-fritz-get', () => netApi().fritzGet());
 netHandle('net-fritz-save', (v) => netApi().fritzSave(v && typeof v === 'object' ? v : {}));
 netHandle('net-fritz-info', () => netApi().fritzInfo());
 netHandle('net-fritz-usage', () => netApi().fritzUsage());
+netHandle('net-fritz-log', (fresh) => (fresh ? netApi().fritzLog() : netApi().boxEvents()));
+netHandle('net-fritz-line', () => netApi().fritzLine(true));
 netHandle('net-fritz-action', (a) => netApi().fritzAction(a === 'reboot' ? 'reboot' : 'reconnect'));
 
 app.whenReady().then(() => {
-  if (!process.env.WORKSHOP_PRO_SELFTEST) { netApi().init(); setInterval(() => void netApi().tick().catch(() => {}), 60_000).unref?.(); }
+  if (!process.env.WORKSHOP_PRO_SELFTEST) { netApi().init(); setInterval(() => void netApi().tick().catch(() => {}).then(() => netApi().boxTick()).catch(() => {}), 60_000).unref?.(); }
   protocol.handle('app', serveDist);
   createWindow();
 });

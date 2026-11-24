@@ -1244,3 +1244,20 @@ img.tafel { display: block; width: 100%; height: auto; border-radius: 14px; marg
 @keyframes diag-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .diag-result-ico, .spin { animation: none; } }
 .diag-result ~ .choice-row + .btn, .card .choice-row + .btn.primary { margin-top: 0.7rem; }
+
+/* ---------- FRITZ!Box-Meldungen ---------- */
+.box-events { list-style: none; margin: 0.8rem 0 0; padding: 0; display: grid; gap: 0.35rem; }
+.box-events li { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: baseline; padding: 0.55rem 0.8rem; border-radius: 12px; background: var(--surface-2); border-left: 4px solid var(--border); }
+.box-events li.tone-bad { border-left-color: #e5534b; }
+.box-events li.tone-warn { border-left-color: #d29922; }
+.box-ev-time { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 0.9rem; white-space: nowrap; }
+.spark-grid { display: grid; gap: 0.8rem; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin-bottom: 0.6rem; }
+.spark { display: block; width: 100%; height: 48px; margin-top: 0.2rem; }
+.spark.empty { height: auto; padding: 0.6rem 0; }
+.spark-line { fill: none; stroke: var(--accent); stroke-width: 2; }
+.spark-area { fill: color-mix(in srgb, var(--accent) 18%, transparent); }
+.update-banner.box { border-color: #d29922; }
+.diag-live { flex-wrap: wrap; }
+.diag-box { flex-basis: 100%; display: grid; gap: 0.4rem; padding-top: 0.6rem; border-top: 1px solid var(--border); }
+.diag-box ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.25rem; }
+.diag-box .btn { justify-self: start; }

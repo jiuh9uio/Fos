@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.48.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.49.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -157,3 +157,7 @@ Das Windows-Programm lädt seine App-Dateien standardmäßig aus dem veröffentl
 ## Fehlersuche (ab 0.48.0)
 
 Die Diagnose heißt jetzt „Fehlersuche“ und umfasst 28 Entscheidungsbäume in sieben Bereichen: Elektro & Licht, Wasser & Heizung, Bad & Sanitär, Zimmer & Geräte (Minibar, Klima, TV, Kartenschloss, Rauchmelder, Waschmaschine), Internet & Telefon, Türen & Fenster, Maschinen & Lüftung. Ergebnisse verweisen auf vorhandene Arbeitsanleitungen und andere Fehlersuchen (`/diagnose?baum=…`) und lassen sich als Mangel beim Raum oder in der Gerätehistorie ablegen. „Internet im ganzen Haus weg“ prüft die Verbindung live. Die Texte enthalten bewusst keine Grenz- oder Sollwerte (Test prüft das); Gas, Kältekreis, Trinkwasser-Installation und Brandmeldeanlage: nur prüfen und melden.
+
+## FRITZ!Box-Meldungen (ab 0.49.0)
+
+Über TR-064 liest das Windows-Programm alle 5 Minuten das Ereignisprotokoll (`DeviceInfo:GetDeviceLog`) und die Leitungswerte (`WANCommonInterfaceConfig:GetCommonLinkProperties`, bei DSL zusätzlich `WANDSLInterfaceConfig:GetInfo` und `GetStatisticsTotal`). Einträge werden in `net.json` gesammelt (bis 1000), auch wenn die Box sie verwirft; die Einordnung (Störung, Neustart, Anmeldeversuch, Info) erfolgt nach Stichworten. Neue Störungen der letzten Stunde erscheinen als Warnband. Leitungswerte: Messpunkt alle 15 Minuten, 7 Tage Verlauf, Neusynchronisationen werden gezählt; keine Bewertung mit Grenzwerten. Die FRITZ!Box sendet selbst nichts an Programme (nur E-Mail-Push-Service) – deshalb Abfrage. Nur gegen eine nachgebaute Box getestet.

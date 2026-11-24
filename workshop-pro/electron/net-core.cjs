@@ -124,6 +124,57 @@ const WAN = [
   { path: '/upnp/control/wanipconnection1', service: 'urn:dslforum-org:service:WANIPConnection:1' },
 ];
 
+
+/* ---------- Ereignisprotokoll und Leitungswerte der FRITZ!Box ---------- */
+const decodeXml = (t) => String(t || '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n))).replace(/&amp;/g, '&');
+
+/** Einordnung eines Protokolleintrags nach Stichworten. Die Wortlaute hängen vom FRITZ!OS ab – daher bewusst breit. */
+function classifyEvent(text) {
+  const t = String(text).toLowerCase();
+  if (/internetanbieter|provider|pppoe/.test(t) && /fehl|abgelehnt|zeitüberschreitung|timeout|nicht/.test(t)) return 'stoerung';
+  if (/(anmeldung|login).*(fritz!box|benutzeroberfläche|oberfläche).*(fehlgeschlagen|ungültig|failed)|(fritz!box|benutzeroberfläche).*(anmeldung|login).*(fehlgeschlagen|ungültig)|ungültige[rn]? (kennwort|anmeld)|anmeldung.*gesperrt/.test(t)) return 'anmeldung';
+  if (/neustart|neu gestartet|wurde gestartet|reboot|stromausfall|firmware|fritz!os.*(aktualisiert|update)/.test(t)) return 'neustart';
+  if (/zwangstrennung/.test(t)) return 'info';
+  if (/getrennt|abgebrochen|unterbrochen|fehler|fehlgeschlagen|zeitüberschreitung|timeout|nicht erreichbar|keine verbindung|antwortet nicht|synchronisation.*verloren|ohne synchronisation|resync|training|lcp|pppoe-fehler|ausgefallen|störung|nicht möglich|kein signal|verloren/.test(t)) return 'stoerung';
+  return 'info';
+}
+/** Zeilen wie „24.11.26 10:12:33 Internetverbindung wurde getrennt.“ (Zeit der Box = Ortszeit). */
+function parseDeviceLog(text) {
+  const out = [];
+  for (const raw of decodeXml(text).split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line) continue;
+    const m = /^(\d{2})\.(\d{2})\.(\d{2}|\d{4})\s+(\d{2}):(\d{2}):(\d{2})\s+(.+)$/.exec(line);
+    if (m) {
+      const y = m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3]);
+      const d = new Date(y, Number(m[2]) - 1, Number(m[1]), Number(m[4]), Number(m[5]), Number(m[6]));
+      out.push({ at: Number.isNaN(d.getTime()) ? null : d.toISOString(), stamp: `${m[1]}.${m[2]}.${m[3]} ${m[4]}:${m[5]}:${m[6]}`, text: m[7].trim(), kind: classifyEvent(m[7]) });
+    } else if (out.length && !/^\d{2}\.\d{2}\./.test(line)) out[out.length - 1].text += ` ${line}`; // Fortsetzungszeile
+    else out.push({ at: null, stamp: '', text: line, kind: classifyEvent(line) });
+  }
+  return out;
+}
+const num = (v) => { if (v === undefined || v === null || v === '') return null; const n = Number(v); return Number.isFinite(n) ? n : null; };
+/** Leitungswerte aus GetCommonLinkProperties, ggf. DSL-GetInfo und DSL-GetStatisticsTotal. DSL-Störabstand/Dämpfung liefert die Box in Zehntel dB. */
+function lineFrom(common = {}, dsl = null, stats = null) {
+  const tenth = (v) => (num(v) === null ? null : Math.round(num(v)) / 10);
+  const kbit = (v) => (num(v) === null ? null : Math.round(num(v) / 1000));
+  const isDsl = !!dsl && (num(dsl.NewDownstreamCurrRate) !== null);
+  return {
+    access: common.NewWANAccessType || (isDsl ? 'DSL' : ''),
+    linkUp: common.NewPhysicalLinkStatus ? common.NewPhysicalLinkStatus === 'Up' : dsl && dsl.NewStatus ? dsl.NewStatus === 'Up' : null,
+    dsl: isDsl,
+    downKbit: isDsl ? num(dsl.NewDownstreamCurrRate) : kbit(common.NewLayer1DownstreamMaxBitRate),
+    upKbit: isDsl ? num(dsl.NewUpstreamCurrRate) : kbit(common.NewLayer1UpstreamMaxBitRate),
+    maxDownKbit: isDsl ? num(dsl.NewDownstreamMaxRate) : null,
+    maxUpKbit: isDsl ? num(dsl.NewUpstreamMaxRate) : null,
+    snrDown: isDsl ? tenth(dsl.NewDownstreamNoiseMargin) : null, snrUp: isDsl ? tenth(dsl.NewUpstreamNoiseMargin) : null,
+    attDown: isDsl ? tenth(dsl.NewDownstreamAttenuation) : null, attUp: isDsl ? tenth(dsl.NewUpstreamAttenuation) : null,
+    crc: stats ? num(stats.NewCRCErrors) : null, fec: stats ? num(stats.NewFECErrors) : null,
+  };
+}
+const eventKey = (e) => `${e.stamp}|${e.text}`;
+
 /* ---------- Dienst ---------- */
 const CHECK_URLS = ['https://api.github.com/zen', 'https://www.cloudflare.com/cdn-cgi/trace'];
 const FRITZ0 = { enabled: false, host: '', port: 49000, user: '', passEnc: '', auto: false, autoAfterMin: 5 };
@@ -173,6 +224,59 @@ function createNet({ file, fetchFn = fetch, crypt, now = () => new Date() }) {
       }
     }
     throw last || new Tr064Error('Die FRITZ!Box bietet das Trennen der Verbindung nicht an.');
+  }
+
+
+  /** Ereignisprotokoll lesen und mit dem gespeicherten zusammenführen (die Box hält nur eine begrenzte Zahl Einträge). */
+  async function fritzLog() {
+    const c = fritzConfig();
+    const r = await tr064(fetchFn, c, '/upnp/control/deviceinfo', 'urn:dslforum-org:service:DeviceInfo:1', 'GetDeviceLog', 10_000);
+    if (r.NewDeviceLog === undefined) throw new Tr064Error('Die FRITZ!Box hat kein Ereignisprotokoll geliefert. Hat der Benutzer das Recht „FRITZ!Box Einstellungen“?');
+    const fresh = parseDeviceLog(r.NewDeviceLog);
+    const known = store.get().boxEvents || [];
+    const keys = new Set(known.map(eventKey)), t = now().toISOString();
+    const added = fresh.filter((e) => !keys.has(eventKey(e))).map((e) => ({ ...e, seenAt: t }));
+    const first = known.length === 0; // beim ersten Lesen ist nichts „neu“
+    const all = [...added.map((e) => (first ? { ...e, seenAt: '' } : e)), ...known]
+      .sort((a, b) => (b.at || '').localeCompare(a.at || ''))
+      .slice(0, 1000);
+    store.patch({ boxEvents: all, boxReadAt: t, boxError: null });
+    return { events: all.slice(0, 300), readAt: t, added: first ? 0 : added.length };
+  }
+
+  async function fritzLineNow() {
+    const c = fritzConfig();
+    const common = await tr064(fetchFn, c, '/upnp/control/wancommonifconfig1', 'urn:dslforum-org:service:WANCommonInterfaceConfig:1', 'GetCommonLinkProperties', 8000).catch((e) => { if (e instanceof Tr064Error && e.status === 401) throw e; return {}; });
+    let dsl = null, stats = null;
+    try { dsl = await tr064(fetchFn, c, '/upnp/control/wandslifconfig1', 'urn:dslforum-org:service:WANDSLInterfaceConfig:1', 'GetInfo', 8000); } catch { /* kein DSL */ }
+    if (dsl) { try { stats = await tr064(fetchFn, c, '/upnp/control/wandslifconfig1', 'urn:dslforum-org:service:WANDSLInterfaceConfig:1', 'GetStatisticsTotal', 8000); } catch { /* ohne Zähler */ } }
+    if (!Object.keys(common).length && !dsl) throw new Tr064Error('Die FRITZ!Box hat keine Leitungswerte geliefert.');
+    return lineFrom(common, dsl, stats);
+  }
+  /** Leitungswerte; höchstens alle 15 Minuten wird ein Messpunkt in den Verlauf (7 Tage) übernommen. */
+  async function fritzLine(force = false) {
+    const line = await fritzLineNow(), t = now();
+    const hist = store.get().lineHistory || [];
+    const last = hist[hist.length - 1];
+    if (force || !last || t.getTime() - Date.parse(last.at) >= 15 * 60_000) {
+      hist.push({ at: t.toISOString(), downKbit: line.downKbit, upKbit: line.upKbit, snrDown: line.snrDown, snrUp: line.snrUp, crc: line.crc, fec: line.fec });
+      store.patch({ lineHistory: hist.filter((h) => t.getTime() - Date.parse(h.at) < 7 * 86_400_000) });
+    }
+    return { line, history: store.get().lineHistory || [], readAt: t.toISOString() };
+  }
+  /** Hintergrund (alle 5 Minuten): Protokoll und Leitung lesen, damit Meldungen auch ohne offenes Fenster ankommen. */
+  let lastBox = 0;
+  async function boxTick() {
+    const s = fritzLoad(), t = now().getTime();
+    if (!s.enabled || !s.host || !s.passEnc || t - lastBox < 5 * 60_000) return 'skip';
+    lastBox = t;
+    try { await fritzLog(); await fritzLine().catch(() => {}); return 'ok'; }
+    catch (e) { store.patch({ boxError: e instanceof Error ? e.message : 'Fehler' }); return 'error'; }
+  }
+  /** Wichtige, neu hinzugekommene Box-Meldungen der letzten Stunde (für das Warnband). */
+  function recentBoxEvents() {
+    const t = now().getTime();
+    return (store.get().boxEvents || []).filter((e) => e.kind !== 'info' && e.seenAt && t - Date.parse(e.seenAt) < 3_600_000).slice(0, 5);
   }
 
   /** Je Ausfall höchstens: Verbindung neu aufbauen, danach einmal neu starten; höchstens zwei Neustarts in 24 Stunden. */
@@ -230,14 +334,15 @@ function createNet({ file, fetchFn = fetch, crypt, now = () => new Date() }) {
   }
 
   return {
-    online, tick, init,
+    online, tick, init, boxTick, fritzLog, fritzLine,
+    boxEvents: () => ({ events: (store.get().boxEvents || []).slice(0, 300), readAt: store.get().boxReadAt || null, error: store.get().boxError || null }),
     async status() {
       const addresses = localNets().map((n) => n.address), start = Date.now();
       if (await online()) return { online: true, ms: Date.now() - start, checkedAt: now().toISOString(), addresses, error: null };
       return { online: false, ms: null, checkedAt: now().toISOString(), addresses, error: 'Keine Antwort aus dem Internet innerhalb von 8 Sekunden' };
     },
     outages: () => ({ monitoring: true, outages: (store.get().outages || []).slice(0, 50) }),
-    alert: () => (current ? { offline: true, since: current.startedAt, steps: ((store.get().fritzAuto || {}).outageId === current.id ? store.get().fritzAuto.steps : []) || [] } : { offline: false, since: null, steps: [] }),
+    alert: () => ({ ...(current ? { offline: true, since: current.startedAt, steps: ((store.get().fritzAuto || {}).outageId === current.id ? store.get().fritzAuto.steps : []) || [] } : { offline: false, since: null, steps: [] }), events: recentBoxEvents() }),
     async scan() {
       const nets = localNets();
       if (nets.length === 0) return { scannedAt: now().toISOString(), networks: [], devices: [], note: 'Dieser Rechner hat gerade keine Netzwerkverbindung.', boxNote: null, gateway: null };
@@ -288,4 +393,4 @@ function createNet({ file, fetchFn = fetch, crypt, now = () => new Date() }) {
   };
 }
 
-module.exports = { createNet, parseNeighbors, parseGateway, digestHeader, isPrivateIp, normMac, Tr064Error, tr064 };
+module.exports = { createNet, parseDeviceLog, classifyEvent, lineFrom, decodeXml, parseNeighbors, parseGateway, digestHeader, isPrivateIp, normMac, Tr064Error, tr064 };

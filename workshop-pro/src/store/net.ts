@@ -32,12 +32,21 @@ export interface NetOutage { id: string; startedAt: string; endedAt: string | nu
 export interface FritzSettings { enabled: boolean; host: string; port: number; user: string; hasPassword: boolean; auto: boolean; autoAfterMin: number }
 export interface FritzInfo { model: string; version: string; uptimeSec: number | null; externalIp: string; connection: string }
 export interface NetUsage { downBps: number; upBps: number; maxDownBps: number | null; maxUpBps: number | null; downSeries: number[]; upSeries: number[]; readAt: string }
-export interface NetAlert { offline: boolean; since: string | null; steps: string[] }
+export type BoxEventKind = 'stoerung' | 'neustart' | 'anmeldung' | 'info';
+/** Eintrag aus dem Ereignisprotokoll der FRITZ!Box; `seenAt` = wann das Programm ihn zuerst gelesen hat (leer beim ersten Lesen). */
+export interface BoxEvent { at: string | null; stamp: string; text: string; kind: BoxEventKind; seenAt?: string }
+export interface BoxLog { events: BoxEvent[]; readAt: string | null; error?: string | null; added?: number }
+export interface LineInfo { access: string; linkUp: boolean | null; dsl: boolean; downKbit: number | null; upKbit: number | null; maxDownKbit: number | null; maxUpKbit: number | null; snrDown: number | null; snrUp: number | null; attDown: number | null; attUp: number | null; crc: number | null; fec: number | null }
+export interface LineSample { at: string; downKbit: number | null; upKbit: number | null; snrDown: number | null; snrUp: number | null; crc: number | null; fec: number | null }
+export interface LineData { line: LineInfo; history: LineSample[]; readAt: string }
+export interface NetAlert { offline: boolean; since: string | null; steps: string[]; events?: BoxEvent[] }
 export interface NetApi {
   status: () => Promise<Res<NetStatus>>; outages: () => Promise<Res<{ monitoring: boolean; outages: NetOutage[] }>>; alert: () => Promise<Res<NetAlert>>;
   scan: () => Promise<Res<NetScan>>; fritzGet: () => Promise<Res<FritzSettings>>;
   fritzSave: (v: Omit<FritzSettings, 'hasPassword'> & { password: string }) => Promise<Res<FritzSettings>>;
   fritzInfo: () => Promise<Res<FritzInfo>>; fritzUsage: () => Promise<Res<NetUsage>>; fritzAction: (a: 'reconnect' | 'reboot') => Promise<Res<{ ok: boolean }>>;
+  /** fresh = jetzt an der Box lesen; sonst gespeichertes Protokoll */
+  fritzLog: (fresh?: boolean) => Promise<Res<BoxLog>>; fritzLine: () => Promise<Res<LineData>>;
 }
 export const netApi = (): NetApi | undefined => (window as unknown as { workshopDesktop?: { net?: NetApi } }).workshopDesktop?.net;
 

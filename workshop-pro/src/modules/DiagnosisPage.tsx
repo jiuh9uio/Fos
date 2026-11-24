@@ -5,7 +5,8 @@ import { today } from '../calc/maintenance';
 import { DIAG_CATEGORIES, DIAG_NOTE, DIAG_TREES, type DiagNode, type DiagResult, type DiagTree } from '../data/diagnosis';
 import { GUIDES } from '../data/guides';
 import { addLog, useAssetDb } from '../store/assets';
-import { browserOnline, netApi, type NetStatus } from '../store/net';
+import { EVENT_KIND } from '../calc/net/line';
+import { browserOnline, netApi, type BoxEvent, type FritzInfo, type NetStatus } from '../store/net';
 import { addRoomTask, useRooms, type Priority } from '../store/rooms';
 import { Card, Field, Notice, PageHeader } from '../ui/components';
 import { reward } from '../ui/reward';
@@ -26,9 +27,19 @@ export function depthFrom(tree: DiagTree, id: string): number {
 function LiveInternet() {
   const [st, setSt] = useState<NetStatus | null>(null);
   const [busy, setBusy] = useState(false);
+  const [box, setBox] = useState<{ info?: FritzInfo; error?: string; events: BoxEvent[] } | null>(null);
   const run = async () => {
     setBusy(true);
-    try { const api = netApi(); const r = api ? await api.status() : { value: await browserOnline() }; if (r.value) setSt(r.value); } finally { setBusy(false); }
+    try {
+      const api = netApi(); const r = api ? await api.status() : { value: await browserOnline() }; if (r.value) setSt(r.value);
+      if (api) {
+        const cfg = await api.fritzGet();
+        if (cfg.value?.enabled && cfg.value.hasPassword) {
+          const [info, log] = await Promise.all([api.fritzInfo(), api.fritzLog(true)]);
+          setBox({ info: info.value, error: info.error ?? log.error, events: (log.value?.events ?? []).filter((e) => e.kind !== 'info').slice(0, 4) });
+        }
+      }
+    } finally { setBusy(false); }
   };
   useEffect(() => { void run(); }, []);
   return (
@@ -36,6 +47,13 @@ function LiveInternet() {
       {busy ? <Loader2 size={20} className="spin" /> : <Wifi size={20} />}
       <span className="grow">{busy ? 'Prüfe die Verbindung …' : st ? (st.online ? `Internet erreichbar${st.ms != null ? ` (Antwort nach ${st.ms} ms)` : ''}` : `Kein Internet: ${st.error ?? ''}`) : 'Noch nicht geprüft'}</span>
       <button type="button" className="btn small" disabled={busy} onClick={run}>Erneut prüfen</button>
+      {box && (
+        <div className="diag-box" data-box>
+          <strong>FRITZ!Box:</strong> {box.info ? `${box.info.model || 'erreichbar'} · Internet ${box.info.connection === 'Connected' ? 'verbunden' : box.info.connection || 'unbekannt'}` : `nicht abfragbar${box.error ? ` – ${box.error}` : ''}`}
+          {box.events.length > 0 && <ul>{box.events.map((e, i) => <li key={i}><span className="muted">{e.stamp}</span> <span className={`badge ${EVENT_KIND[e.kind].tone === 'bad' ? 'bad' : ''}`}>{EVENT_KIND[e.kind].label}</span> {e.text}</li>)}</ul>}
+          <Link className="btn small" to="/internet?tab=box">Alle Meldungen</Link>
+        </div>
+      )}
     </div>
   );
 }
