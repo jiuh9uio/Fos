@@ -139,6 +139,7 @@ export default function RundgangPage() {
               </div>
             </div>
           ))}
+          <p className="small"><Link to="/diagnose">Ursache unklar? Fehlersuche öffnen</Link> – Fragen beantworten, dann den Mangel beim Raum notieren.</p>
           <h3 className="sub-h">Foto</h3>
           <Photos owner={`raum:${r.id}`} />
         </Card>

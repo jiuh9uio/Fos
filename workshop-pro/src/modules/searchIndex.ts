@@ -56,7 +56,7 @@ export function searchIndex(): SearchEntry[] {
     ...SCREW_TYPES.map((t): SearchEntry => ({ title: t.name, sub: 'Schraubenart', path: '/gewinde?teil=schrauben', kind: 'Schraube', text: `${t.name} ${t.description} ${t.uses.join(' ')}` })),
     ...ANCHOR_TYPES.map((a): SearchEntry => ({ title: a.name, sub: 'Dübel & Anker', path: '/gewinde?teil=duebel', kind: 'Dübel', text: `${a.name} ${a.principle} ${a.products.map((p) => `${p.brand} ${p.name}`).join(' ')} ${a.notes.join(' ')}` })),
     ...GUIDES.map((g): SearchEntry => ({ title: g.title, sub: `Anleitung · ${g.trade}`, path: `/anleitungen?id=${g.id}`, kind: 'Anleitung', text: `${g.title} ${g.summary} ${g.trade} ${g.steps.map((x) => x.title).join(' ')} tauschen wechseln erneuern reparieren` })),
-    ...DIAG_TREES.map((t): SearchEntry => ({ title: t.title, sub: `Diagnose · ${t.category}`, path: '/diagnose', kind: 'Diagnose', text: `${t.title} ${t.category} ${t.nodes.map((n) => n.question).join(' ')}` })),
+    ...DIAG_TREES.map((t): SearchEntry => ({ title: t.title, sub: `Diagnose · ${t.category}`, path: `/diagnose?baum=${t.id}`, kind: 'Diagnose', text: `${t.title} ${t.category} ${t.nodes.map((n) => n.question).join(' ')}` })),
   ];
   return cache;
 }

@@ -3,19 +3,26 @@
  * Inhalte sind Erfahrungswissen zur systematischen Eingrenzung – keine Herstellerdiagnose und
  * keine Freigabe. Schritte, die eine Qualifikation voraussetzen, sind gekennzeichnet (`qualified`).
  */
+import { HOTEL_TREES } from './diagnosisHotel';
+
 export interface DiagOption { label: string; next?: string; result?: DiagResult }
-export interface DiagNode { id: string; question: string; hint?: string; qualified?: string; options: DiagOption[] }
-export interface DiagResult { cause: string; action: string; qualified?: string }
+/** `check`: an dieser Stelle zeigt die Seite eine Live-Prüfung (z. B. Internet erreichbar?). */
+export interface DiagNode { id: string; question: string; hint?: string; qualified?: string; check?: 'internet'; options: DiagOption[] }
+/** `guide`: passende Anleitung (ID aus guides.ts); `link`: weiterführende Seite der App. */
+export interface DiagResult { cause: string; action: string; qualified?: string; guide?: string; link?: { path: string; label: string } }
 export interface DiagTree { id: string; title: string; category: string; safety: string; start: string; nodes: DiagNode[] }
 
 const EFK = 'Elektrofachkraft';
 const SHK = 'SHK-Fachbetrieb';
 
+/** Feste Reihenfolge der Bereiche auf der Startseite der Fehlersuche. */
+export const DIAG_CATEGORIES = ['Elektro & Licht', 'Wasser & Heizung', 'Bad & Sanitär', 'Zimmer & Geräte', 'Internet & Telefon', 'Türen & Fenster', 'Maschinen & Lüftung'] as const;
+
 export const DIAG_NOTE = 'Die Diagnosehilfe grenzt Ursachen systematisch ein. Sie ersetzt weder die Herstellerunterlagen noch die Beurteilung durch eine qualifizierte Person. Vor Arbeiten an elektrischen Anlagen freischalten und Spannungsfreiheit feststellen; an Gas-, Trinkwasser- und Druckanlagen nur im Rahmen der eigenen Qualifikation arbeiten.';
 
-export const DIAG_TREES: DiagTree[] = [
+const TECH_TREES: DiagTree[] = [
   {
-    id: 'motor', title: 'Elektromotor startet nicht', category: 'Elektrische Fehler',
+    id: 'motor', title: 'Elektromotor startet nicht', category: 'Maschinen & Lüftung',
     safety: 'Messungen unter Spannung und Arbeiten im Klemmenkasten nur durch Elektrofachkräfte. Vor mechanischen Prüfungen freischalten und gegen Wiedereinschalten sichern.',
     start: 'm1',
     nodes: [
@@ -31,7 +38,7 @@ export const DIAG_TREES: DiagTree[] = [
     ],
   },
   {
-    id: 'rcd', title: 'Fehlerstrom-Schutzschalter (FI/RCD) löst aus', category: 'Elektrische Fehler',
+    id: 'rcd', title: 'Fehlerstrom-Schutzschalter (FI/RCD) löst aus', category: 'Elektro & Licht',
     safety: 'Einen auslösenden Fehlerstrom-Schutzschalter niemals überbrücken oder festhalten. Messungen an der Anlage nur durch Elektrofachkräfte.',
     start: 'r1',
     nodes: [
@@ -43,7 +50,7 @@ export const DIAG_TREES: DiagTree[] = [
     ],
   },
   {
-    id: 'heizkoerper', title: 'Heizkörper wird nicht warm', category: 'Heizungsstörungen',
+    id: 'heizkoerper', title: 'Heizkörper wird nicht warm', category: 'Wasser & Heizung',
     safety: 'Heizungswasser kann heiß sein und unter Druck stehen. Arbeiten am Wärmeerzeuger, an Gasleitungen und am Sicherheitsventil nur durch den Fachbetrieb.',
     start: 'h1',
     nodes: [
@@ -56,7 +63,7 @@ export const DIAG_TREES: DiagTree[] = [
     ],
   },
   {
-    id: 'pumpe', title: 'Pumpe fördert nicht oder zu wenig', category: 'Pumpenstörungen',
+    id: 'pumpe', title: 'Pumpe fördert nicht oder zu wenig', category: 'Wasser & Heizung',
     safety: 'Vor Arbeiten an der Pumpe freischalten, Druck abbauen und abkühlen lassen. Elektrische Prüfungen nur durch Elektrofachkräfte.',
     start: 'p1',
     nodes: [
@@ -68,7 +75,7 @@ export const DIAG_TREES: DiagTree[] = [
     ],
   },
   {
-    id: 'abfluss', title: 'Abfluss läuft schlecht ab oder gluckert', category: 'Wasserprobleme',
+    id: 'abfluss', title: 'Abfluss läuft schlecht ab oder gluckert', category: 'Bad & Sanitär',
     safety: 'Keine chemischen Rohrreiniger zusammen mit mechanischer Reinigung verwenden – Verätzungsgefahr. Schutzbrille und Handschuhe tragen.',
     start: 'a1',
     nodes: [
@@ -79,7 +86,7 @@ export const DIAG_TREES: DiagTree[] = [
     ],
   },
   {
-    id: 'lueftung', title: 'Lüftungsanlage fördert zu wenig Luft', category: 'Lüftungsprobleme',
+    id: 'lueftung', title: 'Lüftungsanlage fördert zu wenig Luft', category: 'Maschinen & Lüftung',
     safety: 'Vor dem Öffnen des Geräts freischalten und den Auslauf des Ventilators abwarten. Küchenabluftanlagen: Fettablagerungen sind eine Brandlast – Reinigung und Brandschutzeinrichtungen nach den geltenden Vorschriften durch Fachbetriebe.',
     start: 'l1',
     nodes: [
@@ -92,6 +99,9 @@ export const DIAG_TREES: DiagTree[] = [
 ];
 
 /** Prüft die Struktur eines Baums: alle Verweise auflösbar, keine Schleifen, jeder Pfad endet in einem Ergebnis. */
+/** Alle Bäume: Haustechnik/Maschinen plus Hotelbetrieb (Zimmer, Bad, Netz …). */
+export const DIAG_TREES: DiagTree[] = [...TECH_TREES, ...HOTEL_TREES];
+
 export function validateTree(t: DiagTree): string[] {
   const errors: string[] = [];
   const byId = new Map(t.nodes.map((n) => [n.id, n]));
