@@ -1,0 +1,82 @@
+/**
+ * Räumliche Explosionsskizze einer Wandbefestigung: Wand (Aufbau je Wandart), Bohrloch, Dübel bzw. Klebeanker,
+ * Bauteil und Schraube in Montagereihenfolge. Schematisch, nicht maßstäblich.
+ */
+import type { FischerProduct, WallId } from '../data/fischerAnchors';
+import { Iso, MarkLegend, type Box, type Mark, type Poly } from './Iso';
+
+const W = 80, H = 60, HX = 40, HY = 36;
+
+export function wallBoxes(wall: WallId): { boxes: Box[]; polys: Poly[] } {
+  const polys: Poly[] = [];
+  let boxes: Box[];
+  if (wall === 'gipskarton') {
+    boxes = [
+      { key: 'platte-hinten', x: 0, y: 0, z: -19, w: W, h: H, d: 2.5, c: 'wall' },
+      { key: 'staender-l', x: 6, y: 0, z: -16.5, w: 4, h: H, d: 14, c: 'metal' }, { key: 'staender-r', x: 68, y: 0, z: -16.5, w: 4, h: H, d: 14, c: 'metal' },
+      { key: 'platte', x: 0, y: 0, z: -2.5, w: W, h: H, d: 2.5, c: 'wall' },
+    ];
+  } else if (wall === 'wdvs') {
+    boxes = [{ key: 'wand', x: 0, y: 0, z: -40, w: W, h: H, d: 22, c: 'brick' }, { key: 'daemmung', x: 0, y: 0, z: -18, w: W, h: H, d: 16, c: 'ins' }, { key: 'putz', x: 0, y: 0, z: -2, w: W, h: H, d: 2, c: 'plaster' }];
+  } else if (wall === 'vollstein') {
+    boxes = [];
+    for (let r = 0; r < 4; r++) for (let k = 0; k < 3; k++) {
+      const x0 = Math.max(0, k * 40 - (r % 2 ? 20 : 0)), x1 = Math.min(W, k * 40 - (r % 2 ? 20 : 0) + 38.5);
+      if (x1 - x0 > 2) boxes.push({ key: `stein-${r}-${k}`, x: x0, y: r * 15, z: -24, w: x1 - x0, h: 13.6, d: 24, c: 'brick' });
+    }
+  } else {
+    const c = wall === 'beton' ? 'concrete' : wall === 'porenbeton' ? 'plaster' : wall === 'holz' ? 'wood' : 'brick';
+    const T = wall === 'holz' ? 18 : 26;
+    boxes = [{ key: 'wand', x: 0, y: 0, z: -T, w: W, h: H, d: T, c }];
+    if (wall === 'lochstein') {
+      // Kammern an der Schnittfläche rechts und auf der Oberseite
+      for (let r = 0; r < 5; r++) for (let k = 0; k < 3; k++) polys.push({ key: `kammer-${r}-${k}`, c: 'cable', shade: 'r', pts: [[W, 4 + r * 11, -23 + k * 8], [W, 4 + r * 11, -18 + k * 8], [W, 12 + r * 11, -18 + k * 8], [W, 12 + r * 11, -23 + k * 8]] });
+      for (let i = 0; i < 6; i++) for (let k = 0; k < 3; k++) polys.push({ key: `kammer-o-${i}-${k}`, c: 'cable', shade: 'l', pts: [[5 + i * 13, H, -23 + k * 8], [14 + i * 13, H, -23 + k * 8], [14 + i * 13, H, -18 + k * 8], [5 + i * 13, H, -18 + k * 8]] });
+    }
+  }
+  return { boxes, polys };
+}
+
+export function Anchor3D({ wall, product, thumb }: { wall: WallId; product?: FischerProduct; thumb?: boolean }) {
+  const { boxes, polys } = wallBoxes(wall);
+  const marks: Mark[] = [];
+  if (product && !thumb) {
+    const zc = (z: number, len: number, dia: number, o: Partial<Box>): Box => ({ x: HX - dia / 2, y: HY - dia / 2, z, w: dia, h: dia, d: len, cyl: 'z', ...o });
+    const look = product.look;
+    boxes.push(zc(0, 0.4, look === 'glue' ? 9 : 7, { key: 'bohrloch', c: 'cable' }));
+    marks.push({ n: 1, at: [HX - 9, HY + 7, 0], title: look === 'none' || look === 'screwin' ? 'Ansatzpunkt' : 'Bohrloch', text: look === 'none' ? 'Bei Hartholz mit dem Kerndurchmesser der Schraube vorbohren.' : look === 'screwin' ? 'Kein Vorbohren – der Dübel bohrt sich selbst in die Platte.' : 'Durchmesser und Tiefe laut Packung. Bohrmehl ausblasen.' });
+    let z = 8;
+    if (look === 'glue') {
+      boxes.push(zc(z, 7, 9, { key: 'moertel', c: 'hot' }));
+      marks.push({ n: 2, at: [HX, HY + 8, z + 3], title: 'Zwei-Komponenten-Mörtel', text: 'Wird ins gereinigte Loch gepresst und verklebt die Ankerstange mit der Wand.' });
+      z += 12;
+      boxes.push(zc(z, 26, 3.6, { key: 'ankerstange', c: 'metal' }));
+      marks.push({ n: 3, at: [HX, HY + 6, z + 10], title: 'Ankerstange (Gewindestange)', text: 'Leicht drehend eindrücken. Erst nach der Aushärtezeit belasten.' });
+      z += 30;
+    } else if (look !== 'none') {
+      const long = look === 'long' || look === 'bolt' || look === 'concrete-screw';
+      const len = long ? 26 : look === 'screwin' ? 12 : 17, dia = look === 'screwin' || look === 'spiral' ? 8 : look === 'bolt' || look === 'concrete-screw' ? 5 : 6.4;
+      boxes.push(zc(z, len, dia, { key: 'duebel', c: look === 'metal' || look === 'bolt' || look === 'concrete-screw' ? 'metal' : 'back' }));
+      if (look === 'toggle') boxes.push({ key: 'kippelement', x: HX - 9, y: HY - 2, z: z - 3, w: 18, h: 4, d: 3, c: 'metal' });
+      if (look === 'metal') boxes.push({ key: 'spreizstern', x: HX - 6, y: HY - 6, z: z - 1.5, w: 12, h: 12, d: 1.5, cyl: 'z', c: 'metal' });
+      marks.push({ n: 2, at: [HX, HY + 7, z + len / 2], title: product.name, text: product.how });
+      z += len + 6;
+    } else z = 6;
+    boxes.push({ key: 'bauteil', x: HX - 13, y: HY - 16, z, w: 26, h: 28, d: 3, c: 'wood' });
+    marks.push({ n: marks.length + 1, at: [HX - 9, HY + 8, z + 3], title: 'Das Teil, das du aufhängst', text: 'Dicke des Teils zur Schraubenlänge dazurechnen.' });
+    z += 9;
+    if (look === 'glue' || look === 'bolt') {
+      boxes.push(zc(z, 3.5, 8, { key: 'mutter', c: 'tool' }));
+      marks.push({ n: marks.length + 1, at: [HX, HY + 7, z + 2], title: 'Scheibe und Mutter', text: 'Mit dem im Datenblatt genannten Drehmoment anziehen.' });
+    } else if (look !== 'concrete-screw') {
+      boxes.push(zc(z, 20, 2.8, { key: 'schraube', c: 'tool' }), zc(z + 20, 2.2, 6.5, { key: 'schraubenkopf', c: 'tool' }));
+      marks.push({ n: marks.length + 1, at: [HX, HY + 6, z + 12], title: 'Schraube', text: look === 'none' ? 'Hält direkt im Holz.' : 'Durchmesser und Länge müssen zum Dübel passen – steht auf der Packung.' });
+    }
+  }
+  return (
+    <div className={thumb ? undefined : 'anchor-3d'} data-anchor3d={wall}>
+      <div className={thumb ? 'd3-stage' : 'd3-stage'}><Iso thumb={thumb} boxes={boxes} polys={polys} marks={marks} label={`Räumliche Skizze: Befestigung in ${wall}${product ? ` mit ${product.name}` : ''}`} note={thumb || !product ? undefined : 'Nummern = Reihenfolge beim Montieren'} /></div>
+      {!thumb && <MarkLegend marks={marks} />}
+    </div>
+  );
+}

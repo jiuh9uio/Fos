@@ -1,1 +1,0 @@
-export{n as default}from"./MachiningPage-Bxc9TrcK.js";

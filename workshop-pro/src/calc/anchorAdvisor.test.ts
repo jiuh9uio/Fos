@@ -1,0 +1,74 @@
+import { describe, expect, it } from 'vitest';
+import { CalcError } from '../core/num';
+import { FISCHER, WALLS } from '../data/fischerAnchors';
+import { advise, checkLoad, classOf } from './anchorAdvisor';
+
+const flat = { wall: 'beton' as const, weight: 20, points: 2, projecting: false, lever: 0, height: 0 };
+
+describe('Dübel-Berater', () => {
+  it('flach an der Wand: nur Querlast, gleichmäßig auf die Punkte verteilt', () => {
+    const r = advise(flat);
+    expect(r.force).toBeCloseTo(196.2, 6);
+    expect(r.shear).toBeCloseTo(98.1, 6);
+    expect(r.tension).toBe(0);
+    expect(r.perPointKg).toBeCloseTo(10, 6);
+    expect(r.cls).toBe('leicht');
+  });
+
+  it('auskragend: Zug je oberem Punkt = G · a / (h · n_oben), maßgebend ist die Resultierende', () => {
+    const r = advise({ ...flat, weight: 40, points: 4, projecting: true, lever: 200, height: 400 });
+    // G = 392,4 N; Querlast 98,1 N; Zug = 392,4 · 200 / (400 · 2) = 98,1 N
+    expect(r.topPoints).toBe(2);
+    expect(r.tension).toBeCloseTo(98.1, 6);
+    expect(r.perPoint).toBeCloseTo(98.1 * Math.SQRT2, 6);
+    expect(r.cls).toBe('mittel');
+  });
+
+  it('Einteilung: Grenzen bei 100 N und 500 N je Punkt', () => {
+    expect(classOf(100)).toBe('leicht');
+    expect(classOf(100.1)).toBe('mittel');
+    expect(classOf(500)).toBe('mittel');
+    expect(classOf(500.1)).toBe('schwer');
+  });
+
+  it('Vorschläge passen zu Wand und Last; Einkleben erst ab mittlerer Last und nie in Gipskarton oder Holz', () => {
+    const beton = advise({ ...flat, weight: 60, points: 2 });
+    expect(beton.cls).toBe('mittel');
+    expect(beton.products.map((p) => p.id)).toEqual(expect.arrayContaining(['duopower', 'sx-plus', 'fbs', 'faz']));
+    expect(beton.glue.map((p) => p.id)).toEqual(['fis']);
+    expect(advise(flat).glue).toEqual([]);
+    const loch = advise({ ...flat, wall: 'lochstein', weight: 60 });
+    expect(loch.glue.map((p) => p.id)).toEqual(['fis-sieb']);
+    expect(loch.products.some((p) => p.id === 'sx-plus')).toBe(false);
+    const gk = advise({ ...flat, wall: 'gipskarton', weight: 60 });
+    expect(gk.glue).toEqual([]);
+    expect(gk.products.map((p) => p.id)).toEqual(expect.arrayContaining(['duotec', 'duohm']));
+    expect(gk.warnings.join(' ')).toContain('Metallständer');
+    const holz = advise({ ...flat, wall: 'holz', weight: 200 });
+    expect(holz.products.map((p) => p.id)).toEqual(['holzschraube']);
+  });
+
+  it('schwer in Gipskarton: kein Produkt, deutliche Warnung', () => {
+    const r = advise({ ...flat, wall: 'gipskarton', weight: 150, points: 2 });
+    expect(r.cls).toBe('schwer');
+    expect(r.products).toEqual([]);
+    expect(r.warnings.join(' ')).toContain('kein Dübel hinterlegt');
+  });
+
+  it('Datenblatt-Vergleich: Auslastung in Prozent', () => {
+    expect(checkLoad(98.1, 0.2)).toEqual({ ok: true, usage: expect.closeTo(49.05, 6) });
+    expect(checkLoad(300, 0.2).ok).toBe(false);
+    expect(() => checkLoad(100, 0)).toThrow(CalcError);
+  });
+
+  it('weist ungültige Eingaben zurück', () => {
+    expect(() => advise({ ...flat, weight: 0 })).toThrow(CalcError);
+    expect(() => advise({ ...flat, points: 0 })).toThrow(CalcError);
+    expect(() => advise({ ...flat, projecting: true, lever: 200, height: 0 })).toThrow(CalcError);
+  });
+
+  it('Daten: jede Wand hat für leichte Last einen Vorschlag; keine Lastwerte in den Produkttexten', () => {
+    for (const w of WALLS) expect(advise({ ...flat, wall: w.id, weight: 2, points: 2 }).products.length, w.id).toBeGreaterThan(0);
+    for (const p of FISCHER) expect(`${p.name} ${p.kind} ${p.how}`, p.id).not.toMatch(/\d+\s*(kN|kg|N)\b/);
+  });
+});
