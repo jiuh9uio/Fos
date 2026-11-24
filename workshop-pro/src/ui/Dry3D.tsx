@@ -78,7 +78,7 @@ export function Wall3D({ e, studs, boardWidth, spacing, thumb }: { e: WallElemen
         {[...dimL, ...dimH].map((p, i) => <circle key={i} cx={p[0]} cy={p[1]} r={lw * 2.2} className="d3-dot" />)}
         <text x={mid(...dimL)[0]} y={mid(...dimL)[1] + fs * 1.25} fontSize={fs} textAnchor="middle" className="d3-t">Länge {m(L)}</text>
         <text x={mid(...dimH)[0] - fs * 0.5} y={mid(...dimH)[1]} fontSize={fs} textAnchor="end" className="d3-t">Höhe {m(H)}</text>
-        <text x={P((cover + L) / 2, H, T)[0]} y={-H - fs * 0.9} fontSize={fs * 0.85} textAnchor="middle" className="d3-t d3-t2">{positions.length} Ständer · alle {fmt(spacing / 10, 1)} cm</text>
+        <text x={maxX - fs * 0.4} y={minY + fs * 1.2} fontSize={fs * 0.85} textAnchor="end" className="d3-t d3-t2">{positions.length} Ständer · alle {fmt(spacing / 10, 1)} cm</text>
       </>}
     </svg>
   );

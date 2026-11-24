@@ -11,6 +11,7 @@ import { useModuleState } from '../store/useModuleState';
 import { JointDiagram } from '../ui/Diagrams';
 import { Card, Errors, Notice, NumField, PageHeader, SaveBar, SelectField, Stat, Steps, Tabs } from '../ui/components';
 import { stepTitle } from '../ui/CalcPicker';
+import { Dovetail3D, Finger3D } from '../ui/Scenes3D';
 
 export const JOINT_MODULE = 'verbindungen';
 
@@ -99,6 +100,7 @@ function DovetailCalc({ state, onChange }: { state: JointState['dt']; onChange: 
         {error && <Errors errors={[error]} />}
         {result && (
           <>
+            <div className="d3-stage d3-narrow no-print"><Dovetail3D i={state} r={result} /></div>
             <DovetailSvg r={result} width={state.width} lu={lu} />
             <div className="stats">
               <Stat primary label="Schwalbe breit (Stirn)" value={fmtLength(result.tailWide, lu)} />
@@ -183,6 +185,7 @@ function FingerCalc({ state, onChange }: { state: JointState['finger']; onChange
       {error && <Errors errors={[error]} />}
       {r && (
         <>
+          <div className="d3-stage d3-narrow no-print"><Finger3D width={state.width} thickness={state.thickness} r={r} /></div>
           <svg className="joint-svg" viewBox={`${-state.width * 0.03} ${-state.width * 0.03} ${state.width * 1.06} ${r.depth * 2.2 + state.width * 0.06}`} role="img" aria-label="Maßstäbliche Zeichnung der Fingerzinken">
             <rect x={0} y={r.depth} width={state.width} height={r.depth * 1.2} className="wood" />
             {Array.from({ length: r.count }, (_, i) => (

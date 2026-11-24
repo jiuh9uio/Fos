@@ -1018,4 +1018,21 @@ svg.d3 { display: block; width: 100%; height: auto; max-height: 52vh; stroke-lin
 .d3 .d3-t { fill: var(--text); stroke: none; font-weight: 700; }
 .d3 .d3-t2 { fill: var(--muted); font-weight: 600; }
 
+
+/* ───────── Räumliche Skizzen 1.0 (Iso-Baukasten) ───────── */
+.iso .iso-b polygon, .iso > polygon { stroke: color-mix(in srgb, var(--f) 55%, #1a2330); }
+.iso .iso-t { fill: color-mix(in srgb, var(--f), #fff 22%); }
+.iso .iso-l { fill: var(--f); }
+.iso .iso-r { fill: color-mix(in srgb, var(--f), #000 20%); }
+.c-wood { --f: #dcae6e; } .c-wood2 { --f: #c18d4e; } .c-back { --f: #b9c1c9; } .c-metal { --f: #9fb0bf; } .c-concrete { --f: #b3b8bd; } .c-concrete2 { --f: #a3a9af; }
+.c-brick { --f: #c8744f; } .c-plaster { --f: #ecebe4; } .c-earth { --f: #8a6a4b; } .c-ins { --f: #f2c94c; } .c-tile { --f: #dfe6ea; } .c-glass { --f: #8fd0e8; } .c-wall { --f: #d9dde1; } .c-floor { --f: #c9a87a; } .c-fence { --f: #6f9c64; }
+.iso .c-glass polygon { fill-opacity: 0.6; }
+.d3-pair { display: grid; gap: 0.8rem; align-content: start; }
+.d3-narrow { max-width: 34rem; margin: 0 0 1rem; }
+.calc-3d { min-width: 0; }
+.calc-top > .calc-3d { align-self: start; }
+.d3-empty { padding: 1.2rem; border: 1px dashed var(--border); border-radius: 14px; }
+.pick-thumb .d3-stage { border: 0; padding: 0.15rem; border-radius: 0; background: none; height: 100%; box-sizing: border-box; }
+.pick-thumb .d3-stage svg { height: 100% !important; }
+
 @media print { .diagram { background: #fff; box-shadow: none; border-color: #999; } .ca-m, .ca-tool, .ca-w, .dg-f, .dg-w { filter: none; fill: #eee; } .stats .stat.primary::after { display: none; } }

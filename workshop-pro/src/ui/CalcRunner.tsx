@@ -4,6 +4,7 @@ import { useSettings } from '../store/settings';
 import { Errors, Field, formatValue, Notice, NumInput, Stat, Steps } from './components';
 import { CalcArt, hasCalcArt } from './CalcArt';
 import { StepLabel } from './CalcPicker';
+import { Calc3D, hasCalc3D } from './Scenes3D';
 import { CalcDiagram, hasCalcDiagram } from './Diagrams';
 
 /** Rendert einen deklarativen Rechner (CalcDef): Formular, Ergebnis, Rechenweg. */
@@ -21,8 +22,8 @@ export function CalcRunner({ def, values, onChange }: { def: CalcDef; values?: R
     <div className="calc">
       {def.description && <p className="muted">{def.description}</p>}
       <StepLabel n={2}>Werte eintragen</StepLabel>
-      <div className={hasCalcDiagram(def.id) || hasCalcArt(def) ? 'calc-top' : undefined}>
-      {hasCalcDiagram(def.id) ? <CalcDiagram id={def.id} def={def} values={v} /> : <CalcArt def={def} values={v} />}
+      <div className={hasCalc3D(def.id) || hasCalcDiagram(def.id) || hasCalcArt(def) ? 'calc-top' : undefined}>
+      {hasCalc3D(def.id) ? <Calc3D def={def} values={v} /> : hasCalcDiagram(def.id) ? <CalcDiagram id={def.id} def={def} values={v} /> : <CalcArt def={def} values={v} />}
       <div className="form-grid">
         {def.inputs.map((i) =>
           i.options ? (

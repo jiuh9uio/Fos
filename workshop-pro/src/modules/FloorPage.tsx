@@ -12,6 +12,7 @@ import { useModuleState } from '../store/useModuleState';
 import { FloorPlanner } from './FloorPlanner';
 import { attempt, PlanFrame, ShopCard, Slider } from './FloorShared';
 import { Card, Errors, Notice, NumField, PageHeader, SaveBar, SelectField, Stat, Steps, Tabs } from '../ui/components';
+import { Deck3D } from '../ui/Scenes3D';
 
 export const FLOOR_MODULE = 'boden';
 
@@ -250,6 +251,7 @@ function Deck({ s, patch }: { s: FloorState; patch: (p: Partial<FloorState>) => 
       {error && <Errors errors={[error]} />}
       {r && (
         <Card title="Material und Plan" actions={<button className="btn no-print" onClick={() => window.print()}><Printer size={16} /> Drucken / PDF</button>}>
+          <div className="d3-stage d3-narrow no-print"><Deck3D d={d} r={r} /></div>
           <DeckSvg d={d} r={r} />
           <p className="muted small">Draufsicht: Dielen waagerecht, Unterkonstruktion (dunkel) quer darunter. Rahmen = Sollmaß.</p>
           <div className="stats">

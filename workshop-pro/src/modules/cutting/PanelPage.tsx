@@ -13,6 +13,7 @@ import { MachinePark } from './MachinePark';
 import { SawGuide } from './SawGuide';
 import { partColor, SheetSvg } from './SheetSvg';
 import { stepTitle } from '../../ui/CalcPicker';
+import { Panel3D } from '../../ui/Scenes3D';
 
 export const PANEL_MODULE = 'zuschnitt-platte';
 
@@ -281,6 +282,7 @@ export function PanelPage() {
                 <ul>{result.unplaced.map((u) => <li key={u.partId}>{u.qty} × {u.name} – {u.reason}</li>)}</ul>
               </Notice>
             )}
+            {result.sheets[0] && <div className="d3-stage d3-narrow no-print"><Panel3D sheet={result.sheets[0]} kerf={deferred.options.kerf} /></div>}
             <div className="stats">
               <Stat primary label="Platten" value={result.stats.sheetCount} sub={solution.lowerBoundSheets !== null ? `Flächen-Untergrenze: ${solution.lowerBoundSheets}` : undefined} />
               <Stat primary label="Materialausnutzung" value={`${fmt(result.stats.utilization * 100, 1)} %`} sub={`${fmtArea(result.stats.partsArea, lu)} von ${fmtArea(result.stats.stockArea, lu)}`} />

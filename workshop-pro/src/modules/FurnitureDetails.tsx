@@ -4,6 +4,7 @@ import { fmtLength } from '../core/units';
 import { useSettings } from '../store/settings';
 import { useModuleState } from '../store/useModuleState';
 import { Card, Errors, Notice, NumField, SaveBar, Stat, Steps } from '../ui/components';
+import { Drawer3D } from '../ui/Scenes3D';
 
 export const DETAIL_MODULE = 'moebelbau-detail';
 
@@ -58,6 +59,7 @@ export function DrawerTab() {
         {error && <Errors errors={[error]} />}
         {r && (
           <>
+            <div className="d3-stage d3-narrow no-print"><Drawer3D i={d} r={r} /></div>
             <div className="stats">
               <Stat primary label="Schubkasten außen (B × L)" value={`${fmtLength(r.outerWidth, lu, false)} × ${fmtLength(d.depth, lu)}`} />
               <Stat primary label="Blendenhöhe" value={fmtLength(r.frontHeight, lu)} sub={`${d.count} gleich hohe Blenden`} />

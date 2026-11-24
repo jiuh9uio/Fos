@@ -1,0 +1,54 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { cleanup, render } from '@testing-library/react';
+import { cabinet } from '../calc/cabinet';
+import { dovetail, fingerJoint } from '../calc/dovetail';
+import { GEOMETRY_CALCS } from '../calc/geometry';
+import { AUSBAU_CALCS } from '../calc/technik';
+import { BAU_CALCS, DACH_CALCS, GARTEN_CALCS } from '../calc/trades/bau';
+import { defaultValues } from '../core/calcdef';
+import { sortBoxes, type Box } from '../ui/Iso';
+import { Calc3D, Finger3D, hasCalc3D, Dovetail3D } from '../ui/Scenes3D';
+
+afterEach(cleanup);
+
+describe('Räumliche Skizzen', () => {
+  it('Zeichenreihenfolge: hinten vor vorn, unten vor oben', () => {
+    const a: Box = { key: 'hinten', x: 0, y: 0, z: 0, w: 10, h: 10, d: 1 }, b: Box = { key: 'vorn', x: 0, y: 0, z: 5, w: 10, h: 10, d: 1 }, c: Box = { key: 'oben', x: 0, y: 10, z: 0, w: 10, h: 1, d: 6 };
+    expect(sortBoxes([c, b, a]).map((x) => x.key)).toEqual(['hinten', 'vorn', 'oben']);
+  });
+
+  it('jede räumliche Rechner-Skizze lässt sich mit den Vorgabewerten zeichnen und zeigt Eingabewerte', () => {
+    const all = [...GEOMETRY_CALCS, ...BAU_CALCS, ...DACH_CALCS, ...GARTEN_CALCS, ...AUSBAU_CALCS].filter((c) => hasCalc3D(c.id));
+    expect(all.length).toBeGreaterThan(15);
+    for (const def of all) {
+      const { container } = render(<Calc3D def={def} values={defaultValues(def)} />);
+      expect(container.querySelectorAll('svg.iso polygon').length, def.id).toBeGreaterThan(2);
+      expect((container.textContent ?? '').length, def.id).toBeGreaterThan(3);
+      cleanup();
+    }
+  });
+
+  it('Treppe: Stufenzahl folgt der Geschosshöhe', () => {
+    const def = BAU_CALCS.find((c) => c.id === 'treppe')!;
+    const { container } = render(<Calc3D def={def} values={{ ...defaultValues(def), h: 2700, sw: 180 }} />);
+    expect(container.querySelectorAll('[data-box^="stufe-"]')).toHaveLength(15);
+  });
+
+  it('ungültige Maße: Hinweis statt Zeichnung', () => {
+    const def = GEOMETRY_CALCS.find((c) => c.id === 'quader')!;
+    const { container } = render(<Calc3D def={def} values={{ l: 0, b: 100, h: 20 }} />);
+    expect(container.querySelector('svg')).toBeNull();
+    expect(container.textContent).toContain('Skizze erscheint');
+  });
+
+  it('Zinken: Fingerzahl und Schwalbenzahl stimmen mit der Rechnung überein', () => {
+    const f = fingerJoint(120, 18, 11);
+    const a = render(<Finger3D width={120} thickness={18} r={f} />);
+    expect(a.container.querySelectorAll('[data-box^="a-"]')).toHaveLength(f.count);
+    const i = { width: 150, pinBoardThickness: 18, tailBoardThickness: 18, tails: 3, ratio: 6, pinNarrow: 6, edgePinNarrow: 9, allowance: 0 };
+    const r = dovetail(i);
+    const b = render(<Dovetail3D i={i} r={r} />);
+    expect(b.container.querySelectorAll('[data-poly^="schwalbe-"]')).toHaveLength(3);
+    void cabinet;
+  });
+});

@@ -12,6 +12,7 @@ import { CabinetShop } from './CabinetShop';
 import { DrawerTab, FittingsTab } from './FurnitureDetails';
 import { PANEL_DEFAULTS, PANEL_MATERIALS, PANEL_MODULE, type PanelState } from './cutting/PanelPage';
 import { stepTitle } from '../ui/CalcPicker';
+import { Cabinet3D } from '../ui/Scenes3D';
 
 export const CABINET_MODULE = 'moebelbau';
 
@@ -145,7 +146,7 @@ function CorpusTab() {
         <>
           <Card title={stepTitle(2, 'Vorschau prüfen')}>
             <div className="cabinet-layout">
-              <CabinetSvg s={s} r={r} />
+              <div className="d3-pair"><div className="d3-stage no-print"><Cabinet3D s={s} r={r} /></div><CabinetSvg s={s} r={r} /></div>
               <div>
                 <div className="stats">
                   <Stat primary label="Innenmaß B × H" value={`${fmtLength(r.innerWidth, lu, false)} × ${fmtLength(r.innerHeight, lu)}`} />

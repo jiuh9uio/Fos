@@ -15,6 +15,7 @@ import { useGuide } from '../../ui/useGuide';
 import { MachinePark, ToolAdvice } from './MachinePark';
 import { partColor } from './SheetSvg';
 import { stepTitle } from '../../ui/CalcPicker';
+import { Bars3D } from '../../ui/Scenes3D';
 
 export const LINEAR_MODULE = 'zuschnitt-leiste';
 
@@ -236,6 +237,7 @@ export function LinearPage() {
           </Card>
 
           <Card title={stepTitle(5, 'Zuschnittplan')} actions={<button className="btn primary no-print" onClick={() => setGuide(true)}><Play size={16} /> Schnittführung starten</button>}>
+            <div className="d3-stage d3-narrow no-print"><Bars3D bars={result.bars} /></div>
             <ol className="bar-list">
               {result.bars.map((b, bi) => (
                 <li key={bi}>
