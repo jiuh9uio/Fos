@@ -16,6 +16,8 @@ export function wallBoxes(wall: WallId): { boxes: Box[]; polys: Poly[] } {
       { key: 'staender-l', x: 6, y: 0, z: -16.5, w: 4, h: H, d: 14, c: 'metal' }, { key: 'staender-r', x: 68, y: 0, z: -16.5, w: 4, h: H, d: 14, c: 'metal' },
       { key: 'platte', x: 0, y: 0, z: -2.5, w: W, h: H, d: 2.5, c: 'wall' },
     ];
+  } else if (wall === 'blech') {
+    boxes = [{ key: 'profil-hinten', x: 0, y: 0, z: -22, w: W, h: H, d: 1.6, c: 'metal' }, { key: 'profil-unten', x: 0, y: 0, z: -20.4, w: W, h: 1.6, d: 18.8, c: 'metal' }, { key: 'profil-oben', x: 0, y: H - 1.6, z: -20.4, w: W, h: 1.6, d: 18.8, c: 'metal' }, { key: 'blech', x: 0, y: 0, z: -1.6, w: W, h: H, d: 1.6, c: 'metal' }];
   } else if (wall === 'wdvs') {
     boxes = [{ key: 'wand', x: 0, y: 0, z: -40, w: W, h: H, d: 22, c: 'brick' }, { key: 'daemmung', x: 0, y: 0, z: -18, w: W, h: H, d: 16, c: 'ins' }, { key: 'putz', x: 0, y: 0, z: -2, w: W, h: H, d: 2, c: 'plaster' }];
   } else if (wall === 'vollstein') {

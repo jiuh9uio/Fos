@@ -5,7 +5,7 @@ import { DRILL_MATERIALS, DRILL_TOOLS, VC_SOURCE, vcRange, type DrillMaterialId,
 import { useSettings } from '../store/settings';
 import { useModuleState } from '../store/useModuleState';
 import { Drill3D } from '../ui/Scenes3D';
-import { Card, Errors, Notice, NumField, PageHeader, SaveBar, SelectField, Stat, Steps } from '../ui/components';
+import { Card, Errors, Notice, NumField, PageHeader, SaveBar, Stat, Steps } from '../ui/components';
 import { stepTitle } from '../ui/CalcPicker';
 
 export const DRILL_MODULE = 'bohren';
@@ -67,9 +67,19 @@ export default function DrillingPage() {
       <PageHeader moduleId={DRILL_MODULE} title="Bohrtechnik" subtitle="Drehzahl, Vorschub, Bearbeitungszeit, Senktiefe und Bohrlochvolumen" />
       <Card title={stepTitle(1, 'Was bohrst du womit?')}>
         <div className="d3-narrow"><Drill3D d={s.d} depth={s.depth} labels={[Number.isFinite(s.d) ? `Ø ${fmt(s.d, 2)} mm` : '', Number.isFinite(s.depth) ? `${fmt(s.depth, 1)} mm tief` : '', ok ? `n ${fmt(n, 0)} 1/min` : '', vf.value !== undefined ? `f ${fmt(s.feed, 2)} mm/U` : '']} /></div>
-        <div className="form-grid">
-          <SelectField label="Werkstoff" value={s.material} onChange={(v) => patch({ material: v })} options={DRILL_MATERIALS.map((m) => ({ value: m.id, label: m.label }))} />
-          <SelectField label="Bohrertyp" value={s.tool} onChange={(v) => patch({ tool: v })} options={DRILL_TOOLS.map((t) => ({ value: t.id, label: t.label }))} />
+        <div className="field">
+          <span className="field-label">In was bohrst du?</span>
+          <div className="choice-row" role="group" aria-label="Werkstoff">
+            {DRILL_MATERIALS.map((m) => <button key={m.id} type="button" className={`choice-btn ${m.id === s.material ? 'on' : ''}`} aria-pressed={m.id === s.material} onClick={() => patch({ material: m.id })}>{m.label}</button>)}
+          </div>
+        </div>
+        <div className="field" style={{ marginTop: '0.8rem' }}>
+          <span className="field-label">Mit welchem Bohrer?</span>
+          <div className="choice-row" role="group" aria-label="Bohrertyp">
+            {DRILL_TOOLS.map((t) => <button key={t.id} type="button" className={`choice-btn ${t.id === s.tool ? 'on' : ''}`} aria-pressed={t.id === s.tool} onClick={() => patch({ tool: t.id })}>{t.label}</button>)}
+          </div>
+        </div>
+        <div className="form-grid" style={{ marginTop: '0.9rem' }}>
           <NumField label="Werkzeugdurchmesser" length value={s.d} onChange={(v) => patch({ d: v })} />
           <NumField label="Höchstdrehzahl (Maschine / Werkzeug)" unit="1/min" value={s.maxRpm} onChange={(v) => patch({ maxRpm: v })} help="Kleinerer Wert aus Maschine und Werkzeugkennzeichnung" />
           <NumField label="Schnittgeschwindigkeit vc (optional)" unit="m/min" allowEmpty placeholder={range ? `Richtwert ${fmt((range.min + range.max) / 2, 0)}` : 'Herstellerangabe'} value={s.vc} onChange={(v) => patch({ vc: v })} help="Leer = Mitte des Richtwertbereichs" />

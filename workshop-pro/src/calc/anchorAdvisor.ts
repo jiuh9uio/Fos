@@ -22,6 +22,8 @@ export interface AdvisorInput {
   front: boolean;
   /** senkrechter Abstand zwischen oberer Befestigung und unterer Auflagekante in mm (nur bei „ragt“) */
   height: number;
+  /** Dübel in der oberen Reihe (nur bei „ragt“); fehlt = die Hälfte, aufgerundet */
+  top?: number;
 }
 export interface AdvisorResult {
   /** Gewichtskraft gesamt in N */
@@ -57,7 +59,11 @@ export function advise(i: AdvisorInput): AdvisorResult {
   if (!Number.isInteger(i.points) || i.points < 1 || i.points > 40) throw new CalcError('Befestigungspunkte: Bitte eine ganze Zahl von 1 bis 40 eingeben.');
   const force = weight * G;
   const shear = force / i.points;
-  const topPoints = Math.max(1, Math.ceil(i.points / 2));
+  let topPoints = Math.max(1, Math.ceil(i.points / 2));
+  if (i.mount === 'ragt' && i.top !== undefined && Number.isFinite(i.top)) {
+    if (!Number.isInteger(i.top) || i.top < 1 || i.top > i.points) throw new CalcError('Dübel oben: Bitte eine ganze Zahl von 1 bis zur Gesamtzahl der Dübel eingeben.');
+    topPoints = i.top;
+  }
   let tension = 0, lever = 0, leverFactor = 0, shearEff = shear;
   const f = (n: number, d = 0) => n.toFixed(d).replace('.', ',');
   const steps = [`Gewichtskraft = ${f(weight, 1)} kg · 9,81 = ${f(force)} N`];
@@ -80,11 +86,11 @@ export function advise(i: AdvisorInput): AdvisorResult {
   if (tension > 0 && shearEff > 0) steps.push(`Maßgebend je Punkt = √(${f(shear)}² + ${f(tension)}²) = ${f(perPoint)} N`);
   const cls = classOf(perPoint);
   const order: LoadClass[] = ['leicht', 'mittel', 'schwer'];
-  const fits = (p: FischerProduct) => p.walls.includes(i.wall) && p.classes.includes(cls);
+  const fits = (p: FischerProduct) => p.walls.includes(i.wall) && p.classes.includes(cls) && (i.mount !== 'decke' || !!p.ceiling);
   const products = FISCHER.filter((p) => !p.glue && fits(p));
-  const glue = FISCHER.filter((p) => p.glue && p.walls.includes(i.wall) && order.indexOf(cls) >= 1 && p.classes.includes(cls));
+  const glue = FISCHER.filter((p) => p.glue && order.indexOf(cls) >= 1 && fits(p));
   const warnings: string[] = [];
-  if (i.mount === 'decke') warnings.push('Über Kopf zieht die ganze Last aus dem Dübel. Für Decken nur Produkte nehmen, die der Hersteller ausdrücklich für Zuglast an der Decke freigibt, und im Datenblatt die Zuglast vergleichen.');
+  if (i.mount === 'decke') warnings.push('Über Kopf zieht die ganze Last aus dem Dübel. Die Vorschläge sind nach Fachwissen auf dafür gebräuchliche Arten begrenzt (Kunststoff-Spreizdübel sind ausgeblendet) – ob das Produkt für die Decke freigegeben ist, steht im Datenblatt. Dort die Zuglast vergleichen.');
   if (i.mount === 'ragt' && leverFactor > 1) warnings.push(`Ungünstiger Hebel: Die oberen Dübel müssen zusammen das ${f(leverFactor, 1)}-Fache des Gewichts halten. Höher befestigen, näher an die Wand rücken oder unten abstützen.`);
   if (i.mount === 'ragt' && tension > shear) warnings.push('Die Befestigung wird vor allem auf Zug belastet (aus der Wand heraus). Dafür zählt im Datenblatt die Zuglast, nicht die Querlast.');
   if (i.wall === 'gipskarton' && cls !== 'leicht') warnings.push('Hohlraumwand: Schweres gehört an die Metallständer, an eine eingebaute Verstärkung (Traverse, Holzplatte) oder verteilt auf viele Punkte.');

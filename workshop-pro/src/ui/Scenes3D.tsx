@@ -310,6 +310,42 @@ Object.assign(SCENES, {
   verlaengerung: (c) => (ok(c.v.m, c.v.l) ? wrench(`${c.t('m', 'Soll ')} · ${c.t('l', 'L ')} · ${c.t('e', 'E ')}`, 60, 16) : null),
 } satisfies Record<string, Scene>);
 
+/* ───────── Mechanik ───────── */
+const disc = (x: number, y: number, dia: number, thick: number, o: Partial<Box> = {}): Box => ({ x: x - dia / 2, y: y - dia / 2, z: 0, w: dia, h: dia, d: thick, cyl: 'z', c: 'metal', spin: true, ...o });
+const gears = (c: Ctx, note: string): ReturnType<Scene> => {
+  const { z1, z2 } = c.v; if (!ok(z1, z2)) return null;
+  const d1 = z1, d2 = z2, t = Math.max(d1, d2) * 0.18;
+  return { boxes: [disc(0, 0, d1, t, { key: 'rad-1' }), disc(0, 0, d1 * 0.25, t * 1.6, { key: 'welle-1', c: 'tool', spin: false }), disc((d1 + d2) / 2, 0, d2, t, { key: 'rad-2', c: 'tank' }), disc((d1 + d2) / 2, 0, d2 * 0.2, t * 1.6, { key: 'welle-2', c: 'tool', spin: false })],
+    marks: [{ n: 1, at: [0, d1 / 2, t], title: `Treibendes Rad: ${c.t('z1', '')} Zähne`, text: 'Hier kommt der Antrieb an.' }, { n: 2, at: [(d1 + d2) / 2, d2 / 2, t], title: `Getriebenes Rad: ${c.t('z2', '')} Zähne`, text: 'Mehr Zähne = dreht langsamer, aber kräftiger. Die Drehrichtung kehrt sich um.' }], note };
+};
+const leverBeam = (c: Ctx): ReturnType<Scene> => {
+  const { l1, l2 } = c.v; if (!ok(l1, l2)) return null;
+  const [a, b] = norm([l1, l2], 0.15), h = (a + b) * 0.05, w = (a + b) * 0.12, ph = (a + b) * 0.14;
+  return { boxes: [{ key: 'balken', x: -a, y: ph, z: 0, w: a + b, h, d: w, c: 'metal' }, { key: 'last', x: b - w, y: ph + h, z: 0, w, h: w, d: w, c: 'hot' }],
+    polys: [{ key: 'auflager', c: 'tool', shade: 'l', pts: [[-ph * 0.6, 0, w], [ph * 0.6, 0, w], [0, ph, w]] }, { c: 'tool', shade: 'r', pts: [[ph * 0.6, 0, w], [ph * 0.6, 0, 0], [0, ph, 0], [0, ph, w]] }],
+    marks: [{ n: 1, at: [-a, ph + h * 2.5, w / 2], title: `Hier drückst du: ${c.t('f1', '')}`, text: `Langer Arm ${c.t('l1', '')} – je länger, desto weniger Kraft brauchst du.` }, { n: 2, at: [0, ph * 0.45, w], title: 'Drehpunkt', text: 'Hier liegt der Hebel auf.' }, { n: 3, at: [b - w / 2, ph + h + w * 1.5, w / 2], title: 'Hier wirkt die Kraft auf die Last', text: `Kurzer Arm ${c.t('l2', '')} – hier kommt die verstärkte Kraft an.` }] };
+};
+Object.assign(SCENES, {
+  'zahnrad-uebersetzung': (c) => gears(c, c.t('n1', 'Antrieb ')),
+  'zahnrad-modul': (c) => gears(c, c.t('m', 'Modul ')),
+  riemen: (c) => {
+    const { d1, d2, a } = c.v; if (!ok(d1, d2, a) || a <= (d1 + d2) / 2) return null;
+    const t = Math.max(d1, d2) * 0.2, bt = Math.max(d1, d2) * 0.03, zb = t * 0.5;
+    return { boxes: [disc(0, 0, d1, t, { key: 'scheibe-1' }), disc(a, 0, d2, t, { key: 'scheibe-2', c: 'tank' })],
+      polys: [{ key: 'riemen-oben', c: 'cable', shade: 'l', pts: [[0, d1 / 2, zb + t * 0.5], [a, d2 / 2, zb + t * 0.5], [a, d2 / 2 + bt, zb + t * 0.5], [0, d1 / 2 + bt, zb + t * 0.5]] }, { key: 'riemen-unten', c: 'cable', shade: 'l', pts: [[0, -d1 / 2, zb + t * 0.5], [a, -d2 / 2, zb + t * 0.5], [a, -d2 / 2 - bt, zb + t * 0.5], [0, -d1 / 2 - bt, zb + t * 0.5]] }],
+      marks: [{ n: 1, at: [0, 0, t], title: `Treibende Scheibe ${c.t('d1', 'Ø ')}`, text: c.t('n1', 'dreht mit ') }, { n: 2, at: [a, 0, t], title: `Getriebene Scheibe ${c.t('d2', 'Ø ')}`, text: 'Größere Scheibe = langsamer und kräftiger.' }], note: c.t('a', 'Achsabstand ') };
+  },
+  feder: (c) => {
+    if (!ok(c.v.c1)) return null;
+    const boxes: Box[] = [{ x: -9, y: -2, z: -9, w: 18, h: 2, d: 18, c: 'tool' }];
+    for (let i = 0; i < 8; i++) boxes.push({ key: `windung-${i}`, x: -6, y: i * 3.2, z: -6, w: 12, h: 1.4, d: 12, cyl: 'y', c: 'metal', bore: 0.72 });
+    boxes.push({ x: -9, y: 8 * 3.2, z: -9, w: 18, h: 2, d: 18, c: 'hot' });
+    return { boxes, marks: [{ n: 1, at: [0, 8 * 3.2 + 4, 0], title: 'Hier wird gedrückt', text: `Federweg ${c.t('s', '')}` }, { n: 2, at: [6, 12, 6], title: `Feder ${c.t('c1', '')}`, text: 'Härtere Feder = mehr Kraft je Millimeter.' }] };
+  },
+} satisfies Record<string, Scene>);
+const wrenchOrBeam: Scene = (c) => (c.v.f1 !== undefined ? leverBeam(c) : ok(c.v.f, c.v.l) ? wrench(`${c.t('f', 'Kraft ')} · ${c.t('l', 'Hebel ')}`) : null);
+SCENES.hebel = wrenchOrBeam;
+
 /** Bohren: Werkstück mit Bohrer und Bohrfutter; beschriftet mit den Werten der Seite. */
 export function Drill3D({ d, depth, labels }: { d: number; depth: number; labels: string[] }) {
   if (!ok(d)) return null;

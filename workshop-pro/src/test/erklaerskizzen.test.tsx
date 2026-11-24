@@ -20,6 +20,10 @@ describe('Skizzen mit Erklärung', () => {
     }
   });
 
+  it('jede Arbeitsanleitung hat eine Übersicht', () => {
+    for (const g of GUIDES) expect(GUIDE_SCENES[g.id], g.id).toBeTruthy();
+  });
+
   it('Übersichten nennen keine Drehmoment- oder Druckwerte (Herstellerangabe)', () => {
     for (const s of Object.values(GUIDE_SCENES)) for (const m of s.marks) expect(`${m.title} ${m.text ?? ''}`).not.toMatch(/\d+\s*(Nm|bar)\b/);
   });

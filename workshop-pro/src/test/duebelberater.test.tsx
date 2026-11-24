@@ -21,6 +21,11 @@ describe('Dübel-Berater (Oberfläche)', () => {
     fireEvent.click(container.querySelector('[data-product="fis-sieb"]')!);
     expect(getByText('So wird eingeklebt')).toBeTruthy();
     expect(container.querySelector('[data-box="moertel"]')).not.toBeNull();
+    fireEvent.click(container.querySelector('[data-product="duopower"]')!);
+    expect(getByText('Größe, Bohrer und Schraube')).toBeTruthy();
+    fireEvent.click(getByRole('button', { name: '10 × 50' }));
+    expect(container.textContent).toContain('Ø 10 mm');
+    expect(container.textContent).toContain('mindestens 60 mm tief');
     const input = getByLabelText(/Empfohlene Last laut Datenblatt/) as HTMLInputElement;
     fireEvent.change(input, { target: { value: '0,8' } });
     expect(container.textContent).toMatch(/Passt: Du nutzt \d+ % der empfohlenen Last/);

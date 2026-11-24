@@ -43,6 +43,22 @@ describe('Dübel-Berater', () => {
     expect(r.warnings.join(' ')).toContain('Über Kopf');
   });
 
+  it('Dübel oben frei wählbar: mehr obere Dübel teilen den Zug', () => {
+    const base = { ...flat, weight: 30, points: 6, mount: 'ragt' as const, depth: 300, height: 300 };
+    expect(advise(base).topPoints).toBe(3);
+    expect(advise({ ...base, top: 2 }).tension).toBeCloseTo(1.5 * advise(base).tension, 9);
+    expect(() => advise({ ...base, top: 7 })).toThrow(CalcError);
+  });
+
+  it('Decke: Kunststoff-Spreizdübel sind ausgeblendet; Blech hat eigene Befestiger', () => {
+    const d = advise({ ...flat, mount: 'decke', weight: 30, points: 2 });
+    expect(d.products.map((p) => p.id)).toEqual(expect.arrayContaining(['fna', 'ea', 'faz', 'fbs']));
+    expect(d.products.some((p) => ['duopower', 'sx-plus', 'ux', 'n'].includes(p.id))).toBe(false);
+    const b = advise({ ...flat, wall: 'blech', weight: 4 });
+    expect(b.products.map((p) => p.id)).toEqual(['blindniet', 'nietmutter', 'bohrschraube']);
+    expect(b.glue).toEqual([]);
+  });
+
   it('Einteilung: Grenzen bei 100 N und 500 N je Punkt', () => {
     expect(classOf(100)).toBe('leicht');
     expect(classOf(100.1)).toBe('mittel');
