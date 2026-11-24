@@ -3,6 +3,7 @@ import { CalcError, fmt } from '../core/num';
 import { BREAKER_RATINGS, LAYING_METHODS, TEMP_FACTORS, VERIFIED_SECTIONS, type LayingMethod } from '../data/cableData';
 import { useModuleState } from '../store/useModuleState';
 import { Card, Errors, Notice, NumField, SaveBar, SelectField, Stat, Steps } from '../ui/components';
+import { stepTitle } from '../ui/CalcPicker';
 
 export const CABLE_MODULE = 'leitung';
 const DEFAULTS: CableInput = { phases: 1, current: 16, cosPhi: 1, length: 20, method: 'C', ambientTemp: 30, circuits: 1, factorOverride: NaN, breaker: 0, characteristic: 'B', dropLimitPercent: 3, sourceImpedance: 0.3, kappa: 56 };
@@ -21,7 +22,7 @@ export function CablePanel() {
   }
   return (
     <>
-      <Card title="Leitungsdimensionierung (Endstromkreis, LS-Schalter, Kupfer / PVC)">
+      <Card title={stepTitle(1, 'Leitung: Stromkreis beschreiben')}>
         <div className="form-grid">
           <SelectField label="Netz" value={s.phases} onChange={(v) => patch({ phases: v })} options={[{ value: 1 as const, label: 'Wechselstrom 230 V' }, { value: 3 as const, label: 'Drehstrom 400 V' }]} />
           <NumField label="Betriebsstrom Ib" unit="A" value={s.current} onChange={(v) => patch({ current: v })} />

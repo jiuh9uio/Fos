@@ -976,4 +976,46 @@ button.nav-heading svg { color: var(--muted); transition: transform 0.2s; }
 .pick-thumb * { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { .pick { transition: none; } }
 
+
+/* ───────── Einfach 1.2: Konfigurator in allen Bereichen, räumliche Skizzen ───────── */
+.card-head h2 .step-label { margin: 0; }
+.pick-big { grid-template-columns: 8.4rem 1fr auto; min-height: 104px; }
+.pick-big .pick-thumb { width: 8.4rem; height: 5.6rem; background: color-mix(in srgb, var(--accent) 6%, var(--surface)); }
+.pick-text strong { overflow-wrap: anywhere; hyphens: auto; }
+.pick-big .pick-text .muted { -webkit-line-clamp: 3; }
+.pick-thumb svg.d3 { padding: 0.2rem; box-sizing: border-box; }
+.el-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+.el-chip { display: inline-flex; align-items: stretch; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; background: var(--surface-2); }
+.el-chip button { background: none; border: 0; color: var(--text); font: inherit; cursor: pointer; padding: 0.45rem 0.85rem; min-height: 40px; }
+.el-chip button.x { padding: 0 0.7rem 0 0.35rem; color: var(--muted); display: grid; place-items: center; }
+.el-chip button.x:hover { color: var(--danger); }
+.el-chip.on { border-color: var(--accent); background: var(--accent-bg); }
+.el-chip.on button:first-child { font-weight: 650; color: var(--accent); }
+.d3-top { align-items: start; }
+.d3-stage { border-radius: 18px; border: 1px solid var(--border); padding: 0.6rem; background: radial-gradient(120% 90% at 30% 0%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 60%), var(--surface-2); }
+svg.d3 { display: block; width: 100%; height: auto; max-height: 52vh; stroke-linejoin: round; stroke-linecap: round; }
+.d3 polygon, .d3 polyline { stroke: color-mix(in srgb, var(--text) 45%, transparent); fill: none; }
+.d3 .d3-board { fill: #e9edf0; stroke: #9aa5ae; }
+.d3 .d3-board2 { fill: #f6f8f9; }
+.d3 .d3-board-edge { fill: #c3ccd3; stroke: #9aa5ae; }
+.d3 .d3-back { fill: #cfd6dc; stroke: #9aa5ae; opacity: 0.75; }
+.d3 .d3-mass { fill: #a8695a; stroke: #7c4a3f; opacity: 0.85; }
+.d3 .d3-joint { stroke: #9aa5ae; stroke-dasharray: 60 45; }
+.d3 .d3-ins { fill: #f2c94c; stroke: #c99a1c; opacity: 0.9; }
+.d3 .d3-stud { fill: #b9c4cf; stroke: #6f7d8a; }
+.d3 .d3-stud-side { fill: #8996a3; stroke: #6f7d8a; }
+.d3 .d3-rail { fill: #9fb0bf; stroke: #63717e; }
+.d3 .d3-rail-top { fill: #c9d4de; stroke: #63717e; }
+.d3 .d3-rail-side { fill: #7f8d9a; stroke: #63717e; }
+.d3 .d3-door { fill: var(--bg); stroke: var(--accent); }
+.d3 .d3-slab { fill: color-mix(in srgb, var(--text) 7%, transparent); stroke: var(--muted); stroke-dasharray: 70 50; }
+.d3 .d3-cd { stroke: #8fa2b3; }
+.d3 .d3-main { stroke: var(--accent); }
+.d3 .d3-hang { stroke: var(--danger); }
+.d3 .d3-hang-dot { fill: var(--danger); stroke: none; }
+.d3 .d3-dim { stroke: var(--accent); }
+.d3 .d3-dot { fill: var(--accent); stroke: none; }
+.d3 .d3-t { fill: var(--text); stroke: none; font-weight: 700; }
+.d3 .d3-t2 { fill: var(--muted); font-weight: 600; }
+
 @media print { .diagram { background: #fff; box-shadow: none; border-color: #999; } .ca-m, .ca-tool, .ca-w, .dg-f, .dg-w { filter: none; fill: #eee; } .stats .stat.primary::after { display: none; } }

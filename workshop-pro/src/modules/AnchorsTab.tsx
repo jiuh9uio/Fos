@@ -5,6 +5,7 @@ import { ANCHOR_CHECKED, ANCHOR_NOTE, ANCHOR_TYPES, LOAD_LABEL, PLUG_SCREW, SUBS
 import { useModuleState } from '../store/useModuleState';
 import { Card, Errors, Notice, NumField, SelectField, Stat, Steps } from '../ui/components';
 import { WebLookup } from '../ui/WebLookup';
+import { stepTitle } from '../ui/CalcPicker';
 
 interface AnchorState { substrate: Substrate; load: LoadClass; plug: number; plugLength: number; screw: number; fixture: number; nonBearing: number }
 const DEFAULTS: AnchorState = { substrate: 'beton', load: 'mittel', plug: 8, plugLength: 40, screw: 5, fixture: 19, nonBearing: 0 };
@@ -22,7 +23,7 @@ export function AnchorsTab() {
   return (
     <>
       <Notice kind="warn">{ANCHOR_NOTE}</Notice>
-      <Card title="Welcher Dübel für welchen Untergrund?">
+      <Card title={stepTitle(1, 'Welcher Dübel für welchen Untergrund?')}>
         <div className="form-grid">
           <SelectField<Substrate> label="Untergrund" value={s.substrate} onChange={(v) => patch({ substrate: v })} options={SUBSTRATES.map((x) => ({ value: x.id, label: x.label }))} />
           <SelectField<LoadClass> label="Last" value={s.load} onChange={(v) => patch({ load: v })} options={(Object.keys(LOAD_LABEL) as LoadClass[]).map((l) => ({ value: l, label: LOAD_LABEL[l] }))} />
@@ -36,7 +37,7 @@ export function AnchorsTab() {
         {s.load === 'schwer' && <Notice kind="warn">Sicherheitsrelevante Befestigungen nur mit zugelassenem System nach dessen Zulassung montieren und bemessen (Herstellersoftware bzw. Fachplaner).</Notice>}
       </Card>
 
-      <Card title="Kunststoffdübel: Bohrloch und Schraubenlänge">
+      <Card title={stepTitle(2, 'Bohrloch und Schraubenlänge')}>
         <div className="form-grid">
           <SelectField label="Dübeldurchmesser" value={s.plug} onChange={(v) => patch({ plug: v })} options={PLUG_SCREW.map((p) => ({ value: p.plug, label: `${p.plug} mm` }))} />
           <NumField label="Dübellänge" unit="mm" value={s.plugLength} onChange={(v) => patch({ plugLength: v })} />

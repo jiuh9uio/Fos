@@ -11,6 +11,7 @@ import { Card, Errors, Notice, NumField, PageHeader, SaveBar, SelectField, Stat,
 import { CabinetShop } from './CabinetShop';
 import { DrawerTab, FittingsTab } from './FurnitureDetails';
 import { PANEL_DEFAULTS, PANEL_MATERIALS, PANEL_MODULE, type PanelState } from './cutting/PanelPage';
+import { stepTitle } from '../ui/CalcPicker';
 
 export const CABINET_MODULE = 'moebelbau';
 
@@ -108,7 +109,7 @@ function CorpusTab() {
 
   return (
     <>
-      <Card title="Korpus">
+      <Card title={stepTitle(1, 'Maße und Aufbau des Korpus')}>
         <div className="form-grid">
           <NumField label="Gesamtbreite B" length value={s.width} onChange={(v) => patch({ width: v })} />
           <NumField label="Gesamthöhe H" length value={s.height} onChange={(v) => patch({ height: v })} help="inkl. Sockel" />
@@ -142,7 +143,7 @@ function CorpusTab() {
       {error && <Errors errors={[error]} />}
       {r && (
         <>
-          <Card title="Vorschau und Kennwerte">
+          <Card title={stepTitle(2, 'Vorschau prüfen')}>
             <div className="cabinet-layout">
               <CabinetSvg s={s} r={r} />
               <div>
@@ -160,7 +161,7 @@ function CorpusTab() {
             <Steps steps={r.steps} formula={['Innenbreite = B − 2 · s', 'Innenhöhe = H − Sockel − 2 · s', 'Lichte Fachhöhe = (Innenhöhe − n · s) / (n + 1)', 'Türbreite = (B − 2 · Fuge außen − (Anzahl − 1) · Fuge Mitte) / Anzahl', 'Zuschnittmaß = Fertigmaß − Kantenstärke je bekanteter Kante']} />
           </Card>
 
-          <Card title="Zuschnittliste">
+          <Card title={stepTitle(3, 'Zuschnittliste')}>
             <div className="table-wrap">
               <table className="list">
                 <thead><tr><th>Teil</th><th>Stk.</th><th>Fertigmaß</th><th>Zuschnittmaß</th><th>Stärke</th><th>Hinweis</th></tr></thead>

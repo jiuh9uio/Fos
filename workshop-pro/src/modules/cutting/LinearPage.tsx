@@ -14,6 +14,7 @@ import { useMachines } from '../../store/machines';
 import { useGuide } from '../../ui/useGuide';
 import { MachinePark, ToolAdvice } from './MachinePark';
 import { partColor } from './SheetSvg';
+import { stepTitle } from '../../ui/CalcPicker';
 
 export const LINEAR_MODULE = 'zuschnitt-leiste';
 
@@ -139,7 +140,7 @@ export function LinearPage() {
 
   return (
     <>
-      <Card title="Material und Säge" className="no-print">
+      <Card title={stepTitle(1, 'Material und Säge')} className="no-print">
         <div className="form-grid">
           <label className="field"><span className="field-label">Material / Querschnitt</span><input type="text" value={state.material} onChange={(e) => patch({ material: e.target.value })} /></label>
           <NumField label="Schnittfuge" length value={state.options.kerf} onChange={(v) => setOpt({ kerf: v })} />
@@ -148,7 +149,7 @@ export function LinearPage() {
         </div>
       </Card>
 
-      <Card title="Ausgangslängen" className="no-print" actions={<button className="btn" onClick={() => setState((s) => ({ ...s, stocks: [...s.stocks, { id: uid('l'), name: `Länge ${s.stocks.length + 1}`, length: 5000, qty: null, price: null, remnant: false }] }))}><Plus size={16} /> Länge</button>}>
+      <Card title={stepTitle(2, 'Welche Stangen hast du?')} className="no-print" actions={<button className="btn" onClick={() => setState((s) => ({ ...s, stocks: [...s.stocks, { id: uid('l'), name: `Länge ${s.stocks.length + 1}`, length: 5000, qty: null, price: null, remnant: false }] }))}><Plus size={16} /> Länge</button>}>
         <div className="table-wrap">
           <table className="grid">
             <thead><tr><th>Bezeichnung</th><th>Länge</th><th title="leer = unbegrenzt">Anzahl</th><th>Preis netto/Stk.</th><th>Rest</th><th /></tr></thead>
@@ -184,7 +185,7 @@ export function LinearPage() {
         )}
       </Card>
 
-      <Card title="Werkstücke" className="no-print" actions={<button className="btn primary" onClick={() => setState((s) => ({ ...s, parts: [...s.parts, { id: uid('p'), name: `Teil ${s.parts.length + 1}`, length: 500, qty: 1 }] }))}><Plus size={16} /> Werkstück</button>}>
+      <Card title={stepTitle(3, 'Welche Längen brauchst du?')} className="no-print" actions={<button className="btn primary" onClick={() => setState((s) => ({ ...s, parts: [...s.parts, { id: uid('p'), name: `Teil ${s.parts.length + 1}`, length: 500, qty: 1 }] }))}><Plus size={16} /> Werkstück</button>}>
         <div className="table-wrap">
           <table className="grid">
             <thead><tr><th>Nr.</th><th>Bezeichnung</th><th>Länge</th><th>Anzahl</th><th /></tr></thead>
@@ -209,7 +210,7 @@ export function LinearPage() {
 
       {result && (
         <>
-          <Card title="Ergebnis" actions={<button className="btn no-print" onClick={() => window.print()}><Printer size={16} /> Drucken / PDF</button>}>
+          <Card title={stepTitle(4, 'Ergebnis')} actions={<button className="btn no-print" onClick={() => window.print()}><Printer size={16} /> Drucken / PDF</button>}>
             <p className="print-only"><strong>{state.material}</strong> · Schnittfuge {fmtLength(state.options.kerf, lu)}</p>
             {result.unplaced.length > 0 && (
               <Notice kind="error">Nicht alle Teile konnten zugeschnitten werden:<ul>{result.unplaced.map((u) => <li key={u.partId}>{u.qty} × {u.name} – {u.reason}</li>)}</ul></Notice>
@@ -234,7 +235,7 @@ export function LinearPage() {
             <p className="muted small">Verfahren: {result.method}. Heuristik – ein guter, nicht garantiert optimaler Plan.</p>
           </Card>
 
-          <Card title="Zuschnittplan" actions={<button className="btn primary no-print" onClick={() => setGuide(true)}><Play size={16} /> Schnittführung starten</button>}>
+          <Card title={stepTitle(5, 'Zuschnittplan')} actions={<button className="btn primary no-print" onClick={() => setGuide(true)}><Play size={16} /> Schnittführung starten</button>}>
             <ol className="bar-list">
               {result.bars.map((b, bi) => (
                 <li key={bi}>

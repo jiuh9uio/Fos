@@ -13,6 +13,7 @@ import { useMachines } from '../store/machines';
 import { useGuide } from '../ui/useGuide';
 import { MachinePark, ToolAdvice } from './cutting/MachinePark';
 import { Card, Errors, Notice, NumField, PageHeader, SelectField, Tabs } from '../ui/components';
+import { stepTitle } from '../ui/CalcPicker';
 
 export const PROGRAM_MODULE = 'programme';
 
@@ -226,7 +227,7 @@ export default function ProgramsPage() {
 
       {s.tab === 'programm' && (
         <>
-          <Card title="Werkstück" className="no-print">
+          <Card title={stepTitle(1, 'Werkstück beschreiben')} className="no-print">
             <div className="form-grid">
               <label className="field"><span className="field-label">Programmname</span><input type="text" value={s.name} onChange={(e) => patch({ name: e.target.value })} /></label>
               <NumField label="Länge (X)" length value={s.part.length} onChange={(v) => setPart({ length: v })} />
@@ -238,7 +239,7 @@ export default function ProgramsPage() {
             <p className="muted small">Alle Maße beziehen sich auf die Bezugsecke vorn links: X entlang der Länge, Y entlang der Breite. Das Werkstück liegt mit der Bearbeitungsseite nach oben.</p>
           </Card>
 
-          <Card title={`Bearbeitungen (${s.ops.length})`} className="no-print" actions={<>{(Object.keys(OP_LABEL) as OpType[]).map((t) => <button key={t} className="btn small" onClick={() => setState((st) => ({ ...st, ops: [...st.ops, newOp(t, st.part)] }))}><Plus size={14} /> {OP_LABEL[t]}</button>)}</>}>
+          <Card title={stepTitle(2, `Bearbeitungen hinzufügen (${s.ops.length})`)} className="no-print" actions={<>{(Object.keys(OP_LABEL) as OpType[]).map((t) => <button key={t} className="btn small" onClick={() => setState((st) => ({ ...st, ops: [...st.ops, newOp(t, st.part)] }))}><Plus size={14} /> {OP_LABEL[t]}</button>)}</>}>
             {s.ops.length > 0 && (
               <div className="variants">
                 <span className="muted small">Spiegeln (z. B. linke → rechte Seite):</span>

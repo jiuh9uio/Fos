@@ -1,10 +1,13 @@
-import { Plus, Printer, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import { ChevronRight, Plus, Printer, Trash2 } from 'lucide-react';
 import { drywall, DRYWALL_DEFAULTS, type CeilingElement, type DryElement, type DrySettings, type ElementResult, type WallElement } from '../calc/drywall';
 import { CalcError, fmt, uid } from '../core/num';
 import { fmtArea } from '../core/units';
 import { useSettings } from '../store/settings';
 import { useModuleState } from '../store/useModuleState';
 import { ShopActions, ShopItems, useChecked } from '../ui/ShoppingList';
+import { StepLabel } from '../ui/CalcPicker';
+import { Ceiling3D, Wall3D } from '../ui/Dry3D';
 import { Card, Errors, Notice, NumField, PageHeader, SaveBar, SelectField, Stat, Steps } from '../ui/components';
 
 export const DRYWALL_MODULE = 'trockenbau';
@@ -52,6 +55,12 @@ export function CeilingSvg({ e, r, s }: { e: CeilingElement; r: ElementResult; s
   );
 }
 
+const KINDS = [
+  { id: 'wand', title: 'Trennwand (Ständerwand)', text: 'Neue Wand im Raum, auf beiden Seiten mit Platten.' },
+  { id: 'vorsatz', title: 'Vorsatzschale', text: 'Vor eine vorhandene Wand gestellt, nur vorn Platten.' },
+  { id: 'decke', title: 'Abgehängte Decke', text: 'Decke aus Profilen und Platten unter der Rohdecke.' },
+] as const;
+
 const CHECK_KEY = 'wp.draft.trockenbau-haken';
 
 export default function DrywallPage() {
@@ -74,55 +83,97 @@ export default function DrywallPage() {
   const selRes = sel && res ? res.elements.find((r) => r.id === sel.id) : undefined;
   const title = `Trockenbau: ${s.elements.map((e) => e.name).join(', ')}`;
   const open = res ? res.items.filter((i) => !checked.has(i.key)).length : 0;
+  const untouched = JSON.stringify(s.elements) === JSON.stringify(DEFAULTS.elements);
+  const [choosing, setChoosing] = useState(untouched);
+  const addKind = (kind: 'wand' | 'vorsatz' | 'decke') => {
+    setState((st) => {
+      const base = untouched ? [] : st.elements;
+      const e: DryElement = kind === 'decke' ? newCeiling(base.filter((x) => x.kind === 'decke').length + 1) : { ...newWall(base.filter((x) => x.kind === 'wand').length + 1), sides: kind === 'vorsatz' ? 1 : 2, ...(kind === 'vorsatz' ? { name: `Vorsatzschale ${base.filter((x) => x.kind === 'wand').length + 1}` } : {}) };
+      return { ...st, elements: [...base, e], selected: e.id };
+    });
+    setChoosing(false);
+  };
   const hasWall = s.elements.some((e) => e.kind === 'wand'), hasCeiling = s.elements.some((e) => e.kind === 'decke');
 
   return (
     <>
       <PageHeader moduleId={DRYWALL_MODULE} title="Trockenbau" subtitle="Wände und Decken eingeben, Einkaufsliste mit Platten, Profilen, Schrauben, Dübeln und Spachtel erhalten" />
 
-      <Card title={`Bauteile (${s.elements.length})`} className="no-print" actions={<>
-        <button className="btn" onClick={() => setState((st) => { const e = newWall(st.elements.filter((x) => x.kind === 'wand').length + 1); return { ...st, elements: [...st.elements, e], selected: e.id }; })}><Plus size={16} /> Wand</button>
-        <button className="btn" onClick={() => setState((st) => { const e = newCeiling(st.elements.filter((x) => x.kind === 'decke').length + 1); return { ...st, elements: [...st.elements, e], selected: e.id }; })}><Plus size={16} /> Decke</button>
-      </>}>
-        {s.elements.length === 0 && <p className="muted">Oben eine Wand oder Decke hinzufügen.</p>}
-        {s.elements.map((e) => (
-          <div key={e.id} className={`subform op-row ${sel?.id === e.id ? 'picked' : ''}`} onFocus={() => patch({ selected: e.id })} onClick={() => patch({ selected: e.id })}>
-            <div className="card-head"><h3>{e.kind === 'wand' ? 'Wand' : 'Decke'}</h3><button className="btn icon ghost" aria-label={`${e.name} entfernen`} onClick={(ev) => { ev.stopPropagation(); setState((st) => ({ ...st, elements: st.elements.filter((x) => x.id !== e.id) })); }}><Trash2 size={16} /></button></div>
-            <div className="form-grid">
-              <label className="field"><span className="field-label">Bezeichnung</span><input type="text" value={e.name} onChange={(ev) => setEl(e.id, { name: ev.target.value })} /></label>
-              {e.kind === 'wand' ? (
-                <>
-                  <NumField label="Wandlänge" length value={e.length} onChange={(v) => setEl(e.id, { length: v })} />
-                  <NumField label="Wandhöhe" length value={e.height} onChange={(v) => setEl(e.id, { height: v })} />
-                  <SelectField label="Aufbau" value={String(e.sides)} onChange={(v) => setEl(e.id, { sides: v === '1' ? 1 : 2 })} options={[{ value: '2', label: 'Ständerwand, beidseitig beplankt' }, { value: '1', label: 'Vorsatzschale, einseitig beplankt' }]} />
-                  <SelectField label="Beplankung je Seite" value={String(e.layers)} onChange={(v) => setEl(e.id, { layers: v === '2' ? 2 : 1 })} options={[{ value: '1', label: 'einlagig' }, { value: '2', label: 'zweilagig' }]} />
-                  <label className="check"><input type="checkbox" checked={e.insulation} onChange={(ev) => setEl(e.id, { insulation: ev.target.checked })} /> Hohlraum dämmen</label>
-                </>
-              ) : (
-                <>
-                  <NumField label="Raumlänge" length value={e.length} onChange={(v) => setEl(e.id, { length: v })} />
-                  <NumField label="Raumbreite" length value={e.width} onChange={(v) => setEl(e.id, { width: v })} />
-                  <SelectField label="Beplankung" value={String(e.layers)} onChange={(v) => setEl(e.id, { layers: v === '2' ? 2 : 1 })} options={[{ value: '1', label: 'einlagig' }, { value: '2', label: 'zweilagig' }]} />
-                </>
-              )}
-            </div>
-            {e.kind === 'wand' && (
-              <div className="variants">
-                {e.doors.map((d, di) => (
-                  <span key={di} className="door-row">
-                    <NumField label={`Tür ${di + 1} Breite`} length value={d.width} onChange={(v) => setEl(e.id, { doors: e.doors.map((x, k) => (k === di ? { ...x, width: v } : x)) })} />
-                    <NumField label="Höhe" length value={d.height} onChange={(v) => setEl(e.id, { doors: e.doors.map((x, k) => (k === di ? { ...x, height: v } : x)) })} />
-                    <button className="btn icon ghost" aria-label={`Tür ${di + 1} entfernen`} onClick={() => setEl(e.id, { doors: e.doors.filter((_, k) => k !== di) })}><Trash2 size={16} /></button>
-                  </span>
-                ))}
-                <button className="btn small" onClick={() => setEl(e.id, { doors: [...e.doors, { width: 885, height: 2010 }] })}><Plus size={14} /> Türöffnung</button>
-              </div>
-            )}
+      <Card className="no-print">
+        {choosing ? (
+          <div className="wizard-step calc-picker">
+            <StepLabel n={1}>Was baust du?</StepLabel>
+            <div className="calc-group"><div className="pick-grid">
+              {KINDS.map((k) => (
+                <button key={k.id} type="button" aria-label={k.title} className="pick pick-big" onClick={() => addKind(k.id)}>
+                  <span className="pick-thumb" aria-hidden>{k.id === 'decke' ? <Ceiling3D thumb e={newCeiling(1)} s={s.settings} /> : <Wall3D thumb e={{ ...newWall(1), sides: k.id === 'vorsatz' ? 1 : 2 }} boardWidth={s.settings.boardWidth} spacing={s.settings.studSpacing} />}</span>
+                  <span className="pick-text"><strong>{k.title}</strong><span className="muted small">{k.text}</span></span>
+                  <ChevronRight size={18} aria-hidden />
+                </button>
+              ))}
+            </div></div>
+            {!untouched && <button className="btn small" onClick={() => setChoosing(false)}>Abbrechen</button>}
           </div>
-        ))}
+        ) : (
+          <div className="wizard-step picked">
+            <StepLabel n={1} done>Du baust:</StepLabel>
+            <div className="el-chips">
+              {s.elements.map((e) => (
+                <span key={e.id} className={`el-chip ${sel?.id === e.id ? 'on' : ''}`}>
+                  <button type="button" onClick={() => patch({ selected: e.id })}>{e.name}</button>
+                  <button type="button" className="x" aria-label={`${e.name} entfernen`} onClick={() => setState((st) => ({ ...st, elements: st.elements.filter((x) => x.id !== e.id) }))}><Trash2 size={14} /></button>
+                </span>
+              ))}
+              <button className="btn small" onClick={() => setChoosing(true)}><Plus size={15} /> Weiteres Bauteil</button>
+            </div>
+          </div>
+        )}
       </Card>
 
-      <Card title="Material und Abstände" className="no-print">
+      {!choosing && sel && (
+        <Card className="no-print">
+          <StepLabel n={2}>Maße eintragen: {sel.name}</StepLabel>
+          <div className="calc-top d3-top">
+            <div className="d3-stage">{sel.kind === 'wand' ? <Wall3D e={sel} studs={selRes?.studPositions} boardWidth={s.settings.boardWidth} spacing={s.settings.studSpacing} /> : <Ceiling3D e={sel} r={selRes} s={s.settings} />}</div>
+            <div>
+              <div className="form-grid">
+                <label className="field"><span className="field-label">Bezeichnung</span><input type="text" value={sel.name} onChange={(ev) => setEl(sel.id, { name: ev.target.value })} /></label>
+                {sel.kind === 'wand' ? (
+                  <>
+                    <NumField label="Wandlänge" length value={sel.length} onChange={(v) => setEl(sel.id, { length: v })} />
+                    <NumField label="Wandhöhe" length value={sel.height} onChange={(v) => setEl(sel.id, { height: v })} />
+                    <SelectField label="Aufbau" value={String(sel.sides)} onChange={(v) => setEl(sel.id, { sides: v === '1' ? 1 : 2 })} options={[{ value: '2', label: 'Ständerwand, beidseitig beplankt' }, { value: '1', label: 'Vorsatzschale, einseitig beplankt' }]} />
+                    <SelectField label="Beplankung je Seite" value={String(sel.layers)} onChange={(v) => setEl(sel.id, { layers: v === '2' ? 2 : 1 })} options={[{ value: '1', label: 'einlagig' }, { value: '2', label: 'zweilagig' }]} />
+                    <label className="check"><input type="checkbox" checked={sel.insulation} onChange={(ev) => setEl(sel.id, { insulation: ev.target.checked })} /> Hohlraum dämmen</label>
+                  </>
+                ) : (
+                  <>
+                    <NumField label="Raumlänge" length value={sel.length} onChange={(v) => setEl(sel.id, { length: v })} />
+                    <NumField label="Raumbreite" length value={sel.width} onChange={(v) => setEl(sel.id, { width: v })} />
+                    <SelectField label="Beplankung" value={String(sel.layers)} onChange={(v) => setEl(sel.id, { layers: v === '2' ? 2 : 1 })} options={[{ value: '1', label: 'einlagig' }, { value: '2', label: 'zweilagig' }]} />
+                  </>
+                )}
+              </div>
+              {sel.kind === 'wand' && (
+                <div className="variants">
+                  {sel.doors.map((d, di) => (
+                    <span key={di} className="door-row">
+                      <NumField label={`Tür ${di + 1} Breite`} length value={d.width} onChange={(v) => setEl(sel.id, { doors: sel.doors.map((x, k) => (k === di ? { ...x, width: v } : x)) })} />
+                      <NumField label="Höhe" length value={d.height} onChange={(v) => setEl(sel.id, { doors: sel.doors.map((x, k) => (k === di ? { ...x, height: v } : x)) })} />
+                      <button className="btn icon ghost" aria-label={`Tür ${di + 1} entfernen`} onClick={() => setEl(sel.id, { doors: sel.doors.filter((_, k) => k !== di) })}><Trash2 size={16} /></button>
+                    </span>
+                  ))}
+                  <button className="btn small" onClick={() => setEl(sel.id, { doors: [...sel.doors, { width: 885, height: 2010 }] })}><Plus size={14} /> Türöffnung</button>
+                </div>
+              )}
+            </div>
+          </div>
+          <p className="muted small">Räumliche Skizze zur Orientierung: vorn aufgeschnitten, Wanddicke überhöht gezeichnet{sel.kind === 'wand' ? ', Türen gleichmäßig verteilt' : ''}.</p>
+        </Card>
+      )}
+
+      {!choosing && <Card className="no-print">
+        <StepLabel n={3}>Platten wählen</StepLabel>
         <div className="form-grid">
           <NumField label="Plattenlänge" length value={s.settings.boardLength} onChange={(v) => setS({ boardLength: v })} />
           <NumField label="Plattenbreite" length value={s.settings.boardWidth} onChange={(v) => setS({ boardWidth: v })} />
@@ -159,28 +210,13 @@ export default function DrywallPage() {
           <div className="form-grid"><NumField label="Spachtelverbrauch je Meter Fuge" unit="kg/m" value={s.settings.fillerPerMeter} onChange={(v) => setS({ fillerPerMeter: v })} help="laut Gebinde des Spachtels" /></div>
           <button className="btn small" onClick={() => patch({ settings: DRYWALL_DEFAULTS })}>Vorgaben wiederherstellen</button>
         </details>
-      </Card>
+      </Card>}
 
       {error && <Errors errors={[error]} />}
 
-      {res && sel && selRes && (
-        <Card title={`Skizze: ${sel.name}`} className="no-print">
-          {sel.kind === 'wand' ? <WallSvg e={sel} r={selRes} boardWidth={s.settings.boardWidth} /> : <CeilingSvg e={sel} r={selRes} s={s.settings} />}
-          <p className="muted small">{sel.kind === 'wand' ? 'Ansicht: senkrechte Linien = Ständerachsen, gestrichelt = Plattenstöße, kräftig oben/unten = UW-Profil. Türen sind gleichmäßig verteilt gezeichnet – die genaue Lage ist nicht erfasst.' : 'Deckenspiegel: kräftige Linien = Grundprofile, dünne = Tragprofile, Punkte = Abhänger.'}</p>
-          <div className="stats">
-            <Stat primary label="Fläche je Lage" value={fmtArea(selRes.area * 1e6, lu)} />
-            {sel.kind === 'wand' ? <Stat label="Ständer im Raster" value={selRes.studs ?? 0} sub={`Achsabstand ${fmt(s.settings.studSpacing, 0)} mm`} /> : <>
-              <Stat label="Grund- / Tragprofile" value={`${selRes.mainCount} / ${selRes.carrierCount}`} />
-              <Stat label="Abhänger" value={selRes.hangers ?? 0} />
-            </>}
-          </div>
-          <Steps steps={selRes.steps} formula={sel.kind === 'wand' ? ['Ständer = Anfang + Raster + Ende', 'Schrauben = Schraubreihen · (aufrunden(Höhe / Abstand) + 1)', 'Platten = aufrunden(Fläche · (1 + Zuschlag) / Plattenfläche)'] : ['Grundprofile = aufrunden(Breite / Abstand) + 1', 'Tragprofile = aufrunden(Länge / Abstand) + 1', 'Abhänger = Grundprofile · (aufrunden(Länge / Abstand) + 1)']} />
-        </Card>
-      )}
-
-      {res && (
+      {!choosing && res && (
         <>
-          <Card title="Einkaufsliste" className="shop-card" actions={<span className="no-print row-actions">
+          <Card title={<StepLabel n={4}>Einkaufsliste</StepLabel>} className="shop-card" actions={<span className="no-print row-actions">
             <button className="btn" onClick={() => window.print()}><Printer size={16} /> Drucken / PDF</button>
             <ShopActions title={title} source="Trockenbau" items={res.items} />
           </span>}>
@@ -196,6 +232,21 @@ export default function DrywallPage() {
           <SaveBar moduleId={DRYWALL_MODULE} defaultTitle={title} input={s} />
         </>
       )}
+      {!choosing && res && sel && selRes && (
+        <Card title={`Ansicht mit Raster: ${sel.name}`} className="no-print">
+          {sel.kind === 'wand' ? <WallSvg e={sel} r={selRes} boardWidth={s.settings.boardWidth} /> : <CeilingSvg e={sel} r={selRes} s={s.settings} />}
+          <p className="muted small">{sel.kind === 'wand' ? 'Ansicht: senkrechte Linien = Ständerachsen, gestrichelt = Plattenstöße, kräftig oben/unten = UW-Profil. Türen sind gleichmäßig verteilt gezeichnet – die genaue Lage ist nicht erfasst.' : 'Deckenspiegel: kräftige Linien = Grundprofile, dünne = Tragprofile, Punkte = Abhänger.'}</p>
+          <div className="stats">
+            <Stat primary label="Fläche je Lage" value={fmtArea(selRes.area * 1e6, lu)} />
+            {sel.kind === 'wand' ? <Stat label="Ständer im Raster" value={selRes.studs ?? 0} sub={`Achsabstand ${fmt(s.settings.studSpacing, 0)} mm`} /> : <>
+              <Stat label="Grund- / Tragprofile" value={`${selRes.mainCount} / ${selRes.carrierCount}`} />
+              <Stat label="Abhänger" value={selRes.hangers ?? 0} />
+            </>}
+          </div>
+          <Steps steps={selRes.steps} formula={sel.kind === 'wand' ? ['Ständer = Anfang + Raster + Ende', 'Schrauben = Schraubreihen · (aufrunden(Höhe / Abstand) + 1)', 'Platten = aufrunden(Fläche · (1 + Zuschlag) / Plattenfläche)'] : ['Grundprofile = aufrunden(Breite / Abstand) + 1', 'Tragprofile = aufrunden(Länge / Abstand) + 1', 'Abhänger = Grundprofile · (aufrunden(Länge / Abstand) + 1)']} />
+        </Card>
+      )}
+
     </>
   );
 }

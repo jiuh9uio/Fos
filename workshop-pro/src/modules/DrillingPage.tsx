@@ -6,6 +6,7 @@ import { useSettings } from '../store/settings';
 import { useModuleState } from '../store/useModuleState';
 import { DrillArt } from '../ui/CalcArt';
 import { Card, Errors, Notice, NumField, PageHeader, SaveBar, SelectField, Stat, Steps } from '../ui/components';
+import { stepTitle } from '../ui/CalcPicker';
 
 export const DRILL_MODULE = 'bohren';
 
@@ -64,7 +65,7 @@ export default function DrillingPage() {
   return (
     <>
       <PageHeader moduleId={DRILL_MODULE} title="Bohrtechnik" subtitle="Drehzahl, Vorschub, Bearbeitungszeit, Senktiefe und Bohrlochvolumen" />
-      <Card title="Werkstoff und Werkzeug">
+      <Card title={stepTitle(1, 'Was bohrst du womit?')}>
         <DrillArt d={Number.isFinite(s.d) ? `Ø ${fmt(s.d, 2)} mm` : undefined} depth={Number.isFinite(s.depth) ? `${fmt(s.depth, 1)} mm tief` : undefined} n={ok ? `n ${fmt(n, 0)} 1/min` : undefined} vf={vf.value !== undefined ? `f ${fmt(s.feed, 2)} mm/U` : undefined} />
         <div className="form-grid">
           <SelectField label="Werkstoff" value={s.material} onChange={(v) => patch({ material: v })} options={DRILL_MATERIALS.map((m) => ({ value: m.id, label: m.label }))} />
@@ -78,7 +79,7 @@ export default function DrillingPage() {
 
       <Errors errors={errors} />
       {ok && (
-        <Card title="Drehzahl">
+        <Card title={stepTitle(2, 'Drehzahl einstellen')}>
           <div className="stats">
             <Stat primary label="Drehzahl n" value={`${fmt(n, 0)} 1/min`} sub={limited ? `rechnerisch ${fmt(nCalc, 0)} – auf Höchstdrehzahl begrenzt` : undefined} />
             <Stat label="Schnittgeschwindigkeit" value={`${fmt(vcReal, 1)} m/min`} sub={ownVc ? 'eigene Vorgabe' : 'Richtwert-Mitte'} />
@@ -101,7 +102,7 @@ export default function DrillingPage() {
         </Card>
       )}
 
-      <Card title="Vorschub und Bearbeitungszeit">
+      <Card title={stepTitle(3, 'Vorschub und Zeit')}>
         <div className="form-grid">
           <NumField label="Vorschub je Umdrehung f" unit="mm/U" value={s.feed} onChange={(v) => patch({ feed: v })} help="Laut Hersteller; bei Handvorschub nur Schätzwert" />
           <NumField label="Bohrtiefe (voller Durchmesser)" length value={s.depth} onChange={(v) => patch({ depth: v })} />

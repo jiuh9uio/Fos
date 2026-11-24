@@ -6,6 +6,7 @@ import { fmt, uid } from '../core/num';
 import { addLog, useAssetDb } from '../store/assets';
 import { addInspection, duplicateInspection, KIND_LABELS, newCircuit, removeInspection, updateInspection, useInspections, type Inspection, type InspectionKind, type VisualItem } from '../store/inspections';
 import { Card, Field, Notice, NumInput, PageHeader, Stat } from '../ui/components';
+import { stepTitle } from '../ui/CalcPicker';
 
 const day = (iso: string) => (iso ? new Date(iso + 'T00:00:00').toLocaleDateString('de-DE') : '–');
 const RESULT: Record<Inspection['result'], string> = { '': '– noch nicht beurteilt –', ohne: 'ohne Mängel', mit: 'mit Mängeln (siehe Bemerkungen)', nicht: 'nicht bestanden – Anlage nicht in Betrieb nehmen' };
@@ -26,7 +27,7 @@ function Detail({ p, onBack }: { p: Inspection; onBack: () => void }) {
     <>
       <p className="no-print row-actions"><button className="btn ghost" onClick={onBack}><ArrowLeft size={16} /> Alle Protokolle</button><button className="btn" onClick={() => window.print()}><Printer size={16} /> Drucken / PDF</button></p>
       <Notice kind="warn">Dokumentationshilfe für Elektrofachkräfte. Die App vergleicht eingetragene Messwerte mit den unten stehenden Grenzwerten und zeigt einen Vorschlag – die Beurteilung der Anlage, die Auswahl der Prüfschritte nach DIN VDE 0100-600 bzw. 0105-100 und die Unterschrift liegen bei der prüfenden Person. Das Dokument ist keine automatisch erzeugte Prüfbescheinigung.</Notice>
-      <Card title="Kopfdaten" className="no-print">
+      <Card title={stepTitle(1, 'Kopfdaten')} className="no-print">
         <div className="form-grid">
           <Field label="Bezeichnung"><input type="text" value={p.title} onChange={(e) => set({ title: e.target.value })} /></Field>
           <Field label="Art der Prüfung"><select value={p.kind} onChange={(e) => set({ kind: e.target.value as InspectionKind })}>{(Object.keys(KIND_LABELS) as InspectionKind[]).map((k) => <option key={k} value={k}>{KIND_LABELS[k]}</option>)}</select></Field>
@@ -62,7 +63,7 @@ function Detail({ p, onBack }: { p: Inspection; onBack: () => void }) {
           </tbody></table>
         </header>
 
-        <Card title="Sichtprüfung" actions={<button className="btn no-print" onClick={() => set({ visual: [...p.visual, { id: uid('sp'), text: '', state: '' }] })}><Plus size={16} /> Prüfpunkt</button>}>
+        <Card title={stepTitle(2, 'Sichtprüfung')} actions={<button className="btn no-print" onClick={() => set({ visual: [...p.visual, { id: uid('sp'), text: '', state: '' }] })}><Plus size={16} /> Prüfpunkt</button>}>
           <div className="table-wrap"><table className="list">
             <thead><tr><th>Prüfpunkt</th><th>Ergebnis</th><th className="no-print" /></tr></thead>
             <tbody>{p.visual.map((v) => (
@@ -76,7 +77,7 @@ function Detail({ p, onBack }: { p: Inspection; onBack: () => void }) {
           <p className="muted small no-print">Editierbare Vorlage mit üblichen Punkten – keine vollständige Checkliste nach Norm. Punkte ergänzen oder streichen, wie es die Anlage erfordert.</p>
         </Card>
 
-        <Card title="Messungen je Stromkreis" actions={<button className="btn no-print" onClick={() => set({ circuits: [...p.circuits, newCircuit(`Stromkreis ${p.circuits.length + 1}`)] })}><Plus size={16} /> Stromkreis</button>}>
+        <Card title={stepTitle(3, 'Messungen je Stromkreis')} actions={<button className="btn no-print" onClick={() => set({ circuits: [...p.circuits, newCircuit(`Stromkreis ${p.circuits.length + 1}`)] })}><Plus size={16} /> Stromkreis</button>}>
           <div className="stats no-print">
             <Stat label="Innerhalb der Grenzwerte" value={sum.ok} />
             <Stat label="Außerhalb" value={sum.fail} primary={sum.fail > 0} />
@@ -110,7 +111,7 @@ function Detail({ p, onBack }: { p: Inspection; onBack: () => void }) {
           <p className="muted small">✓ / ✗ = Messwert innerhalb bzw. außerhalb des eingestellten Grenzwerts. Zs-Grenze = {fmt(p.limits.zsFactor, 3)} · {fmt(p.limits.u0, 0)} V / (k · In) mit k = 5 / 10 / 20 für B / C / D; „≈“ bei R PE ist der rechnerische Leiterwiderstand L / (56 · A) als Plausibilitätshilfe. Leere Felder = nicht gemessen.</p>
         </Card>
 
-        <Card title="Beurteilung">
+        <Card title={stepTitle(4, 'Beurteilung')}>
           <Field label="Bemerkungen und Mängel"><textarea className="no-print" rows={3} value={p.notes} onChange={(e) => set({ notes: e.target.value })} /><span className="print-only pre">{p.notes || '–'}</span></Field>
           <Field label="Gesamtbeurteilung durch den Prüfer">
             <select className="no-print" value={p.result} onChange={(e) => set({ result: e.target.value as Inspection['result'] })}>{(Object.keys(RESULT) as Inspection['result'][]).map((k) => <option key={k} value={k}>{RESULT[k]}</option>)}</select>

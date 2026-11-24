@@ -50,3 +50,6 @@ export function useChoosing(hasValues: boolean): [boolean, (o: boolean) => void]
   const [params] = useSearchParams();
   return useState(() => !hasValues && !params.get('rechner'));
 }
+
+/** Kartentitel als nummerierter Schritt – damit jede Seite von oben nach unten als 1 · 2 · 3 lesbar ist. */
+export const stepTitle = (n: number, text: React.ReactNode) => <StepLabel n={n}>{text}</StepLabel>;

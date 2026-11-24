@@ -12,6 +12,7 @@ import { SAW_TYPES } from '../../calc/cutting/machines';
 import { MachinePark } from './MachinePark';
 import { SawGuide } from './SawGuide';
 import { partColor, SheetSvg } from './SheetSvg';
+import { stepTitle } from '../../ui/CalcPicker';
 
 export const PANEL_MODULE = 'zuschnitt-platte';
 
@@ -161,7 +162,7 @@ export function PanelPage() {
 
   return (
     <>
-      <Card title="Material und Säge" className="no-print">
+      <Card title={stepTitle(1, 'Material und Säge')} className="no-print">
         <div className="form-grid">
           <label className="field">
             <span className="field-label">Plattenwerkstoff</span>
@@ -182,7 +183,7 @@ export function PanelPage() {
       </Card>
 
       <Card
-        title="Rohplatten"
+        title={stepTitle(2, 'Welche Platten hast du?')}
         className="no-print"
         actions={<button className="btn" onClick={() => setState((s) => ({ ...s, stocks: [...s.stocks, { id: uid('st'), name: `Format ${s.stocks.length + 1}`, length: 2500, width: 1250, qty: null, price: null, remnant: false }] }))}><Plus size={16} /> Format</button>}
       >
@@ -224,7 +225,7 @@ export function PanelPage() {
       </Card>
 
       <Card
-        title="Werkstücke"
+        title={stepTitle(3, 'Welche Teile brauchst du?')}
         className="no-print"
         actions={
           <>
@@ -265,7 +266,7 @@ export function PanelPage() {
       {result && (
         <>
           <Card
-            title="Ergebnis"
+            title={stepTitle(4, 'Ergebnis')}
             actions={
               <span className="no-print row-actions">
                 <label className="check"><input type="checkbox" checked={showCuts} onChange={(e) => setShowCuts(e.target.checked)} /> Schnittfolge</label>

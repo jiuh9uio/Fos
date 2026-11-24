@@ -5,6 +5,7 @@ import { CalcError, fmt } from '../core/num';
 import { useModuleState } from '../store/useModuleState';
 import { Card, Errors, Notice, NumField } from '../ui/components';
 import { ShopActions, ShopItems, useChecked } from '../ui/ShoppingList';
+import { stepTitle } from '../ui/CalcPicker';
 
 const CHECK_KEY = 'wp.draft.korpus-haken';
 
@@ -22,7 +23,7 @@ export function CabinetShop({ input, result, material, backMaterial }: { input: 
   }, [input, result, o, material, backMaterial]);
   const title = `${o.qty > 1 ? `${o.qty} × ` : ''}Korpus ${fmt(input.width, 0)} × ${fmt(input.height, 0)} × ${fmt(input.depth, 0)} mm`;
   return (
-    <Card title="Einkaufsliste" className="shop-card" actions={res.value && <ShopActions title={title} source="Möbelbau" items={res.value.items} />}>
+    <Card title={stepTitle(4, 'Einkaufsliste')} className="shop-card" actions={res.value && <ShopActions title={title} source="Möbelbau" items={res.value.items} />}>
       <div className="form-grid no-print">
         <NumField label="Anzahl gleicher Korpusse" value={o.qty} onChange={(v) => patch({ qty: v })} />
         <NumField label={`Rohplatte ${material}: Länge`} length value={o.boardLength} onChange={(v) => patch({ boardLength: v })} />

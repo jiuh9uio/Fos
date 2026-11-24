@@ -4,6 +4,7 @@ import { METRIC_ROWS, SCREW_NOTE, SCREW_TYPES } from '../data/screwData';
 import { useModuleState } from '../store/useModuleState';
 import { Card, Errors, Notice, NumField, SaveBar, SelectField, Stat, Steps } from '../ui/components';
 import { WebLookup } from '../ui/WebLookup';
+import { stepTitle } from '../ui/CalcPicker';
 
 export const SCREW_MODULE = 'schrauben';
 interface ScrewState { d: number; hardwood: boolean; partThickness: number; baseThickness: number }
@@ -22,7 +23,7 @@ export function ScrewsTab() {
   const mm = (v: number) => `${fmt(v, 1)} mm`;
   return (
     <>
-      <Card title="Holzschraube: Vorbohren, Länge, Abstände">
+      <Card title={stepTitle(1, 'Holzschraube: Maße eintragen')}>
         <div className="form-grid">
           <NumField label="Schraubendurchmesser d" unit="mm" value={s.d} onChange={(v) => patch({ d: v })} />
           <SelectField label="Holz" value={s.hardwood ? 'hart' : 'weich'} onChange={(v) => patch({ hardwood: v === 'hart' })} options={[{ value: 'weich', label: 'Weichholz / Plattenwerkstoff' }, { value: 'hart', label: 'Hartholz' }]} />

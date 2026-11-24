@@ -8,6 +8,7 @@ import { useStock } from '../store/stock';
 import { useModuleState } from '../store/useModuleState';
 import { Card, Errors, Notice, NumField, NumInput, PageHeader, SaveBar, Stat, Steps, Tabs } from '../ui/components';
 import { materialList } from './ProjectsPage';
+import { stepTitle } from '../ui/CalcPicker';
 
 export const COSTING_MODULE = 'kalkulation';
 interface CostingState extends CostingInput { title: string; hourly: HourlyInput }
@@ -56,6 +57,7 @@ export default function CostingPage() {
       <Tabs value={tab} onChange={setTab} tabs={[{ id: 'projekt', label: 'Projektkalkulation' }, { id: 'stundensatz', label: 'Stundensatz' }]} />
       {tab === 'projekt' && (
         <>
+          <div className="no-print">{stepTitle(1, 'Kosten eintragen')}</div>
           {GROUPS.map((g) => (
             <Card key={g.key} title={g.title} className="no-print" actions={
               <>
@@ -85,7 +87,7 @@ export default function CostingPage() {
               )}
             </Card>
           ))}
-          <Card title="Zuschläge" className="no-print">
+          <Card title={stepTitle(2, 'Zuschläge')} className="no-print">
             <div className="form-grid">
               <NumField label="Materialgemeinkosten" unit="%" value={s.materialOverheadPercent} onChange={(v) => patch({ materialOverheadPercent: v })} help="auf die Materialkosten" />
               <NumField label="Verwaltungs- und Vertriebsgemeinkosten" unit="%" value={s.overheadPercent} onChange={(v) => patch({ overheadPercent: v })} help="auf die Herstellkosten" />
@@ -97,7 +99,7 @@ export default function CostingPage() {
           </Card>
           {error && <Errors errors={[error]} />}
           {r && (
-            <Card title="Ergebnis" actions={<button className="btn no-print" onClick={() => window.print()}><Printer size={16} /> Drucken / PDF</button>}>
+            <Card title={stepTitle(3, 'Ergebnis')} actions={<button className="btn no-print" onClick={() => window.print()}><Printer size={16} /> Drucken / PDF</button>}>
               <div className="stats">
                 <Stat primary label="Angebotspreis netto" value={money(r.net)} sub={r.discount > 0 ? `nach ${fmt(s.discountPercent, 1)} % Rabatt` : undefined} />
                 <Stat primary label="Angebotspreis brutto" value={money(r.gross)} sub={`inkl. ${money(r.vat)} USt (${fmt(s.vatPercent, 1)} %)`} />

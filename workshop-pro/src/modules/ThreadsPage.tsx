@@ -7,6 +7,7 @@ import { Card, Errors, Notice, NumField, PageHeader, SaveBar, SelectField, Stat,
 import { AnchorsTab } from './AnchorsTab';
 import { LabelsTab } from './LabelsTab';
 import { ScrewsTab } from './ScrewsTab';
+import { stepTitle } from '../ui/CalcPicker';
 
 export const THREAD_MODULE = 'gewinde';
 
@@ -61,7 +62,7 @@ function ThreadTabView() {
 
   return (
     <>
-      <Card title="Gewinderechner">
+      <Card title={stepTitle(1, 'Gewinde wählen')}>
         <div className="form-grid">
           <SelectField label="Gewindeart" value={s.series} onChange={(v) => patch({ series: v, index: v === 'fein' ? 2 : 8, drill: NaN })} options={[{ value: 'regel', label: 'ISO-Regelgewinde' }, { value: 'fein', label: 'ISO-Feingewinde' }, { value: 'frei', label: 'Freie Eingabe (d und P)' }]} />
           {s.series === 'frei' ? (

@@ -10,6 +10,7 @@ import { useSettings } from '../store/settings';
 import { useModuleState } from '../store/useModuleState';
 import { JointDiagram } from '../ui/Diagrams';
 import { Card, Errors, Notice, NumField, PageHeader, SaveBar, SelectField, Stat, Steps, Tabs } from '../ui/components';
+import { stepTitle } from '../ui/CalcPicker';
 
 export const JOINT_MODULE = 'verbindungen';
 
@@ -77,7 +78,7 @@ function DovetailCalc({ state, onChange }: { state: JointState['dt']; onChange: 
   const angle = Number.isFinite(state.ratio) && state.ratio > 0 ? ratioToAngle(state.ratio) : NaN;
   return (
     <>
-      <Card title="Schwalbenschwanzzinkung berechnen">
+      <Card title={stepTitle(1, 'Maße der Schwalbenschwanzzinkung')}>
         <div className="form-grid">
           <NumField label="Werkstückbreite B" length value={state.width} onChange={(v) => onChange({ width: v })} />
           <NumField label="Werkstücklänge" length value={state.length} onChange={(v) => onChange({ length: v })} help="Fertigmaß außen" />
@@ -172,7 +173,7 @@ function FingerCalc({ state, onChange }: { state: JointState['finger']; onChange
     else throw e;
   }
   return (
-    <Card title="Fingerzinken berechnen">
+    <Card title={stepTitle(1, 'Maße der Fingerzinken')}>
       <div className="form-grid">
         <NumField label="Werkstückbreite" length value={state.width} onChange={(v) => onChange({ width: v })} />
         <NumField label="Holzstärke" length value={state.thickness} onChange={(v) => onChange({ thickness: v })} />
