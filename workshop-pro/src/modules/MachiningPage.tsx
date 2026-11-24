@@ -6,6 +6,10 @@ import { useModuleState } from '../store/useModuleState';
 import { CalcCollection, type CollectionState } from '../ui/CalcCollection';
 import { Card, Field, Notice, PageHeader } from '../ui/components';
 import { useCalcParam } from '../ui/useCalcParam';
+import { MeshPortrait } from '../ui/BitPortrait';
+import { buildCutter, buildSawBlade, CUTTER_LABEL, type CutterKind } from '../ui/parts';
+
+const CUTTER_PICS = Object.fromEntries((Object.keys(CUTTER_LABEL) as CutterKind[]).map((k) => [k, buildCutter(k)])) as Record<CutterKind, ReturnType<typeof buildCutter>>;
 
 const CUTTERS: [string, string, string][] = [
   ['Nutfräser', 'Nuten, Falze, Schlitze, Ausfräsungen', 'in mehreren Zustellungen arbeiten; Grundschneide nötig zum Eintauchen'],
@@ -64,6 +68,7 @@ function Machining({ moduleId, mode }: { moduleId: string; mode: 'milling' | 'sa
             <p className="muted small">Verbreitete Empfehlung von Fräserherstellern, hier nicht verifiziert. Maßgeblich ist die Tabelle des jeweiligen Herstellers; große Fräser nur im Frästisch.</p>
           </Card>
           <Card title="Fräsertypen">
+            <div className="part-grid cutters">{(Object.keys(CUTTER_LABEL) as CutterKind[]).map((k) => <figure key={k} className="part-card" data-cutter={k}><div className="part-pic"><MeshPortrait sweeps={CUTTER_PICS[k]} label={`Bild: ${CUTTER_LABEL[k]}`} kind={k} /></div><figcaption><strong>{CUTTER_LABEL[k]}</strong></figcaption></figure>)}</div>
             <div className="table-wrap"><table className="list"><thead><tr><th>Fräser</th><th>Einsatz</th><th>Hinweis</th></tr></thead><tbody>{CUTTERS.map((c) => <tr key={c[0]}><td><strong>{c[0]}</strong></td><td>{c[1]}</td><td className="muted small">{c[2]}</td></tr>)}</tbody></table></div>
             <p className="muted small">Im Gegenlauf fräsen (Vorschub gegen die Drehrichtung der Schneide). Gleichlauf nur mit maschinellem Vorschub – von Hand reißt die Fräse das Werkstück mit.</p>
           </Card>
@@ -71,6 +76,7 @@ function Machining({ moduleId, mode }: { moduleId: string; mode: 'milling' | 'sa
       ) : (
         <>
           <Card title="Zahnformen – Auswahlhilfe">
+            <div className="part-grid cutters">{[[24, 'Wenige Zähne', 'Längsschnitt in Massivholz'], [48, 'Mittlere Zähnezahl', 'Universal, Quer- und Plattenschnitt'], [60, 'Viele Zähne', 'Feine Schnitte, beschichtete Platten']].map(([z, t, u]) => <figure key={z} className="part-card" data-blade={z}><div className="part-pic"><MeshPortrait sweeps={buildSawBlade(z as number)} label={`Bild: Sägeblatt mit ${z} Zähnen`} kind="saegeblatt" /></div><figcaption><strong>{t}</strong><span className="muted small">{z} Zähne – {u}</span></figcaption></figure>)}</div>
             <div className="table-wrap"><table className="list"><thead><tr><th>Zahnform</th><th>Merkmal</th><th>Einsatz</th></tr></thead><tbody>{TOOTH_FORMS.map((t) => <tr key={t[0]}><td><strong>{t[0]}</strong></td><td>{t[1]}</td><td>{t[2]}</td></tr>)}</tbody></table></div>
             <p className="muted small">Faustregel Zähnezahl: wenige Zähne für Längsschnitte in dickem Massivholz, viele Zähne für Querschnitte, Platten und dünnes Material. Kontrolle mit dem Rechner „Zähne im Eingriff“.</p>
           </Card>

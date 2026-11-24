@@ -8,6 +8,7 @@ import { Drill3D } from '../ui/Scenes3D';
 import { Card, Errors, Notice, NumField, PageHeader, SaveBar, Stat, Steps } from '../ui/components';
 import { stepTitle } from '../ui/CalcPicker';
 import { BitPortrait } from '../ui/BitPortrait';
+import { BIT_GUIDE } from '../data/bitGuide';
 
 export const DRILL_MODULE = 'bohren';
 
@@ -152,6 +153,27 @@ export default function DrillingPage() {
             <Steps formula={['t = (D − d) / (2 · tan(α / 2))']} steps={[`t = (${fmt(s.sinkD, 2)} − ${fmt(s.d, 2)}) / (2 · tan(${fmt(s.sinkAngle / 2, 1)}°)) = ${fmt(sink.value, 3)} mm`]} />
           </>
         )}
+      </Card>
+      <Card title="Welcher Bohrer wofür?" className="no-print">
+        {(['Holz', 'Metall', 'Stein & Beton', 'Fliese & Glas', 'Spezial'] as const).map((g) => (
+          <div key={g} className="bit-group">
+            <h3 className="sub-h">{g}</h3>
+            <div className="part-grid">
+              {BIT_GUIDE.filter((b) => b.group === g).map((b) => (
+                <figure key={b.id} className="part-card" data-bit-guide={b.id}>
+                  <div className="part-pic"><BitPortrait thumb tool={b.id} label={`Bild: ${b.name}`} /></div>
+                  <figcaption><strong>{b.name}</strong><span>{b.use}</span><span className="muted small">{b.tip}</span>{b.calc && <button type="button" className="btn small" onClick={() => { patch({ tool: b.id as typeof s.tool }); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Damit rechnen</button>}</figcaption>
+                </figure>
+              ))}
+            </div>
+          </div>
+        ))}
+        <details className="advanced">
+          <summary>Bohrertafeln (deine Übersichtsbilder)</summary>
+          <p className="muted small">Von dir bereitgestellte Übersichten. Die darauf genannten Drehzahlen und Zuordnungen sind in der App nicht geprüft – maßgeblich sind die Angaben auf dem Werkzeug und des Herstellers.</p>
+          <img className="tafel" src="tafeln/bohrer-uebersicht-1.jpg" alt="Bohrer-Übersicht: Typen, Einsatzbereiche und Unterschiede" loading="lazy" />
+          <img className="tafel" src="tafeln/bohrer-uebersicht-2.jpg" alt="Bohrerübersicht: Bauformen, Einsatzbereiche und Materialien" loading="lazy" />
+        </details>
       </Card>
       <SaveBar moduleId={DRILL_MODULE} defaultTitle={`Bohren Ø ${fmt(s.d, 1)} ${material.label}`} input={s} />
     </>

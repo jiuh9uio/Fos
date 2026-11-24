@@ -5,13 +5,13 @@
  * Flachfräsbohrer, Lochsäge mit Zahnkranz, Stufenbohrer. Die Spitze zeigt nach unten (y0), der Schaft nach oben.
  * Schematische Darstellung zur Wiedererkennung – keine Maßzeichnung eines bestimmten Produkts.
  */
-import { hexSection, smooth, twistSection, type RGB, type Sweep } from './Mesh3D';
+import { faceFront, hexSection, smooth, twistSection, type RGB, type Sweep } from './Mesh3D';
 
-export type BitTool = 'spiral' | 'holzspiral' | 'forstner' | 'schlangen' | 'flachfraes' | 'lochsaege' | 'stufen';
+export type BitTool = 'spiral' | 'holzspiral' | 'forstner' | 'schlangen' | 'flachfraes' | 'lochsaege' | 'stufen' | 'stein' | 'sds' | 'fliese' | 'glas' | 'senker';
 export interface BitOptions { tool: string; d: number; depth?: number; material?: 'holz' | 'metall' | 'kunststoff'; cx?: number; cz?: number; y0?: number; /** 1 = volle Auflösung, kleiner = gröber (Vorschaubilder) */ detail?: number; /** feste Nutlänge in Durchmessern (Bild ohne Bezug zur Bohrtiefe) */ fluteLen?: number }
 export interface BitBuild { sweeps: Sweep[]; top: number; shankR: number }
 
-const STEEL: RGB = [198, 206, 216], FLUTE: RGB = [34, 38, 46], DARK: RGB = [92, 100, 112], BLACK: RGB = [50, 55, 64], GOLD: RGB = [226, 178, 70], GOLDD: RGB = [150, 108, 30], WHITE: RGB = [228, 232, 238], COBALT: RGB = [196, 160, 92];
+const STEEL: RGB = [198, 206, 216], FLUTE: RGB = [34, 38, 46], DARK: RGB = [92, 100, 112], BLACK: RGB = [50, 55, 64], GOLD: RGB = [226, 178, 70], GOLDD: RGB = [150, 108, 30], WHITE: RGB = [228, 232, 238], COBALT: RGB = [196, 160, 92], CARBIDE: RGB = [120, 124, 132];
 
 export function buildBit(o: BitOptions): BitBuild {
   const { tool, d } = o, R = d / 2, cx = o.cx ?? 0, cz = o.cz ?? 0, q = o.detail ?? 1, dep = o.depth ?? 0;
@@ -37,7 +37,10 @@ export function buildBit(o: BitOptions): BitBuild {
     const open = (th: number) => { const a = ((th % Math.PI) + Math.PI) % Math.PI; return a > 0.16 * Math.PI && a < 0.6 * Math.PI; };
     shankR = Math.max(Math.min(d * 0.14, 5), d * 0.1);
     body('bohrer', hh, { rings: 18, seg: 96, radius: (t) => (t < 0.74 ? R : R - (R - shankR * 1.7) * smooth(0.74, 1, t)), section: (th, t) => (t < 0.66 && open(th) ? 0.3 : 1), colorAt: (th, t) => (t < 0.66 && open(th) ? FLUTE : STEEL), yOffset: (th, t) => (t < 0.02 && !open(th) ? -d * 0.02 * (((th * 9) / Math.PI) % 1) : 0) });
-    body('schaft', o.fluteLen ? d * 1.5 : Math.max(dep * 0.6, d * 1.5), { radius: () => shankR, rings: 2 });
+    const sl = o.fluteLen ? d * 1.5 : Math.max(dep * 0.6, d * 1.5);
+    body('schaft', sl * 0.55, { radius: () => shankR, rings: 2, capTop: false });
+    // oberes Schaftende mit drei Spannflächen
+    body('schaft', sl * 0.45, { radius: () => shankR, rings: 2, seg: 48, section: (th) => { const k = (2 * Math.PI) / 3, m = ((th % k) + k) % k; return Math.min(1, 0.86 / Math.cos(m - k / 2 > 0 ? Math.min(m - k / 2, 0.5) : Math.max(m - k / 2, -0.5))); } });
   } else if (tool === 'flachfraes') {
     const sp = d * 0.5, blade = d * 1.25;
     body('zentrierspitze', sp, { radius: (t) => d * 0.13 * t, section: (th) => 0.22 + 0.78 * Math.abs(Math.cos(th)), rings: 8, seg: 20, capTop: false });
@@ -47,6 +50,9 @@ export function buildBit(o: BitOptions): BitBuild {
     y -= sp * 0.22;
     shankR = Math.max(d * 0.14, 3);
     body('bohrer', blade, { rings: 22, seg: 72, section: (th, t) => (t < 0.5 ? flat(th) : flat(th) + (1 - flat(th)) * smooth(0.5, 1, t) * 0.9), radius: (t) => (t < 0.5 ? R : R - (R - shankR * 1.2) * smooth(0.5, 1, t)), capTop: false });
+    // Loch im Blatt (zum Aufhängen bzw. Durchziehen)
+    const hy = y - blade * 0.62;
+    sweeps.push({ key: 'blattloch', cx: 0, cz: 0, y0: -d * 0.1, y1: d * 0.1, rings: 2, seg: 20, radius: () => d * 0.11, color: [20, 23, 29], capTop: true, capBottom: true, xf: (p) => { const r = faceFront(p); return [r[0] + cx, r[1] + hy, r[2] + cz]; } });
     hexShank(o.fluteLen ? d * 2.4 : Math.max(dep, d * 3), shankR);
   } else if (tool === 'lochsaege') {
     const pilot = d * 0.09, cup = Math.max(d * 0.95, 20), teeth = 18;
@@ -54,7 +60,7 @@ export function buildBit(o: BitOptions): BitBuild {
     y -= d * 0.3;
     // Zahnkranz: der untere Rand läuft im Sägezahn
     body('zahnkranz', cup * 0.2, { rings: 3, seg: teeth * 6, color: DARK, radius: () => R, yOffset: (th, t) => (t < 0.01 ? -cup * 0.09 * (1 - (((th * teeth) / (2 * Math.PI)) % 1)) : 0), capTop: false });
-    body('bohrer', cup * 0.8, { rings: 8, seg: 64, color: WHITE, shine: 0.3, radius: (t) => R * (t > 0.93 ? 0.985 - 0.06 * smooth(0.93, 1, t) : 0.985) });
+    body('bohrer', cup * 0.8, { rings: 16, seg: 96, color: WHITE, shine: 0.3, colorAt: (th, t) => { const m = ((th % (Math.PI / 2)) + Math.PI / 2) % (Math.PI / 2); return t > 0.22 && t < 0.7 && Math.abs(m - Math.PI / 4 - (t - 0.46) * 0.5) < 0.09 ? [24, 27, 33] : WHITE; }, radius: (t) => R * (t > 0.93 ? 0.985 - 0.06 * smooth(0.93, 1, t) : 0.985) });
     shankR = Math.max(d * 0.12, 4);
     body('aufnahme', d * 0.14, { radius: () => shankR * 1.7, rings: 2, color: DARK });
     hexShank(d * 0.7, shankR);
@@ -74,6 +80,34 @@ export function buildBit(o: BitOptions): BitBuild {
     body('bohrer', fl, { rings: fl / (d * 0.045), seg: 44, radius: (t) => R * Math.min(1, 0.5 + t * 30), section: wendel, colorAt: (th) => (wendel(th) > 0.8 ? STEEL : BLACK), twist: (t) => (2 * Math.PI * t * fl) / pitch });
     shankR = d * 0.3;
     hexShank(d * 1.4, shankR);
+  } else if (tool === 'stein' || tool === 'sds') {
+    // Steinbohrer: flache Hartmetallplatte, die breiter ist als der Schaft, darunter eine steile Förderwendel
+    const fl = flute(tool === 'sds' ? 7 : 6), plate = d * 0.55;
+    const flat = (th: number) => 1 / Math.pow(Math.pow(Math.abs(Math.cos(th)), 6) + Math.pow(Math.abs(Math.sin(th)) / 0.22, 6), 1 / 6);
+    body('hartmetallplatte', plate, { color: CARBIDE, shine: 0.8, rings: 8, seg: 56, section: flat, radius: (t) => R * 1.08 * (0.12 + 0.88 * smooth(0, 0.55, t)), capTop: false });
+    y -= plate * 0.25;
+    body('bohrer', fl, { rings: fl / (d * 0.05), seg: 44, section: twistSection(0.5), colorAt: (th) => (twistSection(0.5)(th) > 0.9 ? STEEL : DARK), twist: (t) => (2 * Math.PI * t * fl) / (d * 3.4), radius: () => R * 0.92 });
+    if (tool === 'sds') {
+      shankR = Math.max(R * 0.95, d * 0.5);
+      body('schaft', d * 0.9, { radius: () => shankR, rings: 2, capTop: false });
+      // SDS-Aufnahme: zwei offene Nuten (Drehmitnahme) und zwei geschlossene Mulden (Verriegelung)
+      body('schaft', d * 2.6, { rings: 18, seg: 64, radius: () => shankR, section: (th, t) => { const a2 = ((th % Math.PI) + Math.PI) % Math.PI; const nut = Math.abs(a2 - Math.PI / 2) < 0.26 && t > 0.3; const mulde = (a2 < 0.24 || a2 > Math.PI - 0.24) && t > 0.4 && t < 0.82; return nut ? 0.74 : mulde ? 0.8 : 1; }, colorAt: (th, t) => { const a2 = ((th % Math.PI) + Math.PI) % Math.PI; return (Math.abs(a2 - Math.PI / 2) < 0.26 && t > 0.3) || ((a2 < 0.24 || a2 > Math.PI - 0.24) && t > 0.4 && t < 0.82) ? DARK : STEEL; } });
+    } else body('schaft', d * 2.2, { radius: () => shankR * 0.94, rings: 2 });
+  } else if (tool === 'fliese' || tool === 'glas') {
+    // Speerspitze aus Hartmetall auf glattem Rundschaft
+    const tip = d * 1.5, flat = (th: number) => 1 / Math.pow(Math.pow(Math.abs(Math.cos(th)), 6) + Math.pow(Math.abs(Math.sin(th)) / 0.16, 6), 1 / 6);
+    body('hartmetallplatte', tip, { color: tool === 'glas' ? [214, 220, 228] : CARBIDE, shine: 0.85, rings: 14, seg: 56, section: flat, radius: (t) => R * (t < 0.62 ? 0.04 + 0.96 * (t / 0.62) : 1 - 0.35 * smooth(0.62, 1, t)), capTop: false });
+    y -= tip * 0.12;
+    shankR = R * 0.6;
+    body('bohrer', d * 0.5, { radius: (t) => shankR * (1.25 - 0.25 * t), rings: 4, capTop: false });
+    body('schaft', d * (o.fluteLen ? 4.5 : 4), { radius: () => shankR, rings: 2 });
+  } else if (tool === 'senker') {
+    // Kegelsenker 90° mit drei Schneiden
+    const hh = R, cut = (th: number) => { const k = (2 * Math.PI) / 3, m = ((th % k) + k) % k; return m < 0.5 ? 0.72 + 0.28 * (m / 0.5) : 1; };
+    body('bohrer', hh, { rings: 12, seg: 72, radius: (t) => R * (0.06 + 0.94 * t), section: cut, colorAt: (th) => (cut(th) < 0.93 ? DARK : STEEL), capTop: false });
+    body('bohrer', d * 0.3, { rings: 3, seg: 72, radius: () => R });
+    shankR = R * 0.45;
+    body('schaft', d * 1.6, { radius: () => shankR, rings: 2 });
   } else {
     const fl = flute(5.5), rings = fl / (d * 0.05);
     const tw = (len: number) => (t: number) => (2 * Math.PI * t * len) / lead;

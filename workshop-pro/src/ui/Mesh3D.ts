@@ -27,6 +27,8 @@ export interface Sweep {
   /** Glanzlicht 0…1 (Metall) */
   shine?: number;
   capTop?: boolean; capBottom?: boolean;
+  /** Lage im Raum: Drehung/Verschiebung der fertigen Punkte (muss eine echte Drehung sein, keine Spiegelung) */
+  xf?: (p: V3) => V3;
 }
 export interface Facet { pts: V3[]; fill: string; depth: number; key?: string }
 
@@ -70,7 +72,8 @@ export function sweepFacets(s: Sweep, cam: Cam = ISO_CAM): Facet[] {
     const t = i / rings, y = s.y0 + (s.y1 - s.y0) * t, R = s.radius(t), tw = s.twist ? s.twist(t) : 0, row: V3[] = [];
     for (let j = 0; j < seg; j++) {
       const th = (j / seg) * 2 * Math.PI, r = R * (s.section ? s.section(th, t) : 1), a = th + tw;
-      row.push([s.cx + r * Math.cos(a), y + (s.yOffset ? s.yOffset(th, t) : 0), s.cz + r * Math.sin(a)]);
+      const p: V3 = [s.cx + r * Math.cos(a), y + (s.yOffset ? s.yOffset(th, t) : 0), s.cz + r * Math.sin(a)];
+      row.push(s.xf ? s.xf(p) : p);
     }
     v.push(row);
   }
@@ -87,8 +90,9 @@ export function sweepFacets(s: Sweep, cam: Cam = ISO_CAM): Facet[] {
     if (Math.hypot(n[0], n[1], n[2]) < 1e-9) continue;
     push([a, b, c, d], norm(n), color);
   }
-  if (s.capTop) push([...v[rings]], [0, 1, 0], s.color);
-  if (s.capBottom) push([...v[0]].reverse(), [0, -1, 0], s.color);
+  const capN = (sign: number): V3 => { if (!s.xf) return [0, sign, 0]; const o = s.xf([0, 0, 0]), q = s.xf([0, sign, 0]); return norm(sub(q, o)); };
+  if (s.capTop) push([...v[rings]], capN(1), s.color);
+  if (s.capBottom) push([...v[0]].reverse(), capN(-1), s.color);
   return out;
 }
 
@@ -98,3 +102,8 @@ export const sortFacets = (f: Facet[]): Facet[] => [...f].sort((a, b) => a.depth
 export const hexSection = (theta: number) => { const k = Math.PI / 3, m = ((theta % k) + k) % k; return Math.cos(Math.PI / 6) / Math.cos(m - Math.PI / 6); };
 /** Querschnitt Spiralbohrer: zwei Stege (Winkel 0 und π), dazwischen zwei Spannuten bis auf den Kern. */
 export const twistSection = (core = 0.34) => (theta: number) => core + (1 - core) * smooth(0.18, 0.78, Math.abs(Math.cos(theta)));
+
+/** Achse des Körpers zum Betrachter legen (Drehung um die x-Achse): aus „oben“ wird „vorn“. */
+export const faceFront = (p: V3): V3 => [p[0], -p[2], p[1]];
+/** Achse waagerecht legen (Drehung um die z-Achse): aus „oben“ wird „rechts“. */
+export const layFlat = (p: V3): V3 => [p[1], -p[0], p[2]];

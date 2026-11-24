@@ -5,6 +5,10 @@ import { useModuleState } from '../store/useModuleState';
 import { Card, Errors, Notice, NumField, SaveBar, SelectField, Stat, Steps } from '../ui/components';
 import { WebLookup } from '../ui/WebLookup';
 import { stepTitle } from '../ui/CalcPicker';
+import { MeshPortrait } from '../ui/BitPortrait';
+import { buildScrew } from '../ui/parts';
+
+const SCREW_PICS = Object.fromEntries(SCREW_TYPES.map((t) => [t.id, buildScrew(t.id, 0.6)]));
 
 export const SCREW_MODULE = 'schrauben';
 interface ScrewState { d: number; hardwood: boolean; partThickness: number; baseThickness: number }
@@ -50,7 +54,7 @@ export function ScrewsTab() {
       <Card title="Schraubenarten">
         {SCREW_TYPES.map((t) => (
           <details key={t.id} className="joint">
-            <summary><strong>{t.name}</strong></summary>
+            <summary><span className="part-mini"><MeshPortrait thumb sweeps={SCREW_PICS[t.id]} label={`Bild: ${t.name}`} kind={t.id} /></span><strong>{t.name}</strong></summary>
             <p>{t.description}</p>
             <div className="joint-grid">
               <div><h4>Antrieb</h4><p>{t.drives}</p></div>

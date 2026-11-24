@@ -10,6 +10,10 @@ import { Anchor3D, Lever3D } from '../ui/Anchor3D';
 import { StepLabel } from '../ui/CalcPicker';
 import { Card, Errors, Notice, NumField, Stat, Steps } from '../ui/components';
 import { reward } from '../ui/reward';
+import { MeshPortrait } from '../ui/BitPortrait';
+import { buildAnchor } from '../ui/parts';
+
+const ANCHOR_PICS: Record<string, ReturnType<typeof buildAnchor>> = Object.fromEntries(['plug', 'long', 'toggle', 'metal', 'screwin', 'bolt', 'concrete-screw', 'glue', 'spiral', 'none'].map((l) => [l, buildAnchor(l, 0.6)]));
 
 interface AdvisorState extends AdvisorInput { chosen: boolean; product: string; sheet: number; size: number; fixture: number; nonBearing: number }
 const DEFAULTS: AdvisorState = { wall: 'beton', weight: 20, points: 2, mount: 'flach', depth: 300, front: false, height: 400, chosen: false, product: '', sheet: NaN, size: 8, fixture: 19, nonBearing: 0 };
@@ -113,7 +117,7 @@ export function AnchorAdvisor() {
               <div className="pick-grid no-print">
                 {r.products.map((p) => (
                   <button key={p.id} type="button" data-product={p.id} className={`pick anchor-pick ${product?.id === p.id ? 'active' : ''}`} onClick={() => patch({ product: p.id })}>
-                    <span className="pick-text"><strong>{p.name}</strong><span className="muted small">{p.kind}</span></span>
+                    <span className="part-mini" aria-hidden><MeshPortrait thumb sweeps={ANCHOR_PICS[p.look]} label="" kind={p.look} /></span><span className="pick-text"><strong>{p.name}</strong><span className="muted small">{p.kind}</span></span>
                   </button>
                 ))}
               </div>
@@ -125,7 +129,7 @@ export function AnchorAdvisor() {
               <div className="pick-grid no-print">
                 {r.glue.map((p) => (
                   <button key={p.id} type="button" data-product={p.id} className={`pick anchor-pick glue ${product?.id === p.id ? 'active' : ''}`} onClick={() => patch({ product: p.id })}>
-                    <span className="pick-text"><strong>{p.name}</strong><span className="muted small">{p.kind}</span></span>
+                    <span className="part-mini" aria-hidden><MeshPortrait thumb sweeps={ANCHOR_PICS[p.look]} label="" kind={p.look} /></span><span className="pick-text"><strong>{p.name}</strong><span className="muted small">{p.kind}</span></span>
                   </button>
                 ))}
               </div>

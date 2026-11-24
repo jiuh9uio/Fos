@@ -1135,4 +1135,19 @@ svg.bit-portrait polygon { stroke-width: 0.6px; vector-effect: non-scaling-strok
 .choice-btn.bit-btn svg { min-height: 0; }
 @media (max-width: 640px) { .bit-stage { grid-template-columns: 1fr; } .bit-figure { min-height: 14rem; max-height: 18rem; } }
 
+
+/* ───────── Teilebilder: Karten mit Bild auf dunklem Tafelgrund ───────── */
+.part-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr)); gap: 0.7rem; margin-bottom: 0.6rem; }
+.part-grid.cutters { grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); margin-bottom: 1rem; }
+.part-card { margin: 0; display: grid; grid-template-rows: auto 1fr; border-radius: 16px; overflow: hidden; border: 1px solid #3a4250; background: var(--surface-2); }
+.part-pic { height: 9.5rem; padding: 0.8rem; background: radial-gradient(120% 80% at 50% 0%, #4a5361 0%, #2a303a 55%, #1b2028 100%); }
+.part-card figcaption { display: grid; gap: 0.25rem; align-content: start; padding: 0.65rem 0.75rem 0.75rem; font-size: 0.9rem; }
+.part-card figcaption .btn { justify-self: start; margin-top: 0.2rem; }
+.part-mini { display: inline-block; flex: none; width: 2.6rem; height: 3.4rem; padding: 0.25rem; border-radius: 10px; vertical-align: middle; margin-right: 0.6rem; background: radial-gradient(120% 80% at 50% 0%, #46505e 0%, #2a303a 60%, #1c2129 100%); }
+.part-mini svg.bit-portrait { filter: none; }
+details.joint > summary { display: flex; align-items: center; }
+.pick.anchor-pick { grid-template-columns: auto 1fr; justify-items: start; }
+.pick.anchor-pick .part-mini { margin-right: 0; }
+img.tafel { display: block; width: 100%; height: auto; border-radius: 14px; margin: 0.6rem 0; border: 1px solid var(--border); }
+
 @media print { .diagram { background: #fff; box-shadow: none; border-color: #999; } .ca-m, .ca-tool, .ca-w, .dg-f, .dg-w { filter: none; fill: #eee; } .stats .stat.primary::after { display: none; } }

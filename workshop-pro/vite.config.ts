@@ -22,7 +22,7 @@ export default defineConfig({
         theme_color: '#14171c',
         icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' }],
       },
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,woff2}'] },
+      workbox: { globPatterns: ['**/*.{js,css,html,svg,woff2,jpg}'] },
     }),
   ],
   test: { environment: 'jsdom', include: ['src/**/*.test.{ts,tsx}'] },
