@@ -10,6 +10,7 @@ import { calcHint } from '../data/calcHints';
 import { BAU_CALCS, DACH_CALCS, GARTEN_CALCS } from '../calc/trades/bau';
 import { defaultValues } from '../core/calcdef';
 import { helixRuns, sortBoxes, type Box } from '../ui/Iso';
+import { hexSection, sweepFacets, twistSection } from '../ui/Mesh3D';
 import { Calc3D, Drill3D, Finger3D, hasCalc3D, Dovetail3D } from '../ui/Scenes3D';
 
 afterEach(cleanup);
@@ -50,20 +51,33 @@ describe('Räumliche Skizzen', () => {
     for (const def of [...GEOMETRY_CALCS, ...BAU_CALCS, ...DACH_CALCS, ...GARTEN_CALCS, ...AUSBAU_CALCS, ...ELECTRO_CALCS, ...METALL]) expect(calcHint(def), def.id).toBeTruthy();
   });
 
-  it('Bohrer im Detail: Spiralnuten, Bohrfutter, Späne, Bohrloch; je Bohrertyp eine eigene Form', () => {
+  it('Bohrer als beleuchtete Körper: je Bohrertyp eigene Teile, Futter, Späne, Bohrloch', () => {
+    const count = (c: HTMLElement, k: string) => c.querySelectorAll(`[data-mesh="${k}"]`).length;
     const a = render(<Drill3D d={8} depth={30} labels={['Ø 8 mm', '30 mm tief']} tool="spiral" material="metall" />);
-    expect(a.container.querySelectorAll('[data-box="bohrer"] [data-flute]').length).toBeGreaterThan(2);
-    expect(a.container.querySelector('[data-box="futter"] .iso-band')).not.toBeNull();
+    expect(count(a.container, 'bohrer')).toBeGreaterThan(300);
+    expect(count(a.container, 'futter')).toBeGreaterThan(50);
+    expect(count(a.container, 'zentrierspitze')).toBe(0);
     expect(a.container.querySelectorAll('[data-box^="span-"]')).toHaveLength(7);
     expect(a.container.querySelector('[data-poly="bohrloch-tiefe"]')).not.toBeNull();
-    expect(a.container.querySelector('[data-box="zentrierspitze"]')).toBeNull();
     cleanup();
     const b = render(<Drill3D d={35} depth={12} labels={[]} tool="forstner" />);
-    expect(b.container.querySelector('[data-box="zentrierspitze"]')).not.toBeNull();
-    expect(b.container.querySelector('[data-flute]')).toBeNull();
+    expect(count(b.container, 'zentrierspitze')).toBeGreaterThan(5);
+    expect(count(b.container, 'bohrer')).toBeGreaterThan(100);
     cleanup();
-    const c = render(<Drill3D d={20} depth={3} labels={[]} tool="stufen" material="metall" />);
-    expect(c.container.querySelectorAll('[data-box^="stufe-"]')).toHaveLength(4);
+    const c = render(<Drill3D d={8} depth={30} labels={[]} tool="holzspiral" />);
+    expect(count(c.container, 'vorschneider')).toBeGreaterThan(4);
+  });
+
+  it('Flächen-Renderer: Zylinder zeigt nur die zugewandte Hälfte, Spannuten ändern den Querschnitt', () => {
+    const base = { cx: 0, cz: 0, y0: 0, y1: 10, rings: 4, seg: 40, radius: () => 5, color: [200, 200, 200] as [number, number, number] };
+    const f = sweepFacets(base);
+    expect(f.length).toBeGreaterThan(60);
+    expect(f.length).toBeLessThan(4 * 40 * 0.62);
+    for (const q of f) expect(q.fill).toMatch(/^rgb\(\d+,\d+,\d+\)$/);
+    expect(twistSection(0.34)(0)).toBeCloseTo(1, 6);
+    expect(twistSection(0.34)(Math.PI / 2)).toBeCloseTo(0.34, 6);
+    expect(hexSection(0)).toBeCloseTo(1, 6);
+    expect(hexSection(Math.PI / 6)).toBeCloseTo(Math.cos(Math.PI / 6), 6);
   });
 
   it('Spiralnuten liegen nur auf der sichtbaren Mantelhälfte', () => {
@@ -88,7 +102,8 @@ describe('Räumliche Skizzen', () => {
   it('Zinken: Fingerzahl und Schwalbenzahl stimmen mit der Rechnung überein', () => {
     const f = fingerJoint(120, 18, 11);
     const a = render(<Finger3D width={120} thickness={18} r={f} />);
-    expect(a.container.querySelectorAll('[data-box^="a-"]')).toHaveLength(f.count);
+    expect(a.container.querySelectorAll('[data-box^="a-"], [data-box^="b-"]')).toHaveLength(f.count);
+    expect(a.container.querySelectorAll('[data-box^="brett-"]')).toHaveLength(2);
     const i = { width: 150, pinBoardThickness: 18, tailBoardThickness: 18, tails: 3, ratio: 6, pinNarrow: 6, edgePinNarrow: 9, allowance: 0 };
     const r = dovetail(i);
     const b = render(<Dovetail3D i={i} r={r} />);

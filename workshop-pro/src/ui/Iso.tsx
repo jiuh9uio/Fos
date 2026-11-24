@@ -3,6 +3,8 @@
  * Achsen: x nach rechts vorn, z nach links vorn, y nach oben; sichtbar sind Oberseite, linke Front (+z) und rechte Front (+x).
  * Die Skizzen dienen der Orientierung – Proportionen können zur Lesbarkeit angepasst sein.
  */
+import { sortFacets, type Facet } from './Mesh3D';
+
 export type P3 = [number, number, number];
 /** cyl: Zylinder in der Hülle des Quaders mit Achse x, y oder z; bore: Innenradius als Anteil (Rohr); spin: drehend dargestellt */
 export interface Box { x: number; y: number; z: number; w: number; h: number; d: number; c?: string; key?: string; cyl?: 'x' | 'y' | 'z'; bore?: number; spin?: boolean;
@@ -85,11 +87,12 @@ export function sortBoxes(boxes: Box[]): Box[] {
   return res;
 }
 
-export function Iso({ boxes, polys = [], dims = [], marks = [], label, thumb, note }: { boxes: Box[]; polys?: Poly[]; dims?: Dim3[]; marks?: Mark[]; label: string; thumb?: boolean; note?: string }) {
+export function Iso({ boxes, polys = [], dims = [], marks = [], facets = [], label, thumb, note }: { boxes: Box[]; polys?: Poly[]; dims?: Dim3[]; marks?: Mark[]; facets?: Facet[]; label: string; thumb?: boolean; note?: string }) {
   const sorted = sortBoxes(boxes.filter((b) => b.w > 0 && b.h > 0 && b.d > 0));
   const corners: P3[] = [];
   for (const b of sorted) for (const dx of [0, b.w]) for (const dy of [0, b.h]) for (const dz of [0, b.d]) corners.push([b.x + dx, b.y + dy, b.z + dz]);
   for (const p of polys) corners.push(...p.pts);
+  for (let i = 0; i < facets.length; i += 7) corners.push(...facets[i].pts);
   if (!thumb) for (const d of dims) corners.push(d.a, d.b);
   if (corners.length === 0) return null;
   const pr = corners.map(P);
@@ -118,6 +121,7 @@ export function Iso({ boxes, polys = [], dims = [], marks = [], label, thumb, no
           <polygon className="iso-t" points={str([[b.x, b.y + b.h, b.z], [b.x + b.w, b.y + b.h, b.z], [b.x + b.w, b.y + b.h, b.z + b.d], [b.x, b.y + b.h, b.z + b.d]])} />
         </g>
       ))}
+      {facets.length > 0 && <g className="iso-mesh">{sortFacets(facets).map((f, i) => <polygon key={i} data-mesh={f.key} points={str(f.pts)} style={{ fill: f.fill, stroke: f.fill }} />)}</g>}
       {polys.map((p, i) => <polygon key={p.key ?? `p${i}`} data-poly={p.key} className={p.hidden ? 'iso-hidden' : `c-${p.c ?? 'wood'} iso-${p.shade ?? 'l'}`} points={str(p.pts)} />)}
       {!thumb && dims.map((d, i) => {
         const a = P(d.a), b = P(d.b), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
