@@ -1102,6 +1102,8 @@ svg.d3 { display: block; width: 100%; height: auto; max-height: 52vh; stroke-lin
 
 /* ───────── Dübel-Berater ───────── */
 .sub-h { margin: 1.1rem 0 0.55rem; font-size: 1rem; }
+.pick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(17.5rem, 1fr)); gap: 0.65rem; }
+.lever-3d { margin: 1rem 0; }
 .pick.anchor-pick { grid-template-columns: 1fr; min-height: 64px; padding: 0.7rem 0.95rem; }
 .pick.anchor-pick.glue { border-style: dashed; }
 .pick.anchor-pick.glue.active, .pick.anchor-pick.glue:hover { border-color: #ff8a3d; }

@@ -80,3 +80,26 @@ export function Anchor3D({ wall, product, thumb }: { wall: WallId; product?: Fis
     </div>
   );
 }
+
+/** Hebel-Skizze: Teil an der Wand mit Ausladung; zeigt, wo das Gewicht wirkt, wo es zieht und wo es drückt. */
+export function Lever3D({ depth, height, lever, weightKg, tensionKg, topPoints, factor }: { depth: number; height: number; lever: number; weightKg: number; tensionKg: number; topPoints: number; factor: number }) {
+  if (!(depth > 0) || !(height > 0)) return null;
+  const f = (n: number, d = 0) => (Math.round(n * 10 ** d) / 10 ** d).toString().replace('.', ',');
+  const u = Math.max(depth, height), wd = Math.max(depth, u * 0.12), hh = Math.max(height, u * 0.12), wide = u * 0.9, T = u * 0.14;
+  const boxes: Box[] = [
+    { key: 'wand', x: -u * 0.35, y: -u * 0.35, z: -T, w: wide + u * 0.7, h: hh + u * 0.75, d: T, c: 'wall' },
+    { key: 'teil', x: 0, y: 0, z: 0, w: wide, h: hh, d: wd, c: 'wood' },
+    { key: 'last', x: wide * 0.35, y: hh, z: Math.max(0, Math.min(wd - u * 0.16, (lever / depth) * wd - u * 0.08)), w: wide * 0.3, h: u * 0.16, d: u * 0.16, c: 'hot' },
+  ];
+  const marks: Mark[] = [
+    { n: 1, at: [wide * 0.5, hh + u * 0.26, (lever / depth) * wd], title: `Gewicht: ${f(weightKg, 1)} kg drücken hier nach unten`, text: `${f(lever)} mm vor der Wand. Je weiter vorn das Gewicht sitzt, desto länger der Hebel.` },
+    { n: 2, at: [wide * 0.12, hh, 0], title: `Oben zieht es aus der Wand: ${f(tensionKg, 1)} kg je Dübel`, text: `Die oberen ${topPoints} Dübel halten zusammen das ${f(factor, 2)}-Fache des Gewichts als Zug.` },
+    { n: 3, at: [wide * 0.5, 0, 0], title: 'Unten drückt das Teil gegen die Wand', text: 'Die Unterkante ist der Drehpunkt. Die unteren Dübel tragen vor allem nach unten mit.' },
+  ];
+  return (
+    <div className="anchor-3d lever-3d" data-lever3d>
+      <div className="d3-stage"><Iso boxes={boxes} marks={marks} label={`Hebel-Skizze: Teil steht ${f(depth)} mm von der Wand ab, ${f(height)} mm hoch`} note={`steht ${f(depth)} mm ab · ${f(height)} mm hoch`} /></div>
+      <MarkLegend marks={marks} />
+    </div>
+  );
+}

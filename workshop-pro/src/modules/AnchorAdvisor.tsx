@@ -4,19 +4,20 @@ import { CalcError, fmt } from '../core/num';
 import { FISCHER, GLUE_STEPS, WALLS, type WallId } from '../data/fischerAnchors';
 import { searchUrl } from '../store/references';
 import { useModuleState } from '../store/useModuleState';
-import { Anchor3D } from '../ui/Anchor3D';
+import { Anchor3D, Lever3D } from '../ui/Anchor3D';
 import { StepLabel } from '../ui/CalcPicker';
 import { Card, Errors, Notice, NumField, Stat, Steps } from '../ui/components';
 import { reward } from '../ui/reward';
 
 interface AdvisorState extends AdvisorInput { chosen: boolean; product: string; sheet: number }
-const DEFAULTS: AdvisorState = { wall: 'beton', weight: 20, points: 2, projecting: false, lever: 150, height: 400, chosen: false, product: '', sheet: NaN };
+const DEFAULTS: AdvisorState = { wall: 'beton', weight: 20, points: 2, mount: 'flach', depth: 300, front: false, height: 400, chosen: false, product: '', sheet: NaN };
 const PRESETS: { label: string; p: Partial<AdvisorState> }[] = [
-  { label: 'Bild / Spiegel', p: { weight: 5, points: 2, projecting: false } },
-  { label: 'Wandregal', p: { weight: 25, points: 4, projecting: true, lever: 120, height: 200 } },
-  { label: 'Hängeschrank', p: { weight: 60, points: 4, projecting: true, lever: 180, height: 600 } },
-  { label: 'Fernseher am Arm', p: { weight: 30, points: 4, projecting: true, lever: 300, height: 300 } },
-  { label: 'Heizkörper', p: { weight: 40, points: 4, projecting: true, lever: 60, height: 500 } },
+  { label: 'Bild / Spiegel', p: { weight: 5, points: 2, mount: 'flach' } },
+  { label: 'Wandregal', p: { weight: 25, points: 4, mount: 'ragt', depth: 240, front: false, height: 200 } },
+  { label: 'Hängeschrank', p: { weight: 60, points: 4, mount: 'ragt', depth: 360, front: false, height: 600 } },
+  { label: 'Fernseher am Arm', p: { weight: 30, points: 4, mount: 'ragt', depth: 400, front: true, height: 300 } },
+  { label: 'Heizkörper', p: { weight: 40, points: 4, mount: 'ragt', depth: 120, front: false, height: 500 } },
+  { label: 'Lampe an der Decke', p: { weight: 4, points: 2, mount: 'decke' } },
 ];
 const CLASS_TEXT = { leicht: 'leicht', mittel: 'mittel', schwer: 'schwer' } as const;
 
@@ -71,13 +72,21 @@ export function AnchorAdvisor() {
           <div className="field">
             <span className="field-label">Wie hängt es?</span>
             <div className="choice-row" role="group" aria-label="Wie hängt es?">
-              <button type="button" className={`choice-btn ${!s.projecting ? 'on' : ''}`} aria-pressed={!s.projecting} onClick={() => patch({ projecting: false })}>Flach an der Wand</button>
-              <button type="button" className={`choice-btn ${s.projecting ? 'on' : ''}`} aria-pressed={s.projecting} onClick={() => patch({ projecting: true })}>Ragt in den Raum</button>
+              <button type="button" className={`choice-btn ${s.mount === 'flach' ? 'on' : ''}`} aria-pressed={s.mount === 'flach'} onClick={() => patch({ mount: 'flach' })}>Flach an der Wand</button>
+              <button type="button" className={`choice-btn ${s.mount === 'ragt' ? 'on' : ''}`} aria-pressed={s.mount === 'ragt'} onClick={() => patch({ mount: 'ragt' })}>Ragt in den Raum</button>
+              <button type="button" className={`choice-btn ${s.mount === 'decke' ? 'on' : ''}`} aria-pressed={s.mount === 'decke'} onClick={() => patch({ mount: 'decke' })}>Hängt an der Decke</button>
             </div>
           </div>
-          {s.projecting && <>
-            <NumField label="Schwerpunkt vor der Wand" length value={s.lever} onChange={(v) => patch({ lever: v })} help="Etwa die halbe Tiefe des Regals oder Schranks; beim TV-Arm die Auszugslänge." />
-            <NumField label="Höhe obere Befestigung bis Unterkante" length value={s.height} onChange={(v) => patch({ height: v })} help="Je kleiner, desto stärker ziehen die oberen Dübel aus der Wand." />
+          {s.mount === 'ragt' && <>
+            <NumField label="Wie weit steht es von der Wand ab?" length value={s.depth} onChange={(v) => patch({ depth: v })} help="Tiefe des Regals oder Schranks; beim Schwenkarm die ausgezogene Länge." />
+            <div className="field">
+              <span className="field-label">Wo sitzt das Gewicht?</span>
+              <div className="choice-row" role="group" aria-label="Wo sitzt das Gewicht?">
+                <button type="button" className={`choice-btn ${!s.front ? 'on' : ''}`} aria-pressed={!s.front} onClick={() => patch({ front: false })}>Gleichmäßig verteilt</button>
+                <button type="button" className={`choice-btn ${s.front ? 'on' : ''}`} aria-pressed={s.front} onClick={() => patch({ front: true })}>Ganz vorn</button>
+              </div>
+            </div>
+            <NumField label="Höhe: oberer Dübel bis Unterkante" length value={s.height} onChange={(v) => patch({ height: v })} help="Je niedriger das Teil, desto stärker ziehen die oberen Dübel aus der Wand." />
           </>}
         </div>
       </Card>
@@ -90,8 +99,10 @@ export function AnchorAdvisor() {
           <div className="stats">
             <Stat primary label="Last je Dübel" value={`${fmt(r.perPointKg, 1)} kg`} sub={`= ${fmt(r.perPoint / 1000, 2)} kN`} />
             <Stat label="Einstufung" value={CLASS_TEXT[r.cls]} sub={`Sortierhilfe der App: bis ${String(CLASS_LIMITS.leicht / 1000).replace('.', ',')} kN leicht, bis ${String(CLASS_LIMITS.mittel / 1000).replace('.', ',')} kN mittel`} />
-            {r.tension > 0 && <Stat label="davon Zug aus der Wand" value={`${fmt(r.tension / 9.81, 1)} kg`} sub={`je oberem Dübel (${r.topPoints} oben angenommen)`} />}
+            {r.tension > 0 && <Stat label={s.mount === 'decke' ? 'Zug aus der Decke' : 'davon Zug aus der Wand'} value={`${fmt(r.tension / 9.81, 1)} kg`} sub={s.mount === 'decke' ? 'je Dübel – das ganze Gewicht' : `je oberem Dübel (${r.topPoints} oben angenommen)`} />}
+            {r.leverFactor > 0 && <Stat label="Hebelwirkung" value={`${fmt(r.leverFactor, 2)} ×`} sub="Zug oben als Vielfaches des Gewichts" />}
           </div>
+          {s.mount === 'ragt' && r.lever > 0 && <Lever3D depth={s.depth} height={s.height} lever={r.lever} weightKg={s.weight} tensionKg={r.tension / 9.81} topPoints={r.topPoints} factor={r.leverFactor} />}
           {r.warnings.map((w, k) => <Notice key={k} kind="warn">{w}</Notice>)}
           {r.products.length > 0 && (
             <>
@@ -126,7 +137,7 @@ export function AnchorAdvisor() {
               <p className="muted small">{product.verified ? 'Eignung für diese Wandart aus fischer-Unterlagen (Recherche 11/2026).' : 'Produktbeispiel aus Fachwissen, nicht gegen fischer-Unterlagen geprüft.'} Schematische Skizze. Die App nennt bewusst keine Tragfähigkeit – die steht im Datenblatt.</p>
             </div>
           )}
-          <Steps steps={r.steps} formula={['Querlast je Punkt = Gewichtskraft / Punkte', 'Zug je oberem Punkt = Gewichtskraft · Schwerpunktabstand / (Höhe · obere Punkte)', 'Maßgebend = √(Quer² + Zug²)']} />
+          <Steps steps={r.steps} formula={['Querlast je Punkt = Gewichtskraft / Punkte', 'Hebelarm = halbe Ausladung (Gewicht verteilt) bzw. ganze Ausladung (Gewicht vorn)', 'Zug je oberem Punkt = Gewichtskraft · Hebelarm / (Höhe · obere Punkte)', 'Maßgebend = √(Quer² + Zug²); an der Decke: Zug = Gewichtskraft / Punkte']} />
         </Card>
       )}
 

@@ -3,7 +3,7 @@ import { CalcError } from '../core/num';
 import { FISCHER, WALLS } from '../data/fischerAnchors';
 import { advise, checkLoad, classOf } from './anchorAdvisor';
 
-const flat = { wall: 'beton' as const, weight: 20, points: 2, projecting: false, lever: 0, height: 0 };
+const flat = { wall: 'beton' as const, weight: 20, points: 2, mount: 'flach' as const, depth: 0, front: false, height: 0 };
 
 describe('Dübel-Berater', () => {
   it('flach an der Wand: nur Querlast, gleichmäßig auf die Punkte verteilt', () => {
@@ -16,12 +16,31 @@ describe('Dübel-Berater', () => {
   });
 
   it('auskragend: Zug je oberem Punkt = G · a / (h · n_oben), maßgebend ist die Resultierende', () => {
-    const r = advise({ ...flat, weight: 40, points: 4, projecting: true, lever: 200, height: 400 });
+    const r = advise({ ...flat, weight: 40, points: 4, mount: 'ragt', depth: 400, height: 400 });
     // G = 392,4 N; Querlast 98,1 N; Zug = 392,4 · 200 / (400 · 2) = 98,1 N
     expect(r.topPoints).toBe(2);
     expect(r.tension).toBeCloseTo(98.1, 6);
     expect(r.perPoint).toBeCloseTo(98.1 * Math.SQRT2, 6);
     expect(r.cls).toBe('mittel');
+  });
+
+  it('Ausladung: Gewicht mittig = halber Hebel, Gewicht vorn = ganzer Hebel; doppelte Tiefe verdoppelt den Zug', () => {
+    const base = { ...flat, weight: 30, points: 4, mount: 'ragt' as const, height: 300 };
+    const mitte = advise({ ...base, depth: 300 }), vorn = advise({ ...base, depth: 300, front: true }), tief = advise({ ...base, depth: 600 });
+    expect(mitte.lever).toBe(150);
+    expect(vorn.lever).toBe(300);
+    expect(vorn.tension).toBeCloseTo(2 * mitte.tension, 9);
+    expect(tief.tension).toBeCloseTo(2 * mitte.tension, 9);
+    expect(mitte.leverFactor).toBeCloseTo(0.5, 9);
+    expect(advise({ ...base, depth: 800, front: true }).warnings.join(' ')).toContain('Ungünstiger Hebel');
+  });
+
+  it('Decke: das ganze Gewicht ist Zug, keine Querlast', () => {
+    const r = advise({ ...flat, mount: 'decke', weight: 10, points: 2 });
+    expect(r.shear).toBe(0);
+    expect(r.tension).toBeCloseTo(49.05, 6);
+    expect(r.perPoint).toBeCloseTo(49.05, 6);
+    expect(r.warnings.join(' ')).toContain('Über Kopf');
   });
 
   it('Einteilung: Grenzen bei 100 N und 500 N je Punkt', () => {
@@ -34,7 +53,7 @@ describe('Dübel-Berater', () => {
   it('Vorschläge passen zu Wand und Last; Einkleben erst ab mittlerer Last und nie in Gipskarton oder Holz', () => {
     const beton = advise({ ...flat, weight: 60, points: 2 });
     expect(beton.cls).toBe('mittel');
-    expect(beton.products.map((p) => p.id)).toEqual(expect.arrayContaining(['duopower', 'sx-plus', 'fbs', 'faz']));
+    expect(beton.products.map((p) => p.id)).toEqual(expect.arrayContaining(['duopower', 'sx-plus', 'fbs', 'faz', 'ea', 'fur']));
     expect(beton.glue.map((p) => p.id)).toEqual(['fis']);
     expect(advise(flat).glue).toEqual([]);
     const loch = advise({ ...flat, wall: 'lochstein', weight: 60 });
@@ -64,7 +83,7 @@ describe('Dübel-Berater', () => {
   it('weist ungültige Eingaben zurück', () => {
     expect(() => advise({ ...flat, weight: 0 })).toThrow(CalcError);
     expect(() => advise({ ...flat, points: 0 })).toThrow(CalcError);
-    expect(() => advise({ ...flat, projecting: true, lever: 200, height: 0 })).toThrow(CalcError);
+    expect(() => advise({ ...flat, mount: 'ragt', depth: 200, height: 0 })).toThrow(CalcError);
   });
 
   it('Daten: jede Wand hat für leichte Last einen Vorschlag; keine Lastwerte in den Produkttexten', () => {

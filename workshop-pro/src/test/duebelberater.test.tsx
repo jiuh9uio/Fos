@@ -15,7 +15,9 @@ describe('Dübel-Berater (Oberfläche)', () => {
     expect(getByText('Das passt in deine Wand')).toBeTruthy();
     expect(container.querySelector('[data-product="duopower"]')).not.toBeNull();
     expect(container.querySelector('[data-product="sx-plus"]')).toBeNull();
-    expect(container.querySelectorAll('.anchor-3d [data-mark]').length).toBeGreaterThanOrEqual(3);
+    expect(container.querySelectorAll('.anchor-detail [data-mark]').length).toBeGreaterThanOrEqual(3);
+    expect(container.querySelector('[data-lever3d]')).not.toBeNull();
+    expect(container.textContent).toContain('Oben zieht es aus der Wand');
     fireEvent.click(container.querySelector('[data-product="fis-sieb"]')!);
     expect(getByText('So wird eingeklebt')).toBeTruthy();
     expect(container.querySelector('[data-box="moertel"]')).not.toBeNull();
@@ -24,6 +26,19 @@ describe('Dübel-Berater (Oberfläche)', () => {
     expect(container.textContent).toMatch(/Passt: Du nutzt \d+ % der empfohlenen Last/);
     fireEvent.change(input, { target: { value: '0,05' } });
     expect(container.textContent).toContain('Zu viel');
+  });
+
+  it('Ausladung ändern verändert den Zug; „Ganz vorn“ verdoppelt ihn', () => {
+    const { container, getByRole } = render(<MemoryRouter><AnchorAdvisor /></MemoryRouter>);
+    fireEvent.click(getByRole('button', { name: 'Beton' }));
+    fireEvent.click(getByRole('button', { name: 'Wandregal' }));
+    const zug = () => container.querySelector('[data-lever3d]')!.textContent!.match(/Oben zieht es aus der Wand: ([\d,]+) kg/)![1];
+    const before = zug();
+    fireEvent.click(getByRole('button', { name: 'Ganz vorn' }));
+    expect(parseFloat(zug().replace(',', '.'))).toBeCloseTo(2 * parseFloat(before.replace(',', '.')), 0);
+    fireEvent.click(getByRole('button', { name: 'Hängt an der Decke' }));
+    expect(container.querySelector('[data-lever3d]')).toBeNull();
+    expect(container.textContent).toContain('Über Kopf');
   });
 
   it('Holz: Schraube direkt, kein Datenblatt-Schritt', () => {
