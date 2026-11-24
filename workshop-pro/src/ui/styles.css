@@ -1150,4 +1150,24 @@ details.joint > summary { display: flex; align-items: center; }
 .pick.anchor-pick .part-mini { margin-right: 0; }
 img.tafel { display: block; width: 100%; height: auto; border-radius: 14px; margin: 0.6rem 0; border: 1px solid var(--border); }
 
+
+/* ───────── Smarter Einkauf ───────── */
+.quick-add { display: grid; grid-template-columns: auto 1fr auto; gap: 0.6rem; align-items: center; }
+.quick-add input { min-height: 52px; font-size: 1.05rem; }
+.quick-add > svg { color: var(--accent); }
+.smart-opts { display: flex; flex-wrap: wrap; gap: 0.4rem 1.4rem; align-items: center; margin-top: 0.8rem; }
+.field.inline { display: flex; align-items: center; gap: 0.5rem; margin: 0; }
+.field.inline select { min-height: 40px; width: auto; }
+.smart-list li { cursor: default; flex-wrap: wrap; }
+.smart-list li .shop-qty, .smart-list li .grow { cursor: pointer; }
+.smart-list li.covered { opacity: 0.6; }
+.smart-list li.covered .shop-qty { text-decoration: line-through; }
+.smart-price { width: 7.2rem; flex: none; }
+.smart-price input { min-height: 40px; }
+.smart-list a.btn.icon { display: inline-flex; gap: 0.1rem; }
+@media (max-width: 560px) { .quick-add { grid-template-columns: 1fr auto; } .quick-add > svg { display: none; } .smart-price { width: 6rem; } }
+
+.more-link { margin-top: 0.8rem; grid-template-columns: 1fr auto; }
+.more-link > span { display: grid; gap: 0.1rem; }
+
 @media print { .diagram { background: #fff; box-shadow: none; border-color: #999; } .ca-m, .ca-tool, .ca-w, .dg-f, .dg-w { filter: none; fill: #eee; } .stats .stat.primary::after { display: none; } }

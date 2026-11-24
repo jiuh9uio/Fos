@@ -1,4 +1,7 @@
+import { Link } from 'react-router-dom';
+import { ChevronRight } from 'lucide-react';
 import type { CalcDef } from '../core/calcdef';
+import { AUSBAU_CALCS } from '../calc/technik';
 import { BAU_CALCS, DACH_CALCS, FLIESEN_CALCS, GARTEN_CALCS, MALER_CALCS, TROCKENBAU_CALCS } from '../calc/trades/bau';
 import { DRUCKLUFT_CALCS, HYDRAULIK_CALCS, MECHANIK_CALCS, METALL_CALCS, SCHWEISS_CALCS, ZERSPANUNG_CALCS } from '../calc/trades/metall';
 import { FENSTER_CALCS } from '../calc/trades/sonstiges';
@@ -7,28 +10,34 @@ import { CalcCollection, type CollectionState } from '../ui/CalcCollection';
 import { Notice, PageHeader, Tabs } from '../ui/components';
 import { useCalcParam } from '../ui/useCalcParam';
 
-export interface TradeTab { id: string; label: string; calcs: CalcDef[]; notice?: string }
+export interface TradeTab { id: string; label: string; calcs: CalcDef[]; notice?: string; /** eigenes Modul zum selben Thema */ more?: { path: string; label: string; text: string } }
 
 /** Gewerke-Seite: mehrere Reiter mit je einer Rechnersammlung. Der Reiter ergibt sich aus dem gewählten Rechner. */
-export function TradePage({ moduleId, title, subtitle, tabs }: { moduleId: string; title: string; subtitle: string; tabs: TradeTab[] }) {
+export function TradePage({ moduleId, title, subtitle, tabs, legacy = [], links = [] }: { moduleId: string; title: string; subtitle: string; tabs: TradeTab[]; /** früher hier geführte Rechner: nur noch für gespeicherte Berechnungen erreichbar */ legacy?: CalcDef[]; links?: { path: string; label: string; text: string }[] }) {
   const { state, patch } = useModuleState<CollectionState>(moduleId, { calcId: tabs[0].calcs[0].id, values: {} });
   useCalcParam(tabs.flatMap((t) => t.calcs), (calcId) => patch({ calcId }));
+  const old = legacy.find((c) => c.id === state.calcId);
   const tab = tabs.find((t) => t.calcs.some((c) => c.id === state.calcId)) ?? tabs[0];
+  const more = old ? [] : [...(tab.more ? [tab.more] : []), ...links];
   return (
     <>
       <PageHeader moduleId={moduleId} title={title} subtitle={subtitle} />
       <Tabs value={tab.id} onChange={(id) => patch({ calcId: tabs.find((t) => t.id === id)!.calcs[0].id })} tabs={tabs.map((t) => ({ id: t.id, label: t.label }))} />
-      {tab.notice && <Notice kind="warn">{tab.notice}</Notice>}
-      <CalcCollection moduleId={moduleId} calcs={tab.calcs} state={state} patch={patch} />
+      {tab.notice && !old && <Notice kind="warn">{tab.notice}</Notice>}
+      {old && <Notice>Dieser Schnellrechner ist in ein eigenes Modul gewandert und wird hier nur noch für gespeicherte Berechnungen gezeigt. <button className="btn small" onClick={() => patch({ calcId: tabs[0].calcs[0].id })}>Zur Übersicht</button></Notice>}
+      <CalcCollection moduleId={moduleId} calcs={old ? [old] : tab.calcs} state={state} patch={patch} />
+      {more.map((m) => <Link key={m.path} to={m.path} className="choice more-link no-print"><span><strong>{m.label}</strong><span className="muted small">{m.text}</span></span><ChevronRight size={20} aria-hidden /></Link>)}
     </>
   );
 }
 
+/** Rechner zum Ausbau, die früher unter Haustechnik standen, gehören fachlich hierher. */
+const pick = (...ids: string[]) => ids.map((id) => AUSBAU_CALCS.find((c) => c.id === id)!).filter(Boolean);
+
 export const BAU_TABS: TradeTab[] = [
-  { id: 'rohbau', label: 'Rohbau', calcs: BAU_CALCS, notice: 'Mengenermittlung. Statische Nachweise, Bewehrungsplanung und Treppen nach Bauordnung sind Fachplanung und werden hier nicht ersetzt.' },
-  { id: 'trockenbau', label: 'Trockenbau', calcs: TROCKENBAU_CALCS, notice: 'Mengen für Standardkonstruktionen. Brand- und Schallschutzwände nur nach dem geprüften Systemaufbau des Herstellers – Abstände und Befestigungsmittel dort entnehmen.' },
-  { id: 'maler', label: 'Maler', calcs: MALER_CALCS },
-  { id: 'fliesen', label: 'Fliesen & Boden', calcs: FLIESEN_CALCS },
+  { id: 'rohbau', label: 'Rohbau', calcs: [...BAU_CALCS, ...pick('beton')], notice: 'Mengenermittlung. Statische Nachweise, Bewehrungsplanung und Treppen nach Bauordnung sind Fachplanung und werden hier nicht ersetzt.' },
+  { id: 'maler', label: 'Maler', calcs: [...pick('farbe', 'wandflaeche'), ...MALER_CALCS] },
+  { id: 'fliesen', label: 'Fliesen & Boden', calcs: [...pick('fliesen'), ...FLIESEN_CALCS], more: { path: '/boden', label: 'Boden & Terrasse planen', text: 'Raum zeichnen, Verlegeplan und komplette Materialliste – genauer als die Schnellrechner hier.' } },
   { id: 'dach', label: 'Dach & Fassade', calcs: DACH_CALCS },
   { id: 'fenster', label: 'Türen & Fenster', calcs: FENSTER_CALCS },
   { id: 'garten', label: 'Garten', calcs: GARTEN_CALCS },
@@ -43,5 +52,5 @@ export const METALL_TABS: TradeTab[] = [
   { id: 'druckluft', label: 'Druckluft', calcs: DRUCKLUFT_CALCS },
 ];
 
-export function BauPage() { return <TradePage moduleId="bau" title="Bau & Ausbau" subtitle="Rohbau, Trockenbau, Maler, Fliesen, Dach, Türen und Fenster, Garten" tabs={BAU_TABS} />; }
+export function BauPage() { return <TradePage moduleId="bau" title="Bau & Ausbau" subtitle="Rohbau, Maler, Fliesen, Dach, Türen und Fenster, Garten" tabs={BAU_TABS} legacy={TROCKENBAU_CALCS} links={[{ path: '/trockenbau', label: 'Trockenbau: Wände und Decken', text: 'Eigenes Modul mit räumlicher Skizze und Einkaufsliste.' }]} />; }
 export function MetallPage() { return <TradePage moduleId="metall" title="Metall & Mechanik" subtitle="Profilgewichte, Zerspanung, Schweißen, Mechanik, Hydraulik, Druckluft" tabs={METALL_TABS} />; }

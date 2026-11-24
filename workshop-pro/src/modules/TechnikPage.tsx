@@ -1,5 +1,7 @@
 import { AUSBAU_CALCS, ELECTRO_CALCS, ELECTRO_EXTRA, SHK_CALCS, TORQUE_CALCS } from '../calc/technik';
-import { useSearchParams } from 'react-router-dom';
+import { useEffect } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { writeDraft } from '../store/projects';
 import { ELEKTRO_GRUND_CALCS, HEIZUNG_CALCS, LUEFTUNG_CALCS, SANITAER_CALCS } from '../calc/trades/gebaeude';
 import { ENERGIE_CALCS } from '../calc/trades/sonstiges';
 import { useCalcParam } from '../ui/useCalcParam';
@@ -10,7 +12,7 @@ import { WebLookup } from '../ui/WebLookup';
 import { CablePanel } from './CablePanel';
 
 export const TECH_MODULE = 'haustechnik';
-type Tab = 'shk' | 'heizung' | 'lueftung' | 'moment' | 'elektro' | 'leitung' | 'ausbau';
+type Tab = 'shk' | 'heizung' | 'lueftung' | 'moment' | 'elektro' | 'leitung' | 'energie';
 interface TechState extends CollectionState { tab: Tab }
 export const TECH_SETS = {
   shk: [...SHK_CALCS, ...SANITAER_CALCS],
@@ -18,7 +20,7 @@ export const TECH_SETS = {
   lueftung: LUEFTUNG_CALCS,
   moment: TORQUE_CALCS,
   elektro: [...ELECTRO_CALCS, ...ELECTRO_EXTRA, ...ELEKTRO_GRUND_CALCS],
-  ausbau: [...AUSBAU_CALCS, ...ENERGIE_CALCS],
+  energie: ENERGIE_CALCS,
 };
 const SETS = TECH_SETS;
 type CalcTab = keyof typeof SETS;
@@ -82,13 +84,25 @@ export default function TechnikPage() {
   // gespeicherte Berechnungen enthalten nur calcId: passenden Reiter ableiten
   const tabOfCalc = (Object.keys(SETS) as CalcTab[]).find((t) => SETS[t].some((c) => c.id === state.calcId));
   const [params, setParams] = useSearchParams();
+  // Farbe, Wandfläche, Fliesen und Beton stehen jetzt unter „Bau & Ausbau“: alte Links und gespeicherte Berechnungen dorthin mitnehmen
+  const navigate = useNavigate();
+  const moved = AUSBAU_CALCS.find((c) => c.id === (params.get('rechner') ?? state.calcId));
+  useEffect(() => {
+    if (!moved) return;
+    writeDraft('bau', { calcId: moved.id, values: state.values[moved.id] ? { [moved.id]: state.values[moved.id] } : {} });
+    patch({ calcId: DEFAULTS.calcId, tab: 'shk' });
+    // nach den übrigen Effekten dieser Seite (die den Link-Parameter aufräumen) weiterleiten
+    const t = window.setTimeout(() => navigate('/bau', { replace: true }), 0);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [moved?.id]);
   useCalcParam(Object.values(SETS).flat(), (calcId) => patch({ calcId, tab: (Object.keys(SETS) as CalcTab[]).find((t) => SETS[t].some((c) => c.id === calcId)) }));
   // gespeicherte Leitungsberechnungen öffnen direkt den Reiter (…?reiter=leitung)
   const tab: Tab = params.get('reiter') === 'leitung' || state.tab === 'leitung' ? 'leitung' : state.tab && SETS[state.tab].some((c) => c.id === state.calcId) ? state.tab : tabOfCalc ?? 'shk';
   return (
     <>
-      <PageHeader moduleId={TECH_MODULE} title="Haustechnik" subtitle="Sanitär, Heizung, Lüftung, Drehmoment, Elektro, Ausbau und Energie" />
-      <Tabs value={tab} onChange={(t) => { if (params.has('reiter')) setParams({}, { replace: true }); patch(t === 'leitung' ? { tab: t } : { tab: t, calcId: SETS[t][0].id }); }} tabs={[{ id: 'shk', label: 'Sanitär' }, { id: 'heizung', label: 'Heizung' }, { id: 'lueftung', label: 'Lüftung & Klima' }, { id: 'moment', label: 'Drehmoment' }, { id: 'elektro', label: 'Elektro-Rechner' }, { id: 'leitung', label: 'Leitungsdimensionierung' }, { id: 'ausbau', label: 'Ausbau & Energie' }]} />
+      <PageHeader moduleId={TECH_MODULE} title="Haustechnik" subtitle="Sanitär, Heizung, Lüftung, Drehmoment, Elektro und Energie" />
+      <Tabs value={tab} onChange={(t) => { if (params.has('reiter')) setParams({}, { replace: true }); patch(t === 'leitung' ? { tab: t } : { tab: t, calcId: SETS[t][0].id }); }} tabs={[{ id: 'shk', label: 'Sanitär' }, { id: 'heizung', label: 'Heizung' }, { id: 'lueftung', label: 'Lüftung & Klima' }, { id: 'moment', label: 'Drehmoment' }, { id: 'elektro', label: 'Elektro-Rechner' }, { id: 'leitung', label: 'Leitungsdimensionierung' }, { id: 'energie', label: 'Energie & Kosten' }]} />
       {tab === 'heizung' && <Notice kind="warn">Überschlägige Berechnungen zur Orientierung. Heizlast, Heizflächen und hydraulischer Abgleich nach den Regelwerken (z. B. DIN EN 12831) sind Fachplanung.</Notice>}
       {tab === 'lueftung' && <Notice kind="warn">Physikalische Rechner und Vorabschätzungen. Luftmengen für Aufenthaltsräume und gewerbliche Küchen ergeben sich aus den einschlägigen Regelwerken; für Küchenabluft gelten zusätzlich Brandschutz- und Hygieneanforderungen – die App legt hier keine Sollwerte fest.</Notice>}
       {tab === 'shk' && <Notice>Physikalische Rechner. Für Trinkwasser-, Gas- und Abwasserinstallationen gelten die technischen Regelwerke; Arbeiten an Gas- und Trinkwasseranlagen sind Fachbetrieben vorbehalten.</Notice>}
