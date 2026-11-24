@@ -7,6 +7,7 @@ import { searchUrl } from '../store/references';
 import { createStore, readJson, useStore, writeJson } from '../store/storage';
 import { Card, Notice, PageHeader } from '../ui/components';
 import { readGuidePos, useGuide } from '../ui/useGuide';
+import { GUIDE_SCENES, GuideScene3D } from '../ui/GuideScenes';
 
 export const GUIDES_MODULE = 'anleitungen';
 
@@ -89,6 +90,12 @@ function GuideDetail({ guide }: { guide: Guide }) {
         </div>
         <p className="no-print"><button className="btn small" onClick={async () => { try { await navigator.clipboard.writeText(list); setMsg('Material- und Werkzeugliste kopiert.'); } catch { setMsg('Kopieren nicht möglich.'); } }}><Copy size={14} /> Liste kopieren</button> {msg && <span className="saved">{msg}</span>}</p>
       </Card>
+      {GUIDE_SCENES[guide.id] && (
+        <Card title={GUIDE_SCENES[guide.id].title} className="no-print">
+          <GuideScene3D id={guide.id} />
+          <p className="muted small">Typische Ausführung zur Orientierung – Bauart und Lage der Teile können abweichen. Anzugsmomente und Einstellmaße stehen in der Anleitung des Herstellers.</p>
+        </Card>
+      )}
       <Card title={`Ablauf (${guide.steps.length} Schritte)`}>
         <ol className="guide-steps">
           {guide.steps.map((s, i) => (

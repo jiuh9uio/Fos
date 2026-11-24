@@ -139,6 +139,7 @@ export const TASKS: TaskDef[] = [
     { module: 'boden', label: 'Boden oder Terrasse verlegen', text: 'Raum zeichnen, Belag wählen – Verlegeplan und Materialliste.' },
     { module: 'trockenbau', label: 'Trockenbau-Wand oder -Decke', text: 'Maße eingeben – fertige Einkaufsliste für den Baumarkt.' },
     { module: 'bau', label: 'Streichen, Mauern, Beton, Dach', text: 'Wie viel Farbe, Putz, Beton oder Steine gebraucht werden.' },
+    { module: 'gewinde', path: '/gewinde?teil=duebel', label: 'Etwas an der Wand befestigen', text: 'Welcher Dübel für welche Wand – Beton, Ziegel, Gipskarton, Porenbeton.' },
   ] },
   { id: 'reparieren', title: 'Reparieren & Tauschen', hint: 'Anleitungen, Störungen, Geräte', icon: Wrench, tone: 'bau', goals: [
     { module: 'anleitungen', label: 'Anleitung Schritt für Schritt', text: 'Armatur, Heizkörper, Steckdose, Tür … zum Abhaken.' },

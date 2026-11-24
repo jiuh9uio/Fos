@@ -303,7 +303,7 @@ describe('Oberfläche', () => {
     expect(container.querySelectorAll('nav.sidebar ul:not([hidden]) a')).toHaveLength(1);
     expect(container.querySelectorAll('.task')).toHaveLength(TASKS.length);
     fireEvent.click(getByRole('button', { name: /Boden, Wand & Decke/ }));
-    expect(container.querySelectorAll('.task-panel .choice')).toHaveLength(3);
+    expect(container.querySelectorAll('.task-panel .choice')).toHaveLength(4);
     fireEvent.click(getByRole('button', { name: 'Bau & Technik' }));
     expect(container.querySelectorAll('nav.sidebar ul:not([hidden]) a').length).toBeGreaterThan(5);
   });

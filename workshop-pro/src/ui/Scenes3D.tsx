@@ -10,7 +10,7 @@ import type { DovetailInput, DovetailResult, FingerResult } from '../calc/doveta
 import type { DrawerInput, DrawerResult } from '../calc/furniture';
 import type { CalcDef, InputDef } from '../core/calcdef';
 import { fmt } from '../core/num';
-import { boxDims, Iso, type Box, type Dim3, type Poly } from './Iso';
+import { boxDims, Iso, MarkLegend, type Box, type Dim3, type Mark, type Poly } from './Iso';
 
 const mm = (v: number) => `${fmt(v, 1)} mm`;
 const ok = (...v: number[]) => v.every((x) => Number.isFinite(x) && x > 0);
@@ -127,7 +127,7 @@ export function Dovetail3D({ i, r, thumb }: { i: DovetailInput; r: DovetailResul
 /* ───────── Rechner (CalcDef) mit räumlicher Skizze ───────── */
 
 interface Ctx { v: Record<string, number>; t: (key: string, prefix?: string) => string }
-type Scene = (c: Ctx) => { boxes: Box[]; polys?: Poly[]; dims?: Dim3[]; note?: string } | null;
+type Scene = (c: Ctx) => { boxes: Box[]; polys?: Poly[]; dims?: Dim3[]; marks?: Mark[]; note?: string } | null;
 
 const unitOf = (i: InputDef) => (i.kind === 'length' ? 'mm' : i.kind === 'angle' ? '°' : i.kind === 'percent' ? '%' : i.kind === 'mass' ? 'kg' : i.kind === 'count' ? '' : i.unit ?? '');
 /** Proportionen lesbar halten: kein Maß kleiner als ein Bruchteil des größten. */
@@ -289,6 +289,27 @@ Object.assign(SCENES, {
   rahmenlaenge: (c) => { const { l, b } = c.v; if (!ok(l, b)) return null; const o = l + 2 * b, t = b * 0.5; return { boxes: [{ x: 0, y: 0, z: 0, w: o, h: t, d: b, c: 'wood' }, { x: 0, y: 0, z: b, w: b, h: t, d: l, c: 'wood2' }, { x: o - b, y: 0, z: b, w: b, h: t, d: l, c: 'wood2' }, { x: 0, y: 0, z: b + l, w: o, h: t, d: b, c: 'wood' }], note: `${c.t('l', 'Lichtmaß ')} · ${c.t('b', 'Leiste ')}` }; },
 } satisfies Record<string, Scene>);
 
+/** Schraube in einer Platte mit Schlüssel – zeigt, wo gedreht und wo gezogen wird. */
+const wrench = (note: string, len = 60, ext = 0): NonNullable<ReturnType<Scene>> => {
+  const hx = 0, boxes: Box[] = [
+    { key: 'bauteil', x: -22, y: -6, z: -16, w: 44, h: 6, d: 32, c: 'metal' },
+    { key: 'kopf', x: hx - 5, y: 0, z: -5, w: 10, h: 5, d: 10, cyl: 'y', c: 'tool' },
+    ...(ext > 0 ? [{ key: 'verlaengerung', x: hx - 3, y: 5, z: -3, w: ext + 6, h: 4, d: 6, c: 'hot' } as Box] : []),
+    { key: 'schluessel', x: hx + ext - 3, y: ext > 0 ? 9 : 5, z: -3, w: len, h: 4, d: 6, c: 'tool' },
+    { key: 'griff', x: hx + ext + len - 20, y: ext > 0 ? 8.5 : 4.5, z: -3.5, w: 20, h: 5, d: 7, c: 'cable' },
+  ];
+  return { boxes, note, marks: [
+    { n: 1, at: [hx, 7, 0], title: 'Hier sitzt der Schlüssel', text: 'Gerade aufsetzen, ganz auf den Schraubenkopf schieben.' },
+    { n: 2, at: [hx + ext + len - 10, ext > 0 ? 14 : 10, 0], title: 'Hier ziehen', text: 'In der Mitte des Griffs, gleichmäßig und im rechten Winkel zum Schlüssel – nicht rucken.' },
+    ...(ext > 0 ? [{ n: 3, at: [hx + ext / 2, 10, 0] as [number, number, number], title: 'Verlängerung', text: 'Verlängert den Hebel – deshalb am Schlüssel weniger einstellen.' }] : []),
+  ] };
+};
+Object.assign(SCENES, {
+  anzugsmoment: (c) => wrench(`M${c.v.d} · ${c.t('mu', 'μ ')}`),
+  hebel: (c) => (ok(c.v.f, c.v.l) ? wrench(`${c.t('f', 'Kraft ')} · ${c.t('l', 'Hebel ')}`) : null),
+  verlaengerung: (c) => (ok(c.v.m, c.v.l) ? wrench(`${c.t('m', 'Soll ')} · ${c.t('l', 'L ')} · ${c.t('e', 'E ')}`, 60, 16) : null),
+} satisfies Record<string, Scene>);
+
 /** Bohren: Werkstück mit Bohrer und Bohrfutter; beschriftet mit den Werten der Seite. */
 export function Drill3D({ d, depth, labels }: { d: number; depth: number; labels: string[] }) {
   if (!ok(d)) return null;
@@ -316,5 +337,5 @@ export function Calc3D({ def, values, thumb }: { def: CalcDef; values: Record<st
   };
   const s = scene({ v: values, t });
   if (!s) return <div className="d3-empty muted small">Skizze erscheint, sobald alle Maße gültig sind.</div>;
-  return <div className="d3-stage calc-3d" data-art3d={def.id}><Iso thumb={thumb} boxes={s.boxes} polys={s.polys} dims={s.dims} note={s.note} label={`Räumliche Skizze: ${def.title}`} /></div>;
+  return <div className="d3-stage calc-3d" data-art3d={def.id}><Iso thumb={thumb} boxes={s.boxes} polys={s.polys} dims={s.dims} marks={s.marks} note={s.note} label={`Räumliche Skizze: ${def.title}`} />{!thumb && s.marks && <MarkLegend marks={s.marks} />}</div>;
 }

@@ -8,6 +8,8 @@ export type P3 = [number, number, number];
 export interface Box { x: number; y: number; z: number; w: number; h: number; d: number; c?: string; key?: string; cyl?: 'x' | 'y' | 'z'; bore?: number; spin?: boolean }
 /** Freie Fläche im Raum (z. B. Dachfläche, Schwalbe); shade: t = hell, l = mittel, r = dunkel */
 export interface Poly { pts: P3[]; c?: string; shade?: 't' | 'l' | 'r'; key?: string }
+/** Nummerierte Markierung in der Skizze; die Erklärung steht in der Legende darunter. */
+export interface Mark { at: P3; n: number; title: string; text?: string }
 export interface Dim3 { a: P3; b: P3; text: string; dx?: number; dy?: number; anchor?: 'start' | 'middle' | 'end' }
 
 const P = (p: P3): [number, number] => [(p[0] - p[2]) * 0.866, (p[0] + p[2]) * 0.5 - p[1]];
@@ -58,7 +60,7 @@ export function sortBoxes(boxes: Box[]): Box[] {
   return res;
 }
 
-export function Iso({ boxes, polys = [], dims = [], label, thumb, note }: { boxes: Box[]; polys?: Poly[]; dims?: Dim3[]; label: string; thumb?: boolean; note?: string }) {
+export function Iso({ boxes, polys = [], dims = [], marks = [], label, thumb, note }: { boxes: Box[]; polys?: Poly[]; dims?: Dim3[]; marks?: Mark[]; label: string; thumb?: boolean; note?: string }) {
   const sorted = sortBoxes(boxes.filter((b) => b.w > 0 && b.h > 0 && b.d > 0));
   const corners: P3[] = [];
   for (const b of sorted) for (const dx of [0, b.w]) for (const dy of [0, b.h]) for (const dz of [0, b.d]) corners.push([b.x + dx, b.y + dy, b.z + dz]);
@@ -99,6 +101,12 @@ export function Iso({ boxes, polys = [], dims = [], label, thumb, note }: { boxe
           </g>
         );
       })}
+      {!thumb && marks.map((m) => { const q = P(m.at); return (
+        <g key={`m${m.n}`} className="iso-mark" data-mark={m.n}>
+          <circle cx={q[0]} cy={q[1]} r={fs * 1.05} className="iso-mark-halo" /><circle cx={q[0]} cy={q[1]} r={fs * 0.8} className="iso-mark-dot" />
+          <text x={q[0]} y={q[1]} fontSize={fs * 1.05} textAnchor="middle" dominantBaseline="central" className="iso-mark-n">{m.n}</text>
+        </g>
+      ); })}
       {!thumb && note && <text x={maxX - fs * 0.4} y={minY + fs * 1.3} fontSize={fs * 0.85} textAnchor="end" className="d3-t d3-t2">{note}</text>}
     </svg>
   );
@@ -112,4 +120,10 @@ export function boxDims(w: number, h: number, d: number, tw: string, th: string,
   if (td) out.push({ a: [w + o, 0, 0], b: [w + o, 0, d], text: td, dx: 1, anchor: 'start' });
   if (th) out.push({ a: [-o * 0.2, 0, d + o], b: [-o * 0.2, h, d + o], text: th, dx: -0.6, dy: 0.3, anchor: 'end' });
   return out;
+}
+
+/** Legende zu den nummerierten Markierungen einer Skizze. */
+export function MarkLegend({ marks }: { marks: Mark[] }) {
+  if (marks.length === 0) return null;
+  return <ol className="mark-legend">{marks.map((m) => <li key={m.n}><span className="mark-n" aria-hidden>{m.n}</span><span><strong>{m.title}</strong>{m.text && <span className="muted small">{m.text}</span>}</span></li>)}</ol>;
 }
