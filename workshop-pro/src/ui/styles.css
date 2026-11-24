@@ -1029,6 +1029,11 @@ svg.d3 { display: block; width: 100%; height: auto; max-height: 52vh; stroke-lin
 .c-hot { --f: #ff8a3d; } .c-copper { --f: #d08a55; } .c-tank { --f: #7f9dbd; } .c-cable { --f: #4a515c; } .c-tool { --f: #cfd6dc; }
 .iso .iso-hole { fill: #0b1220; stroke: color-mix(in srgb, var(--f) 55%, #1a2330); }
 .iso .iso-spin { fill: none; stroke: #fff; stroke-opacity: 0.75; stroke-width: 1.6px; vector-effect: non-scaling-stroke; }
+.iso .iso-shade { stroke: none !important; pointer-events: none; }
+.iso .iso-flute { fill: none; stroke: rgba(10, 16, 28, 0.62); stroke-width: 2.2px; vector-effect: non-scaling-stroke; stroke-linecap: round; }
+.iso .iso-band { fill: none; stroke: rgba(10, 16, 28, 0.4); stroke-width: 1.1px; vector-effect: non-scaling-stroke; }
+.iso .iso-hidden { fill: rgba(10, 16, 28, 0.28); stroke: rgba(255, 255, 255, 0.75); stroke-dasharray: 5 4; stroke-width: 1.2px; vector-effect: non-scaling-stroke; }
+.c-chip { --f: #f0d7a8; } .c-chipm { --f: #dfe6ee; }
 .iso .c-glass polygon { fill-opacity: 0.6; }
 .d3-pair { display: grid; gap: 0.8rem; align-content: start; }
 .d3-narrow { max-width: 34rem; margin: 0 0 1rem; }

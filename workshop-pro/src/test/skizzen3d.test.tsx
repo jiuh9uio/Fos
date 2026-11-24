@@ -9,8 +9,8 @@ import type { CalcDef } from '../core/calcdef';
 import { calcHint } from '../data/calcHints';
 import { BAU_CALCS, DACH_CALCS, GARTEN_CALCS } from '../calc/trades/bau';
 import { defaultValues } from '../core/calcdef';
-import { sortBoxes, type Box } from '../ui/Iso';
-import { Calc3D, Finger3D, hasCalc3D, Dovetail3D } from '../ui/Scenes3D';
+import { helixRuns, sortBoxes, type Box } from '../ui/Iso';
+import { Calc3D, Drill3D, Finger3D, hasCalc3D, Dovetail3D } from '../ui/Scenes3D';
 
 afterEach(cleanup);
 const METALL = Object.values(MetallModul).filter((v): v is CalcDef[] => Array.isArray(v) && !!(v[0] as CalcDef | undefined)?.inputs).flat();
@@ -48,6 +48,28 @@ describe('Räumliche Skizzen', () => {
 
   it('jeder Rechner hat einen Erklärsatz in Alltagssprache', () => {
     for (const def of [...GEOMETRY_CALCS, ...BAU_CALCS, ...DACH_CALCS, ...GARTEN_CALCS, ...AUSBAU_CALCS, ...ELECTRO_CALCS, ...METALL]) expect(calcHint(def), def.id).toBeTruthy();
+  });
+
+  it('Bohrer im Detail: Spiralnuten, Bohrfutter, Späne, Bohrloch; je Bohrertyp eine eigene Form', () => {
+    const a = render(<Drill3D d={8} depth={30} labels={['Ø 8 mm', '30 mm tief']} tool="spiral" material="metall" />);
+    expect(a.container.querySelectorAll('[data-box="bohrer"] [data-flute]').length).toBeGreaterThan(2);
+    expect(a.container.querySelector('[data-box="futter"] .iso-band')).not.toBeNull();
+    expect(a.container.querySelectorAll('[data-box^="span-"]')).toHaveLength(7);
+    expect(a.container.querySelector('[data-poly="bohrloch-tiefe"]')).not.toBeNull();
+    expect(a.container.querySelector('[data-box="zentrierspitze"]')).toBeNull();
+    cleanup();
+    const b = render(<Drill3D d={35} depth={12} labels={[]} tool="forstner" />);
+    expect(b.container.querySelector('[data-box="zentrierspitze"]')).not.toBeNull();
+    expect(b.container.querySelector('[data-flute]')).toBeNull();
+    cleanup();
+    const c = render(<Drill3D d={20} depth={3} labels={[]} tool="stufen" material="metall" />);
+    expect(c.container.querySelectorAll('[data-box^="stufe-"]')).toHaveLength(4);
+  });
+
+  it('Spiralnuten liegen nur auf der sichtbaren Mantelhälfte', () => {
+    const runs = helixRuns({ x: 0, y: 0, z: 0, w: 10, h: 40, d: 10, cyl: 'y' }, 3);
+    expect(runs.length).toBeGreaterThanOrEqual(4);
+    for (const r of runs) for (const p of r) expect((p[0] - 5) + (p[2] - 5)).toBeGreaterThan(-0.2);
   });
 
   it('Treppe: Stufenzahl folgt der Geschosshöhe', () => {

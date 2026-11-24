@@ -225,7 +225,7 @@ const cable = (c: Ctx, note: string): ReturnType<Scene> => {
 };
 const cutter = (c: Ctx, dKey: string | null, note: string, wood = true): ReturnType<Scene> => {
   const W = 60, D = 34, H = 12, d = 12;
-  return { boxes: [{ x: 0, y: 0, z: 0, w: W, h: H, d: D, c: wood ? 'wood' : 'metal' }, cy(H * 0.45, H * 1.6, d, { x: W * 0.62, z: D - d * 0.7, c: 'tool', spin: true }), cy(H * 2.05, H * 0.8, d * 0.6, { x: W * 0.62 + d * 0.2, z: D - d * 0.5, c: 'tool' })], note: dKey ? `${c.t(dKey, 'Ø ')} · ${note}` : note };
+  return { boxes: [{ x: 0, y: 0, z: 0, w: W, h: H, d: D, c: wood ? 'wood' : 'metal' }, cy(H * 0.45, H * 1.6, d, { x: W * 0.62, z: D - d * 0.7, c: 'tool', spin: true, helix: 1.6 }), cy(H * 2.05, H * 0.8, d * 0.6, { x: W * 0.62 + d * 0.2, z: D - d * 0.5, c: 'tool' })], note: dKey ? `${c.t(dKey, 'Ø ')} · ${note}` : note };
 };
 const sawScene = (c: Ctx, note: string): ReturnType<Scene> => {
   // Dicke und Überstand werden zur Erkennbarkeit überhöht gezeichnet; die echten Werte stehen in der Beschriftung.
@@ -346,17 +346,55 @@ Object.assign(SCENES, {
 const wrenchOrBeam: Scene = (c) => (c.v.f1 !== undefined ? leverBeam(c) : ok(c.v.f, c.v.l) ? wrench(`${c.t('f', 'Kraft ')} · ${c.t('l', 'Hebel ')}`) : null);
 SCENES.hebel = wrenchOrBeam;
 
-/** Bohren: Werkstück mit Bohrer und Bohrfutter; beschriftet mit den Werten der Seite. */
-export function Drill3D({ d, depth, labels }: { d: number; depth: number; labels: string[] }) {
+/**
+ * Bohren: Werkstück mit Bohrloch (verdeckte Kontur an der Vorderseite), Späne, der gewählte Bohrertyp in seiner
+ * typischen Form und ein Bohrfutter. Durchmesser und Tiefe sind maßstäblich zueinander, der Rest ist schematisch.
+ */
+export function Drill3D({ d, depth, labels, tool = 'spiral', material = 'holz' }: { d: number; depth: number; labels: string[]; tool?: string; material?: 'holz' | 'metall' | 'kunststoff' }) {
   if (!ok(d)) return null;
-  const dep = ok(depth) ? depth : d * 3, H = Math.max(dep * 1.15, d * 2), W = Math.max(d * 9, H * 1.6), D = W * 0.6;
-  const boxes: Box[] = [
-    { key: 'werkstueck', x: 0, y: 0, z: 0, w: W, h: H, d: D, c: 'wood' },
-    { key: 'bohrer', x: W / 2 - d / 2, y: H, z: D / 2 - d / 2, w: d, h: Math.max(dep, d * 3), d, cyl: 'y', c: 'tool', spin: true },
-    { key: 'futter', x: W / 2 - d * 1.1, y: H + Math.max(dep, d * 3), z: D / 2 - d * 1.1, w: d * 2.2, h: d * 2.4, d: d * 2.2, cyl: 'y', c: 'metal' },
-  ];
-  const dims: Dim3[] = ok(depth) ? [{ a: [W, H - Math.min(dep, H), D], b: [W, H, D], text: labels[1] ?? '', dx: 1.2, dy: 0.3, anchor: 'start' }] : [];
-  return <div className="d3-stage calc-3d" data-art3d="bohren"><Iso boxes={boxes} dims={dims} note={[labels[0], ...labels.slice(2)].filter(Boolean).join(' · ')} label="Räumliche Skizze: Bohrer über dem Werkstück" /></div>;
+  const dep = ok(depth) ? depth : d * 3, H = Math.max(dep * 1.2, d * 2), W = Math.max(d * 4.6, H * 1.15), D = W * 0.7;
+  const cxw = W / 2, czw = D / 2, gap = d * 0.18;
+  const yc = (y: number, len: number, dia: number, o: Partial<Box> = {}): Box => ({ x: cxw - dia / 2, y, z: czw - dia / 2, w: dia, h: len, d: dia, cyl: 'y', c: 'tool', ...o });
+  const wp = material === 'metall' ? 'metal' : material === 'kunststoff' ? 'plaster' : 'wood', chip = material === 'metall' ? 'chipm' : 'chip';
+  const boxes: Box[] = [{ key: 'werkstueck', x: 0, y: 0, z: 0, w: W, h: H, d: D, c: wp }, yc(H, d * 0.02, d * 1.04, { key: 'bohrloch', c: 'cable' })];
+  // Späne rund um das Loch
+  [[1.1, 0.5], [0.9, -1.0], [-1.2, 0.7], [-0.7, -1.2], [1.5, -0.3], [-1.6, -0.2], [0.2, 1.4]].forEach(([dx, dz], i) => boxes.push({ key: `span-${i}`, x: cxw + dx * d - d * 0.14, y: H, z: czw + dz * d - d * 0.1, w: d * (0.22 + (i % 3) * 0.07), h: d * 0.07, d: d * 0.16, c: chip }));
+  let y = H + gap, shank = d * 0.9;
+  const add = (len: number, dia: number, o: Partial<Box> = {}) => { boxes.push(yc(y, len, dia, o)); y += len; };
+  const flute = Math.max(dep, d * 2.6);
+  if (tool === 'forstner') {
+    add(d * 0.16, d * 0.12, { key: 'zentrierspitze', taper: 'start' });
+    add(d * 0.34, d, { key: 'bohrer', bands: [0.45], spin: true }); shank = Math.min(d * 0.32, 10);
+    add(Math.max(dep, d) + d * 0.4, shank, { key: 'schaft' });
+  } else if (tool === 'flachfraes') {
+    add(d * 0.3, d * 0.16, { key: 'zentrierspitze', taper: 'start' });
+    boxes.push({ key: 'bohrer', x: cxw - d / 2, y, z: czw - d * 0.06, w: d, h: d * 1.1, d: d * 0.12, c: 'tool' }); y += d * 1.1; shank = Math.max(d * 0.28, 6);
+    add(flute, shank, { key: 'schaft' });
+  } else if (tool === 'lochsaege') {
+    add(d * 0.35, d * 0.14, { key: 'zentrierbohrer', taper: 'start', taperTo: 0.2 });
+    y -= d * 0.1;
+    add(d * 0.55, d, { key: 'bohrer', bands: [0.12, 0.2], spin: true });
+    add(d * 0.1, d * 1.02, { key: 'deckel', c: 'metal' }); shank = Math.max(d * 0.2, 8);
+    add(d * 0.6, shank, { key: 'schaft' });
+  } else if (tool === 'stufen') {
+    add(d * 0.2, d * 0.3, { key: 'spitze', taper: 'start' });
+    for (let i = 0; i < 5; i++) add(d * 0.24, d * (0.3 + (i * 0.7) / 4), { key: i === 4 ? 'bohrer' : `stufe-${i}`, c: 'ins', spin: i === 4 });
+    shank = d * 0.4; add(d * 1.2, shank, { key: 'schaft' });
+  } else {
+    const wood = tool === 'holzspiral' || tool === 'schlangen';
+    if (wood) { add(d * 0.32, d * 0.24, { key: 'zentrierspitze', taper: 'start' }); y -= d * 0.1; add(d * 0.12, d, { key: 'vorschneider', taper: 'start', taperTo: 0.82 }); } else add(d * 0.3, d, { key: 'spitze', taper: 'start' });
+    add(flute, d, { key: 'bohrer', helix: tool === 'schlangen' ? Math.max(3, flute / (d * 1.3)) : Math.max(2, flute / (d * 2.2)), spin: true });
+    shank = tool === 'schlangen' ? d * 0.7 : d * 0.94; add(d * 1.1, shank, { key: 'schaft' });
+  }
+  y -= shank * 0.5;
+  const cd = Math.max(shank * 2.4, d * 1.4);
+  add(cd * 0.42, cd, { key: 'futterspitze', c: 'metal', taper: 'start', taperTo: 0.5 });
+  add(cd * 0.95, cd, { key: 'futter', c: 'metal', bands: [0.18, 0.32, 0.46, 0.6, 0.74] });
+  add(cd * 0.3, cd * 0.86, { key: 'futterring', c: 'cable' });
+  add(cd * 0.45, cd * 0.42, { key: 'spindel', c: 'metal' });
+  const hd = Math.min(dep, H), polys: Poly[] = [{ key: 'bohrloch-tiefe', hidden: true, pts: [[cxw - d / 2, H, D], [cxw + d / 2, H, D], [cxw + d / 2, H - hd, D], [cxw - d / 2, H - hd, D]] }];
+  const dims: Dim3[] = ok(depth) ? [{ a: [W, H - hd, D], b: [W, H, D], text: labels[1] ?? '', dx: 1.2, dy: 0.3, anchor: 'start' }] : [];
+  return <div className="d3-stage calc-3d" data-art3d="bohren" data-tool={tool}><Iso boxes={boxes} polys={polys} dims={dims} note={[labels[0], ...labels.slice(2)].filter(Boolean).join(' · ')} label="Räumliche Skizze: Bohrer mit Bohrfutter über dem Werkstück" /></div>;
 }
 
 export const hasCalc3D = (id: string) => id in SCENES;

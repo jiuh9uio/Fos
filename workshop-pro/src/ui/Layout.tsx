@@ -116,6 +116,12 @@ export function Layout() {
           <linearGradient id="caWood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" className="g-wood-a" /><stop offset="1" className="g-wood-b" /></linearGradient>
           <linearGradient id="caAccent" x1="0" y1="0" x2="1" y2="1"><stop offset="0" className="g-acc-a" /><stop offset="1" className="g-acc-b" /></linearGradient>
           <radialGradient id="caHot"><stop offset="0" className="g-hot-a" /><stop offset="0.55" className="g-hot-b" /><stop offset="1" className="g-hot-c" /></radialGradient>
+          {/* Licht-Schatten-Verlauf für Zylinder der räumlichen Skizzen (Achse y, x, z) */}
+          {[['Y', 0, 0, 1, 0], ['X', 1, 0, 0, 1], ['Z', 0, 0, 1, 1]].map(([n, x1, y1, x2, y2]) => (
+            <linearGradient key={n} id={`isoShade${n}`} x1={x1} y1={y1} x2={x2} y2={y2}>
+              <stop offset="0" stopColor="#000" stopOpacity="0.18" /><stop offset="0.22" stopColor="#fff" stopOpacity="0.34" /><stop offset="0.45" stopColor="#fff" stopOpacity="0" /><stop offset="0.75" stopColor="#000" stopOpacity="0.1" /><stop offset="1" stopColor="#000" stopOpacity="0.38" />
+            </linearGradient>
+          ))}
           <linearGradient id="caFluid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" className="g-fluid-a" /><stop offset="1" className="g-fluid-b" /></linearGradient>
         </defs>
       </svg>

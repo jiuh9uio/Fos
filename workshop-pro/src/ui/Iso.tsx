@@ -5,9 +5,15 @@
  */
 export type P3 = [number, number, number];
 /** cyl: Zylinder in der Hülle des Quaders mit Achse x, y oder z; bore: Innenradius als Anteil (Rohr); spin: drehend dargestellt */
-export interface Box { x: number; y: number; z: number; w: number; h: number; d: number; c?: string; key?: string; cyl?: 'x' | 'y' | 'z'; bore?: number; spin?: boolean }
+export interface Box { x: number; y: number; z: number; w: number; h: number; d: number; c?: string; key?: string; cyl?: 'x' | 'y' | 'z'; bore?: number; spin?: boolean;
+  /** Kegel: Radius läuft am Anfang (kleine Koordinate) oder Ende der Achse auf taperTo (Anteil, Vorgabe 0) zu */
+  taper?: 'start' | 'end'; taperTo?: number;
+  /** Spiralnuten: Anzahl Umdrehungen über die Länge (zwei Gänge) */
+  helix?: number;
+  /** umlaufende Rillen an diesen Stellen der Achse (0…1) */
+  bands?: number[] }
 /** Freie Fläche im Raum (z. B. Dachfläche, Schwalbe); shade: t = hell, l = mittel, r = dunkel */
-export interface Poly { pts: P3[]; c?: string; shade?: 't' | 'l' | 'r'; key?: string }
+export interface Poly { pts: P3[]; c?: string; shade?: 't' | 'l' | 'r'; key?: string; /** verdeckte Kontur: gestrichelt und durchscheinend */ hidden?: boolean }
 /** Nummerierte Markierung in der Skizze; die Erklärung steht in der Legende darunter. */
 export interface Mark { at: P3; n: number; title: string; text?: string }
 export interface Dim3 { a: P3; b: P3; text: string; dx?: number; dy?: number; anchor?: 'start' | 'middle' | 'end' }
@@ -27,16 +33,35 @@ export function hull(points: Q[]): Q[] {
   return lo.slice(0, -1).concat(up.slice(0, -1));
 }
 const N = 28;
-function ring(b: Box, far: boolean, scale = 1): P3[] {
-  const out: P3[] = [];
-  for (let i = 0; i < N; i++) {
-    const t = (i / N) * 2 * Math.PI, c = Math.cos(t) * scale, s = Math.sin(t) * scale;
-    if (b.cyl === 'x') out.push([far ? b.x : b.x + b.w, b.y + b.h / 2 + (b.h / 2) * c, b.z + b.d / 2 + (b.d / 2) * s]);
-    else if (b.cyl === 'y') out.push([b.x + b.w / 2 + (b.w / 2) * c, far ? b.y : b.y + b.h, b.z + b.d / 2 + (b.d / 2) * s]);
-    else out.push([b.x + b.w / 2 + (b.w / 2) * c, b.y + b.h / 2 + (b.h / 2) * s, far ? b.z : b.z + b.d]);
-  }
-  return out;
+const scaleAt = (b: Box, t: number): number => { const k = b.taperTo ?? 0; return b.taper === 'start' ? k + (1 - k) * t : b.taper === 'end' ? 1 + (k - 1) * t : 1; };
+/** Punkt auf der Mantelfläche: t = Lage entlang der Achse (0…1), a = Winkel, scale = Anteil des Radius */
+function surf(b: Box, t: number, a: number, scale = 1): P3 {
+  const c = Math.cos(a) * scale, s = Math.sin(a) * scale;
+  if (b.cyl === 'x') return [b.x + b.w * t, b.y + b.h / 2 + (b.h / 2) * c, b.z + b.d / 2 + (b.d / 2) * s];
+  if (b.cyl === 'y') return [b.x + b.w / 2 + (b.w / 2) * c, b.y + b.h * t, b.z + b.d / 2 + (b.d / 2) * s];
+  return [b.x + b.w / 2 + (b.w / 2) * c, b.y + b.h / 2 + (b.h / 2) * s, b.z + b.d * t];
 }
+function ring(b: Box, far: boolean, scale = 1): P3[] {
+  const t = far ? 0 : 1, k = scale * scaleAt(b, t);
+  return Array.from({ length: N }, (_, i) => surf(b, t, (i / N) * 2 * Math.PI, k));
+}
+/** Zum Betrachter gewandte Mantelhälfte (für alle drei Achsen dieselbe Bedingung). */
+const facing = (a: number) => Math.cos(a) + Math.sin(a) > 0.02;
+/** Sichtbare Stücke der Spiralnuten als Linienzüge. */
+export function helixRuns(b: Box, turns: number): P3[][] {
+  const runs: P3[][] = [];
+  for (const phase of [0, Math.PI]) {
+    let cur: P3[] = [];
+    for (let i = 0; i <= 72; i++) {
+      const t = i / 72, a = phase + turns * 2 * Math.PI * t;
+      if (facing(a)) cur.push(surf(b, t, a, scaleAt(b, t)));
+      else if (cur.length) { if (cur.length > 1) runs.push(cur); cur = []; }
+    }
+    if (cur.length > 1) runs.push(cur);
+  }
+  return runs;
+}
+const band = (b: Box, t: number): P3[] => Array.from({ length: 15 }, (_, i) => surf(b, t, -Math.PI / 4 + (i / 14) * Math.PI, scaleAt(b, t)));
 const flat = (q: Q[]) => q.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
 
 /** Zeichenreihenfolge: was in einer Achse vollständig „dahinter“ liegt, wird zuerst gezeichnet. */
@@ -79,7 +104,10 @@ export function Iso({ boxes, polys = [], dims = [], marks = [], label, thumb, no
       {sorted.map((b, i) => b.cyl ? (
         <g key={b.key ?? i} className={`iso-b iso-cyl c-${b.c ?? 'metal'}`} data-box={b.key} data-cyl={b.cyl}>
           <polygon className="iso-l" points={flat(hull([...ring(b, true), ...ring(b, false)].map(P)))} />
-          <polygon className="iso-t" points={str(ring(b, false))} />
+          <polygon className="iso-shade" style={{ fill: `url(#isoShade${b.cyl.toUpperCase()})` }} points={flat(hull([...ring(b, true), ...ring(b, false)].map(P)))} />
+          {b.bands?.map((t) => <polyline key={`b${t}`} className="iso-band" points={str(band(b, t))} />)}
+          {b.helix ? helixRuns(b, b.helix).map((r, k) => <polyline key={`h${k}`} className="iso-flute" data-flute points={str(r)} />) : null}
+          {scaleAt(b, 1) > 0.03 && <polygon className="iso-t" points={str(ring(b, false))} />}
           {b.bore ? <polygon className="iso-hole" points={str(ring(b, false, b.bore))} /> : null}
           {b.spin && <polyline className="iso-spin" points={str(ring(b, false, 0.62).slice(0, 9))} />}
         </g>
@@ -90,7 +118,7 @@ export function Iso({ boxes, polys = [], dims = [], marks = [], label, thumb, no
           <polygon className="iso-t" points={str([[b.x, b.y + b.h, b.z], [b.x + b.w, b.y + b.h, b.z], [b.x + b.w, b.y + b.h, b.z + b.d], [b.x, b.y + b.h, b.z + b.d]])} />
         </g>
       ))}
-      {polys.map((p, i) => <polygon key={p.key ?? `p${i}`} data-poly={p.key} className={`c-${p.c ?? 'wood'} iso-${p.shade ?? 'l'}`} points={str(p.pts)} />)}
+      {polys.map((p, i) => <polygon key={p.key ?? `p${i}`} data-poly={p.key} className={p.hidden ? 'iso-hidden' : `c-${p.c ?? 'wood'} iso-${p.shade ?? 'l'}`} points={str(p.pts)} />)}
       {!thumb && dims.map((d, i) => {
         const a = P(d.a), b = P(d.b), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
         return (

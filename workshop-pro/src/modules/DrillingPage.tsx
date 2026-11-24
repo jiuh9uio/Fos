@@ -66,7 +66,7 @@ export default function DrillingPage() {
     <>
       <PageHeader moduleId={DRILL_MODULE} title="Bohrtechnik" subtitle="Drehzahl, Vorschub, Bearbeitungszeit, Senktiefe und Bohrlochvolumen" />
       <Card title={stepTitle(1, 'Was bohrst du womit?')}>
-        <div className="d3-narrow"><Drill3D d={s.d} depth={s.depth} labels={[Number.isFinite(s.d) ? `Ø ${fmt(s.d, 2)} mm` : '', Number.isFinite(s.depth) ? `${fmt(s.depth, 1)} mm tief` : '', ok ? `n ${fmt(n, 0)} 1/min` : '', vf.value !== undefined ? `f ${fmt(s.feed, 2)} mm/U` : '']} /></div>
+        <div className="d3-narrow"><Drill3D tool={s.tool} material={/stahl|alu/i.test(s.material) ? 'metall' : /kunst/i.test(s.material) ? 'kunststoff' : 'holz'} d={s.d} depth={s.depth} labels={[Number.isFinite(s.d) ? `Ø ${fmt(s.d, 2)} mm` : '', Number.isFinite(s.depth) ? `${fmt(s.depth, 1)} mm tief` : '', ok ? `n ${fmt(n, 0)} 1/min` : '', vf.value !== undefined ? `f ${fmt(s.feed, 2)} mm/U` : '']} /></div>
         <div className="field">
           <span className="field-label">In was bohrst du?</span>
           <div className="choice-row" role="group" aria-label="Werkstoff">
