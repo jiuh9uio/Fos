@@ -14,6 +14,10 @@ export interface Settings {
   appUrl: string;
   /** Windows-Programm: beim Start nach neuen App-Versionen suchen */
   autoUpdate: boolean;
+  /** Erfolgsmeldungen, Konfetti, Vibration */
+  effects: boolean;
+  /** leise Töne beim Abhaken und Fertigwerden */
+  sounds: boolean;
   /** Update-Quelle des Windows-Programms (GitHub-Rohdaten oder eigene Adresse); leer = Web-Adresse der App */
   updateUrl: string;
   company: Company;
@@ -30,7 +34,7 @@ export const GITHUB_TOKEN_KEY = 'wpsecret.githubToken';
 export const readGithubToken = (): string => { try { return localStorage.getItem(GITHUB_TOKEN_KEY) ?? ''; } catch { return ''; } };
 export const writeGithubToken = (t: string) => { try { if (t) localStorage.setItem(GITHUB_TOKEN_KEY, t); else localStorage.removeItem(GITHUB_TOKEN_KEY); } catch { /* nur für diese Sitzung */ } };
 
-const DEFAULTS: Settings = { theme: 'system', lengthUnit: 'mm', activeProjectId: null, favorites: [], showSteps: false, appUrl: '', autoUpdate: true, updateUrl: GITHUB_UPDATE_URL, company: NO_COMPANY };
+const DEFAULTS: Settings = { theme: 'system', lengthUnit: 'mm', activeProjectId: null, favorites: [], showSteps: false, appUrl: '', autoUpdate: true, effects: true, sounds: true, updateUrl: GITHUB_UPDATE_URL, company: NO_COMPANY };
 
 export const settingsStore = createStore<Settings>('wp.settings', DEFAULTS, (raw) => {
   const r = (raw ?? {}) as Partial<Settings>;
@@ -42,6 +46,8 @@ export const settingsStore = createStore<Settings>('wp.settings', DEFAULTS, (raw
     showSteps: !!r.showSteps,
     appUrl: typeof r.appUrl === 'string' ? r.appUrl : '',
     autoUpdate: r.autoUpdate !== false,
+    effects: r.effects !== false,
+    sounds: r.sounds !== false,
     updateUrl: typeof r.updateUrl === 'string' ? r.updateUrl : GITHUB_UPDATE_URL,
     company: { ...NO_COMPANY, ...(r.company && typeof r.company === 'object' ? r.company : {}) },
   };

@@ -1046,4 +1046,41 @@ svg.d3 { display: block; width: 100%; height: auto; max-height: 52vh; stroke-lin
 .choice-btn:hover { border-color: var(--accent); }
 .choice-btn.on { border-color: var(--accent); background: var(--accent-bg); color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent); }
 
+
+/* ───────── Belohnung 1.0: Rückmeldung, die sich gut anfühlt ───────── */
+.btn, .task, .pick, .choice, .choice-btn, .tile { -webkit-tap-highlight-color: transparent; }
+.btn:active, .choice-btn:active, .el-chip button:active { transform: scale(0.96); }
+.task:active, .pick:active, .choice:active { transform: scale(0.985); }
+.btn.primary { position: relative; overflow: hidden; }
+.btn.primary::after { content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 35%, rgba(255,255,255,0.28) 50%, transparent 65%); transform: translateX(-120%); }
+.btn.primary:hover::after { transform: translateX(120%); transition: transform 0.7s ease; }
+.shop-list li { transition: background 0.25s, opacity 0.25s, transform 0.25s var(--ease, ease); }
+.shop-list li.got { animation: got-pop 0.38s var(--ease, ease); }
+.shop-list li input[type="checkbox"]:checked { animation: check-pop 0.35s cubic-bezier(0.3, 1.8, 0.5, 1); }
+@keyframes got-pop { 0% { transform: scale(1); } 40% { transform: scale(1.015); background: color-mix(in srgb, var(--accent) 22%, transparent); } 100% { transform: scale(1); } }
+@keyframes check-pop { 0% { transform: scale(0.6); } 100% { transform: scale(1); } }
+.shop-progress { position: relative; height: 30px; margin: 0.2rem 0 0.9rem; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); overflow: hidden; }
+.shop-progress span { position: absolute; inset: 0 auto 0 0; background: var(--grad, var(--accent)); border-radius: 999px; transition: width 0.45s cubic-bezier(0.3, 1.4, 0.5, 1); box-shadow: 0 0 18px var(--glow, var(--accent)); }
+.shop-progress b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 0.82rem; letter-spacing: 0.02em; color: var(--text); mix-blend-mode: normal; text-shadow: 0 1px 2px rgba(0,0,0,0.35); }
+.shop-progress.full span { animation: full-glow 1.2s ease 2; }
+@keyframes full-glow { 50% { filter: brightness(1.35); } }
+.step-no { transition: transform 0.3s cubic-bezier(0.3, 1.8, 0.5, 1); }
+.step-label.done .step-no { animation: check-pop 0.4s cubic-bezier(0.3, 1.8, 0.5, 1); }
+.erfolge { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.8rem; }
+.erfolg { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.4rem 0.8rem; border-radius: 999px; background: var(--accent-bg); color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); font-size: 0.92rem; animation: rise 0.5s var(--ease, ease) both; }
+.erfolg b { font-size: 1.05rem; color: var(--text); }
+.erfolg.hot { background: color-mix(in srgb, #ff8a3d 16%, transparent); color: #ff8a3d; border-color: color-mix(in srgb, #ff8a3d 40%, transparent); }
+.reward-layer { position: fixed; inset: 0; z-index: 200; pointer-events: none; }
+.reward-toasts { position: absolute; left: 50%; bottom: calc(6.2rem + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: grid; gap: 0.5rem; justify-items: center; }
+@media (min-width: 900px) { .reward-toasts { bottom: 2.2rem; } }
+.reward-toast { display: inline-flex; align-items: center; gap: 0.6rem; padding: 0.7rem 1.15rem 0.7rem 0.75rem; border-radius: 999px; background: color-mix(in srgb, var(--surface) 88%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); box-shadow: 0 16px 40px -14px var(--glow, var(--accent)); font-weight: 650; color: var(--text); animation: toast-in 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) both, toast-out 0.4s ease 1.7s forwards; white-space: nowrap; }
+.reward-toast.big { font-size: 1.12rem; padding: 0.9rem 1.5rem 0.9rem 0.9rem; animation: toast-in 0.5s cubic-bezier(0.3, 1.8, 0.5, 1) both, toast-out 0.4s ease 2.7s forwards; }
+.reward-icon { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--grad, var(--accent)); color: #fff; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(18px) scale(0.85); } }
+@keyframes toast-out { to { opacity: 0; transform: translateY(-10px) scale(0.96); } }
+.confetti { position: absolute; left: 50%; top: 58%; }
+.confetti i { position: absolute; border-radius: 2px; opacity: 0; animation: confetti 1.9s cubic-bezier(0.15, 0.8, 0.3, 1) forwards; }
+@keyframes confetti { 0% { opacity: 1; transform: translate(0, 0) rotate(0); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), calc(var(--dy) + 46vh)) rotate(var(--r)); } }
+@media (prefers-reduced-motion: reduce) { .confetti { display: none; } .reward-toast, .reward-toast.big { animation: none; } .shop-list li.got, .shop-list li input[type="checkbox"]:checked, .step-label.done .step-no, .erfolg { animation: none; } .btn:active, .task:active, .pick:active, .choice:active, .choice-btn:active { transform: none; } }
+
 @media print { .diagram { background: #fff; box-shadow: none; border-color: #999; } .ca-m, .ca-tool, .ca-w, .dg-f, .dg-w { filter: none; fill: #eee; } .stats .stat.primary::after { display: none; } }

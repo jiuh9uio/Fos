@@ -7,6 +7,7 @@ import { useProjects } from '../store/projects';
 import { applyTheme, updateSettings, useSettings } from '../store/settings';
 import { SECTION_CLASS } from './components';
 import { UpdateBanner } from './DesktopUpdate';
+import { RewardLayer } from './RewardLayer';
 
 /** Schnellsuche (Strg/⌘ + K): durchsucht Module, Rechner und Nachschlagedaten und springt direkt hin. */
 function CommandPalette({ onClose }: { onClose: () => void }) {
@@ -177,6 +178,7 @@ export function Layout() {
         <button type="button" onClick={() => setOpen(true)}><Menu size={20} aria-hidden /><span>Menü</span></button>
       </nav>
       {palette && <CommandPalette onClose={() => setPalette(false)} />}
+      <RewardLayer />
     </div>
   );
 }

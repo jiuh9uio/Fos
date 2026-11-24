@@ -50,6 +50,8 @@ export default function SettingsPage() {
           <SelectField<LengthUnit> label="Längeneinheit für Ein- und Ausgabe" value={s.lengthUnit} onChange={(lengthUnit) => updateSettings({ lengthUnit })} options={[{ value: 'mm', label: 'Millimeter (mm)' }, { value: 'cm', label: 'Zentimeter (cm)' }, { value: 'm', label: 'Meter (m)' }, { value: 'in', label: 'Zoll (in)' }]} help="Intern wird immer in mm gerechnet; gespeicherte Werte bleiben unverändert." />
         </div>
         <label className="check"><input type="checkbox" checked={s.showSteps} onChange={(e) => updateSettings({ showSteps: e.target.checked })} /> Formeln und Rechenweg standardmäßig aufklappen</label>
+        <label className="check"><input type="checkbox" checked={s.effects} onChange={(e) => updateSettings({ effects: e.target.checked })} /> Erfolgsmeldungen, Konfetti und Vibration</label>
+        <label className="check"><input type="checkbox" checked={s.sounds} onChange={(e) => updateSettings({ sounds: e.target.checked })} /> Leise Töne beim Abhaken und Fertigwerden</label>
         <p className="muted small">Gewinde-, Schnittgeschwindigkeits- und Drehzahlangaben bleiben unabhängig von dieser Einstellung metrisch. Zeichnungsbeschriftungen der Zuschnittpläne sind immer in mm.</p>
       </Card>
       <Card title="Firmenangaben für Angebote">

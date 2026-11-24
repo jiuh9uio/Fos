@@ -6,6 +6,7 @@ import { calcHint } from '../data/calcHints';
 import { CalcArt } from './CalcArt';
 import { CalcDiagram, hasCalcDiagram } from './Diagrams';
 import { Calc3D, hasCalc3D } from './Scenes3D';
+import { reward } from './reward';
 
 /** Schritt-Überschrift der Rechner („Konfigurator“: 1 auswählen, 2 Werte, 3 Ergebnis). */
 export function StepLabel({ n, children, done }: { n: number; children: React.ReactNode; done?: boolean }) {
@@ -34,7 +35,7 @@ export function CalcPicker({ calcs, current, open, setOpen, onPick }: { calcs: C
           {groups.length > 1 && <span className="pick-group">{g}</span>}
           <div className="pick-grid">
             {calcs.filter((c) => c.group === g).map((c) => (
-              <button key={c.id} type="button" aria-label={c.title} className={`pick ${c.id === current.id ? 'active' : ''}`} onClick={() => { onPick(c.id); setOpen(false); }}>
+              <button key={c.id} type="button" aria-label={c.title} className={`pick ${c.id === current.id ? 'active' : ''}`} onClick={() => { reward('tick'); onPick(c.id); setOpen(false); }}>
                 <span className="pick-thumb" aria-hidden>{hasCalc3D(c.id) ? <Calc3D thumb def={c} values={defaultValues(c)} /> : hasCalcDiagram(c.id) ? <CalcDiagram id={c.id} /> : <CalcArt def={c} values={defaultValues(c)} />}</span>
                 <span className="pick-text"><strong>{c.title}</strong>{calcHint(c) && <span className="muted small">{calcHint(c)}</span>}</span>
                 <ChevronRight size={18} aria-hidden />

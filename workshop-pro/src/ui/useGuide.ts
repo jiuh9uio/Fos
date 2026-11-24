@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { readJson, writeJson } from '../store/storage';
+import { reward } from './reward';
 
 const KEY = 'wp.draft.fuehrung';
 const MAX = 40;
@@ -34,6 +35,7 @@ export function useGuide(sig: string, n: number, onClose: () => void): [number, 
   const [i, setRaw] = useState(() => readGuidePos(sig, n));
   const setI = (v: number) => {
     const c = Math.max(0, Math.min(n, v));
+    if (c > i) reward(c === n ? 'big' : 'tick', c === n ? 'Alle Schritte geschafft!' : undefined);
     setRaw(c);
     writeGuidePos(sig, c);
   };
@@ -41,7 +43,7 @@ export function useGuide(sig: string, n: number, onClose: () => void): [number, 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
       else if (e.key === 'ArrowLeft') setRaw((x) => { const c = Math.max(0, x - 1); writeGuidePos(sig, c); return c; });
-      else if (e.key === 'ArrowRight') setRaw((x) => { const c = Math.min(n, x + 1); writeGuidePos(sig, c); return c; });
+      else if (e.key === 'ArrowRight') setRaw((x) => { const c = Math.min(n, x + 1); if (c > x) window.setTimeout(() => reward(c === n ? 'big' : 'tick', c === n ? 'Alle Schritte geschafft!' : undefined), 0); writeGuidePos(sig, c); return c; });
     };
     window.addEventListener('keydown', onKey);
     const prev = document.body.style.overflow;

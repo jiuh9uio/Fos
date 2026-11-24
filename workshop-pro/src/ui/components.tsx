@@ -6,6 +6,7 @@ import { fmtArea, fmtLength, fmtVolume, fromMm, toMm, type LengthUnit } from '..
 import { saveItem } from '../store/projects';
 import { toggleFavorite, useSettings } from '../store/settings';
 import { MODULES } from '../modules/registry';
+import { reward } from './reward';
 
 export function Card({ title, children, actions, className = '' }: { title?: ReactNode; children: ReactNode; actions?: ReactNode; className?: string }) {
   return (
@@ -228,6 +229,7 @@ export function SaveBar({ moduleId, defaultTitle, input, disabled }: { moduleId:
           const { project } = saveItem(moduleId, title || defaultTitle, input);
           setSaved(project.name);
           setTitle('');
+          reward('done', `Gespeichert in „${project.name}“`);
         }}
       >
         <Save size={16} /> Im Projekt speichern
