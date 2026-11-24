@@ -4,7 +4,7 @@ import { fmtLength, fmtVolume } from '../core/units';
 import { DRILL_MATERIALS, DRILL_TOOLS, VC_SOURCE, vcRange, type DrillMaterialId, type DrillToolId } from '../data/drillingData';
 import { useSettings } from '../store/settings';
 import { useModuleState } from '../store/useModuleState';
-import { DrillArt } from '../ui/CalcArt';
+import { Drill3D } from '../ui/Scenes3D';
 import { Card, Errors, Notice, NumField, PageHeader, SaveBar, SelectField, Stat, Steps } from '../ui/components';
 import { stepTitle } from '../ui/CalcPicker';
 
@@ -66,7 +66,7 @@ export default function DrillingPage() {
     <>
       <PageHeader moduleId={DRILL_MODULE} title="Bohrtechnik" subtitle="Drehzahl, Vorschub, Bearbeitungszeit, Senktiefe und Bohrlochvolumen" />
       <Card title={stepTitle(1, 'Was bohrst du womit?')}>
-        <DrillArt d={Number.isFinite(s.d) ? `Ø ${fmt(s.d, 2)} mm` : undefined} depth={Number.isFinite(s.depth) ? `${fmt(s.depth, 1)} mm tief` : undefined} n={ok ? `n ${fmt(n, 0)} 1/min` : undefined} vf={vf.value !== undefined ? `f ${fmt(s.feed, 2)} mm/U` : undefined} />
+        <div className="d3-narrow"><Drill3D d={s.d} depth={s.depth} labels={[Number.isFinite(s.d) ? `Ø ${fmt(s.d, 2)} mm` : '', Number.isFinite(s.depth) ? `${fmt(s.depth, 1)} mm tief` : '', ok ? `n ${fmt(n, 0)} 1/min` : '', vf.value !== undefined ? `f ${fmt(s.feed, 2)} mm/U` : '']} /></div>
         <div className="form-grid">
           <SelectField label="Werkstoff" value={s.material} onChange={(v) => patch({ material: v })} options={DRILL_MATERIALS.map((m) => ({ value: m.id, label: m.label }))} />
           <SelectField label="Bohrertyp" value={s.tool} onChange={(v) => patch({ tool: v })} options={DRILL_TOOLS.map((t) => ({ value: t.id, label: t.label }))} />

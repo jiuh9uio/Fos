@@ -209,6 +209,99 @@ const SCENES: Record<string, Scene> = {
   tuermass: (c) => { if (!ok(c.v.b, c.v.h)) return null; const b = c.v.b, h = c.v.h, s = b * 0.55, t = b * 0.28, top = h * 0.2; return { boxes: [{ x: 0, y: 0, z: 0, w: s, h: h + top, d: t, c: 'wall' }, { x: s, y: h, z: 0, w: b, h: top, d: t, c: 'wall' }, { x: s + b, y: 0, z: 0, w: s, h: h + top, d: t, c: 'wall' }], dims: [{ a: [s, 0, t * 1.6], b: [s + b, 0, t * 1.6], text: c.t('b', 'Öffnung '), anchor: 'middle' }, { a: [s + b * 0.5, 0, t], b: [s + b * 0.5, h, t], text: c.t('h', ''), dx: 0.5, dy: 0, anchor: 'start' }] }; },
 };
 
+/* ───────── Werkstatt, Metall, Haustechnik: Körper mit Zylindern ───────── */
+const cx = (x: number, len: number, dia: number, o: Partial<Box> = {}): Box => ({ x, y: -dia / 2, z: -dia / 2, w: len, h: dia, d: dia, cyl: 'x', c: 'metal', ...o });
+const cy = (y: number, len: number, dia: number, o: Partial<Box> = {}): Box => ({ x: -dia / 2, y, z: -dia / 2, w: dia, h: len, d: dia, cyl: 'y', c: 'metal', ...o });
+/** Stablänge für die Zeichnung begrenzen, damit der Querschnitt erkennbar bleibt. */
+const barLen = (l: number, cross: number) => Math.min(Math.max(l, cross * 2), cross * 7);
+const pipe = (c: Ctx, diaKey: string, cls: string, note: string): ReturnType<Scene> => { const d = c.v[diaKey]; return ok(d) ? { boxes: [cx(0, d * 6, d * 1.25, { c: cls, bore: 0.8 })], note } : null; };
+const hydCyl = (c: Ctx, note: string): ReturnType<Scene> => { const D = c.v.dk, d = c.v.ds; if (!ok(D, d) || d >= D) return null; const L = D * 2.6; return { boxes: [cx(0, L, D * 1.15, { c: 'tank' }), cx(L, L * 0.7, d, { c: 'tool' })], note }; };
+const kessel = (c: Ctx, note: string): ReturnType<Scene> => { const D = 10, L = 24; return ok(c.v.v) ? { boxes: [cx(0, L, D, { c: 'tank' }), { x: L * 0.15, y: -D * 0.75, z: -D * 0.3, w: 1.2, h: D * 0.3, d: D * 0.6, c: 'metal' }, { x: L * 0.8, y: -D * 0.75, z: -D * 0.3, w: 1.2, h: D * 0.3, d: D * 0.6, c: 'metal' }], note } : null; };
+const cable = (c: Ctx, note: string): ReturnType<Scene> => {
+  const n = c.v.ph === 3 ? 5 : 3, D = 10, L = 30, r = D * 0.27, cd = D * 0.26;
+  const boxes: Box[] = [cx(0, L, D, { c: 'cable' })];
+  for (let i = 0; i < n; i++) { const a = (i / n) * 2 * Math.PI + 0.4; boxes.push({ x: L, y: Math.sin(a) * r - cd / 2, z: Math.cos(a) * r - cd / 2, w: L * 0.22, h: cd, d: cd, cyl: 'x', c: 'copper', key: `ader-${i}` }); }
+  return { boxes, note };
+};
+const cutter = (c: Ctx, dKey: string | null, note: string, wood = true): ReturnType<Scene> => {
+  const W = 60, D = 34, H = 12, d = 12;
+  return { boxes: [{ x: 0, y: 0, z: 0, w: W, h: H, d: D, c: wood ? 'wood' : 'metal' }, cy(H * 0.45, H * 1.6, d, { x: W * 0.62, z: D - d * 0.7, c: 'tool', spin: true }), cy(H * 2.05, H * 0.8, d * 0.6, { x: W * 0.62 + d * 0.2, z: D - d * 0.5, c: 'tool' })], note: dKey ? `${c.t(dKey, 'Ø ')} · ${note}` : note };
+};
+const sawScene = (c: Ctx, note: string): ReturnType<Scene> => {
+  // Dicke und Überstand werden zur Erkennbarkeit überhöht gezeichnet; die echten Werte stehen in der Beschriftung.
+  const D = ok(c.v.d) ? c.v.d : 300, s = Math.max(ok(c.v.s) ? c.v.s : 0, D * 0.09), u = Math.max(c.v.u >= 0 ? c.v.u : 0, D * 0.16);
+  const W = D * 1.5, depth = D * 0.45, k = D * 0.012, r = D / 2, mx = W / 2, my = s + u - r;
+  // Vom Sägeblatt ist nur der Teil über dem Werkstück zu sehen (Blattüberstand); der Rest steckt in Werkstück und Tisch.
+  const arc: [number, number, number][] = [];
+  for (let i = 0; i <= 40; i++) { const t = Math.PI * (i / 40), y = my + r * Math.sin(t); if (y >= s) arc.push([mx + r * Math.cos(t), y, depth + k / 2]); }
+  if (arc.length >= 2) { arc.push([arc[arc.length - 1][0], s, depth + k / 2]); arc.unshift([arc[0][0], s, depth + k / 2]); }
+  return { boxes: [
+    { x: 0, y: -D * 0.03, z: -depth * 0.2, w: W, h: D * 0.03, d: depth * 2.4 + k, c: 'back' },
+    { key: 'werkstueck-hinten', x: 0, y: 0, z: 0, w: W, h: s, d: depth, c: 'wood' },
+    { key: 'werkstueck-vorn', x: 0, y: 0, z: depth + k, w: W, h: s, d: depth, c: 'wood' },
+  ], polys: arc.length >= 3 ? [{ key: 'blatt', c: 'tool', shade: 't', pts: arc }] : [], note };
+};
+
+Object.assign(SCENES, {
+  flachstahl: (c) => { const { b, s: t, l } = c.v; if (!ok(b, t, l)) return null; const L = barLen(l, b); return { boxes: [{ x: 0, y: 0, z: 0, w: L, h: Math.max(t, b * 0.06), d: b, c: 'metal' }], dims: boxDims(L, 0, b, c.t('l', 'Länge '), '', c.t('b', 'Breite ')), note: c.t('s', 'Dicke ') }; },
+  rundstahl: (c) => { const { d, l } = c.v; return ok(d, l) ? { boxes: [cx(0, barLen(l, d), d)], note: `${c.t('d', 'Ø ')} · ${c.t('l', 'Länge ')}` } : null; },
+  vierkantstahl: (c) => { const { a, l } = c.v; if (!ok(a, l)) return null; const L = barLen(l, a); return { boxes: [{ x: 0, y: 0, z: 0, w: L, h: a, d: a, c: 'metal' }], dims: boxDims(L, 0, a, c.t('l', 'Länge '), '', c.t('a', 'Kante ')) }; },
+  rundrohr: (c) => { const { da, t, l } = c.v; return ok(da, t, l) && 2 * t < da ? { boxes: [cx(0, barLen(l, da), da, { bore: (da - 2 * t) / da })], note: `${c.t('da', 'Ø ')} · ${c.t('t', 'Wand ')} · ${c.t('l', 'Länge ')}` } : null; },
+  rechteckrohr: (c) => { const { b, h, t, l } = c.v; if (!ok(b, h, t, l) || 2 * t >= Math.min(b, h)) return null; const L = barLen(l, Math.max(b, h)), w = Math.max(t, Math.max(b, h) * 0.05); return { boxes: [{ x: 0, y: 0, z: 0, w: L, h: w, d: b, c: 'metal' }, { x: 0, y: w, z: 0, w: L, h: h - 2 * w, d: w, c: 'metal' }, { x: 0, y: w, z: b - w, w: L, h: h - 2 * w, d: w, c: 'metal' }, { x: 0, y: h - w, z: 0, w: L, h: w, d: b, c: 'metal' }], dims: boxDims(L, h, b, c.t('l', 'Länge '), c.t('h', 'Höhe '), c.t('b', 'Breite ')), note: c.t('t', 'Wand ') }; },
+  winkelprofil: (c) => { const { a, t, l } = c.v; if (!ok(a, t, l) || t >= a) return null; const L = barLen(l, a), w = Math.max(t, a * 0.07); return { boxes: [{ x: 0, y: 0, z: 0, w: L, h: a, d: w, c: 'metal' }, { x: 0, y: 0, z: w, w: L, h: w, d: a - w, c: 'metal' }], dims: boxDims(L, a, a, c.t('l', 'Länge '), c.t('a', 'Schenkel '), ''), note: c.t('t', 'Dicke ') }; },
+  blech: (c) => { const { l, b, s: t } = c.v; if (!ok(l, b, t)) return null; const [L, Bq] = norm([l, b], 0.3); return { boxes: [{ x: 0, y: 0, z: 0, w: L, h: Math.max(t, Math.max(L, Bq) * 0.012), d: Bq, c: 'metal' }], dims: boxDims(L, 0, Bq, c.t('l', 'Länge '), '', c.t('b', 'Breite ')), note: c.t('s', 'Dicke ') }; },
+  'metall-ausdehnung': (c) => (ok(c.v.l) ? { boxes: [{ x: 0, y: 0, z: 0, w: 60, h: 5, d: 8, c: 'metal' }, { x: 60, y: 0, z: 0, w: 5, h: 5, d: 8, c: 'hot' }], note: `${c.t('l', 'Länge ')} · ${c.t('dt', 'ΔT ')}` } : null),
+  laengenausdehnung: (c) => (ok(c.v.l) ? { boxes: [cx(0, 60, 7, { c: 'copper', bore: 0.75 }), cx(60, 5, 7, { c: 'hot', bore: 0.75 })], note: `${c.t('l', 'Länge ')} · ${c.t('dt', 'ΔT ')}` } : null),
+  drehen: (c) => { const { d, l } = c.v; if (!ok(d, l)) return null; const L = barLen(l, d); return { boxes: [{ x: -d * 0.5, y: -d * 0.8, z: -d * 0.8, w: d * 0.5, h: d * 1.6, d: d * 1.6, cyl: 'x', c: 'tool' }, cx(0, L, d, { spin: true }), { x: L * 0.55, y: -d * 0.12, z: d * 0.5, w: d * 0.3, h: d * 0.24, d: d * 0.9, c: 'hot' }], note: `${c.t('d', 'Ø ')} · ${c.t('l', 'L ')} · ${c.t('ap', 'ap ')}` }; },
+  'fraesen-metall': (c) => cutter(c, 'd', `${c.t('ae', 'ae ')} · ${c.t('ap', 'ap ')}`, false),
+  gewindeschneiden: (c) => cutter(c, 'd', `${c.t('p', 'Steigung ')} · ${c.t('t', 'Tiefe ')}`, false),
+  'senken-reiben': (c) => cutter(c, 'd', c.t('vc', 'vc '), false),
+  'fraes-drehzahl': (c) => cutter(c, 'd', c.t('vc', 'vc ')),
+  'fraes-vorschub': (c) => cutter(c, null, `${c.t('fz', 'fz ')} · ${c.t('z', 'z ')} · ${c.t('n', 'n ')}`),
+  'fraes-zahnvorschub': (c) => cutter(c, null, `${c.t('vf', 'vf ')} · ${c.t('z', 'z ')} · ${c.t('n', 'n ')}`),
+  'fraes-zeit': (c) => cutter(c, null, `${c.t('l', 'Länge ')} · ${c.t('t', 'Tiefe ')} · ${c.t('ap', 'je Durchgang ')}`),
+  kehlnaht: (c) => { const a = ok(c.v.a) ? c.v.a : 0; if (!a) return null; const L = 60, W = 40, t = 5, w = Math.min(Math.max(a * 1.6, 4), 12), zv = W / 2 + t / 2; return { boxes: [{ x: 0, y: 0, z: 0, w: L, h: t, d: W, c: 'metal' }, { x: 0, y: t, z: W / 2 - t / 2, w: L, h: 26, d: t, c: 'metal' }], polys: [{ key: 'naht', c: 'hot', shade: 't', pts: [[0, t + w, zv], [L, t + w, zv], [L, t, zv + w], [0, t, zv + w]] }, { c: 'hot', shade: 'r', pts: [[L, t, zv], [L, t + w, zv], [L, t, zv + w]] }], note: `${c.t('a', 'a-Maß ')} · ${c.t('l', 'Länge ')}` }; },
+  'v-naht': (c) => { const { s: t, w, b } = c.v; if (!ok(t) || !(w > 0 && w < 170)) return null; const L = t * 7, W = t * 3, v = 2 * t * Math.tan((w * Math.PI) / 360) + (b || 0), g = Math.max(b || 0, t * 0.05), zc = W + g / 2; return { boxes: [{ x: 0, y: 0, z: 0, w: L, h: t, d: W, c: 'metal' }, { x: 0, y: 0, z: W + g, w: L, h: t, d: W, c: 'metal' }], polys: [{ key: 'naht', c: 'hot', shade: 't', pts: [[0, t, zc - v / 2], [L, t, zc - v / 2], [L, t, zc + v / 2], [0, t, zc + v / 2]] }, { c: 'hot', shade: 'r', pts: [[L, t, zc - v / 2], [L, t, zc + v / 2], [L, 0, zc]] }], note: `${c.t('s', 'Blech ')} · ${c.t('w', 'Winkel ')} · ${c.t('b', 'Spalt ')}` }; },
+  zylinderkraft: (c) => hydCyl(c, `${c.t('dk', 'Kolben Ø ')} · ${c.t('ds', 'Stange Ø ')} · ${c.t('p', '')}`),
+  hubgeschwindigkeit: (c) => hydCyl(c, `${c.t('dk', 'Kolben Ø ')} · ${c.t('h', 'Hub ')}`),
+  'zylinder-luftverbrauch': (c) => hydCyl(c, `${c.t('dk', 'Kolben Ø ')} · ${c.t('h', 'Hub ')} · ${c.t('p', '')}`),
+  kesselfuellzeit: (c) => kessel(c, `${c.t('v', 'Kessel ')} · bis ${c.t('p2')}`),
+  'kessel-nutzluft': (c) => kessel(c, `${c.t('v', 'Kessel ')} · ${c.t('pmin')} bis ${c.t('pmax')}`),
+  'druckluft-geschwindigkeit': (c) => pipe(c, 'di', 'metal', `${c.t('di', 'innen Ø ')} · ${c.t('p', '')}`),
+  rohrinhalt: (c) => pipe(c, 'di', 'copper', `${c.t('di', 'innen Ø ')} · ${c.t('l', 'Länge ')}`),
+  fliessgeschwindigkeit: (c) => pipe(c, 'di', 'copper', `${c.t('di', 'innen Ø ')} · ${c.t('q', '')}`),
+  'rohr-druckverlust': (c) => pipe(c, 'di', 'copper', `${c.t('di', 'innen Ø ')} · ${c.t('l', 'Länge ')} · ${c.t('q', '')}`),
+  'kanal-rund': (c) => pipe(c, 'd', 'metal', `${c.t('d', 'innen Ø ')} · ${c.t('q', '')}`),
+  'kanal-druckverlust': (c) => pipe(c, 'd', 'metal', `${c.t('d', 'Ø ')} · ${c.t('l', 'Länge ')} · ${c.t('v', '')}`),
+  pufferspeicher: (c) => (ok(c.v.v) ? { boxes: [cy(0, 22, 11, { c: 'tank' }), cy(22, 1.2, 4, { c: 'metal' })], note: `${c.t('v', 'Speicher ')} · ${c.t('tmin')} bis ${c.t('tmax')}` } : null),
+  fuellzeit: (c) => (ok(c.v.v) ? { boxes: [cy(0, 16, 14, { c: 'tank', bore: 0.9 })], note: `${c.t('v', 'Behälter ')} · ${c.t('q', 'Zulauf ')}` } : null),
+  fussbodenheizung: (c) => { if (!ok(c.v.a, c.v.va)) return null; const L = 60, W = 44, n = Math.max(4, Math.min(14, Math.round(44 / Math.max(c.v.va / 5, 3)))), boxes: Box[] = [{ x: 0, y: 0, z: 0, w: L, h: 2, d: W, c: 'concrete' }]; for (let i = 0; i < n; i++) boxes.push({ key: `rohr-${i}`, x: 3, y: 2, z: 3 + (i * (W - 6 - 1.2)) / (n - 1), w: L - 6, h: 1.2, d: 1.2, cyl: 'x', c: 'hot' }); return { boxes, note: `${c.t('a', 'Fläche ')} · ${c.t('va', 'Abstand ')}` }; },
+  heizkoerper: (c) => { if (!ok(c.v.pn)) return null; const n = 10, boxes: Box[] = []; for (let i = 0; i < n; i++) boxes.push({ x: i * 5, y: 0, z: 0, w: 3.6, h: 30, d: 6, c: 'plaster' }); boxes.push({ x: -1, y: 27, z: 2, w: n * 5 + 0.6, h: 2, d: 2, cyl: 'x', c: 'metal' }, { x: -1, y: 1, z: 2, w: n * 5 + 0.6, h: 2, d: 2, cyl: 'x', c: 'metal' }); return { boxes, note: `${c.t('pn', 'Norm ')} · ${c.t('tv')}/${c.t('tr')}/${c.t('ti')}` }; },
+  'u-wert': (c) => { const ds = [c.v.d1, c.v.d2, c.v.d3].map((d) => (d > 0 ? d : 0)); if (!ok(ds[0])) return null; const m = Math.max(...ds), cls = ['brick', 'ins', 'plaster'], boxes: Box[] = []; let z = 0; ds.forEach((d, i) => { if (d > 0) { const t = Math.max(d, m * 0.12); boxes.push({ key: `schicht-${i + 1}`, x: 0, y: 0, z, w: m * 3, h: m * 2.2, d: t, c: cls[i] }); z += t; } }); return { boxes, note: ds.filter((d) => d > 0).map((_, i) => c.t(`d${i + 1}`)).join(' + ') }; },
+  spannungsfall: (c) => cable(c, `${c.t('l', 'Länge ')} · ${c.t('a', '')} · ${c.t('i', '')}`),
+  querschnitt: (c) => cable(c, `${c.t('l', 'Länge ')} · ${c.t('i', '')}`),
+  'max-laenge': (c) => cable(c, `${c.t('a', '')} · ${c.t('i', '')}`),
+  leitungswiderstand: (c) => cable(c, `${c.t('l', 'Länge ')} · ${c.t('a', '')}`),
+  'saege-vc': (c) => sawScene(c, `${c.t('d', 'Blatt Ø ')} · ${c.t('n', 'n ')} · ${c.t('z', 'z ')}`),
+  'saege-eingriff': (c) => sawScene(c, `${c.t('d', 'Blatt Ø ')} · ${c.t('s', 'Dicke ')} · ${c.t('u', 'Überstand ')}`),
+  'saege-zahnvorschub': (c) => sawScene(c, `${c.t('vf', 'vf ')} · ${c.t('z', 'z ')} · ${c.t('n', 'n ')}`),
+  fugenverlust: (c) => { const { n, l, k } = c.v; if (!ok(n, l)) return null; const m = Math.min(Math.round(n), 8), g = Math.max(k || 0, l * 0.04), boxes: Box[] = []; for (let i = 0; i < m; i++) boxes.push({ key: `teil-${i}`, x: i * (l + g), y: 0, z: 0, w: l, h: l * 0.12, d: l * 0.5, c: i % 2 ? 'wood2' : 'wood' }); return { boxes, note: `${c.t('n', '')} Teile · ${c.t('l', 'je ')} · ${c.t('k', 'Fuge ')}` }; },
+  rahmenlaenge: (c) => { const { l, b } = c.v; if (!ok(l, b)) return null; const o = l + 2 * b, t = b * 0.5; return { boxes: [{ x: 0, y: 0, z: 0, w: o, h: t, d: b, c: 'wood' }, { x: 0, y: 0, z: b, w: b, h: t, d: l, c: 'wood2' }, { x: o - b, y: 0, z: b, w: b, h: t, d: l, c: 'wood2' }, { x: 0, y: 0, z: b + l, w: o, h: t, d: b, c: 'wood' }], note: `${c.t('l', 'Lichtmaß ')} · ${c.t('b', 'Leiste ')}` }; },
+} satisfies Record<string, Scene>);
+
+/** Bohren: Werkstück mit Bohrer und Bohrfutter; beschriftet mit den Werten der Seite. */
+export function Drill3D({ d, depth, labels }: { d: number; depth: number; labels: string[] }) {
+  if (!ok(d)) return null;
+  const dep = ok(depth) ? depth : d * 3, H = Math.max(dep * 1.15, d * 2), W = Math.max(d * 9, H * 1.6), D = W * 0.6;
+  const boxes: Box[] = [
+    { key: 'werkstueck', x: 0, y: 0, z: 0, w: W, h: H, d: D, c: 'wood' },
+    { key: 'bohrer', x: W / 2 - d / 2, y: H, z: D / 2 - d / 2, w: d, h: Math.max(dep, d * 3), d, cyl: 'y', c: 'tool', spin: true },
+    { key: 'futter', x: W / 2 - d * 1.1, y: H + Math.max(dep, d * 3), z: D / 2 - d * 1.1, w: d * 2.2, h: d * 2.4, d: d * 2.2, cyl: 'y', c: 'metal' },
+  ];
+  const dims: Dim3[] = ok(depth) ? [{ a: [W, H - Math.min(dep, H), D], b: [W, H, D], text: labels[1] ?? '', dx: 1.2, dy: 0.3, anchor: 'start' }] : [];
+  return <div className="d3-stage calc-3d" data-art3d="bohren"><Iso boxes={boxes} dims={dims} note={[labels[0], ...labels.slice(2)].filter(Boolean).join(' · ')} label="Räumliche Skizze: Bohrer über dem Werkstück" /></div>;
+}
+
 export const hasCalc3D = (id: string) => id in SCENES;
 
 export function Calc3D({ def, values, thumb }: { def: CalcDef; values: Record<string, number>; thumb?: boolean }) {

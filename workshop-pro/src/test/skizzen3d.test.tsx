@@ -3,13 +3,17 @@ import { cleanup, render } from '@testing-library/react';
 import { cabinet } from '../calc/cabinet';
 import { dovetail, fingerJoint } from '../calc/dovetail';
 import { GEOMETRY_CALCS } from '../calc/geometry';
-import { AUSBAU_CALCS } from '../calc/technik';
+import { AUSBAU_CALCS, ELECTRO_CALCS } from '../calc/technik';
+import * as MetallModul from '../calc/trades/metall';
+import type { CalcDef } from '../core/calcdef';
+import { calcHint } from '../data/calcHints';
 import { BAU_CALCS, DACH_CALCS, GARTEN_CALCS } from '../calc/trades/bau';
 import { defaultValues } from '../core/calcdef';
 import { sortBoxes, type Box } from '../ui/Iso';
 import { Calc3D, Finger3D, hasCalc3D, Dovetail3D } from '../ui/Scenes3D';
 
 afterEach(cleanup);
+const METALL = Object.values(MetallModul).filter((v): v is CalcDef[] => Array.isArray(v) && !!(v[0] as CalcDef | undefined)?.inputs).flat();
 
 describe('Räumliche Skizzen', () => {
   it('Zeichenreihenfolge: hinten vor vorn, unten vor oben', () => {
@@ -26,6 +30,24 @@ describe('Räumliche Skizzen', () => {
       expect((container.textContent ?? '').length, def.id).toBeGreaterThan(3);
       cleanup();
     }
+  });
+
+  it('Zylinder: Rohr mit Bohrung, Kabel mit 3 bzw. 5 Adern', () => {
+    const rohr = METALL.find((c) => c.id === 'rundrohr')!;
+    const a = render(<Calc3D def={rohr} values={defaultValues(rohr)} />);
+    expect(a.container.querySelectorAll('[data-cyl="x"]')).toHaveLength(1);
+    expect(a.container.querySelectorAll('.iso-hole')).toHaveLength(1);
+    cleanup();
+    const sf = ELECTRO_CALCS.find((c) => c.id === 'spannungsfall')!;
+    const b = render(<Calc3D def={sf} values={{ ...defaultValues(sf), ph: 1 }} />);
+    expect(b.container.querySelectorAll('[data-box^="ader-"]')).toHaveLength(3);
+    cleanup();
+    const d = render(<Calc3D def={sf} values={{ ...defaultValues(sf), ph: 3 }} />);
+    expect(d.container.querySelectorAll('[data-box^="ader-"]')).toHaveLength(5);
+  });
+
+  it('jeder Rechner hat einen Erklärsatz in Alltagssprache', () => {
+    for (const def of [...GEOMETRY_CALCS, ...BAU_CALCS, ...DACH_CALCS, ...GARTEN_CALCS, ...AUSBAU_CALCS, ...ELECTRO_CALCS, ...METALL]) expect(calcHint(def), def.id).toBeTruthy();
   });
 
   it('Treppe: Stufenzahl folgt der Geschosshöhe', () => {

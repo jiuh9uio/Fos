@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Check, ChevronRight, Pencil } from 'lucide-react';
 import { defaultValues, type CalcDef } from '../core/calcdef';
+import { calcHint } from '../data/calcHints';
 import { CalcArt } from './CalcArt';
 import { CalcDiagram, hasCalcDiagram } from './Diagrams';
 import { Calc3D, hasCalc3D } from './Scenes3D';
@@ -35,7 +36,7 @@ export function CalcPicker({ calcs, current, open, setOpen, onPick }: { calcs: C
             {calcs.filter((c) => c.group === g).map((c) => (
               <button key={c.id} type="button" aria-label={c.title} className={`pick ${c.id === current.id ? 'active' : ''}`} onClick={() => { onPick(c.id); setOpen(false); }}>
                 <span className="pick-thumb" aria-hidden>{hasCalc3D(c.id) ? <Calc3D thumb def={c} values={defaultValues(c)} /> : hasCalcDiagram(c.id) ? <CalcDiagram id={c.id} /> : <CalcArt def={c} values={defaultValues(c)} />}</span>
-                <span className="pick-text"><strong>{c.title}</strong>{c.description && <span className="muted small">{c.description}</span>}</span>
+                <span className="pick-text"><strong>{c.title}</strong>{calcHint(c) && <span className="muted small">{calcHint(c)}</span>}</span>
                 <ChevronRight size={18} aria-hidden />
               </button>
             ))}

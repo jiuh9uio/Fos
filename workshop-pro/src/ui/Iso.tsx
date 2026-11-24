@@ -4,13 +4,38 @@
  * Die Skizzen dienen der Orientierung – Proportionen können zur Lesbarkeit angepasst sein.
  */
 export type P3 = [number, number, number];
-export interface Box { x: number; y: number; z: number; w: number; h: number; d: number; c?: string; key?: string }
+/** cyl: Zylinder in der Hülle des Quaders mit Achse x, y oder z; bore: Innenradius als Anteil (Rohr); spin: drehend dargestellt */
+export interface Box { x: number; y: number; z: number; w: number; h: number; d: number; c?: string; key?: string; cyl?: 'x' | 'y' | 'z'; bore?: number; spin?: boolean }
 /** Freie Fläche im Raum (z. B. Dachfläche, Schwalbe); shade: t = hell, l = mittel, r = dunkel */
 export interface Poly { pts: P3[]; c?: string; shade?: 't' | 'l' | 'r'; key?: string }
 export interface Dim3 { a: P3; b: P3; text: string; dx?: number; dy?: number; anchor?: 'start' | 'middle' | 'end' }
 
 const P = (p: P3): [number, number] => [(p[0] - p[2]) * 0.866, (p[0] + p[2]) * 0.5 - p[1]];
 const str = (a: P3[]) => a.map((p) => { const q = P(p); return `${q[0].toFixed(1)},${q[1].toFixed(1)}`; }).join(' ');
+
+type Q = [number, number];
+const cross = (o: Q, a: Q, b: Q) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+/** Konvexe Hülle (Andrew) – Umriss eines projizierten Zylinders. */
+export function hull(points: Q[]): Q[] {
+  const p = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  if (p.length < 3) return p;
+  const lo: Q[] = [], up: Q[] = [];
+  for (const q of p) { while (lo.length >= 2 && cross(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+  for (const q of [...p].reverse()) { while (up.length >= 2 && cross(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
+  return lo.slice(0, -1).concat(up.slice(0, -1));
+}
+const N = 28;
+function ring(b: Box, far: boolean, scale = 1): P3[] {
+  const out: P3[] = [];
+  for (let i = 0; i < N; i++) {
+    const t = (i / N) * 2 * Math.PI, c = Math.cos(t) * scale, s = Math.sin(t) * scale;
+    if (b.cyl === 'x') out.push([far ? b.x : b.x + b.w, b.y + b.h / 2 + (b.h / 2) * c, b.z + b.d / 2 + (b.d / 2) * s]);
+    else if (b.cyl === 'y') out.push([b.x + b.w / 2 + (b.w / 2) * c, far ? b.y : b.y + b.h, b.z + b.d / 2 + (b.d / 2) * s]);
+    else out.push([b.x + b.w / 2 + (b.w / 2) * c, b.y + b.h / 2 + (b.h / 2) * s, far ? b.z : b.z + b.d]);
+  }
+  return out;
+}
+const flat = (q: Q[]) => q.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
 
 /** Zeichenreihenfolge: was in einer Achse vollständig „dahinter“ liegt, wird zuerst gezeichnet. */
 export function sortBoxes(boxes: Box[]): Box[] {
@@ -44,12 +69,19 @@ export function Iso({ boxes, polys = [], dims = [], label, thumb, note }: { boxe
   let minX = Math.min(...pr.map((p) => p[0])), maxX = Math.max(...pr.map((p) => p[0])), minY = Math.min(...pr.map((p) => p[1])), maxY = Math.max(...pr.map((p) => p[1]));
   const span = Math.max(maxX - minX, (maxY - minY) * 1.4, 1e-6);
   const pad = span * (thumb ? 0.04 : 0.2);
-  const padX = thumb ? pad : span * (dims.length ? 0.42 : 0.12);
+  const padX = thumb ? pad : span * (dims.length ? 0.55 : 0.12);
   minX -= padX; maxX += padX; minY -= pad * (thumb ? 1 : 0.6); maxY += pad * (thumb ? 1 : 0.75);
   const fs = (maxX - minX) * 0.034, lw = span / 380;
   return (
     <svg className={`d3 iso ${thumb ? 'd3-thumb' : ''}`} viewBox={`${minX} ${minY} ${maxX - minX} ${maxY - minY}`} role="img" aria-label={label} strokeWidth={lw}>
-      {sorted.map((b, i) => (
+      {sorted.map((b, i) => b.cyl ? (
+        <g key={b.key ?? i} className={`iso-b iso-cyl c-${b.c ?? 'metal'}`} data-box={b.key} data-cyl={b.cyl}>
+          <polygon className="iso-l" points={flat(hull([...ring(b, true), ...ring(b, false)].map(P)))} />
+          <polygon className="iso-t" points={str(ring(b, false))} />
+          {b.bore ? <polygon className="iso-hole" points={str(ring(b, false, b.bore))} /> : null}
+          {b.spin && <polyline className="iso-spin" points={str(ring(b, false, 0.62).slice(0, 9))} />}
+        </g>
+      ) : (
         <g key={b.key ?? i} className={`iso-b c-${b.c ?? 'wood'}`} data-box={b.key}>
           <polygon className="iso-l" points={str([[b.x, b.y, b.z + b.d], [b.x + b.w, b.y, b.z + b.d], [b.x + b.w, b.y + b.h, b.z + b.d], [b.x, b.y + b.h, b.z + b.d]])} />
           <polygon className="iso-r" points={str([[b.x + b.w, b.y, b.z], [b.x + b.w, b.y, b.z + b.d], [b.x + b.w, b.y + b.h, b.z + b.d], [b.x + b.w, b.y + b.h, b.z]])} />

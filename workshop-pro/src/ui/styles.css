@@ -1026,6 +1026,9 @@ svg.d3 { display: block; width: 100%; height: auto; max-height: 52vh; stroke-lin
 .iso .iso-r { fill: color-mix(in srgb, var(--f), #000 20%); }
 .c-wood { --f: #dcae6e; } .c-wood2 { --f: #c18d4e; } .c-back { --f: #b9c1c9; } .c-metal { --f: #9fb0bf; } .c-concrete { --f: #b3b8bd; } .c-concrete2 { --f: #a3a9af; }
 .c-brick { --f: #c8744f; } .c-plaster { --f: #ecebe4; } .c-earth { --f: #8a6a4b; } .c-ins { --f: #f2c94c; } .c-tile { --f: #dfe6ea; } .c-glass { --f: #8fd0e8; } .c-wall { --f: #d9dde1; } .c-floor { --f: #c9a87a; } .c-fence { --f: #6f9c64; }
+.c-hot { --f: #ff8a3d; } .c-copper { --f: #d08a55; } .c-tank { --f: #7f9dbd; } .c-cable { --f: #4a515c; } .c-tool { --f: #cfd6dc; }
+.iso .iso-hole { fill: #0b1220; stroke: color-mix(in srgb, var(--f) 55%, #1a2330); }
+.iso .iso-spin { fill: none; stroke: #fff; stroke-opacity: 0.75; stroke-width: 1.6px; vector-effect: non-scaling-stroke; }
 .iso .c-glass polygon { fill-opacity: 0.6; }
 .d3-pair { display: grid; gap: 0.8rem; align-content: start; }
 .d3-narrow { max-width: 34rem; margin: 0 0 1rem; }
@@ -1034,5 +1037,13 @@ svg.d3 { display: block; width: 100%; height: auto; max-height: 52vh; stroke-lin
 .d3-empty { padding: 1.2rem; border: 1px dashed var(--border); border-radius: 14px; }
 .pick-thumb .d3-stage { border: 0; padding: 0.15rem; border-radius: 0; background: none; height: 100%; box-sizing: border-box; }
 .pick-thumb .d3-stage svg { height: 100% !important; }
+
+
+/* ───────── Einfach 1.3: Auswahl als große Knöpfe, Erklärsatz je Rechner ───────── */
+.calc-hint { margin: 0 0 0.2rem; padding: 0.7rem 0.9rem; border-radius: 14px; background: color-mix(in srgb, var(--accent) 9%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent); font-size: 1.02rem; }
+.choice-row { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.choice-btn { flex: 1 1 auto; min-height: 48px; padding: 0.5rem 0.9rem; border-radius: 13px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+.choice-btn:hover { border-color: var(--accent); }
+.choice-btn.on { border-color: var(--accent); background: var(--accent-bg); color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent); }
 
 @media print { .diagram { background: #fff; box-shadow: none; border-color: #999; } .ca-m, .ca-tool, .ca-w, .dg-f, .dg-w { filter: none; fill: #eee; } .stats .stat.primary::after { display: none; } }
