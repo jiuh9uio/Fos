@@ -1,10 +1,11 @@
 // Desktop-Hülle für Workshop Pro: lädt die gebaute Web-App aus dem Programmordner – ohne Internet.
 // Prüfmodus: WORKSHOP_PRO_SELFTEST=1 lädt die App, gibt Kennwerte auf der Konsole aus und beendet sich.
-const { app, BrowserWindow, ipcMain, Menu, net, protocol, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, Menu, net, protocol, safeStorage, shell } = require('electron');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const fs = require('node:fs');
 const core = require('./update-core.cjs');
+const { createNet } = require('./net-core.cjs');
 
 // Eigenes Schema statt file://: ES-Module und localStorage verhalten sich damit wie auf einem Webserver.
 const BUNDLED = path.join(__dirname, '..', 'dist');
@@ -65,6 +66,14 @@ function createWindow() {
     win.webContents.once('did-finish-load', async () => {
       const js = `new Promise((res) => setTimeout(async () => { localStorage.setItem('wp.selftest', 'ok'); res(JSON.stringify({ h1: document.querySelector('h1')?.textContent, nav: document.querySelectorAll('nav a').length, storage: localStorage.getItem('wp.selftest'), origin: location.origin, desktopApi: typeof window.workshopDesktop?.listPrinters, printers: (await window.workshopDesktop.listPrinters()).length })); }, 1500))`;
       console.log('SELFTEST ' + (await win.webContents.executeJavaScript(js)));
+      if (process.env.WORKSHOP_PRO_NETTEST) {
+        const st = await netApi().status();
+        const sc = await netApi().scan();
+        console.log('NETTEST ' + JSON.stringify({ online: st.online, ms: st.ms, addresses: st.addresses, networks: sc.networks, devices: sc.devices.length, self: sc.devices.some((d) => d.self), gateway: sc.gateway, note: sc.note }));
+        await win.webContents.executeJavaScript(`location.hash = '#/internet'`);
+        await new Promise((r) => setTimeout(r, 2500));
+        console.log('NETPAGE ' + (await win.webContents.executeJavaScript(`JSON.stringify({ h1: document.querySelector('h1')?.textContent, state: document.querySelector('[data-online]')?.getAttribute('data-online'), text: document.querySelector('.net-state')?.innerText.slice(0, 80) })`)));
+      }
       if (process.env.WORKSHOP_PRO_UPDATE_URL) {
         const before = active();
         const r = await checkUpdate(process.env.WORKSHOP_PRO_UPDATE_URL).catch((e) => ({ status: 'fehler', message: e.message }));
@@ -144,7 +153,29 @@ ipcMain.handle('update-reset', (event) => {
   return true;
 });
 
+// Hausnetz und Internet (aus dem Schützenhaus-PMS): Prüfung der Internetverbindung mit Ausfallprotokoll, Geräte im Netz,
+// FRITZ!Box über TR-064. Läuft nur im Windows-Programm; die Daten liegen in net.json im Benutzerprofil.
+let netSvc = null;
+const netApi = () => {
+  netSvc ??= createNet({ file: path.join(app.getPath('userData'), 'net.json'), fetchFn: (u, o) => net.fetch(u, o), crypt: { ok: () => safeStorage.isEncryptionAvailable(), enc: (t) => safeStorage.encryptString(t).toString('base64'), dec: (t) => safeStorage.decryptString(Buffer.from(t, 'base64')) } });
+  return netSvc;
+};
+const netHandle = (name, fn) => ipcMain.handle(name, async (event, ...args) => {
+  if (!fromApp(event)) return { error: 'Ungültige Anfrage' };
+  try { return { value: await fn(...args) }; } catch (e) { return { error: e instanceof Error ? e.message : 'Fehler' }; }
+});
+netHandle('net-status', () => netApi().status());
+netHandle('net-outages', () => netApi().outages());
+netHandle('net-alert', () => netApi().alert());
+netHandle('net-scan', () => netApi().scan());
+netHandle('net-fritz-get', () => netApi().fritzGet());
+netHandle('net-fritz-save', (v) => netApi().fritzSave(v && typeof v === 'object' ? v : {}));
+netHandle('net-fritz-info', () => netApi().fritzInfo());
+netHandle('net-fritz-usage', () => netApi().fritzUsage());
+netHandle('net-fritz-action', (a) => netApi().fritzAction(a === 'reboot' ? 'reboot' : 'reconnect'));
+
 app.whenReady().then(() => {
+  if (!process.env.WORKSHOP_PRO_SELFTEST) { netApi().init(); setInterval(() => void netApi().tick().catch(() => {}), 60_000).unref?.(); }
   protocol.handle('app', serveDist);
   createWindow();
 });

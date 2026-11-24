@@ -1,0 +1,181 @@
+import { useEffect, useState } from 'react';
+import { Printer, RefreshCw, Router, Search, Wifi, WifiOff } from 'lucide-react';
+import { DEVICE_KINDS, guessDevice, stripLocalDomain, type DeviceKind } from '../calc/net/devicekind';
+import { mbit, outageDuration, uptimeText, wifiProblem, wifiQrText } from '../calc/net/wifi';
+import { browserOnline, nameDevice, netApi, setRules, setWifi, useNet, type FritzInfo, type FritzSettings, type NetOutage, type NetScan, type NetStatus, type NetUsage } from '../store/net';
+import { useRooms } from '../store/rooms';
+import { Card, Field, Notice, PageHeader, Stat, Tabs } from '../ui/components';
+import { QrCode } from '../ui/QrCode';
+import { reward } from '../ui/reward';
+
+export const INTERNET_MODULE = 'internet';
+type Tab = 'verbindung' | 'geraete' | 'wlan';
+const fmt = (iso: string) => new Date(iso).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' });
+const DesktopOnly = ({ what }: { what: string }) => <Notice>{what} gibt es nur im Windows-Programm am Rechner im Haus – ein Tablet oder Browser darf das Hausnetz nicht durchsuchen bzw. die FRITZ!Box nicht direkt ansprechen.</Notice>;
+
+function Connection() {
+  const api = netApi();
+  const [st, setSt] = useState<NetStatus | null>(null), [busy, setBusy] = useState(false), [outages, setOutages] = useState<NetOutage[]>([]);
+  const check = async () => {
+    setBusy(true);
+    try { const r = api ? await api.status() : { value: await browserOnline() }; if (r.value) setSt(r.value); } finally { setBusy(false); }
+    if (api) { const o = await api.outages(); setOutages(o.value?.outages ?? []); }
+  };
+  useEffect(() => { void check(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
+  return (
+    <>
+      <Card title="Internetverbindung" actions={<button className="btn" disabled={busy} onClick={check}><RefreshCw size={16} /> {busy ? 'Prüfe …' : 'Jetzt prüfen'}</button>}>
+        {st ? (
+          <div className={`net-state ${st.online ? 'ok' : 'bad'}`} data-online={st.online}>
+            {st.online ? <Wifi size={40} aria-hidden /> : <WifiOff size={40} aria-hidden />}
+            <div><strong>{st.online ? 'Internet ist da' : 'Kein Internet'}</strong><span className="muted small">{st.online ? `Antwort nach ${st.ms} ms` : st.error} · geprüft {fmt(st.checkedAt)}{st.addresses.length ? ` · dieser Rechner: ${st.addresses.join(', ')}` : ''}</span></div>
+          </div>
+        ) : <p className="muted">Prüfe …</p>}
+        <p className="muted small">Geprüft wird gegen zwei unabhängige Adressen; online, wenn eine antwortet. Es werden keine Daten übermittelt.</p>
+      </Card>
+      <Card title="Ausfallprotokoll">
+        {!api ? <DesktopOnly what="Das Ausfallprotokoll (Prüfung jede Minute, auch im Hintergrund)" /> : outages.length === 0 ? <p className="muted">Bisher kein Ausfall aufgezeichnet. Geprüft wird jede Minute, solange das Windows-Programm läuft; ein Ausfall zählt ab der zweiten fehlgeschlagenen Prüfung.</p> : (
+          <div className="table-wrap"><table className="list">
+            <thead><tr><th>Beginn</th><th>Ende</th><th>Dauer</th></tr></thead>
+            <tbody>{outages.map((o) => <tr key={o.id}><td>{fmt(o.startedAt)}</td><td>{o.endedAt ? `${fmt(o.endedAt)}${o.uncertain ? ' (Ende unbekannt – Programm war aus)' : ''}` : <strong>läuft noch</strong>}</td><td>{outageDuration(o.startedAt, o.endedAt ?? new Date().toISOString())}</td></tr>)}</tbody>
+          </table></div>
+        )}
+      </Card>
+      {api ? <FritzCard /> : <Card title="FRITZ!Box"><DesktopOnly what="Die Steuerung der FRITZ!Box" /></Card>}
+    </>
+  );
+}
+
+function FritzCard() {
+  const api = netApi()!;
+  const [s, setS] = useState<FritzSettings | null>(null), [pw, setPw] = useState(''), [msg, setMsg] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
+  const [info, setInfo] = useState<FritzInfo | null>(null), [usage, setUsage] = useState<NetUsage | null>(null), [busy, setBusy] = useState('');
+  useEffect(() => { void api.fritzGet().then((r) => r.value && setS(r.value)); }, [api]);
+  if (!s) return null;
+  const run = async <T,>(label: string, fn: () => Promise<{ value?: T; error?: string }>, ok?: (v: T) => void) => {
+    setBusy(label); setMsg(null);
+    try { const r = await fn(); if (r.error) setMsg({ kind: 'error', text: r.error }); else if (r.value !== undefined) ok?.(r.value); } finally { setBusy(''); }
+  };
+  return (
+    <Card title="FRITZ!Box" actions={<Router size={20} aria-hidden />}>
+      <div className="form-grid">
+        <label className="check"><input type="checkbox" checked={s.enabled} onChange={(e) => setS({ ...s, enabled: e.target.checked })} /> FRITZ!Box steuern</label>
+        <Field label="Adresse im Hausnetz"><input type="text" value={s.host} placeholder="192.168.178.1" onChange={(e) => setS({ ...s, host: e.target.value })} /></Field>
+        <Field label="Benutzername" help="Benutzer der FRITZ!Box mit dem Recht „FRITZ!Box Einstellungen“"><input type="text" value={s.user} autoComplete="off" onChange={(e) => setS({ ...s, user: e.target.value })} /></Field>
+        <Field label="Kennwort" help={s.hasPassword ? 'gespeichert – leer lassen, um es zu behalten' : 'wird verschlüsselt auf diesem Rechner gespeichert'}><input type="password" value={pw} autoComplete="new-password" onChange={(e) => setPw(e.target.value)} /></Field>
+      </div>
+      <label className="check"><input type="checkbox" checked={s.auto} onChange={(e) => setS({ ...s, auto: e.target.checked })} /> Bei Ausfall automatisch helfen: nach <input type="number" className="inline-num" min={2} max={60} value={s.autoAfterMin} onChange={(e) => setS({ ...s, autoAfterMin: Number(e.target.value) })} /> Minuten Verbindung neu aufbauen, falls nötig danach einmal neu starten (höchstens 2 Neustarts in 24 Stunden)</label>
+      <div className="row-actions">
+        <button className="btn primary" disabled={!!busy} onClick={() => run('save', () => api.fritzSave({ ...s, password: pw }), (v) => { setS(v); setPw(''); setMsg({ kind: 'ok', text: 'Gespeichert.' }); reward('done', 'FRITZ!Box gespeichert'); })}>Speichern</button>
+        {s.enabled && s.hasPassword && <>
+          <button className="btn" disabled={!!busy} onClick={() => run('info', api.fritzInfo, setInfo)}>{busy === 'info' ? 'Frage ab …' : 'Verbindung testen'}</button>
+          <button className="btn" disabled={!!busy} onClick={() => run('usage', api.fritzUsage, setUsage)}>Datendurchsatz</button>
+          <button className="btn" disabled={!!busy} onClick={() => { if (confirm('Internetverbindung trennen? Die FRITZ!Box baut sie von selbst neu auf (meist unter einer Minute).')) void run('reconnect', () => api.fritzAction('reconnect'), () => setMsg({ kind: 'ok', text: 'Die Verbindung wird neu aufgebaut.' })); }}>Verbindung neu aufbauen</button>
+          <button className="btn danger" disabled={!!busy} onClick={() => { if (confirm('FRITZ!Box neu starten? Internet, WLAN und Telefon fallen dabei einige Minuten aus.')) void run('reboot', () => api.fritzAction('reboot'), () => setMsg({ kind: 'ok', text: 'Die FRITZ!Box startet neu – das dauert einige Minuten.' })); }}>Neu starten</button>
+        </>}
+      </div>
+      {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
+      {info && <div className="stats"><Stat primary label="Modell" value={info.model || '–'} sub={info.version ? `FRITZ!OS ${info.version}` : undefined} /><Stat label="Internet" value={info.connection === 'Connected' ? 'verbunden' : info.connection || '–'} sub={info.externalIp ? `öffentliche Adresse ${info.externalIp}` : undefined} />{info.uptimeSec !== null && <Stat label="Läuft seit" value={uptimeText(info.uptimeSec)} />}</div>}
+      {usage && <div className="stats"><Stat primary label="Empfangen" value={mbit(usage.downBps)} sub={usage.maxDownBps ? `von höchstens ${mbit(usage.maxDownBps)}` : undefined} /><Stat label="Senden" value={mbit(usage.upBps)} sub={usage.maxUpBps ? `von höchstens ${mbit(usage.maxUpBps)}` : undefined} /></div>}
+      <p className="muted small">Steuerung über die TR-064-Schnittstelle der FRITZ!Box (an der Box unter Heimnetz → Netzwerk → Netzwerkeinstellungen „Zugriff für Anwendungen zulassen“). Nach AVMs Beschreibung umgesetzt und nur gegen eine nachgebaute Box getestet – ob dein Modell alle Aktionen annimmt, zeigt erst der Versuch.</p>
+    </Card>
+  );
+}
+
+function Devices() {
+  const api = netApi();
+  const { names, rules } = useNet();
+  const rooms = useRooms();
+  const [scan, setScan] = useState<NetScan | null>(null), [busy, setBusy] = useState(false), [err, setErr] = useState(''), [q, setQ] = useState('');
+  if (!api) return <Card title="Geräte im Netz"><DesktopOnly what="Die Gerätesuche im Hausnetz" /></Card>;
+  const go = async () => { setBusy(true); setErr(''); try { const r = await api.scan(); if (r.error) setErr(r.error); else { setScan(r.value!); reward('done', `${r.value!.devices.length} Geräte gefunden`); } } finally { setBusy(false); } };
+  const offlineNamed = scan ? Object.entries(names).filter(([mac, n]) => n.name && !scan.devices.some((d) => d.mac === mac)).map(([mac]) => ({ ip: '', mac, hostname: '', online: false, self: false, randomMac: false, gateway: false, box: null })) : [];
+  const all = scan ? [...scan.devices, ...offlineNamed] : [];
+  const needle = q.trim().toLowerCase();
+  const rows = all.map((d) => {
+    const sv = names[d.mac];
+    const guess = guessDevice({ names: [d.hostname, d.box?.name ?? '', sv?.name ?? ''], kind: sv?.kind, randomMac: d.randomMac, self: d.self, gateway: d.gateway }, rules);
+    return { d, sv, guess };
+  }).filter(({ d, sv, guess }) => !needle || [d.ip, d.mac, d.hostname, d.box?.name, sv?.name, guess.label].join(' ').toLowerCase().includes(needle));
+  return (
+    <Card title="Geräte im Netz" actions={<button className="btn primary" disabled={busy} onClick={go}><Search size={16} /> {busy ? 'Suche … (etwa 10 Sekunden)' : scan ? 'Neu suchen' : 'Geräte suchen'}</button>}>
+      {err && <Notice kind="error">{err}</Notice>}
+      {!scan ? <p className="muted">Der Rechner spricht jede Adresse seines Netzes einmal an und liest danach die Nachbartabelle des Betriebssystems. Es wird kein Datenverkehr mitgelesen; gespeichert werden nur Namen, die du vergibst.</p> : (
+        <>
+          <p className="muted small">Netz {scan.networks.join(', ')} · {scan.devices.length} Geräte erreichbar · gesucht {fmt(scan.scannedAt)}{scan.gateway ? ` · Router ${scan.gateway}` : ''}</p>
+          {scan.note && <Notice>{scan.note}</Notice>}
+          {scan.boxNote && <Notice kind="warn">{scan.boxNote}</Notice>}
+          <input type="search" value={q} placeholder="Gerät suchen (Name, Adresse, Art) …" aria-label="Gerät suchen" onChange={(e) => setQ(e.target.value)} style={{ marginBottom: '0.7rem' }} />
+          <div className="table-wrap"><table className="list net-table">
+            <thead><tr><th>Gerät</th><th>Art (Vermutung)</th><th>Adresse</th><th>Eigener Name</th><th>Raum</th></tr></thead>
+            <tbody>{rows.map(({ d, sv, guess }) => (
+              <tr key={d.mac} className={d.online ? '' : 'off'} data-device={d.mac}>
+                <td><strong>{sv?.name || stripLocalDomain(d.box?.name || d.hostname) || '(ohne Namen)'}</strong>{d.self && <span className="badge">dieser Rechner</span>}{d.gateway && <span className="badge">Router</span>}{!d.online && <span className="badge bad">nicht erreichbar</span>}{d.box?.guest && <span className="badge">Gastnetz</span>}<span className="muted small">{[d.box?.link, d.box?.speedMbit ? `${d.box.speedMbit} Mbit/s` : ''].filter(Boolean).join(' · ')}</span></td>
+                <td><select value={sv?.kind ?? ''} aria-label={`Art von ${d.mac}`} onChange={(e) => nameDevice(d.mac, sv?.name ?? '', e.target.value, sv?.room)}><option value="">{guess.basis === 'set' ? 'automatisch' : `automatisch: ${guess.label}`}</option>{(Object.keys(DEVICE_KINDS) as DeviceKind[]).map((k) => <option key={k} value={k}>{DEVICE_KINDS[k]}</option>)}</select><span className="muted small">{guess.reason}</span></td>
+                <td className="mono small">{d.ip || '–'}<br />{d.mac}{d.randomMac && <span className="muted"> (zufällig)</span>}</td>
+                <td><input type="text" value={sv?.name ?? ''} placeholder="z. B. Drucker Rezeption" aria-label={`Name für ${d.mac}`} onChange={(e) => nameDevice(d.mac, e.target.value, sv?.kind ?? '', sv?.room)} /></td>
+                <td><select value={sv?.room ?? ''} aria-label={`Raum für ${d.mac}`} onChange={(e) => nameDevice(d.mac, sv?.name ?? '', sv?.kind ?? '', e.target.value || undefined)}><option value="">–</option>{rooms.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select></td>
+              </tr>
+            ))}</tbody>
+          </table></div>
+          <details className="advanced">
+            <summary>Eigene Regeln zur Einordnung ({rules.length})</summary>
+            <p className="muted small">Enthält der Name eines Geräts den Text, gilt die gewählte Art – z. B. „kasse“ → Computer.</p>
+            {rules.map((r, i) => (
+              <div key={i} className="door-row">
+                <input type="text" value={r.contains} aria-label="Name enthält" onChange={(e) => setRules(rules.map((x, k) => (k === i ? { ...x, contains: e.target.value } : x)))} />
+                <select value={r.kind} aria-label="Art" onChange={(e) => setRules(rules.map((x, k) => (k === i ? { ...x, kind: e.target.value as DeviceKind } : x)))}>{(Object.keys(DEVICE_KINDS) as DeviceKind[]).map((k) => <option key={k} value={k}>{DEVICE_KINDS[k]}</option>)}</select>
+                <button className="btn small ghost" onClick={() => setRules(rules.filter((_, k) => k !== i))}>Entfernen</button>
+              </div>
+            ))}
+            <button className="btn small" onClick={() => setRules([...rules, { contains: '', kind: 'printer' }])}>Regel hinzufügen</button>
+          </details>
+          <p className="muted small">Sichtbar ist nur das Netz, in dem dieser Rechner hängt; ein getrenntes Gäste-WLAN, abgeschottete und schlafende Geräte fehlen. Handys verwenden oft wechselnde Geräteadressen. Geräteadressen können personenbezogene Daten sein – ob die Übersicht im Betrieb genutzt werden darf, ist nicht rechtlich geprüft.</p>
+        </>
+      )}
+    </Card>
+  );
+}
+
+function WifiCard() {
+  const { wifi } = useNet();
+  const problem = wifiProblem(wifi);
+  return (
+    <>
+      <Card title="Gäste-WLAN" className="no-print">
+        <div className="form-grid">
+          <Field label="WLAN-Name (SSID)"><input type="text" value={wifi.ssid} maxLength={32} onChange={(e) => setWifi({ ...wifi, ssid: e.target.value })} /></Field>
+          <Field label="Passwort"><input type="text" value={wifi.password} maxLength={63} disabled={wifi.open} onChange={(e) => setWifi({ ...wifi, password: e.target.value })} /></Field>
+          <Field label="Hinweis auf dem Aushang"><input type="text" value={wifi.note} maxLength={200} placeholder="z. B. Viel Spaß im Schützenhaus!" onChange={(e) => setWifi({ ...wifi, note: e.target.value })} /></Field>
+        </div>
+        <label className="check"><input type="checkbox" checked={wifi.open} onChange={(e) => setWifi({ ...wifi, open: e.target.checked })} /> Offenes Netz ohne Passwort</label>
+        {problem ? <Notice>{problem}</Notice> : <p><button className="btn primary" onClick={() => window.print()}><Printer size={16} /> Aushang drucken</button></p>}
+        <p className="muted small">Nur für das Gäste-WLAN gedacht: Das Passwort liegt unverschlüsselt auf diesem Gerät und in der Datensicherung. WPA/WPA2/WPA3 oder offen, kein WPA-Enterprise. Der QR-Code wurde nicht mit echten Handys getestet.</p>
+      </Card>
+      {!problem && (
+        <div className="wifi-poster" data-wifi-poster>
+          <h2>WLAN</h2>
+          <QrCode text={wifiQrText(wifi)} className="qr wifi-qr" />
+          <p className="wifi-line"><span>Netz</span><strong>{wifi.ssid}</strong></p>
+          {!wifi.open && <p className="wifi-line"><span>Passwort</span><strong className="mono">{wifi.password}</strong></p>}
+          <p className="muted">Kamera auf den Code richten und verbinden.</p>
+          {wifi.note && <p>{wifi.note}</p>}
+        </div>
+      )}
+    </>
+  );
+}
+
+/** Internet und Hausnetz – aus dem Schützenhaus-PMS übernommen. */
+export default function InternetPage() {
+  const [tab, setTab] = useState<Tab>('verbindung');
+  return (
+    <>
+      <PageHeader moduleId={INTERNET_MODULE} title="Internet & Hausnetz" subtitle="Verbindung und Ausfälle, FRITZ!Box, Geräte im Netz, Gäste-WLAN-Aushang" />
+      <Tabs<Tab> value={tab} onChange={setTab} tabs={[{ id: 'verbindung', label: 'Verbindung' }, { id: 'geraete', label: 'Geräte im Netz' }, { id: 'wlan', label: 'Gäste-WLAN' }]} />
+      {tab === 'verbindung' && <Connection />}
+      {tab === 'geraete' && <Devices />}
+      {tab === 'wlan' && <WifiCard />}
+    </>
+  );
+}

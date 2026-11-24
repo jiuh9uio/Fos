@@ -1,0 +1,54 @@
+/** Hausnetz: selbst vergebene Gerätenamen, eigene Regeln zur Einordnung und das Gäste-WLAN (lokal, im Backup enthalten). */
+import { WIFI_DEFAULT, type WifiSettings } from '../calc/net/wifi';
+import { isDeviceKind, type DeviceRule } from '../calc/net/devicekind';
+import { createStore, useStore } from './storage';
+
+export interface NetNames { names: Record<string, { name: string; kind: string; room?: string }>; rules: DeviceRule[]; wifi: WifiSettings }
+export const netStore = createStore<NetNames>('wp.net', { names: {}, rules: [], wifi: WIFI_DEFAULT }, (raw) => {
+  const r = (raw ?? {}) as Partial<NetNames>;
+  return {
+    names: r.names && typeof r.names === 'object' ? r.names : {},
+    rules: Array.isArray(r.rules) ? r.rules.filter((x) => x && typeof x.contains === 'string' && isDeviceKind(x.kind)) : [],
+    wifi: { ...WIFI_DEFAULT, ...(r.wifi ?? {}) },
+  };
+});
+export const useNet = () => useStore(netStore);
+export function nameDevice(mac: string, name: string, kind: string, room?: string) {
+  netStore.set((s) => {
+    const names = { ...s.names };
+    if (name || kind || room) names[mac] = { name, kind, room }; else delete names[mac];
+    return { ...s, names };
+  });
+}
+export const setRules = (rules: DeviceRule[]) => netStore.set((s) => ({ ...s, rules }));
+export const setWifi = (wifi: WifiSettings) => netStore.set((s) => ({ ...s, wifi }));
+
+/* ---------- Brücke zum Windows-Programm ---------- */
+export interface Res<T> { value?: T; error?: string }
+export interface NetDevice { ip: string; mac: string; hostname: string; online: boolean; self: boolean; randomMac: boolean; gateway: boolean; box: { name: string; link: string; guest: boolean; speedMbit: number | null } | null }
+export interface NetScan { scannedAt: string; networks: string[]; devices: NetDevice[]; note: string | null; boxNote: string | null; gateway: string | null }
+export interface NetStatus { online: boolean; ms: number | null; checkedAt: string; addresses: string[]; error: string | null }
+export interface NetOutage { id: string; startedAt: string; endedAt: string | null; uncertain: boolean }
+export interface FritzSettings { enabled: boolean; host: string; port: number; user: string; hasPassword: boolean; auto: boolean; autoAfterMin: number }
+export interface FritzInfo { model: string; version: string; uptimeSec: number | null; externalIp: string; connection: string }
+export interface NetUsage { downBps: number; upBps: number; maxDownBps: number | null; maxUpBps: number | null; downSeries: number[]; upSeries: number[]; readAt: string }
+export interface NetAlert { offline: boolean; since: string | null; steps: string[] }
+export interface NetApi {
+  status: () => Promise<Res<NetStatus>>; outages: () => Promise<Res<{ monitoring: boolean; outages: NetOutage[] }>>; alert: () => Promise<Res<NetAlert>>;
+  scan: () => Promise<Res<NetScan>>; fritzGet: () => Promise<Res<FritzSettings>>;
+  fritzSave: (v: Omit<FritzSettings, 'hasPassword'> & { password: string }) => Promise<Res<FritzSettings>>;
+  fritzInfo: () => Promise<Res<FritzInfo>>; fritzUsage: () => Promise<Res<NetUsage>>; fritzAction: (a: 'reconnect' | 'reboot') => Promise<Res<{ ok: boolean }>>;
+}
+export const netApi = (): NetApi | undefined => (window as unknown as { workshopDesktop?: { net?: NetApi } }).workshopDesktop?.net;
+
+/** Ohne Windows-Programm (Tablet, Browser): grobe Prüfung, ob das Internet erreichbar ist. */
+export async function browserOnline(): Promise<NetStatus> {
+  const start = Date.now();
+  if (!navigator.onLine) return { online: false, ms: null, checkedAt: new Date().toISOString(), addresses: [], error: 'Das Gerät meldet: keine Netzwerkverbindung.' };
+  try {
+    await fetch(`https://www.cloudflare.com/cdn-cgi/trace?${Date.now()}`, { mode: 'no-cors', cache: 'no-store', signal: AbortSignal.timeout(8000) });
+    return { online: true, ms: Date.now() - start, checkedAt: new Date().toISOString(), addresses: [], error: null };
+  } catch {
+    return { online: false, ms: null, checkedAt: new Date().toISOString(), addresses: [], error: 'Keine Antwort aus dem Internet innerhalb von 8 Sekunden.' };
+  }
+}

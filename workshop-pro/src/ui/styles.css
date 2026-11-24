@@ -1190,4 +1190,27 @@ img.tafel { display: block; width: 100%; height: auto; border-radius: 14px; marg
 .defect-list li.urgent { border-left: 4px solid #e5534b; }
 .defect-list li { flex-wrap: wrap; }
 
+
+/* ───────── Internet & Hausnetz ───────── */
+.net-state { display: flex; align-items: center; gap: 1rem; padding: 1rem 1.1rem; border-radius: 18px; border: 1px solid var(--border); }
+.net-state div { display: grid; gap: 0.15rem; }
+.net-state strong { font-size: 1.35rem; }
+.net-state.ok { background: color-mix(in srgb, var(--accent) 12%, transparent); border-color: color-mix(in srgb, var(--accent) 45%, transparent); color: var(--accent); }
+.net-state.bad { background: color-mix(in srgb, #e5534b 14%, transparent); border-color: color-mix(in srgb, #e5534b 50%, transparent); color: #ff8b84; }
+.net-state div, .net-state strong { color: var(--text); }
+.net-table td { vertical-align: top; }
+.net-table td > .muted.small { display: block; margin-top: 0.2rem; }
+.net-table tr.off { opacity: 0.6; }
+.net-table select, .net-table input { min-height: 38px; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.inline-num { width: 4.2rem; min-height: 32px; display: inline-block; margin: 0 0.3rem; }
+.wifi-poster { max-width: 30rem; margin: 0 auto 1rem; padding: 1.6rem; border-radius: 22px; background: #fff; color: #111; text-align: center; box-shadow: 0 20px 50px -30px rgba(0,0,0,0.6); }
+.wifi-poster h2 { margin: 0 0 0.8rem; font-size: 2.2rem; letter-spacing: 0.04em; color: #111; }
+.wifi-poster .wifi-qr { width: 15rem; height: 15rem; margin: 0 auto 1rem; display: block; }
+.wifi-line { display: flex; justify-content: center; gap: 0.6rem; align-items: baseline; margin: 0.3rem 0; font-size: 1.25rem; }
+.wifi-line span { color: #555; font-size: 0.95rem; }
+.wifi-poster .muted { color: #555; }
+.update-banner.warn { align-items: center; }
+
 @media print { .diagram { background: #fff; box-shadow: none; border-color: #999; } .ca-m, .ca-tool, .ca-w, .dg-f, .dg-w { filter: none; fill: #eee; } .stats .stat.primary::after { display: none; } }
+@media print { .wifi-poster { box-shadow: none; margin-top: 2cm; } .wifi-poster .wifi-qr { width: 9cm; height: 9cm; } }

@@ -23,7 +23,7 @@ export function Card({ title, children, actions, className = '' }: { title?: Rea
 }
 
 /** Kurzname je Navigationsabschnitt für die Farbgebung */
-export const SECTION_CLASS: Record<string, string> = { 'Holz & Werkstatt': 'holz', 'Bau & Technik': 'bau', Betrieb: 'betrieb', Wissen: 'wissen', System: 'system', Start: 'system' };
+export const SECTION_CLASS: Record<string, string> = { Haus: 'betrieb', 'Holz & Werkstatt': 'holz', 'Bau & Technik': 'bau', Betrieb: 'betrieb', Wissen: 'wissen', System: 'system', Start: 'system' };
 
 export function PageHeader({ moduleId, title, subtitle, children }: { moduleId?: string; title: string; subtitle?: string; children?: ReactNode }) {
   const { favorites } = useSettings();

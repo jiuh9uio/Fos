@@ -7,5 +7,16 @@ contextBridge.exposeInMainWorld('workshopDesktop', {
   checkUpdate: (url, token) => ipcRenderer.invoke('update-check', String(url || ''), String(token || '')),
   applyUpdate: () => ipcRenderer.invoke('update-apply'),
   resetUpdate: () => ipcRenderer.invoke('update-reset'),
+  net: {
+    status: () => ipcRenderer.invoke('net-status'),
+    outages: () => ipcRenderer.invoke('net-outages'),
+    alert: () => ipcRenderer.invoke('net-alert'),
+    scan: () => ipcRenderer.invoke('net-scan'),
+    fritzGet: () => ipcRenderer.invoke('net-fritz-get'),
+    fritzSave: (v) => ipcRenderer.invoke('net-fritz-save', { enabled: !!v.enabled, host: String(v.host || ''), port: Number(v.port) || 49000, user: String(v.user || ''), password: String(v.password || ''), auto: !!v.auto, autoAfterMin: Number(v.autoAfterMin) || 5 }),
+    fritzInfo: () => ipcRenderer.invoke('net-fritz-info'),
+    fritzUsage: () => ipcRenderer.invoke('net-fritz-usage'),
+    fritzAction: (a) => ipcRenderer.invoke('net-fritz-action', a === 'reboot' ? 'reboot' : 'reconnect'),
+  },
   printLabels: (opts) => ipcRenderer.invoke('print-labels', { deviceName: String(opts.deviceName || ''), widthMm: Number(opts.widthMm), heightMm: Number(opts.heightMm) }),
 });
