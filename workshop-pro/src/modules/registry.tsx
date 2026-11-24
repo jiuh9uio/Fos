@@ -23,7 +23,7 @@ export interface ModuleDef {
 }
 
 export const MODULES: ModuleDef[] = [
-  { id: 'dashboard', section: 'Start', path: '/', title: 'Dashboard', icon: LayoutDashboard, status: 'system', description: 'Übersicht', component: lazy(() => import('./DashboardPage')) },
+  { id: 'dashboard', section: 'Start', path: '/', title: 'Start', icon: LayoutDashboard, status: 'system', description: 'Übersicht', component: lazy(() => import('./DashboardPage')) },
   {
     id: 'zuschnitt', section: 'Holz & Werkstatt', path: '/zuschnitt', title: 'Zuschnitt', icon: Grid2x2, status: 'fertig',
     description: 'Platten- und Leistenzuschnitt optimieren, Verschnitt und Reststücke',
@@ -112,5 +112,57 @@ export const SAVED_ROUTES: Record<string, { path: string; label: string }> = {
   leitung: { path: '/haustechnik?reiter=leitung', label: 'Leitungsdimensionierung' },
   verbindungen: { path: '/holzverbindungen', label: 'Holzverbindung' },
 };
+
+/**
+ * Einfache Startseite: wenige Aufgaben in Alltagssprache statt einer Wand aus Modulen.
+ * Jede Aufgabe führt zu höchstens fünf Zielen mit einem Satz Erklärung.
+ */
+export interface TaskDef { id: string; title: string; hint: string; icon: LucideIcon; tone: string; goals: { module: string; path?: string; label: string; text: string }[] }
+export const TASKS: TaskDef[] = [
+  { id: 'zuschneiden', title: 'Zuschneiden', hint: 'Platten, Leisten, Sägen', icon: Grid2x2, tone: 'holz', goals: [
+    { module: 'zuschnitt', label: 'Platten aufteilen', text: 'Teile eingeben – die App zeigt, wie sie auf die Platte passen und führt Schnitt für Schnitt.' },
+    { module: 'zuschnitt', path: '/zuschnitt?art=leiste', label: 'Leisten und Latten ablängen', text: 'Längen eingeben – so wenig Reststücke wie möglich.' },
+    { module: 'saegen', label: 'Säge einstellen', text: 'Sägeblatt, Überstand, Gehrungslängen.' },
+  ] },
+  { id: 'bohren', title: 'Bohren & Fräsen', hint: 'Drehzahl, Lochbilder, Nuten', icon: Drill, tone: 'holz', goals: [
+    { module: 'bohren', label: 'Bohren', text: 'Welche Drehzahl für welchen Bohrer und welches Material.' },
+    { module: 'fraesen', label: 'Fräsen', text: 'Drehzahl und Vorschub für Oberfräse und Tischfräse.' },
+    { module: 'programme', label: 'Werkstück mit Löchern und Nuten', text: 'Einmal anlegen, dann Schritt für Schritt abarbeiten.' },
+    { module: 'geraete', label: 'Meine Geräte', text: 'Eigene Maschinen eintragen – die App schlägt die passende vor.' },
+  ] },
+  { id: 'moebel', title: 'Möbel bauen', hint: 'Schrank, Schubkasten, Verbindungen', icon: Boxes, tone: 'holz', goals: [
+    { module: 'moebelbau', label: 'Schrank / Korpus', text: 'Außenmaße eingeben – Zuschnittliste und Einkaufsliste kommen automatisch.' },
+    { module: 'verbindungen', label: 'Holzverbindungen', text: 'Zinken berechnen, Verbindungen nachschlagen.' },
+    { module: 'gewinde', label: 'Schrauben, Dübel, Gewinde', text: 'Die richtige Schraube und das richtige Vorbohrmaß.' },
+  ] },
+  { id: 'ausbau', title: 'Boden, Wand & Decke', hint: 'Fliesen, Parkett, Trockenbau, Farbe', icon: LayoutGrid, tone: 'bau', goals: [
+    { module: 'boden', label: 'Boden oder Terrasse verlegen', text: 'Raum zeichnen, Belag wählen – Verlegeplan und Materialliste.' },
+    { module: 'trockenbau', label: 'Trockenbau-Wand oder -Decke', text: 'Maße eingeben – fertige Einkaufsliste für den Baumarkt.' },
+    { module: 'bau', label: 'Streichen, Mauern, Beton, Dach', text: 'Wie viel Farbe, Putz, Beton oder Steine gebraucht werden.' },
+  ] },
+  { id: 'reparieren', title: 'Reparieren & Tauschen', hint: 'Anleitungen, Störungen, Geräte', icon: Wrench, tone: 'bau', goals: [
+    { module: 'anleitungen', label: 'Anleitung Schritt für Schritt', text: 'Armatur, Heizkörper, Steckdose, Tür … zum Abhaken.' },
+    { module: 'diagnose', label: 'Etwas geht nicht', text: 'Fragen beantworten und die Störung eingrenzen.' },
+    { module: 'nachschlagen', label: 'Gerät nachschlagen', text: 'Hersteller und Seriennummer eingeben – Anleitung, Ersatzteile, Fehlercodes.' },
+    { module: 'haustechnik', label: 'Heizung, Wasser, Strom berechnen', text: 'Leitungen, Rohre, Heizlast und mehr.' },
+  ] },
+  { id: 'wartung', title: 'Wartung & Prüfung', hint: 'Geräte, Fristen, Protokolle', icon: ClipboardList, tone: 'betrieb', goals: [
+    { module: 'inventar', label: 'Geräte und Wartungsfristen', text: 'Was ist fällig, was wurde gemacht, QR-Etiketten.' },
+    { module: 'pruefung', label: 'Elektroprüfung', text: 'Messwerte eintragen, Protokoll drucken.' },
+  ] },
+  { id: 'einkauf', title: 'Einkaufen & Lager', hint: 'Einkaufszettel, Bestand, Kosten', icon: ShoppingCart, tone: 'betrieb', goals: [
+    { module: 'einkauf', label: 'Einkaufszettel', text: 'Alle Listen aus der App an einem Ort – abhaken, drucken, teilen.' },
+    { module: 'lager', label: 'Material und Lager', text: 'Was ist da, was muss nachbestellt werden.' },
+    { module: 'kalkulation', label: 'Kosten ausrechnen', text: 'Material, Stunden, Preis.' },
+    { module: 'projekte', label: 'Projekte', text: 'Gespeicherte Berechnungen, Aufgaben, Zeiten.' },
+  ] },
+  { id: 'rechnen', title: 'Rechnen & Nachschlagen', hint: 'Flächen, Gewichte, Tabellen', icon: Calculator, tone: 'wissen', goals: [
+    { module: 'geometrie', label: 'Flächen, Winkel, Gehrung', text: 'Rechteck, Dreieck, Kreis, Gefälle, Gewicht.' },
+    { module: 'metall', label: 'Metall', text: 'Profilgewichte, Schweißen, Zerspanung, Hydraulik.' },
+    { module: 'material', label: 'Materialien', text: 'Hölzer, Platten, Metalle, Kunststoffe mit Kennwerten.' },
+    { module: 'normen', label: 'Tabellen und Normen', text: 'Werkstatt-Tabellen und Wegweiser zu Normen.' },
+    { module: 'assistent', label: 'Einfach fragen', text: 'Frage in normaler Sprache stellen (eigener Schlüssel nötig).' },
+  ] },
+];
 
 export const STATUS_LABEL: Record<ModuleStatus, string> = { fertig: 'Verfügbar', teilweise: 'Teilweise verfügbar', geplant: 'Geplant', system: '' };

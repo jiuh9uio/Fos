@@ -9,7 +9,7 @@ export default function PlannedPage({ module }: { module: ModuleDef }) {
       <Notice kind="warn">Dieses Modul ist noch nicht implementiert. Es werden bewusst keine Platzhalterwerte oder Schein-Funktionen angezeigt.</Notice>
       <Card title="Geplanter Funktionsumfang">
         <ul>{module.planned?.map((p) => <li key={p}>{p}</li>)}</ul>
-        <p><Link to="/" className="btn">Zum Dashboard</Link></p>
+        <p><Link to="/" className="btn">Zur Startseite</Link></p>
       </Card>
     </>
   );

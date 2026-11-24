@@ -14,7 +14,7 @@ import { BarSvg } from '../modules/cutting/LinearPage';
 import { SheetSvg } from '../modules/cutting/SheetSvg';
 import { DovetailSvg } from '../modules/JointsPage';
 import { materialList } from '../modules/ProjectsPage';
-import { MODULES, SAVED_ROUTES } from '../modules/registry';
+import { MODULES, SAVED_ROUTES, TASKS } from '../modules/registry';
 import { createProject, duplicateProject, exportProject, importProject, projectStore, readDraft, saveItem, writeDraft } from '../store/projects';
 import { settingsStore } from '../store/settings';
 import { CalcRunner } from '../ui/CalcRunner';
@@ -295,9 +295,26 @@ describe('Oberfläche', () => {
     expect(bad.container.textContent).not.toContain('NaN');
   });
 
-  it('App startet mit Dashboard und vollständiger Navigation', async () => {
-    const { findByRole, container } = render(<App />);
-    expect(await findByRole('heading', { level: 1, name: 'Workshop Pro' })).toBeTruthy();
+  it('App startet mit einfacher Startseite: Aufgaben statt Modulwand, Menü eingeklappt', async () => {
+    const { findByRole, container, getByRole } = render(<App />);
+    expect(await findByRole('heading', { level: 1, name: 'Was möchtest du machen?' })).toBeTruthy();
+    // alle Module bleiben erreichbar, die Bereiche sind aber zunächst eingeklappt
     expect(container.querySelectorAll('nav.sidebar a')).toHaveLength(MODULES.length);
+    expect(container.querySelectorAll('nav.sidebar ul:not([hidden]) a')).toHaveLength(1);
+    expect(container.querySelectorAll('.task')).toHaveLength(TASKS.length);
+    fireEvent.click(getByRole('button', { name: /Boden, Wand & Decke/ }));
+    expect(container.querySelectorAll('.task-panel .choice')).toHaveLength(3);
+    fireEvent.click(getByRole('button', { name: 'Bau & Technik' }));
+    expect(container.querySelectorAll('nav.sidebar ul:not([hidden]) a').length).toBeGreaterThan(5);
+  });
+
+  it('Aufgaben der Startseite zeigen nur auf vorhandene Module', () => {
+    const seen = new Set<string>();
+    for (const t of TASKS) {
+      expect(t.goals.length).toBeLessThanOrEqual(5);
+      for (const g of t.goals) { expect(MODULES.some((m) => m.id === g.module)).toBe(true); seen.add(g.module); }
+    }
+    // jedes Fachmodul ist über eine Aufgabe erreichbar
+    for (const m of MODULES) if (m.status !== 'system') expect(seen.has(m.id), m.id).toBe(true);
   });
 });

@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { FolderKanban, Home, Menu, Moon, Search, Star, Sun, X } from 'lucide-react';
+import { ChevronDown, FolderKanban, Home, Menu, Moon, Search, Star, Sun, X } from 'lucide-react';
 import { MODULES, SECTIONS } from '../modules/registry';
 import { search } from '../modules/searchIndex';
 import { useProjects } from '../store/projects';
@@ -103,6 +103,7 @@ export function Layout() {
     applyTheme(next);
   };
   const mod = MODULES.find((m) => m.path === location.pathname);
+  const [openSecs, setOpenSecs] = useState<string[]>([]);
   return (
     <div className={`app sec-ctx-${SECTION_CLASS[mod?.section ?? 'Start'] ?? 'system'}`}>
       <div className="aurora no-print" aria-hidden><i /><i /><i /></div>
@@ -127,22 +128,31 @@ export function Layout() {
       <nav className={`sidebar no-print ${open ? 'open' : ''}`} aria-label="Hauptnavigation">
         <div className="brand desktop">Workshop <b>Pro</b></div>
         <button type="button" className="quick-search" onClick={() => setPalette(true)}><Search size={16} aria-hidden /><span>Suchen</span><kbd>Strg K</kbd></button>
-        {SECTIONS.map((sec) => (
-          <div key={sec} className="nav-section">
-            {sec !== 'Start' && <div className="nav-heading">{sec}</div>}
-            <ul>
-              {MODULES.filter((m) => m.section === sec).map((m) => (
-                <li key={m.id}>
-                  <NavLink to={m.path} end={m.path === '/'} className={({ isActive }) => (isActive ? 'active' : '')}>
-                    <m.icon size={18} aria-hidden />
-                    <span>{m.title}</span>
-                    {m.status === 'geplant' && <span className="dot" title="Geplant – noch nicht implementiert" aria-label="geplant" />}
-                  </NavLink>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
+        {SECTIONS.map((sec) => {
+          const mods = MODULES.filter((m) => m.section === sec);
+          const flat = sec === 'Start';
+          const isOpen = flat || openSecs.includes(sec) || mod?.section === sec;
+          return (
+            <div key={sec} className={`nav-section ${isOpen ? 'is-open' : ''}`}>
+              {!flat && (
+                <button type="button" className="nav-heading" aria-expanded={isOpen} onClick={() => setOpenSecs((o) => (o.includes(sec) ? o.filter((x) => x !== sec) : [...o, sec]))}>
+                  <span>{sec}</span><ChevronDown size={16} aria-hidden />
+                </button>
+              )}
+              <ul hidden={!isOpen}>
+                {mods.map((m) => (
+                  <li key={m.id}>
+                    <NavLink to={m.path} end={m.path === '/'} className={({ isActive }) => (isActive ? 'active' : '')}>
+                      <m.icon size={18} aria-hidden />
+                      <span>{m.title}</span>
+                      {m.status === 'geplant' && <span className="dot" title="Geplant – noch nicht implementiert" aria-label="geplant" />}
+                    </NavLink>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          );
+        })}
         <div className="sidebar-foot">
           {active && <div className="active-project"><span className="muted small">Aktives Projekt</span><span className="ellipsis">{active.name}</span></div>}
           <button type="button" className="theme-toggle" onClick={toggleTheme} aria-label={dark ? 'Helles Design einschalten' : 'Dunkles Design einschalten'}>

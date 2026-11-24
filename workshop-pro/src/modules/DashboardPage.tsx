@@ -1,14 +1,14 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Search } from 'lucide-react';
+import { ChevronRight, Search } from 'lucide-react';
 import { dueList, today } from '../calc/maintenance';
 import { openIssues, useAssetDb } from '../store/assets';
 import { orderList, useStock } from '../store/stock';
-import { search, searchIndex } from './searchIndex';
+import { search } from './searchIndex';
 import { useProjects } from '../store/projects';
 import { useSettings } from '../store/settings';
 import { Card, SECTION_CLASS } from '../ui/components';
-import { CALC_MODULES, MODULES, SAVED_ROUTES, SECTIONS, STATUS_LABEL } from './registry';
+import { CALC_MODULES, MODULES, SAVED_ROUTES, SECTIONS, STATUS_LABEL, TASKS } from './registry';
 
 export default function DashboardPage() {
   const projects = useProjects();
@@ -24,27 +24,51 @@ export default function DashboardPage() {
   const soon = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
   const projectTasks = projects.flatMap((p) => (p.tasks ?? []).filter((t) => t.status !== 'erledigt' && t.due && t.due <= soon).map((t) => ({ p, t })));
   const timers = projects.filter((p) => p.timer);
+  const [task, setTask] = useState<string | null>(null);
+  const current = TASKS.find((t) => t.id === task);
+  const panel = useRef<HTMLDivElement>(null);
+  const pick = (id: string) => setTask((t) => (t === id ? null : id));
+  useEffect(() => { if (task) panel.current?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' }); }, [task]);
   return (
     <>
-      <div className="hero">
-        <span className="hero-kicker">Werkstatt · Baustelle · Gebäude</span>
-        <h1>Workshop <b>Pro</b></h1>
-        <p>Rechnen, planen, nachschlagen und dokumentieren – für Werkstatt, Baustelle und Gebäude.</p>
-        <div className="hero-chips">
-          <span><b>{CALC_MODULES.filter((m) => m.status !== 'geplant').length}</b> Module</span>
-          <span><b>{searchIndex().length}</b> Rechner & Einträge</span>
-          <span><b>{projects.length}</b> {projects.length === 1 ? 'Projekt' : 'Projekte'}</span>
-          <span>offline · lokal gespeichert</span>
-        </div>
+      <div className="start-head">
+        <h1>Was möchtest du machen?</h1>
+        <p className="muted">Tippe auf eine Aufgabe – oder suche einfach danach.</p>
       </div>
       <Card>
-        <label className="search big-search"><Search size={20} aria-hidden /><input type="search" value={q} placeholder={`Suchen in ${searchIndex().length} Rechnern, Materialien, Normen …`} aria-label="Globale Suche" onChange={(e) => setQ(e.target.value)} /></label>
+        <label className="search big-search"><Search size={20} aria-hidden /><input type="search" value={q} placeholder="Suchen, z. B. Fliesen, Drehzahl, Heizkörper …" aria-label="Globale Suche" onChange={(e) => setQ(e.target.value)} /></label>
         {q.trim().length > 1 && (
           hits.length === 0 ? <p className="muted">Nichts gefunden.</p> : (
             <ul className="search-results">{hits.map((h) => <li key={h.kind + h.path + h.title}><Link to={h.path}><strong>{h.title}</strong> <span className="tag">{h.kind}</span><br /><span className="muted small">{h.sub}</span></Link></li>)}</ul>
           )
         )}
       </Card>
+      <div className="task-grid">
+        {TASKS.map((t) => (
+          <button key={t.id} type="button" className={`task tone-${t.tone} ${task === t.id ? 'on' : ''}`} aria-expanded={task === t.id} onClick={() => pick(t.id)}>
+            <span className="task-icon"><t.icon size={30} aria-hidden /></span>
+            <strong>{t.title}</strong>
+            <span className="muted small">{t.hint}</span>
+          </button>
+        ))}
+      </div>
+      {current && (
+        <div className="task-panel" ref={panel} key={current.id}>
+          <h2>{current.title}</h2>
+          <div className="choices">
+            {current.goals.map((g) => {
+              const m = MODULES.find((x) => x.id === g.module)!;
+              return (
+                <Link key={g.label} to={g.path ?? m.path} className="choice">
+                  <span className="choice-icon"><m.icon size={22} aria-hidden /></span>
+                  <span><strong>{g.label}</strong><span className="muted small">{g.text}</span></span>
+                  <ChevronRight size={20} aria-hidden />
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      )}
       {(due.length > 0 || issues > 0 || orders.length > 0 || projectTasks.length > 0 || timers.length > 0) && (
         <Card title="Zu erledigen">
           <ul className="plain-list">
@@ -63,6 +87,8 @@ export default function DashboardPage() {
           </div>
         </Card>
       )}
+      <details className="all-modules">
+        <summary>Alle Funktionen anzeigen</summary>
       {SECTIONS.filter((sec) => sec !== 'Start' && sec !== 'System').map((sec) => (
         <Card key={sec} title={sec}>
           <div className="tiles">
@@ -77,6 +103,7 @@ export default function DashboardPage() {
           </div>
         </Card>
       ))}
+      </details>
       <Card title="Aktives Projekt" actions={<Link className="btn small" to="/projekte">Projekte verwalten</Link>}>
         {active ? (
           <>

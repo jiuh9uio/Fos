@@ -918,4 +918,38 @@ tr.row-done td:nth-child(2) { text-decoration: line-through; }
 .stats .stat { position: relative; overflow: hidden; }
 .stats .stat.primary::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 40%, color-mix(in srgb, #fff 16%, transparent) 50%, transparent 60%); transform: translateX(-120%); animation: sheen 5s ease-in-out infinite; }
 @keyframes sheen { 0%, 70% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
+
+/* ───────── Einfach 1.0: Startseite mit Aufgaben, einklappbares Menü ───────── */
+.start-head { margin: 0.4rem 0 1.1rem; }
+.start-head h1 { font-size: clamp(1.7rem, 4.2vw, 2.6rem); margin: 0 0 0.2rem; letter-spacing: -0.02em; }
+.start-head p { margin: 0; font-size: 1.05rem; }
+.task-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.9rem; margin: 1.1rem 0; }
+@media (max-width: 1100px) { .task-grid { grid-template-columns: repeat(2, 1fr); } }
+.task { display: grid; justify-items: start; gap: 0.25rem; text-align: left; padding: 1.15rem 1.15rem 1.05rem; min-height: 9.2rem; border-radius: 22px; border: 1px solid var(--glass-border, var(--border)); background: var(--glass, var(--surface)); color: var(--text); font: inherit; cursor: pointer; transition: transform 0.2s var(--ease, ease), border-color 0.2s, box-shadow 0.2s; }
+.task strong { font-size: 1.16rem; line-height: 1.2; }
+.task:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--tone) 55%, transparent); box-shadow: 0 14px 34px -18px var(--tone); }
+.task.on { border-color: var(--tone); box-shadow: 0 0 0 2px color-mix(in srgb, var(--tone) 35%, transparent), 0 14px 34px -18px var(--tone); }
+.task-icon { display: grid; place-items: center; width: 3.4rem; height: 3.4rem; border-radius: 16px; margin-bottom: 0.45rem; color: var(--tone); background: color-mix(in srgb, var(--tone) 15%, transparent); }
+.tone-holz { --tone: #e0a252; } .tone-bau { --tone: #4ea8e8; } .tone-betrieb { --tone: var(--accent); } .tone-wissen { --tone: #a78bfa; }
+.task-panel { margin: 0 0 1.2rem; padding: 1.1rem 1.15rem 1.15rem; border-radius: 22px; border: 1px solid var(--glass-border, var(--border)); background: var(--glass, var(--surface)); animation: panel-in 0.28s var(--ease, ease); }
+.task-panel h2 { margin: 0 0 0.75rem; font-size: 1.15rem; }
+@keyframes panel-in { from { opacity: 0; transform: translateY(-6px); } }
+.choices { display: grid; gap: 0.55rem; }
+.choice { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.9rem; padding: 0.85rem 0.95rem; min-height: 64px; border-radius: 16px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); text-decoration: none; transition: border-color 0.18s, transform 0.18s var(--ease, ease); }
+.choice:hover { border-color: var(--accent); transform: translateX(3px); }
+.choice > span:nth-child(2) { display: grid; gap: 0.1rem; }
+.choice strong { font-size: 1.04rem; }
+.choice-icon { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 12px; background: var(--accent-bg); color: var(--accent); }
+.choice > svg { color: var(--muted); }
+.all-modules { margin: 0.4rem 0 1rem; }
+.all-modules > summary { cursor: pointer; padding: 0.8rem 1rem; border-radius: 14px; border: 1px dashed var(--border); color: var(--muted); font-weight: 600; list-style: none; text-align: center; }
+.all-modules > summary::-webkit-details-marker { display: none; }
+.all-modules[open] > summary { margin-bottom: 0.9rem; }
+button.nav-heading { display: flex; align-items: center; justify-content: space-between; width: 100%; background: none; border: 0; font-family: inherit; cursor: pointer; text-align: left; padding: 0.75rem 1.15rem; font-size: 0.82rem; letter-spacing: 0.04em; text-transform: none; color: var(--text); opacity: 1; font-weight: 650; min-height: 44px; }
+button.nav-heading:hover { color: var(--accent); }
+button.nav-heading svg { color: var(--muted); transition: transform 0.2s; }
+.nav-section.is-open button.nav-heading svg { transform: rotate(180deg); }
+.nav-section ul[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .task, .choice { transition: none; } .task-panel { animation: none; } }
+
 @media print { .diagram { background: #fff; box-shadow: none; border-color: #999; } .ca-m, .ca-tool, .ca-w, .dg-f, .dg-w { filter: none; fill: #eee; } .stats .stat.primary::after { display: none; } }

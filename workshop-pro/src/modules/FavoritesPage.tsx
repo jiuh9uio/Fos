@@ -8,7 +8,7 @@ export default function FavoritesPage() {
   const { favorites } = useSettings();
   return (
     <>
-      <PageHeader title="Favoriten" subtitle="Häufig genutzte Module für den Schnellzugriff auf dem Dashboard" />
+      <PageHeader title="Favoriten" subtitle="Häufig genutzte Module für den Schnellzugriff auf der Startseite" />
       <Card>
         <ul className="plain-list">
           {CALC_MODULES.filter((m) => m.component).map((m) => {
