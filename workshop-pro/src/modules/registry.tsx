@@ -1,5 +1,5 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
-import { Axe, BookOpen, Bot, ShieldCheck, Calculator, ClipboardList, Globe, Hammer, Package, Stethoscope, Anvil, Boxes, Cog, Drill, LayoutGrid, Wrench, FolderKanban, Grid2x2, LayoutDashboard, Puzzle, Ruler, Settings, Shapes, Star, Table2, type LucideIcon, ListChecks, PanelsTopLeft, ShoppingCart } from 'lucide-react';
+import { DoorOpen, Footprints, Axe, BookOpen, Bot, ShieldCheck, Calculator, ClipboardList, Globe, Hammer, Package, Stethoscope, Anvil, Boxes, Cog, Drill, LayoutGrid, Wrench, FolderKanban, Grid2x2, LayoutDashboard, Puzzle, Ruler, Settings, Shapes, Star, Table2, type LucideIcon, ListChecks, PanelsTopLeft, ShoppingCart } from 'lucide-react';
 
 /**
  * Zentrale Modulregistrierung. Ein neues Modul benötigt nur einen Eintrag hier
@@ -64,6 +64,8 @@ export const MODULES: ModuleDef[] = [
   { id: 'pruefung', section: 'Bau & Technik', path: '/pruefung', title: 'Elektroprüfung', icon: ShieldCheck, status: 'fertig', description: 'Messprotokolle: Sichtprüfung, Messwerte je Stromkreis, Auswertung, Druck', component: lazy(() => import('./InspectionPage')) },
   { id: 'anleitungen', section: 'Bau & Technik', path: '/anleitungen', title: 'Arbeitsanleitungen', icon: ClipboardList, status: 'fertig', description: 'Tausch- und Renovierungsarbeiten Schritt für Schritt: Sanitär, Heizung, Elektro, Wand, Boden, Türen', component: lazy(() => import('./GuidesPage')) },
   { id: 'diagnose', section: 'Bau & Technik', path: '/diagnose', title: 'Diagnose', icon: Stethoscope, status: 'fertig', description: 'Störungen Schritt für Schritt eingrenzen und am Gerät dokumentieren', component: lazy(() => import('./DiagnosisPage')) },
+  { id: 'rundgang', section: 'Betrieb', path: '/rundgang', title: 'Rundgang', icon: Footprints, status: 'fertig', description: 'Raum für Raum durchgehen: mit einem Tipp „in Ordnung“ oder Mangel melden – fürs Tablet', component: lazy(() => import('./RundgangPage')) },
+  { id: 'raeume', section: 'Betrieb', path: '/raeume', title: 'Räume & Mängel', icon: DoorOpen, status: 'fertig', description: 'Zimmer und Bereiche, offene Mängel mit passender Anleitung, Material, Kosten, Fotos', component: lazy(() => import('./RoomsPage')) },
   { id: 'inventar', section: 'Betrieb', path: '/inventar', title: 'Inventar & Wartung', icon: ClipboardList, status: 'fertig', description: 'Objekte, Anlagen, Werkzeuge, Messgeräte, Wartungsfristen, QR-Codes', component: lazy(() => import('./InventoryPage')) },
   { id: 'lager', section: 'Betrieb', path: '/lager', title: 'Material & Lager', icon: Package, status: 'fertig', description: 'Artikel, Bestände, Mindestbestand, Bestellliste', component: lazy(() => import('./StockPage')) },
   { id: 'kalkulation', section: 'Betrieb', path: '/kalkulation', title: 'Kalkulation', icon: Calculator, status: 'fertig', description: 'Projektkosten, Angebotspreis netto/brutto, Stundensatz', component: lazy(() => import('./CostingPage')) },
@@ -119,6 +121,12 @@ export const SAVED_ROUTES: Record<string, { path: string; label: string }> = {
  */
 export interface TaskDef { id: string; title: string; hint: string; icon: LucideIcon; tone: string; goals: { module: string; path?: string; label: string; text: string }[] }
 export const TASKS: TaskDef[] = [
+  { id: 'haus', title: 'Rundgang & Mängel', hint: 'Zimmer ansehen, Mängel erfassen und erledigen', icon: Footprints, tone: 'betrieb', goals: [
+    { module: 'rundgang', label: 'Rundgang starten', text: 'Raum für Raum: „in Ordnung“ antippen oder Mangel melden – mit Foto.' },
+    { module: 'raeume', label: 'Offene Mängel', text: 'Alle Mängel aller Räume, dringende zuerst, mit passender Anleitung.' },
+    { module: 'anleitungen', label: 'Reparatur Schritt für Schritt', text: 'Armatur, Heizkörper, Steckdose, Tür … zum Abhaken.' },
+    { module: 'inventar', label: 'Geräte und Wartung', text: 'Was ist fällig, Prüfprotokolle, QR-Etiketten.' },
+  ] },
   { id: 'zuschneiden', title: 'Zuschneiden', hint: 'Platten, Leisten, Sägen', icon: Grid2x2, tone: 'holz', goals: [
     { module: 'zuschnitt', label: 'Platten aufteilen', text: 'Teile eingeben – die App zeigt, wie sie auf die Platte passen und führt Schnitt für Schnitt.' },
     { module: 'zuschnitt', path: '/zuschnitt?art=leiste', label: 'Leisten und Latten ablängen', text: 'Längen eingeben – so wenig Reststücke wie möglich.' },

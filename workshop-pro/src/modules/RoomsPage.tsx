@@ -1,12 +1,16 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Plus, Trash2 } from 'lucide-react';
+import { ArrowLeft, BookOpen, FolderPlus, Footprints, Plus, Trash2 } from 'lucide-react';
 import { listTotal } from '../calc/shopping';
 import { removePhotosOf } from '../store/files';
-import { addRoom, addRoomRange, addRoomTask, openTasks, removeRoom, removeRoomTask, ROOM_KINDS, ROOM_STATUS, toggleRoomTask, updateRoom, useRooms, type HotelRoom, type RoomStatus } from '../store/rooms';
+import { addRoom, addRoomRange, addRoomTask, openTasks, removeRoom, removeRoomTask, ROOM_KINDS, ROOM_STATUS, toggleRoomTask, updateRoom, useRooms, openDefects, type HotelRoom, type Priority, type RoomStatus } from '../store/rooms';
 import { useShopping } from '../store/shopping';
 import { Card, Notice, NumField, PageHeader, SelectField, Stat } from '../ui/components';
 import { Photos } from '../ui/Photos';
+import { guideForDefect } from '../data/defects';
+import { createProject, updateProject } from '../store/projects';
+import { uid } from '../core/num';
+import { reward } from '../ui/reward';
 
 export const ROOMS_MODULE = 'raeume';
 const money = (v: number) => v.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
@@ -17,6 +21,7 @@ function RoomDetail({ room }: { room: HotelRoom }) {
   const navigate = useNavigate();
   const lists = useShopping().filter((l) => l.roomId === room.id);
   const [task, setTask] = useState('');
+  const [prio, setPrio] = useState<Priority>('normal');
   const totals = lists.map((l) => listTotal(l.items));
   const sum = totals.reduce((a, t) => a + t.total, 0), missing = totals.reduce((a, t) => a + t.missing, 0);
   const open = openTasks(room);
@@ -34,7 +39,11 @@ function RoomDetail({ room }: { room: HotelRoom }) {
       </Card>
 
       <Card title={`Aufgaben und Mängel (${open.length} offen)`}>
-        <form className="savebar no-print" onSubmit={(e) => { e.preventDefault(); addRoomTask(room.id, task); setTask(''); }}>
+        <div className="choice-row no-print" role="group" aria-label="Dringlichkeit" style={{ marginBottom: '0.6rem' }}>
+          <button type="button" className={`choice-btn ${prio === 'normal' ? 'on' : ''}`} aria-pressed={prio === 'normal'} onClick={() => setPrio('normal')}>Normal</button>
+          <button type="button" className={`choice-btn urgent ${prio === 'dringend' ? 'on' : ''}`} aria-pressed={prio === 'dringend'} onClick={() => setPrio('dringend')}>Dringend</button>
+        </div>
+        <form className="savebar no-print" onSubmit={(e) => { e.preventDefault(); addRoomTask(room.id, task, prio); setTask(''); }}>
           <input type="text" value={task} placeholder="z. B. Silikonfuge Dusche erneuern" aria-label="Neue Aufgabe oder neuer Mangel" onChange={(e) => setTask(e.target.value)} />
           <button className="btn primary" type="submit" disabled={!task.trim()}><Plus size={16} /> Hinzufügen</button>
         </form>
@@ -43,7 +52,8 @@ function RoomDetail({ room }: { room: HotelRoom }) {
             {[...room.tasks].sort((a, b) => Number(a.done) - Number(b.done)).map((t) => (
               <li key={t.id} data-task={t.id} className={t.done ? 'got' : ''} onClick={() => toggleRoomTask(room.id, t.id)}>
                 <input type="checkbox" checked={t.done} aria-label={`${t.title} erledigt`} onChange={() => toggleRoomTask(room.id, t.id)} onClick={(e) => e.stopPropagation()} />
-                <span className="grow"><strong>{t.title}</strong><span className="muted small">{t.done && t.doneAt ? `erledigt am ${new Date(t.doneAt).toLocaleDateString('de-DE')}` : `seit ${new Date(t.createdAt).toLocaleDateString('de-DE')}`}</span></span>
+                <span className="grow"><strong>{t.title}</strong>{t.priority === 'dringend' && !t.done && <span className="badge bad">dringend</span>}<span className="muted small">{t.done && t.doneAt ? `erledigt am ${new Date(t.doneAt).toLocaleDateString('de-DE')}` : `seit ${new Date(t.createdAt).toLocaleDateString('de-DE')}`}</span></span>
+                {!t.done && guideForDefect(t.title) && <Link className="btn small no-print" to={`/anleitungen?id=${guideForDefect(t.title)}`} onClick={(e) => e.stopPropagation()}><BookOpen size={14} /> Anleitung</Link>}
                 <button className="btn icon ghost no-print" aria-label={`${t.title} löschen`} onClick={(e) => { e.stopPropagation(); removeRoomTask(room.id, t.id); }}><Trash2 size={16} /></button>
               </li>
             ))}
@@ -81,12 +91,14 @@ export default function RoomsPage() {
   const [filter, setFilter] = useState<'alle' | RoomStatus>('alle'), [areaFilter, setAreaFilter] = useState('alle');
   const [msg, setMsg] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const areas = useMemo(() => [...new Set(rooms.map((r) => r.area).filter(Boolean))].sort(), [rooms]);
+  const defects = openDefects(rooms);
+  const navigate = useNavigate();
   const shown = rooms.filter((r) => (filter === 'alle' || r.status === filter) && (areaFilter === 'alle' || r.area === areaFilter));
   const count = (s: RoomStatus) => rooms.filter((r) => r.status === s).length;
   const safe = (fn: () => string) => { try { setMsg({ kind: 'ok', text: fn() }); } catch (e) { setMsg({ kind: 'error', text: (e as Error).message }); } };
   return (
     <>
-      <PageHeader moduleId={ROOMS_MODULE} title="Räume" subtitle="Zimmer und Bereiche des Betriebs: Zustand, Aufgaben und Mängel, Material, Kosten und Fotos" />
+      <PageHeader moduleId={ROOMS_MODULE} title="Räume & Mängel" subtitle="Zimmer und Bereiche des Hotels: Zustand, Mängel, Material, Kosten und Fotos" />
       {room ? <RoomDetail key={room.id} room={room} /> : (
         <>
           {rooms.length > 0 && (
@@ -101,6 +113,23 @@ export default function RoomsPage() {
             </Card>
           )}
           {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
+          {rooms.length > 0 && (
+            <Card title={`Offene Mängel (${defects.length})`} actions={<Link className="btn primary no-print" to="/rundgang"><Footprints size={16} /> Rundgang</Link>}>
+              {defects.length === 0 ? <p className="muted">Alles erledigt.</p> : (
+                <ul className="shop-list defect-list">
+                  {defects.map(({ room: r, task: t }) => (
+                    <li key={t.id} data-defect-row={t.id} className={t.priority === 'dringend' ? 'urgent' : ''}>
+                      <input type="checkbox" checked={false} aria-label={`${t.title} in ${r.name} erledigt`} onChange={() => { toggleRoomTask(r.id, t.id); reward('done', 'Erledigt'); }} />
+                      <span className="grow"><strong>{t.title}</strong><span className="muted small"><Link to={`/raeume?id=${r.id}`}>{r.name}</Link>{r.area ? ` · ${r.area}` : ''} · seit {new Date(t.createdAt).toLocaleDateString('de-DE')}</span></span>
+                      {t.priority === 'dringend' && <span className="badge bad">dringend</span>}
+                      {guideForDefect(t.title) && <Link className="btn small no-print" to={`/anleitungen?id=${guideForDefect(t.title)}`}><BookOpen size={14} /> Anleitung</Link>}
+                      <button className="btn small no-print" onClick={() => { const p = createProject(`${r.name}: ${t.title}`); updateProject(p.id, { status: 'auftrag', notes: `Aus der Mängelliste – ${r.name}${r.area ? `, ${r.area}` : ''}.`, tasks: [{ id: uid('auf'), title: t.title, status: 'offen', due: '', who: '' }] }); navigate(`/projekte?id=${p.id}`); }}><FolderPlus size={14} /> Als Projekt</button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+          )}
           {rooms.length > 0 && (
             <Card title="Übersicht">
               <div className="variants no-print">

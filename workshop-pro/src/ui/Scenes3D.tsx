@@ -12,6 +12,7 @@ import type { CalcDef, InputDef } from '../core/calcdef';
 import { fmt } from '../core/num';
 import { buildBit, buildChuck } from './bits';
 import { sweepFacets, type Facet } from './Mesh3D';
+import { EXTRA_SCENES } from './Scenes3DExtra';
 import { boxDims, Iso, MarkLegend, type Box, type Dim3, type Mark, type Poly } from './Iso';
 
 const mm = (v: number) => `${fmt(v, 1)} mm`;
@@ -346,7 +347,7 @@ Object.assign(SCENES, {
     return { boxes, marks: [{ n: 1, at: [0, 8 * 3.2 + 4, 0], title: 'Hier wird gedrückt', text: `Federweg ${c.t('s', '')}` }, { n: 2, at: [6, 12, 6], title: `Feder ${c.t('c1', '')}`, text: 'Härtere Feder = mehr Kraft je Millimeter.' }] };
   },
 } satisfies Record<string, Scene>);
-const wrenchOrBeam: Scene = (c) => (c.v.f1 !== undefined ? leverBeam(c) : ok(c.v.f, c.v.l) ? wrench(`${c.t('f', 'Kraft ')} · ${c.t('l', 'Hebel ')}`) : null);
+const wrenchOrBeam: Scene = (c) => (c.v.f1 !== undefined ? leverBeam(c) : ok(c.v.f, c.v.l) ? (() => { const w = wrench(`${c.t('f', 'Kraft ')} · ${c.t('l', 'Hebel ')}`, 92); w.boxes.push({ key: 'kraft', x: 82, y: 12, z: -2, w: 4, h: 14, d: 4, c: 'hot' }); return w; })() : null);
 SCENES.hebel = wrenchOrBeam;
 
 /**
@@ -369,6 +370,9 @@ export function Drill3D({ d, depth, labels, tool = 'spiral', material = 'holz' }
   const dims: Dim3[] = ok(depth) ? [{ a: [W, H - hd, D], b: [W, H, D], text: labels[1] ?? '', dx: 1.2, dy: 0.3, anchor: 'start' }] : [];
   return <div className="d3-stage calc-3d" data-art3d="bohren" data-tool={tool}><Iso boxes={boxes} facets={facets} polys={polys} dims={dims} note={[labels[0], ...labels.slice(2)].filter(Boolean).join(' · ')} label="Räumliche Skizze: Bohrer mit Bohrfutter über dem Werkstück" /></div>;
 }
+
+// eigene Skizzen für Rechner, die sich bisher ein Bild geteilt haben (überschreibt die allgemeinen Formen)
+Object.assign(SCENES, EXTRA_SCENES);
 
 export const hasCalc3D = (id: string) => id in SCENES;
 

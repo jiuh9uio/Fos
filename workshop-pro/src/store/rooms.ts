@@ -9,8 +9,9 @@ export type RoomStatus = 'ok' | 'mangel' | 'arbeit' | 'gesperrt';
 export const ROOM_STATUS: Record<RoomStatus, string> = { ok: 'In Ordnung', mangel: 'Mangel', arbeit: 'In Arbeit', gesperrt: 'Gesperrt' };
 export const ROOM_KINDS = ['Gästezimmer', 'Bad', 'Flur / Treppenhaus', 'Gastraum / Restaurant', 'Küche', 'Technik / Lager', 'Außenbereich', 'Sonstiges'] as const;
 
-export interface RoomTask { id: string; title: string; done: boolean; createdAt: string; doneAt?: string }
-export interface HotelRoom { id: string; name: string; area: string; kind: string; status: RoomStatus; note: string; tasks: RoomTask[]; createdAt: string }
+export type Priority = 'dringend' | 'normal';
+export interface RoomTask { id: string; title: string; done: boolean; createdAt: string; doneAt?: string; priority?: Priority }
+export interface HotelRoom { id: string; name: string; area: string; kind: string; status: RoomStatus; note: string; tasks: RoomTask[]; createdAt: string; /** zuletzt beim Rundgang angesehen */ lastCheck?: string }
 
 const valid = (r: unknown): r is HotelRoom => {
   const x = r as HotelRoom;
@@ -49,10 +50,10 @@ export const removeRoom = (id: string) => roomStore.set((all) => all.filter((r) 
 export const openTasks = (r: HotelRoom) => r.tasks.filter((t) => !t.done);
 
 /** Neue Aufgabe / neuer Mangel. Ein Raum „in Ordnung“ wechselt dabei auf „Mangel“. */
-export function addRoomTask(id: string, title: string) {
+export function addRoomTask(id: string, title: string, priority: Priority = 'normal') {
   const t = title.trim();
   if (!t) return;
-  roomStore.set((all) => all.map((r) => (r.id === id ? { ...r, status: r.status === 'ok' ? 'mangel' : r.status, tasks: [...r.tasks, { id: uid('rt'), title: t, done: false, createdAt: new Date().toISOString() }] } : r)));
+  roomStore.set((all) => all.map((r) => (r.id === id ? { ...r, status: r.status === 'ok' ? 'mangel' : r.status, tasks: [...r.tasks, { id: uid('rt'), title: t, done: false, createdAt: new Date().toISOString(), priority }] } : r)));
 }
 /** Hakt eine Aufgabe ab bzw. wieder an. Ist danach nichts mehr offen, wird aus „Mangel“ wieder „In Ordnung“. */
 export function toggleRoomTask(id: string, taskId: string) {
@@ -64,3 +65,31 @@ export function toggleRoomTask(id: string, taskId: string) {
   }));
 }
 export const removeRoomTask = (id: string, taskId: string) => roomStore.set((all) => all.map((r) => (r.id === id ? { ...r, tasks: r.tasks.filter((t) => t.id !== taskId) } : r)));
+
+/** Raum beim Rundgang angesehen; ohne offene Mängel gilt er danach als „in Ordnung“ (gesperrte Räume bleiben gesperrt). */
+export function checkRoom(id: string, at = new Date().toISOString()) {
+  roomStore.set((all) => all.map((r) => (r.id === id ? { ...r, lastCheck: at, status: openTasks(r).length === 0 && r.status === 'mangel' ? 'ok' : r.status } : r)));
+}
+
+/** Stockwerk als Zahl für die Reihenfolge: Keller vor Erdgeschoss vor 1. OG … vor Dach; sonst ans Ende. */
+export function floorRank(area: string): number {
+  const a = area.trim().toLowerCase();
+  if (/^(kg|ug|keller|untergeschoss)/.test(a)) return -1;
+  if (/^(eg|erdgeschoss|parterre)/.test(a)) return 0;
+  const m = /(\d+)\s*\.?\s*(og|obergeschoss|etage|stock)/.exec(a);
+  if (m) return Number(m[1]);
+  if (/^(dg|dach)/.test(a)) return 90;
+  return 100;
+}
+
+/** Natürliche Sortierung für die Rundgangsreihenfolge: nach Stockwerk, dann Name („Zimmer 9“ vor „Zimmer 10“). */
+export function roundOrder(rooms: HotelRoom[], area = 'alle'): HotelRoom[] {
+  const c = new Intl.Collator('de', { numeric: true, sensitivity: 'base' });
+  return rooms.filter((r) => area === 'alle' || r.area === area).sort((a, b) => floorRank(a.area) - floorRank(b.area) || c.compare(a.area, b.area) || c.compare(a.name, b.name));
+}
+
+export interface OpenDefect { room: HotelRoom; task: RoomTask }
+/** Alle offenen Mängel aller Räume: dringende zuerst, dann die ältesten. */
+export function openDefects(rooms: HotelRoom[]): OpenDefect[] {
+  return rooms.flatMap((room) => openTasks(room).map((task) => ({ room, task }))).sort((a, b) => Number(b.task.priority === 'dringend') - Number(a.task.priority === 'dringend') || a.task.createdAt.localeCompare(b.task.createdAt));
+}

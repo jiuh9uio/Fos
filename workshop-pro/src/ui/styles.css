@@ -1170,4 +1170,24 @@ img.tafel { display: block; width: 100%; height: auto; border-radius: 14px; marg
 .more-link { margin-top: 0.8rem; grid-template-columns: 1fr auto; }
 .more-link > span { display: grid; gap: 0.1rem; }
 
+
+/* ───────── Hausmeister: Rundgang und Mängel ───────── */
+.big-btn { min-height: 60px; font-size: 1.1rem; padding: 0.8rem 1.4rem; border-radius: 16px; gap: 0.6rem; }
+.round-top { display: flex; gap: 0.6rem; align-items: center; margin-bottom: 0.9rem; }
+.round-progress { position: relative; flex: 1; height: 40px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); overflow: hidden; }
+.round-progress span { position: absolute; inset: 0 auto 0 0; background: var(--grad, var(--accent)); transition: width 0.4s cubic-bezier(0.3, 1.4, 0.5, 1); }
+.round-progress b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 0.95rem; text-shadow: 0 1px 2px rgba(0,0,0,0.35); }
+.round-head { display: flex; justify-content: space-between; gap: 1rem; align-items: start; }
+.round-head h2 { font-size: clamp(1.8rem, 5vw, 2.6rem); margin: 0; letter-spacing: -0.02em; }
+.round-head p { margin: 0.2rem 0 0; }
+.round-actions { display: grid; grid-template-columns: 2fr 1fr; gap: 0.7rem; margin-top: 1.1rem; }
+@media (max-width: 600px) { .round-actions { grid-template-columns: 1fr; } }
+.defect-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 0.5rem; }
+.defect-btn { min-height: 56px; padding: 0.6rem 0.9rem; text-align: left; font: inherit; font-weight: 600; color: var(--text); border-radius: 14px; border: 1px solid var(--border); background: var(--surface-2); cursor: pointer; transition: border-color 0.15s, transform 0.15s; }
+.defect-btn:hover { border-color: var(--accent); }
+.defect-btn:active { transform: scale(0.97); }
+.choice-btn.urgent.on { border-color: #e5534b; background: color-mix(in srgb, #e5534b 16%, transparent); color: #ff8b84; box-shadow: none; }
+.defect-list li.urgent { border-left: 4px solid #e5534b; }
+.defect-list li { flex-wrap: wrap; }
+
 @media print { .diagram { background: #fff; box-shadow: none; border-color: #999; } .ca-m, .ca-tool, .ca-w, .dg-f, .dg-w { filter: none; fill: #eee; } .stats .stat.primary::after { display: none; } }
