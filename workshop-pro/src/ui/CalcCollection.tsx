@@ -1,5 +1,6 @@
 import type { CalcDef } from '../core/calcdef';
 import { Card, SaveBar } from './components';
+import { CalcPicker, useChoosing } from './CalcPicker';
 import { CalcRunner } from './CalcRunner';
 
 export interface CollectionState { calcId: string; values: Record<string, Record<string, number>> }
@@ -7,27 +8,18 @@ export interface CollectionState { calcId: string; values: Record<string, Record
 /** Auswahl + Ausführung einer Liste deklarativer Rechner (nach Gruppen sortiert). */
 export function CalcCollection({ moduleId, calcs, state, patch }: { moduleId: string; calcs: CalcDef[]; state: CollectionState; patch: (p: Partial<CollectionState>) => void }) {
   const def = calcs.find((c) => c.id === state.calcId) ?? calcs[0];
-  const groups = [...new Set(calcs.map((c) => c.group))];
+  const [choosing, setChoosing] = useChoosing(!!state.values[def.id]);
   return (
     <>
       <Card>
-        <div className="calc-picker no-print">
-          {groups.map((g) => (
-            <div key={g} className="calc-group">
-              <span className="muted small">{g}</span>
-              <div>
-                {calcs.filter((c) => c.group === g).map((c) => (
-                  <button key={c.id} className={`btn small ${c.id === def.id ? 'active' : ''}`} onClick={() => patch({ calcId: c.id })}>{c.title}</button>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
+        <CalcPicker calcs={calcs} current={def} open={choosing} setOpen={setChoosing} onPick={(calcId) => patch({ calcId })} />
       </Card>
-      <Card title={def.title}>
-        <CalcRunner key={def.id} def={def} values={state.values[def.id]} onChange={(v) => patch({ values: { ...state.values, [def.id]: v } })} />
-      </Card>
-      <SaveBar moduleId={moduleId} defaultTitle={def.title} input={{ calcId: def.id, values: { [def.id]: state.values[def.id] ?? {} } }} />
+      {!choosing && (
+        <Card title={def.title}>
+          <CalcRunner key={def.id} def={def} values={state.values[def.id]} onChange={(v) => patch({ values: { ...state.values, [def.id]: v } })} />
+        </Card>
+      )}
+      {!choosing && <SaveBar moduleId={moduleId} defaultTitle={def.title} input={{ calcId: def.id, values: { [def.id]: state.values[def.id] ?? {} } }} />}
     </>
   );
 }

@@ -3,6 +3,7 @@ import { defaultValues, runCalc, type CalcDef } from '../core/calcdef';
 import { useSettings } from '../store/settings';
 import { Errors, Field, formatValue, Notice, NumInput, Stat, Steps } from './components';
 import { CalcArt, hasCalcArt } from './CalcArt';
+import { StepLabel } from './CalcPicker';
 import { CalcDiagram, hasCalcDiagram } from './Diagrams';
 
 /** Rendert einen deklarativen Rechner (CalcDef): Formular, Ergebnis, Rechenweg. */
@@ -19,6 +20,7 @@ export function CalcRunner({ def, values, onChange }: { def: CalcDef; values?: R
   return (
     <div className="calc">
       {def.description && <p className="muted">{def.description}</p>}
+      <StepLabel n={2}>Werte eintragen</StepLabel>
       <div className={hasCalcDiagram(def.id) || hasCalcArt(def) ? 'calc-top' : undefined}>
       {hasCalcDiagram(def.id) ? <CalcDiagram id={def.id} def={def} values={v} /> : <CalcArt def={def} values={v} />}
       <div className="form-grid">
@@ -46,6 +48,7 @@ export function CalcRunner({ def, values, onChange }: { def: CalcDef; values?: R
       </div>
       {run.ok ? (
         <>
+          <StepLabel n={3}>Ergebnis</StepLabel>
           <div className="stats">
             {run.outputs.map((o) => (
               <Stat key={o.label} label={o.label} primary={o.primary} value={formatValue(o.value, o.kind, lengthUnit, o.unit, o.decimals)} />
