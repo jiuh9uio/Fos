@@ -10,7 +10,8 @@ import type { DovetailInput, DovetailResult, FingerResult } from '../calc/doveta
 import type { DrawerInput, DrawerResult } from '../calc/furniture';
 import type { CalcDef, InputDef } from '../core/calcdef';
 import { fmt } from '../core/num';
-import { hexSection, smooth, sweepFacets, twistSection, type Facet, type RGB, type Sweep } from './Mesh3D';
+import { buildBit, buildChuck } from './bits';
+import { sweepFacets, type Facet } from './Mesh3D';
 import { boxDims, Iso, MarkLegend, type Box, type Dim3, type Mark, type Poly } from './Iso';
 
 const mm = (v: number) => `${fmt(v, 1)} mm`;
@@ -361,78 +362,9 @@ export function Drill3D({ d, depth, labels, tool = 'spiral', material = 'holz' }
   const boxes: Box[] = [{ key: 'werkstueck', x: 0, y: 0, z: 0, w: W, h: H, d: D, c: wp }, yc(H, d * 0.02, d * 1.04, { key: 'bohrloch', c: 'cable' })];
   // Späne rund um das Loch
   [[1.1, 0.5], [0.9, -1.0], [-1.2, 0.7], [-0.7, -1.2], [1.5, -0.3], [-1.6, -0.2], [0.2, 1.4]].forEach(([dx, dz], i) => boxes.push({ key: `span-${i}`, x: cxw + dx * d - d * 0.14, y: H, z: czw + dz * d - d * 0.1, w: d * (0.22 + (i % 3) * 0.07), h: d * 0.07, d: d * 0.16, c: chip }));
-  // Bohrer und Futter als beleuchtete Körper (siehe Mesh3D): Formen nach dem üblichen Aufbau der Bohrertypen.
-  const R = d / 2, facets: Facet[] = [];
-  const STEEL: RGB = [186, 196, 208], DARK: RGB = [92, 100, 112], BLACK: RGB = [58, 64, 74], GOLD: RGB = [222, 176, 72], WHITE: RGB = [226, 230, 236];
-  let y = H + gap;
-  const body = (key: string, len: number, o: Partial<Sweep> & { radius: Sweep['radius'] }) => { facets.push(...sweepFacets({ key, cx: cxw, cz: czw, y0: y, y1: y + len, rings: Math.max(2, Math.round(len / (d * 0.09))), seg: 44, color: STEEL, shine: 0.55, capTop: true, ...o })); y += len; };
-  const cyl = (key: string, len: number, r: number, o: Partial<Sweep> = {}) => body(key, len, { radius: () => r, rings: 2, ...o });
-  const lead = Math.PI * d / Math.tan((30 * Math.PI) / 180); // Drallsteigung bei rund 30° Drallwinkel
-  let shankR = R * 0.98;
-  if (tool === 'forstner') {
-    const hh = Math.max(d * 0.4, 8), sp = d * 0.13;
-    body('zentrierspitze', sp, { radius: (t) => d * 0.085 * t, rings: 6, seg: 16, capTop: false });
-    y -= sp * 0.15;
-    // Kopf: Umfangsschneide als Ring, zwei offene Spanräume vor den Hauptschneiden, oben Schulter zum Schaft
-    const open = (th: number) => { const a = ((th % Math.PI) + Math.PI) % Math.PI; return a > 0.3 * Math.PI && a < 0.72 * Math.PI; };
-    shankR = Math.max(Math.min(d * 0.14, 5), d * 0.1);
-    body('bohrer', hh, { rings: 16, seg: 72, radius: (t) => (t < 0.7 ? R : R - (R - shankR * 1.5) * smooth(0.7, 1, t)), section: (th, t) => (t < 0.62 && open(th) ? 0.34 : 1) });
-    cyl('schaft', Math.max(dep * 0.6, d * 1.5), shankR, { capTop: false });
-  } else if (tool === 'flachfraes') {
-    const sp = d * 0.45, blade = d * 1.15;
-    body('zentrierspitze', sp, { radius: (t) => d * 0.12 * t, section: (th) => 0.25 + 0.75 * Math.abs(Math.cos(th)), rings: 8, seg: 20, capTop: false });
-    const flat = (th: number) => 1 / Math.pow(Math.pow(Math.abs(Math.cos(th)), 8) + Math.pow(Math.abs(Math.sin(th)) / 0.1, 8), 1 / 8);
-    y -= sp * 0.25;
-    shankR = Math.max(d * 0.16, 3);
-    body('bohrer', blade, { rings: 14, seg: 64, section: flat, radius: (t) => (t < 0.8 ? R : R - (R - shankR * 2.2) * smooth(0.8, 1, t)) });
-    body('schaft', Math.max(dep, d * 3), { radius: () => shankR * 1.15, section: (th) => hexSection(th), rings: 2, seg: 24, capTop: false });
-  } else if (tool === 'lochsaege') {
-    const pilot = d * 0.09, cup = Math.max(d * 0.9, 20);
-    body('zentrierbohrer', d * 0.5, { rings: 14, seg: 20, radius: (t) => pilot * Math.min(1, t / 0.25), section: twistSection(0.4), twist: (t) => (2 * Math.PI * t * d * 0.5) / (pilot * 11), capTop: false });
-    y -= d * 0.28;
-    body('zahnkranz', cup * 0.13, { rings: 3, seg: 96, color: DARK, radius: () => R, section: (th) => 1 + 0.03 * (((th * 28) / (2 * Math.PI)) % 1 < 0.5 ? 1 : -1), capTop: false });
-    body('bohrer', cup * 0.87, { rings: 8, seg: 56, color: WHITE, shine: 0.25, radius: () => R * 0.985 });
-    shankR = Math.max(d * 0.12, 4);
-    body('schaft', d * 0.7, { radius: () => shankR * 1.15, section: (th) => hexSection(th), rings: 2, seg: 24, capTop: false });
-  } else if (tool === 'stufen') {
-    const steps = 6, sl = d * 0.24;
-    body('spitze', d * 0.16, { color: GOLD, radius: (t) => R * 0.26 * t, rings: 5, seg: 24, capTop: false });
-    const nut = (th: number) => (Math.abs((((th + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI) - Math.PI) < 0.3 ? 0.62 : 1);
-    body('bohrer', steps * sl, { color: GOLD, shine: 0.7, rings: steps * 6, seg: 72, section: nut, radius: (t) => { const k = Math.min(steps - 1, Math.floor(t * steps)), f = t * steps - k; return R * (0.26 + (0.74 * k) / (steps - 1)) * (f < 0.12 ? 0.94 + 0.5 * f : 1); } });
-    shankR = d * 0.19;
-    body('schaft', d * 1.3, { radius: () => shankR * 1.15, section: (th) => hexSection(th), rings: 2, seg: 24, capTop: false });
-  } else if (tool === 'schlangen') {
-    const fl = Math.max(dep * 1.15, d * 7), sp = d * 0.4, pitch = d * 1.15;
-    body('zentrierspitze', sp, { radius: (t) => d * 0.13 * t, section: (th) => 0.75 + 0.25 * Math.cos(th), twist: (t) => t * 2 * Math.PI * 3, rings: 14, seg: 20, capTop: false });
-    y -= sp * 0.2;
-    // eingängige, tiefe Wendel um einen dünnen Kern
-    body('bohrer', fl, { color: BLACK, shine: 0.35, rings: Math.round(fl / (d * 0.05)), seg: 40, radius: (t) => R * Math.min(1, 0.55 + t * 30), section: (th) => 0.3 + 0.7 * Math.pow(smooth(0, 1, (Math.cos(th) + 1) / 2), 2.2), twist: (t) => (2 * Math.PI * t * fl) / pitch });
-    shankR = d * 0.3;
-    body('schaft', d * 1.4, { radius: () => shankR * 1.15, section: (th) => hexSection(th), rings: 2, seg: 24, capTop: false });
-  } else {
-    const fl = Math.max(dep * 1.15, d * 5.5), rings = Math.round(fl / (d * 0.06));
-    const tw = (len: number) => (t: number) => (2 * Math.PI * t * len) / lead;
-    if (tool === 'holzspiral') {
-      const sp = d * 0.3;
-      body('zentrierspitze', sp, { radius: (t) => d * 0.1 * t, rings: 6, seg: 16, capTop: false });
-      // zwei Vorschneider außen an den Stegen
-      for (const sgn of [1, -1]) facets.push(...sweepFacets({ key: 'vorschneider', cx: cxw + sgn * R * 0.82, cz: czw, y0: y - sp * 0.55, y1: y, rings: 4, seg: 12, radius: (t) => d * 0.07 * t, color: STEEL, shine: 0.5 }));
-      body('bohrer', fl, { rings, section: twistSection(0.3), twist: tw(fl), radius: () => R });
-    } else {
-      // Kegelspitze mit 118°: Höhe = Radius / tan(59°); die Spannuten laufen bis in die Spitze
-      const pt = R / Math.tan((59 * Math.PI) / 180), len = pt + fl;
-      body('bohrer', len, { rings, section: twistSection(0.34), twist: tw(len), radius: (t) => R * Math.min(1, (t * len) / pt), color: material === 'metall' ? [150, 158, 170] : STEEL });
-    }
-    cyl('schaft', d * 1.6, shankR, { capTop: false });
-  }
-  // Schnellspannbohrfutter: Kegelnase, geriffelte Hülse, Bund
-  const cr = Math.max(shankR * 2.7, d * 0.75), ch = cr * 2.5;
-  y -= shankR * 1.2;
-  body('futterspitze', cr * 0.75, { color: STEEL, rings: 8, seg: 48, radius: (t) => cr * (0.52 + 0.44 * smooth(0, 1, t)), capTop: false });
-  body('futter', ch * 0.52, { color: BLACK, shine: 0.3, rings: 6, seg: 96, radius: () => cr, section: (th) => 1 + 0.022 * (((th * 30) / (2 * Math.PI)) % 1 < 0.5 ? 1 : -1), capTop: false });
-  body('futterbund', cr * 0.18, { color: STEEL, rings: 2, seg: 48, radius: () => cr * 0.9, capTop: false });
-  body('futterring', cr * 0.5, { color: DARK, rings: 3, seg: 48, radius: () => cr * 0.98 });
-  cyl('spindel', cr * 0.6, cr * 0.42, { color: STEEL });
+  // Bohrer und Futter als beleuchtete Körper (Formen in bits.ts, Darstellung in Mesh3D)
+  const bit = buildBit({ tool, d, depth: dep, material, cx: cxw, cz: czw, y0: H + gap });
+  const facets: Facet[] = [...bit.sweeps, ...buildChuck({ cx: cxw, cz: czw, y0: bit.top, shankR: bit.shankR, d })].flatMap((sw) => sweepFacets(sw));
   const hd = Math.min(dep, H), polys: Poly[] = [{ key: 'bohrloch-tiefe', hidden: true, pts: [[cxw - d / 2, H, D], [cxw + d / 2, H, D], [cxw + d / 2, H - hd, D], [cxw - d / 2, H - hd, D]] }];
   const dims: Dim3[] = ok(depth) ? [{ a: [W, H - hd, D], b: [W, H, D], text: labels[1] ?? '', dx: 1.2, dy: 0.3, anchor: 'start' }] : [];
   return <div className="d3-stage calc-3d" data-art3d="bohren" data-tool={tool}><Iso boxes={boxes} facets={facets} polys={polys} dims={dims} note={[labels[0], ...labels.slice(2)].filter(Boolean).join(' · ')} label="Räumliche Skizze: Bohrer mit Bohrfutter über dem Werkstück" /></div>;

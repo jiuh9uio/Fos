@@ -20,6 +20,10 @@ export interface Sweep {
   /** Verdrehung des Querschnitts in rad an der Stelle t (Drall) */
   twist?: (t: number) => number;
   color: RGB;
+  /** Farbe je Stelle (z. B. dunkle Spannut, blanker Steg); fehlt = color */
+  colorAt?: (theta: number, t: number) => RGB;
+  /** Höhenversatz je Winkel (z. B. Sägezähne am unteren Rand) */
+  yOffset?: (theta: number, t: number) => number;
   /** Glanzlicht 0…1 (Metall) */
   shine?: number;
   capTop?: boolean; capBottom?: boolean;
@@ -31,46 +35,60 @@ const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[
 const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const norm = (a: V3): V3 => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 
-/** zum Betrachter */
-export const VIEW: V3 = norm([1, 1, 1]);
-/** Licht von links oben vorn */
-const LIGHT: V3 = norm([0.2, 0.85, 0.95]);
-const HALF: V3 = norm([LIGHT[0] + VIEW[0], LIGHT[1] + VIEW[1], LIGHT[2] + VIEW[2]]);
+/** Blickrichtung, Licht und Art der Oberfläche einer Darstellung. */
+export interface Cam { view: V3; light: V3; half: V3; right: V3; up: V3; chrome: boolean }
+export function makeCam(view: V3, light: V3, chrome = false): Cam {
+  const v = norm(view), l = norm(light), right = norm(cross([0, 1, 0], v)), up = cross(v, right);
+  return { view: v, light: l, half: norm([l[0] + v[0], l[1] + v[1], l[2] + v[2]]), right, up, chrome };
+}
+/** Schrägansicht der räumlichen Skizzen (wie Iso.tsx): zum Betrachter (1,1,1), Licht von links oben vorn. */
+export const ISO_CAM = makeCam([1, 1, 1], [0.2, 0.85, 0.95]);
+export const VIEW: V3 = ISO_CAM.view;
+/** Frontansicht für Werkzeugbilder: fast gerade von vorn, poliertes Metall. */
+export const FRONT_CAM = makeCam([0.22, 0.2, 1], [-0.55, 0.55, 0.75], true);
 
-export function shade(color: RGB, n: V3, shine = 0): string {
-  const diff = Math.max(0, dot(n, LIGHT)), spec = shine > 0 ? Math.pow(Math.max(0, dot(n, HALF)), 26) * shine : 0;
-  const k = 0.3 + 0.7 * diff;
-  const c = color.map((v) => Math.max(0, Math.min(255, Math.round(v * k + 255 * spec))));
+export function shade(color: RGB, n: V3, shine = 0, cam: Cam = ISO_CAM): string {
+  const diff = Math.max(0, dot(n, cam.light)), spec = shine > 0 ? Math.pow(Math.max(0, dot(n, cam.half)), cam.chrome ? 38 : 26) * shine : 0;
+  let k = 0.3 + 0.7 * diff, add = 255 * spec;
+  if (cam.chrome && shine > 0) {
+    // poliertes Metall: helles Lichtband, dunkle Zone daneben, zweite Spiegelung am abgewandten Rand, dunkle Kanten
+    const nx = dot(n, cam.right), facing = Math.max(0, dot(n, cam.view));
+    k = (0.16 + 0.5 * diff + 0.42 * Math.pow(diff, 5)) * (0.62 + 0.38 * facing);
+    add = 255 * (Math.pow(Math.max(0, dot(n, cam.half)), 18) * shine * 0.9 + 0.34 * shine * smooth(0.5, 0.74, nx) * (1 - smooth(0.78, 0.98, nx)));
+  }
+  const c = color.map((v) => Math.max(0, Math.min(255, Math.round(v * k + add))));
   return `rgb(${c[0]},${c[1]},${c[2]})`;
 }
 
 export const smooth = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
-/** Sichtbare, beleuchtete Flächen eines Körpers. */
-export function sweepFacets(s: Sweep): Facet[] {
+/** Sichtbare, beleuchtete Flächen eines Körpers für die gewählte Blickrichtung. */
+export function sweepFacets(s: Sweep, cam: Cam = ISO_CAM): Facet[] {
   const { rings, seg } = s, out: Facet[] = [];
   const v: V3[][] = [];
   for (let i = 0; i <= rings; i++) {
     const t = i / rings, y = s.y0 + (s.y1 - s.y0) * t, R = s.radius(t), tw = s.twist ? s.twist(t) : 0, row: V3[] = [];
     for (let j = 0; j < seg; j++) {
       const th = (j / seg) * 2 * Math.PI, r = R * (s.section ? s.section(th, t) : 1), a = th + tw;
-      row.push([s.cx + r * Math.cos(a), y, s.cz + r * Math.sin(a)]);
+      row.push([s.cx + r * Math.cos(a), y + (s.yOffset ? s.yOffset(th, t) : 0), s.cz + r * Math.sin(a)]);
     }
     v.push(row);
   }
-  const push = (pts: V3[], n: V3) => {
-    if (dot(n, VIEW) <= 0.02) return;
-    const c = pts.reduce((acc, p) => acc + p[0] + p[1] + p[2], 0) / pts.length;
-    out.push({ pts, fill: shade(s.color, n, s.shine), depth: c, key: s.key });
+  const push = (pts: V3[], n: V3, color: RGB) => {
+    if (dot(n, cam.view) <= 0.02) return;
+    const c = pts.reduce((acc, p) => acc + dot(p, cam.view), 0) / pts.length;
+    out.push({ pts, fill: shade(color, n, s.shine, cam), depth: c, key: s.key });
   };
   for (let i = 0; i < rings; i++) for (let j = 0; j < seg; j++) {
     const a = v[i][j], b = v[i][(j + 1) % seg], c = v[i + 1][(j + 1) % seg], d = v[i + 1][j];
-    const n = cross(sub(d, a), sub(b, a));
-    if (Math.hypot(n[0], n[1], n[2]) < 1e-9) { const n2 = cross(sub(c, b), sub(c, d)); if (Math.hypot(n2[0], n2[1], n2[2]) < 1e-9) continue; push([a, b, c, d], norm(n2)); continue; }
-    push([a, b, c, d], norm(n));
+    const color = s.colorAt ? s.colorAt(((j + 0.5) / seg) * 2 * Math.PI, (i + 0.5) / rings) : s.color;
+    let n = cross(sub(d, a), sub(b, a));
+    if (Math.hypot(n[0], n[1], n[2]) < 1e-9) n = cross(sub(c, b), sub(c, d));
+    if (Math.hypot(n[0], n[1], n[2]) < 1e-9) continue;
+    push([a, b, c, d], norm(n), color);
   }
-  if (s.capTop) push([...v[rings]], [0, 1, 0]);
-  if (s.capBottom) push([...v[0]].reverse(), [0, -1, 0]);
+  if (s.capTop) push([...v[rings]], [0, 1, 0], s.color);
+  if (s.capBottom) push([...v[0]].reverse(), [0, -1, 0], s.color);
   return out;
 }
 

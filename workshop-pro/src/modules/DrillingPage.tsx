@@ -7,6 +7,7 @@ import { useModuleState } from '../store/useModuleState';
 import { Drill3D } from '../ui/Scenes3D';
 import { Card, Errors, Notice, NumField, PageHeader, SaveBar, Stat, Steps } from '../ui/components';
 import { stepTitle } from '../ui/CalcPicker';
+import { BitPortrait } from '../ui/BitPortrait';
 
 export const DRILL_MODULE = 'bohren';
 
@@ -66,7 +67,10 @@ export default function DrillingPage() {
     <>
       <PageHeader moduleId={DRILL_MODULE} title="Bohrtechnik" subtitle="Drehzahl, Vorschub, Bearbeitungszeit, Senktiefe und Bohrlochvolumen" />
       <Card title={stepTitle(1, 'Was bohrst du womit?')}>
-        <div className="d3-narrow"><Drill3D tool={s.tool} material={/stahl|alu/i.test(s.material) ? 'metall' : /kunst/i.test(s.material) ? 'kunststoff' : 'holz'} d={s.d} depth={s.depth} labels={[Number.isFinite(s.d) ? `Ø ${fmt(s.d, 2)} mm` : '', Number.isFinite(s.depth) ? `${fmt(s.depth, 1)} mm tief` : '', ok ? `n ${fmt(n, 0)} 1/min` : '', vf.value !== undefined ? `f ${fmt(s.feed, 2)} mm/U` : '']} /></div>
+        <div className="bit-stage">
+          <figure className="bit-figure"><BitPortrait tool={s.tool} d={s.d} material={/stahl|alu/i.test(s.material) ? 'metall' : /kunst/i.test(s.material) ? 'kunststoff' : 'holz'} label={`Bild: ${tool.label}`} /><figcaption>{tool.label}</figcaption></figure>
+          <div className="bit-scene"><Drill3D tool={s.tool} material={/stahl|alu/i.test(s.material) ? 'metall' : /kunst/i.test(s.material) ? 'kunststoff' : 'holz'} d={s.d} depth={s.depth} labels={[Number.isFinite(s.d) ? `Ø ${fmt(s.d, 2)} mm` : '', Number.isFinite(s.depth) ? `${fmt(s.depth, 1)} mm tief` : '', ok ? `n ${fmt(n, 0)} 1/min` : '', vf.value !== undefined ? `f ${fmt(s.feed, 2)} mm/U` : '']} /></div>
+        </div>
         <div className="field">
           <span className="field-label">In was bohrst du?</span>
           <div className="choice-row" role="group" aria-label="Werkstoff">
@@ -75,8 +79,8 @@ export default function DrillingPage() {
         </div>
         <div className="field" style={{ marginTop: '0.8rem' }}>
           <span className="field-label">Mit welchem Bohrer?</span>
-          <div className="choice-row" role="group" aria-label="Bohrertyp">
-            {DRILL_TOOLS.map((t) => <button key={t.id} type="button" className={`choice-btn ${t.id === s.tool ? 'on' : ''}`} aria-pressed={t.id === s.tool} onClick={() => patch({ tool: t.id })}>{t.label}</button>)}
+          <div className="choice-row bit-row" role="group" aria-label="Bohrertyp">
+            {DRILL_TOOLS.map((t) => <button key={t.id} type="button" data-tool={t.id} className={`choice-btn bit-btn ${t.id === s.tool ? 'on' : ''}`} aria-pressed={t.id === s.tool} onClick={() => patch({ tool: t.id })}><BitPortrait thumb tool={t.id} label={`Bild: ${t.label}`} /><span>{t.label}</span></button>)}
           </div>
         </div>
         <div className="form-grid" style={{ marginTop: '0.9rem' }}>
