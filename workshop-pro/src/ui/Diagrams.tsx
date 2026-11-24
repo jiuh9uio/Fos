@@ -1,12 +1,19 @@
-import type { ReactNode } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
+import type { CalcDef } from '../core/calcdef';
+
+/** Liefert zu einem Buchstaben der Skizze den aktuellen Eingabewert des Rechners (oder null). */
+const Values = createContext<(letter: string) => string | null>(() => null);
 
 /**
  * Erklärende Schemaskizzen (nicht maßstäblich) zu Rechnern und Holzverbindungen.
  * Reine Illustration: Die Buchstaben entsprechen den Eingabefeldern des jeweiligen Rechners.
  */
-const T = ({ x, y, children, a = 'middle' }: { x: number; y: number; children: ReactNode; a?: 'start' | 'middle' | 'end' }) => <text x={x} y={y} textAnchor={a} dominantBaseline="central" className="dg-t">{children}</text>;
+function T({ x, y, children, a = 'middle' }: { x: number; y: number; children: ReactNode; a?: 'start' | 'middle' | 'end' }) {
+  const value = useContext(Values)(typeof children === 'string' ? children : '');
+  return <text x={x} y={y} textAnchor={a} dominantBaseline="central" className={value ? 'dg-t dg-tv' : 'dg-t'}>{children}{value ? ` ${value}` : ''}</text>;
+}
 const Frame = ({ children, label }: { children: ReactNode; label: string }) => (
-  <svg className="diagram" viewBox="0 0 200 130" role="img" aria-label={label}>{children}</svg>
+  <svg className="diagram" viewBox="-22 -2 244 134" role="img" aria-label={label}>{children}</svg>
 );
 
 const CALC: Record<string, ReactNode> = {
@@ -46,9 +53,18 @@ const JOINT: Record<string, ReactNode> = {
   falz: <><path d="M25 20 h34 v70 h-16 v20 h-18 z" className={wood} /><rect x={43} y={90} width={132} height={20} className={wood2} /></>,
 };
 
-export function CalcDiagram({ id }: { id: string }) {
+const fmtNum = (n: number) => String(Math.round(n * 100) / 100).replace('.', ',');
+export function CalcDiagram({ id, def, values }: { id: string; def?: CalcDef; values?: Record<string, number> }) {
   const d = CALC[id];
-  return d ? <Frame label="Schemaskizze zum Rechner (nicht maßstäblich)">{d}</Frame> : null;
+  if (!d) return null;
+  const lookup = (letter: string) => {
+    const i = def?.inputs.find((x) => x.key === letter);
+    const v = i && values ? values[i.key] : NaN;
+    if (!i || !Number.isFinite(v)) return null;
+    const u = i.kind === 'length' ? 'mm' : i.kind === 'angle' ? '°' : i.unit ?? '';
+    return `${fmtNum(v)}${u ? ` ${u}` : ''}`;
+  };
+  return <Values.Provider value={lookup}><Frame label="Schemaskizze zum Rechner (nicht maßstäblich)">{d}</Frame></Values.Provider>;
 }
 export const hasCalcDiagram = (id: string) => id in CALC;
 

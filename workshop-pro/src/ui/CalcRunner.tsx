@@ -20,7 +20,7 @@ export function CalcRunner({ def, values, onChange }: { def: CalcDef; values?: R
     <div className="calc">
       {def.description && <p className="muted">{def.description}</p>}
       <div className={hasCalcDiagram(def.id) || hasCalcArt(def) ? 'calc-top' : undefined}>
-      {hasCalcDiagram(def.id) ? <CalcDiagram id={def.id} /> : <CalcArt def={def} values={v} />}
+      {hasCalcDiagram(def.id) ? <CalcDiagram id={def.id} def={def} values={v} /> : <CalcArt def={def} values={v} />}
       <div className="form-grid">
         {def.inputs.map((i) =>
           i.options ? (

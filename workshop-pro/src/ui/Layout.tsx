@@ -106,6 +106,17 @@ export function Layout() {
   return (
     <div className={`app sec-ctx-${SECTION_CLASS[mod?.section ?? 'Start'] ?? 'system'}`}>
       <div className="aurora no-print" aria-hidden><i /><i /><i /></div>
+      {/* Farbverläufe und Schatten für die Rechnerskizzen (einmal je Seite, von allen Skizzen per url(#…) genutzt) */}
+      <svg className="art-defs" aria-hidden focusable="false">
+        <defs>
+          <linearGradient id="caMetal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" className="g-metal-a" /><stop offset="0.5" className="g-metal-b" /><stop offset="1" className="g-metal-c" /></linearGradient>
+          <linearGradient id="caSteel" x1="0" y1="0" x2="1" y2="0"><stop offset="0" className="g-steel-a" /><stop offset="0.45" className="g-steel-b" /><stop offset="1" className="g-steel-c" /></linearGradient>
+          <linearGradient id="caWood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" className="g-wood-a" /><stop offset="1" className="g-wood-b" /></linearGradient>
+          <linearGradient id="caAccent" x1="0" y1="0" x2="1" y2="1"><stop offset="0" className="g-acc-a" /><stop offset="1" className="g-acc-b" /></linearGradient>
+          <radialGradient id="caHot"><stop offset="0" className="g-hot-a" /><stop offset="0.55" className="g-hot-b" /><stop offset="1" className="g-hot-c" /></radialGradient>
+          <linearGradient id="caFluid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" className="g-fluid-a" /><stop offset="1" className="g-fluid-b" /></linearGradient>
+        </defs>
+      </svg>
       <header className="topbar no-print">
         <button className="btn icon ghost" aria-label={open ? 'Menü schließen' : 'Menü öffnen'} aria-expanded={open} onClick={() => setOpen((o) => !o)}>{open ? <X size={22} /> : <Menu size={22} />}</button>
         <span className="brand">Workshop <b>Pro</b></span>

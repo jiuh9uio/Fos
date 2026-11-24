@@ -881,3 +881,41 @@ tr.row-done td:nth-child(2) { text-decoration: line-through; }
 @keyframes ca-rise { from { transform: translateY(6px); opacity: 0.9; } to { transform: translateY(-10px); opacity: 0; } }
 @keyframes ca-door { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(0.55); } }
 @media print { .calc-art * { animation: none !important; } .ca-m, .ca-m2, .ca-w, .ca-w2 { fill: #eee; stroke: #000; } .ca-v { fill: #000; stroke: #fff; } }
+
+/* ===== Skizzen 2.0: Bühne, Verläufe, Tiefe ===== */
+.art-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+.g-metal-a { stop-color: color-mix(in srgb, var(--bau) 46%, var(--surface)); } .g-metal-b { stop-color: color-mix(in srgb, var(--bau) 24%, var(--surface)); } .g-metal-c { stop-color: color-mix(in srgb, var(--bau) 38%, var(--surface)); }
+.g-steel-a { stop-color: color-mix(in srgb, var(--text) 52%, var(--surface)); } .g-steel-b { stop-color: color-mix(in srgb, var(--text) 26%, var(--surface)); } .g-steel-c { stop-color: color-mix(in srgb, var(--text) 62%, var(--surface)); }
+.g-wood-a { stop-color: var(--wood); } .g-wood-b { stop-color: var(--wood-2); }
+.g-acc-a { stop-color: color-mix(in srgb, var(--accent) 34%, var(--surface)); } .g-acc-b { stop-color: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
+.g-hot-a { stop-color: #fff6d8; } .g-hot-b { stop-color: #ffb13b; } .g-hot-c { stop-color: var(--holz); }
+.g-fluid-a { stop-color: color-mix(in srgb, var(--bau) 62%, var(--surface)); } .g-fluid-b { stop-color: color-mix(in srgb, var(--bau) 30%, var(--surface)); }
+.diagram { max-width: 320px; padding: 10px; border-radius: 20px; border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+  background:
+    radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 60%),
+    radial-gradient(color-mix(in srgb, var(--muted) 26%, transparent) 1px, transparent 1.2px) 0 0 / 14px 14px,
+    var(--surface-2);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 10%, transparent), 0 18px 34px -26px rgb(0 0 0 / 0.6); }
+.calc-top { align-items: center; } @media (min-width: 720px) { .calc-top { grid-template-columns: 300px 1fr; } }
+.ca-m { fill: url(#caMetal); filter: drop-shadow(0 2px 2.5px rgb(0 0 0 / 0.28)); }
+.ca-tool { fill: url(#caSteel); filter: drop-shadow(0 2px 2.5px rgb(0 0 0 / 0.32)); }
+.ca-w { fill: url(#caWood); filter: drop-shadow(0 2px 2.5px rgb(0 0 0 / 0.25)); }
+.ca-fluid { fill: url(#caFluid); }
+.ca-hot { fill: url(#caHot); filter: drop-shadow(0 0 6px var(--holz)); }
+.ca-weld { filter: drop-shadow(0 0 3px color-mix(in srgb, var(--holz) 70%, transparent)); }
+.ca-flow { filter: drop-shadow(0 0 3px var(--accent)); }
+.ca-sheet { filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.25)); }
+.ca-v { font-size: 10.5px; font-weight: 750; letter-spacing: -0.01em; }
+.dg-f { fill: url(#caAccent); filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.22)); } .dg-f2 { fill: color-mix(in srgb, var(--accent) 22%, var(--surface)); }
+.dg-w { fill: url(#caWood); filter: drop-shadow(0 2px 2.5px rgb(0 0 0 / 0.25)); }
+.dg-t { paint-order: stroke; stroke: var(--surface-2); stroke-width: 3px; stroke-linejoin: round; }
+.dg-tv { font-weight: 750; font-size: 10.5px; }
+.ca-spin { animation-timing-function: linear; }
+.ca-feedy, .ca-feedx, .ca-stroke, .ca-rock { animation-timing-function: cubic-bezier(0.45, 0, 0.25, 1); }
+/* Ergebnis leuchtet kurz auf, wenn sich der Wert ändert */
+.stat-value { animation: stat-pop 0.45s var(--ease); transform-origin: left center; }
+@keyframes stat-pop { from { opacity: 0.25; transform: translateY(5px) scale(0.97); } }
+.stats .stat { position: relative; overflow: hidden; }
+.stats .stat.primary::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 40%, color-mix(in srgb, #fff 16%, transparent) 50%, transparent 60%); transform: translateX(-120%); animation: sheen 5s ease-in-out infinite; }
+@keyframes sheen { 0%, 70% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
+@media print { .diagram { background: #fff; box-shadow: none; border-color: #999; } .ca-m, .ca-tool, .ca-w, .dg-f, .dg-w { filter: none; fill: #eee; } .stats .stat.primary::after { display: none; } }

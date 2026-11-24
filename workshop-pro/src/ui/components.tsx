@@ -180,7 +180,7 @@ export function Stat({ label, value, sub, primary }: { label: string; value: Rea
   return (
     <div className={`stat ${primary ? 'primary' : ''}`}>
       <div className="stat-label">{label}</div>
-      <div className="stat-value">{value}</div>
+      <div key={typeof value === 'string' || typeof value === 'number' ? String(value) : undefined} className="stat-value">{value}</div>
       {sub && <div className="stat-sub">{sub}</div>}
     </div>
   );
