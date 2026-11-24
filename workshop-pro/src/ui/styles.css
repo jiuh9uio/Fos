@@ -1118,4 +1118,6 @@ svg.d3 { display: block; width: 100%; height: auto; max-height: 52vh; stroke-lin
 @media (max-width: 860px) { .anchor-3d { grid-template-columns: 1fr; } }
 .glue-steps { margin: 0 0 0.8rem; padding-left: 1.3rem; display: grid; gap: 0.35rem; }
 
+.update-banner.warn { border-color: color-mix(in srgb, #f2c94c 60%, transparent); background: color-mix(in srgb, #f2c94c 12%, var(--surface)); }
+
 @media print { .diagram { background: #fff; box-shadow: none; border-color: #999; } .ca-m, .ca-tool, .ca-w, .dg-f, .dg-w { filter: none; fill: #eee; } .stats .stat.primary::after { display: none; } }
