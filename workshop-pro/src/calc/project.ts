@@ -95,5 +95,9 @@ export function timerHours(startIso: string, now: Date): number {
 }
 
 export type TaskStatus = 'offen' | 'laeuft' | 'erledigt';
-export interface ProjectTask { id: string; title: string; status: TaskStatus; due: string; who: string }
+export interface ProjectTask {
+  id: string; title: string; status: TaskStatus; due: string; who: string;
+  /** geführter Ablauf (Projekt-Konfigurator): Erklärung, Ziel in der App und vorzubereitende Eingaben */
+  hint?: string; path?: string; action?: string;
+}
 export const progress = (tasks: ProjectTask[]) => (tasks.length ? (tasks.filter((t) => t.status === 'erledigt').length / tasks.length) * 100 : 0);

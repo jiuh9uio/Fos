@@ -127,6 +127,7 @@ export const SAVED_ROUTES: Record<string, { path: string; label: string }> = {
 export interface TaskDef { id: string; title: string; hint: string; icon: LucideIcon; tone: string; goals: { module: string; path?: string; label: string; text: string }[] }
 export const TASKS: TaskDef[] = [
   { id: 'haus', title: 'Haus & Zimmer', hint: 'Heute dran, Rundgang, Mängel, Internet', icon: Footprints, tone: 'betrieb', goals: [
+    { module: 'projekte', path: '/projekte?neu=1', label: 'Neues Projekt starten', text: 'Raum, Möbelstück, Reparatur? Antippen – die App führt Schritt für Schritt, ein Raum wird zuerst skizziert.' },
     { module: 'plan', label: 'Was ist heute dran?', text: 'Wiederkehrende Aufgaben abhaken – Müll, Heizungsdruck, Außenbereich, Wochenplan zum Ausdrucken.' },
     { module: 'rundgang', label: 'Rundgang starten', text: 'Raum für Raum: „in Ordnung“ antippen oder Mangel melden – mit Foto.' },
     { module: 'raeume', label: 'Offene Mängel', text: 'Alle Mängel aller Räume, dringende zuerst, mit passender Anleitung.' },

@@ -1,0 +1,244 @@
+import { useMemo, useState } from 'react';
+import { AppWindow, Archive, ArrowLeft, ArrowRight, Armchair, BrickWall, Check, DoorOpen, Droplets, Fence, Flame, Grid2x2, House, Layers, PaintRoller, Plus, Rows3, Search, Sparkles, Trash2, Trees, Wrench, Zap, type LucideIcon } from 'lucide-react';
+import { attempt } from './FloorShared';
+import { PlanSvg, type PlanEdit } from './FloorPlanner';
+import { planGeometry, PLAN_TEMPLATES, type FloorPlan, type PlanRect } from '../calc/floorplan';
+import { guidedSteps, PROJECT_KINDS, roomFigures, ROOM_WORKS, type Opening, type ProjectKind, type RoomSpec, type RoomWork, type WizardChoice } from '../calc/projectWizard';
+import { fmt, uid } from '../core/num';
+import { GUIDES, GUIDE_TRADES } from '../data/guides';
+import { createGuidedProject, type Project } from '../store/projects';
+import { useRooms } from '../store/rooms';
+import { Card, Field, Notice, NumInput, Stat } from '../ui/components';
+import { reward } from '../ui/reward';
+import './projectwizard.css';
+
+const KIND_ICON: Record<ProjectKind, LucideIcon> = { raum: House, moebel: Armchair, reparatur: Wrench, trockenbau: BrickWall, aussen: Trees, technik: Zap, sonstiges: Sparkles };
+const WORK_ICON: Record<RoomWork, LucideIcon> = { boden: Grid2x2, waende: PaintRoller, decke: Layers, tapete: Rows3, sockel: Fence, abhaengen: Layers, trennwand: BrickWall };
+const MOEBEL = [{ id: 'korpus', label: 'Schrank / Kommode', text: 'Korpus mit Böden und Türen', icon: Archive }, { id: 'regal', label: 'Regal', text: 'Offener Korpus mit Böden', icon: Rows3 }, { id: 'schubkasten', label: 'Schubkasten', text: 'Für einen vorhandenen Korpus', icon: Archive }, { id: 'verbindung', label: 'Holzverbindung', text: 'Zinken, Dübel, Lamellen', icon: Grid2x2 }];
+const TECHNIK = [{ id: 'heizung', label: 'Heizung', text: 'Heizlast, Heizkörper', icon: Flame }, { id: 'wasser', label: 'Wasser', text: 'Leitungen, Druckverlust', icon: Droplets }, { id: 'elektro', label: 'Elektro', text: 'Leitung, Absicherung, Prüfung', icon: Zap }];
+const AUSSEN = [{ id: 'terrasse', label: 'Holzterrasse', text: 'Dielen auf Unterkonstruktion', icon: Fence }, { id: 'platten', label: 'Platten auf Stelzlagern', text: 'Grundriss zeichnen, Platten zählen', icon: Grid2x2 }];
+const SKETCH_TEMPLATES = PLAN_TEMPLATES.filter((t) => ['rechteck', 'l', 'bad', 'schraeg'].includes(t.key));
+const clonePlan = (p: FloorPlan): FloorPlan => ({ rooms: p.rooms.map((r) => ({ ...r, id: uid('r'), pts: r.pts?.map((q) => ({ ...q })) })), cutouts: p.cutouts.map((r) => ({ ...r, id: uid('c'), pts: r.pts?.map((q) => ({ ...q })) })) });
+
+type StepId = 'art' | 'skizze' | 'masse' | 'arbeiten' | 'genauer' | 'fertig';
+const STEP_LABEL: Record<StepId, string> = { art: 'Was ist es?', skizze: 'Raum skizzieren', masse: 'Höhe, Türen, Fenster', arbeiten: 'Was wird gemacht?', genauer: 'Genauer', fertig: 'Fertig' };
+export function wizardSteps(kind: ProjectKind | null): StepId[] {
+  if (kind === 'raum') return ['art', 'skizze', 'masse', 'arbeiten', 'fertig'];
+  if (kind === 'trockenbau' || kind === 'sonstiges') return ['art', 'fertig'];
+  return ['art', 'genauer', 'fertig'];
+}
+
+/** Grundriss skizzieren: Vorlage wählen, Maße eintragen, mit dem Finger verschieben. */
+export function RoomSketch({ plan, onChange }: { plan: FloorPlan; onChange: (p: FloorPlan) => void }) {
+  const geo = useMemo(() => attempt(() => planGeometry(plan, 0)), [plan]);
+  const set = (kind: 'rooms' | 'cutouts', id: string, p: Partial<PlanRect>) => onChange({ ...plan, [kind]: plan[kind].map((r) => (r.id === id ? { ...r, ...p } : r)) });
+  const edit: PlanEdit = {
+    onShift: (kind, id, o, dx, dy) => set(kind, id, o.pts ? { pts: o.pts.map((q) => ({ x: q.x + dx, y: q.y + dy })) } : { x: o.x + dx, y: o.y + dy }),
+    onVertex: (kind, id, index, x, y) => onChange({ ...plan, [kind]: plan[kind].map((r) => (r.id === id && r.pts ? { ...r, pts: r.pts.map((q, k) => (k === index ? { x, y } : q)) } : r)) }),
+  };
+  const add = (kind: 'rooms' | 'cutouts') => {
+    const right = Math.max(0, ...plan.rooms.map((r) => (r.pts ? Math.max(...r.pts.map((q) => q.x)) : r.x + r.w)));
+    const r: PlanRect = kind === 'rooms' ? { id: uid('r'), name: `Teil ${plan.rooms.length + 1}`, x: right, y: 0, w: 2000, h: 2000 } : { id: uid('c'), name: `Aussparung ${plan.cutouts.length + 1}`, x: 0, y: 0, w: 600, h: 600 };
+    onChange({ ...plan, [kind]: [...plan[kind], r] });
+  };
+  const rows = (kind: 'rooms' | 'cutouts') => plan[kind].map((r) => (
+    <div key={r.id} className="pw-row" data-rect={r.name}>
+      <input type="text" value={r.name} aria-label="Bezeichnung" onChange={(e) => set(kind, r.id, { name: e.target.value })} />
+      {r.pts ? <span className="muted small grow">freie Form – Ecken in der Zeichnung ziehen</span> : <>
+        <label className="pw-num"><span className="small muted">Länge</span><NumInput length value={r.w} ariaLabel={`${r.name} Länge`} onChange={(v) => set(kind, r.id, { w: v })} /></label>
+        <label className="pw-num"><span className="small muted">Breite</span><NumInput length value={r.h} ariaLabel={`${r.name} Breite`} onChange={(v) => set(kind, r.id, { h: v })} /></label>
+      </>}
+      {(kind === 'cutouts' || plan.rooms.length > 1) && <button type="button" className="btn icon ghost" aria-label={`${r.name} entfernen`} onClick={() => onChange({ ...plan, [kind]: plan[kind].filter((x) => x.id !== r.id) })}><Trash2 size={16} /></button>}
+    </div>
+  ));
+  return (
+    <>
+      <div className="pw-templates" role="group" aria-label="Form des Raums">
+        {SKETCH_TEMPLATES.map((t) => <button key={t.key} type="button" className="choice-btn" onClick={() => onChange(clonePlan(t.plan))}>{t.name}</button>)}
+      </div>
+      {geo.error && <Notice kind="error">{geo.error}</Notice>}
+      {geo.value && (
+        <div className="plan-frame">
+          <PlanSvg plan={plan} geo={geo.value} edit={edit} />
+          <div className="plan-summary">
+            <div><span>Bodenfläche</span><b data-floor>{fmt(geo.value.area / 1e6, 2)} m²</b></div>
+            <div><span>Umfang</span><b>{fmt(geo.value.perimeter / 1000, 2)} m</b></div>
+          </div>
+        </div>
+      )}
+      <h3 className="sub-h">Maße</h3>
+      {rows('rooms')}
+      {plan.cutouts.length > 0 && <><h3 className="sub-h">Aussparungen (Schacht, Säule, Wanne …)</h3>{rows('cutouts')}</>}
+      <div className="variants">
+        <button type="button" className="btn small" onClick={() => add('rooms')}><Plus size={14} /> Raumteil anbauen</button>
+        <button type="button" className="btn small" onClick={() => add('cutouts')}><Plus size={14} /> Aussparung</button>
+      </div>
+      <p className="muted small">Innenmaße messen. Flächen lassen sich in der Zeichnung mit dem Finger verschieben; bei „schräge Wand“ auch die Ecken.</p>
+    </>
+  );
+}
+
+function Tiles<T extends string>({ items, value, onPick, multi }: { items: { id: T; label: string; text?: string; icon: LucideIcon; extra?: string }[]; value: T[]; onPick: (id: T) => void; multi?: boolean }) {
+  return (
+    <div className="pw-tiles" role="group">
+      {items.map((it) => {
+        const on = value.includes(it.id), Icon = it.icon;
+        return (
+          <button key={it.id} type="button" className={`pw-tile ${on ? 'on' : ''}`} aria-pressed={on} data-tile={it.id} onClick={() => onPick(it.id)}>
+            <span className="pw-ico"><Icon size={26} /></span>
+            <strong>{it.label}</strong>
+            {it.text && <span className="small muted">{it.text}</span>}
+            {it.extra && <span className="pw-extra">{it.extra}</span>}
+            {multi && <span className="pw-check" aria-hidden>{on && <Check size={16} />}</span>}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export function ProjectWizard({ onDone, onCancel }: { onDone: (p: Project) => void; onCancel: () => void }) {
+  const rooms = useRooms();
+  const [kind, setKind] = useState<ProjectKind | null>(null);
+  const [at, setAt] = useState(0);
+  const [sub, setSub] = useState('');
+  const [works, setWorks] = useState<RoomWork[]>([]);
+  const [room, setRoom] = useState<RoomSpec>(() => ({ plan: clonePlan(PLAN_TEMPLATES[0].plan), height: 2500, openings: [{ id: uid('o'), kind: 'tuer', w: 900, h: 2000, count: 1 }, { id: uid('o'), kind: 'fenster', w: 1200, h: 1200, count: 1 }] }));
+  const [name, setName] = useState('');
+  const [hotelRoomId, setHotelRoomId] = useState('');
+  const [guideId, setGuideId] = useState('');
+  const [q, setQ] = useState('');
+  const steps = wizardSteps(kind);
+  const step = steps[at];
+  const figs = useMemo(() => attempt(() => roomFigures(room)), [room]);
+  const guide = GUIDES.find((g) => g.id === guideId) ?? null;
+  const choice: WizardChoice = { kind: kind ?? 'sonstiges', works, sub: sub || undefined, guide: guide ? { id: guide.id, title: guide.title, steps: guide.steps.map((s) => s.title) } : null };
+  const hotelRoom = rooms.find((r) => r.id === hotelRoomId);
+  const suggested = (() => {
+    const k = PROJECT_KINDS.find((x) => x.id === kind);
+    if (kind === 'raum') return `${hotelRoom?.name ?? 'Raum'}: ${works.map((w) => ROOM_WORKS.find((x) => x.id === w)!.label).join(', ') || 'Renovierung'}`;
+    if (kind === 'reparatur') return `${guide?.title ?? 'Reparatur'}${hotelRoom ? ` – ${hotelRoom.name}` : ''}`;
+    if (kind === 'moebel') return MOEBEL.find((m) => m.id === sub)?.label ?? 'Möbelstück';
+    if (kind === 'technik') return TECHNIK.find((m) => m.id === sub)?.label ?? 'Haustechnik';
+    if (kind === 'aussen') return AUSSEN.find((m) => m.id === sub)?.label ?? 'Außenbereich';
+    return k?.label ?? 'Projekt';
+  })();
+
+  const canNext = step === 'art' ? !!kind : step === 'skizze' ? !!attempt(() => planGeometry(room.plan, 0)).value : step === 'masse' ? !!figs.value : step === 'arbeiten' ? works.length > 0 : step === 'genauer' ? (kind === 'reparatur' ? true : !!sub) : true;
+  const next = () => { if (canNext && at < steps.length - 1) { setAt(at + 1); reward('tick'); window.scrollTo({ top: 0 }); } };
+  const back = () => { if (at > 0) setAt(at - 1); else onCancel(); };
+  const create = () => {
+    const p = createGuidedProject(name.trim() || suggested, choice, { room: kind === 'raum' ? room : undefined, hotelRoomId: hotelRoomId || undefined });
+    reward('big', 'Projekt angelegt – los geht’s!');
+    onDone(p);
+  };
+  const setOpening = (id: string, p: Partial<Opening>) => setRoom((r) => ({ ...r, openings: r.openings.map((o) => (o.id === id ? { ...o, ...p } : o)) }));
+  const guideHits = GUIDES.filter((g) => !q.trim() || `${g.title} ${g.summary} ${g.trade}`.toLowerCase().includes(q.trim().toLowerCase()));
+
+  return (
+    <div className="pw" data-step={step}>
+      <div className="round-top no-print">
+        <button type="button" className="btn ghost" onClick={back}><ArrowLeft size={16} /> {at === 0 ? 'Abbrechen' : 'Zurück'}</button>
+        <div className="round-progress" aria-label={`Schritt ${at + 1} von ${steps.length}`}><span style={{ width: `${((at + 1) / steps.length) * 100}%` }} /><b>{at + 1}/{steps.length} · {STEP_LABEL[step]}</b></div>
+      </div>
+
+      {step === 'art' && (
+        <Card title="Was möchtest du machen?">
+          <Tiles items={PROJECT_KINDS.map((k) => ({ ...k, icon: KIND_ICON[k.id] }))} value={kind ? [kind] : []} onPick={(id) => { setKind(id); setSub(''); setWorks([]); }} />
+        </Card>
+      )}
+
+      {step === 'skizze' && (
+        <Card title="Raum skizzieren">
+          <p className="muted">Form wählen und die Innenmaße eintragen. Die App rechnet daraus Boden-, Wand- und Deckenfläche.</p>
+          <RoomSketch plan={room.plan} onChange={(plan) => setRoom((r) => ({ ...r, plan }))} />
+        </Card>
+      )}
+
+      {step === 'masse' && (
+        <Card title="Raumhöhe, Türen und Fenster">
+          <div className="form-grid"><Field label="Raumhöhe (lichte Höhe)" help="Bitte messen – der Startwert ist nur ein Platzhalter."><NumInput length value={room.height} ariaLabel="Raumhöhe" onChange={(v) => setRoom((r) => ({ ...r, height: v }))} /></Field></div>
+          <h3 className="sub-h">Türen und Fenster</h3>
+          {room.openings.length === 0 && <p className="muted small">Keine Öffnungen – die ganze Wandfläche wird gerechnet.</p>}
+          {room.openings.map((o) => (
+            <div key={o.id} className="pw-row" data-opening={o.kind}>
+              <span className="pw-ico small">{o.kind === 'tuer' ? <DoorOpen size={18} /> : <AppWindow size={18} />}</span>
+              <strong className="pw-olabel">{o.kind === 'tuer' ? 'Tür' : 'Fenster'}</strong>
+              <label className="pw-num"><span className="small muted">Breite</span><NumInput length value={o.w} ariaLabel={`${o.kind === 'tuer' ? 'Tür' : 'Fenster'} Breite`} onChange={(v) => setOpening(o.id, { w: v })} /></label>
+              <label className="pw-num"><span className="small muted">Höhe</span><NumInput length value={o.h} ariaLabel={`${o.kind === 'tuer' ? 'Tür' : 'Fenster'} Höhe`} onChange={(v) => setOpening(o.id, { h: v })} /></label>
+              <label className="pw-num narrow"><span className="small muted">Anzahl</span><NumInput value={o.count} ariaLabel="Anzahl" onChange={(v) => setOpening(o.id, { count: v })} /></label>
+              <button type="button" className="btn icon ghost" aria-label="Öffnung entfernen" onClick={() => setRoom((r) => ({ ...r, openings: r.openings.filter((x) => x.id !== o.id) }))}><Trash2 size={16} /></button>
+            </div>
+          ))}
+          <div className="variants">
+            <button type="button" className="btn small" onClick={() => setRoom((r) => ({ ...r, openings: [...r.openings, { id: uid('o'), kind: 'tuer', w: 900, h: 2000, count: 1 }] }))}><Plus size={14} /> Tür</button>
+            <button type="button" className="btn small" onClick={() => setRoom((r) => ({ ...r, openings: [...r.openings, { id: uid('o'), kind: 'fenster', w: 1200, h: 1200, count: 1 }] }))}><Plus size={14} /> Fenster</button>
+          </div>
+          <p className="muted small">Maße der Öffnungen messen; die vorgeschlagenen Werte sind nur Startwerte.</p>
+          {figs.error ? <Notice kind="error">{figs.error}</Notice> : figs.value && <FigureStats f={figs.value} />}
+        </Card>
+      )}
+
+      {step === 'arbeiten' && figs.value && (
+        <Card title="Was soll im Raum gemacht werden?">
+          <p className="muted">Mehrere antippen. Die Maße aus der Skizze werden in die Rechner übernommen.</p>
+          <Tiles multi items={ROOM_WORKS.map((w) => ({ id: w.id, label: w.label, icon: WORK_ICON[w.id], extra: w.uses(figs.value!) }))} value={works} onPick={(id) => setWorks((ws) => (ws.includes(id) ? ws.filter((x) => x !== id) : [...ws, id]))} />
+        </Card>
+      )}
+
+      {step === 'genauer' && kind === 'moebel' && <Card title="Welches Möbel?"><Tiles items={MOEBEL} value={sub ? [sub] : []} onPick={setSub} /></Card>}
+      {step === 'genauer' && kind === 'technik' && <Card title="Welcher Bereich?"><Tiles items={TECHNIK} value={sub ? [sub] : []} onPick={setSub} /></Card>}
+      {step === 'genauer' && kind === 'aussen' && <Card title="Was für eine Fläche?"><Tiles items={AUSSEN} value={sub ? [sub] : []} onPick={setSub} /></Card>}
+      {step === 'genauer' && kind === 'reparatur' && (
+        <Card title="Was ist zu tun?">
+          <form className="quick-add" onSubmit={(e) => e.preventDefault()}><Search size={20} aria-hidden /><input type="search" value={q} placeholder="z. B. Armatur, Steckdose, Silikon" aria-label="Anleitung suchen" onChange={(e) => setQ(e.target.value)} /></form>
+          {GUIDE_TRADES.map((t) => {
+            const list = guideHits.filter((g) => g.trade === t);
+            if (!list.length) return null;
+            return (
+              <div key={t}>
+                <h3 className="sub-h">{t}</h3>
+                <div className="defect-grid">{list.map((g) => <button key={g.id} type="button" className={`defect-btn ${guideId === g.id ? 'on' : ''}`} aria-pressed={guideId === g.id} data-guide={g.id} onClick={() => setGuideId(guideId === g.id ? '' : g.id)}>{g.title}</button>)}</div>
+              </div>
+            );
+          })}
+          <p className="muted small">Nichts Passendes? Einfach weiter – die App führt dann über die Fehlersuche.</p>
+        </Card>
+      )}
+
+      {step === 'fertig' && (
+        <Card title="Fast fertig">
+          <div className="form-grid">
+            <Field label="Name des Projekts"><input type="text" value={name} placeholder={suggested} onChange={(e) => setName(e.target.value)} /></Field>
+            {(kind === 'raum' || kind === 'reparatur') && rooms.length > 0 && (
+              <Field label="Zu welchem Raum im Haus?" help="optional – verknüpft das Projekt mit „Räume & Mängel“">
+                <select value={hotelRoomId} onChange={(e) => setHotelRoomId(e.target.value)}><option value="">– keiner –</option>{rooms.map((r) => <option key={r.id} value={r.id}>{r.name}{r.area ? ` · ${r.area}` : ''}</option>)}</select>
+              </Field>
+            )}
+          </div>
+          {kind === 'raum' && figs.value && <FigureStats f={figs.value} />}
+          <h3 className="sub-h">So geht es weiter</h3>
+          <ol className="pw-preview">{guidedSteps(choice).map((s, i) => <li key={i} className={s.action === 'skizze' ? 'done' : ''}><strong>{s.title}</strong>{s.hint && <span className="muted small"> – {s.hint}</span>}</li>)}</ol>
+          {kind === 'sonstiges' && <p className="muted small">Aufgaben legst du im Projekt selbst an.</p>}
+        </Card>
+      )}
+
+      <div className="pw-nav no-print">
+        {step !== 'fertig'
+          ? <button type="button" className="btn primary big-btn" disabled={!canNext} onClick={next}>Weiter <ArrowRight size={20} /></button>
+          : <button type="button" className="btn primary big-btn" onClick={create}><Check size={20} /> Projekt anlegen</button>}
+      </div>
+    </div>
+  );
+}
+
+export function FigureStats({ f }: { f: ReturnType<typeof roomFigures> }) {
+  return (
+    <div className="stats pw-figs" data-figs>
+      <Stat primary label="Boden" value={`${fmt(f.floor, 2)} m²`} />
+      <Stat label="Wände ohne Öffnungen" value={`${fmt(f.wall, 2)} m²`} />
+      <Stat label="Decke" value={`${fmt(f.ceiling, 2)} m²`} />
+      <Stat label="Umfang" value={`${fmt(f.perimeter, 2)} m`} />
+    </div>
+  );
+}

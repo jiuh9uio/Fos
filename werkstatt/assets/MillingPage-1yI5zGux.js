@@ -1,1 +1,0 @@
-export{t as default}from"./MachiningPage-E1gEB6xj.js";

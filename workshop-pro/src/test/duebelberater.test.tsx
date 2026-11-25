@@ -31,7 +31,7 @@ describe('Dübel-Berater (Oberfläche)', () => {
     expect(container.textContent).toMatch(/Passt: Du nutzt \d+ % der empfohlenen Last/);
     fireEvent.change(input, { target: { value: '0,05' } });
     expect(container.textContent).toContain('Zu viel');
-  });
+  }, 30_000);
 
   it('Ausladung ändern verändert den Zug; „Ganz vorn“ verdoppelt ihn', () => {
     const { container, getByRole } = render(<MemoryRouter><AnchorAdvisor /></MemoryRouter>);

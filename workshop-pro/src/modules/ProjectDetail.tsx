@@ -8,6 +8,7 @@ import { PROJECT_STATUS, updateProject, type Offer, type Project, type ProjectSt
 import { useSettings } from '../store/settings';
 import { book, useStock } from '../store/stock';
 import { Card, Field, Notice, NumInput, Stat, Tabs } from '../ui/components';
+import { ProjectGuide } from './ProjectGuide';
 
 const money = (v: number) => v.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
 const day = (iso: string) => (iso ? new Date(iso + 'T00:00:00').toLocaleDateString('de-DE') : '–');
@@ -272,6 +273,7 @@ export function ProjectDetail({ p, onBack }: { p: Project; onBack: () => void })
         <Field label="Notizen"><textarea rows={2} value={p.notes} onChange={(e) => updateProject(p.id, { notes: e.target.value })} /></Field>
         <p className="muted small">{p.items.length} gespeicherte Berechnung(en){plan ? ` · Kalkulation „${plan.title}“: ${money(plan.result.net)} netto` : ' · noch keine Kalkulation gespeichert'}</p>
       </Card>
+      <ProjectGuide p={p} />
       <Tabs<Tab> value={tab} onChange={setTab} tabs={[{ id: 'aufgaben', label: `Aufgaben (${open})` }, { id: 'zeiten', label: `Zeiten${p.timer ? ' ●' : ''}` }, { id: 'kosten', label: 'Kosten & Nachkalkulation' }, { id: 'angebot', label: 'Angebot' }]} />
       {tab === 'aufgaben' && <Tasks p={p} />}
       {tab === 'zeiten' && <Times p={p} defaultRate={defaultRate} />}

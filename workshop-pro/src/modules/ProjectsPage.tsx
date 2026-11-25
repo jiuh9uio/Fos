@@ -14,6 +14,8 @@ import { Card, Notice, PageHeader } from '../ui/components';
 import type { LinearState } from './cutting/LinearPage';
 import type { PanelState } from './cutting/PanelPage';
 import { SAVED_ROUTES } from './registry';
+import { ProjectWizard } from './ProjectWizard';
+import { PROJECT_KINDS } from '../calc/projectWizard';
 
 function download(name: string, text: string) {
   const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
@@ -66,7 +68,7 @@ function ProjectCard({ p, active, onOpen }: { p: Project; active: boolean; onOpe
         </>
       }
     >
-      <p className="small muted">{PROJECT_STATUS[p.status ?? 'anfrage']}{p.customer ? ` · ${p.customer}` : ''}{p.tasks?.length ? ` · Aufgaben ${fmt(progress(p.tasks), 0)} % erledigt` : ''}{p.timer ? ' · Stoppuhr läuft' : ''}</p>
+      <p className="small muted">{p.kind ? `${PROJECT_KINDS.find((k) => k.id === p.kind)?.label} · ` : ''}{PROJECT_STATUS[p.status ?? 'anfrage']}{p.customer ? ` · ${p.customer}` : ''}{p.tasks?.length ? ` · Aufgaben ${fmt(progress(p.tasks), 0)} % erledigt` : ''}{p.timer ? ' · Stoppuhr läuft' : ''}</p>
       <textarea rows={2} placeholder="Notizen zum Projekt" value={p.notes} aria-label="Notizen" onChange={(e) => updateProject(p.id, { notes: e.target.value })} />
       {p.items.length === 0 ? (
         <p className="muted">Noch keine Berechnungen. In jedem Rechner unten „Im Projekt speichern“ wählen.</p>
@@ -115,14 +117,17 @@ export default function ProjectsPage() {
   const file = useRef<HTMLInputElement>(null);
   const [params, setParams] = useSearchParams();
   const detail = projects.find((p) => p.id === params.get('id'));
+  if (params.get('neu')) return (<><PageHeader title="Neues Projekt" subtitle="Ein paar Fragen – dann führt die App Schritt für Schritt durch das Projekt" /><ProjectWizard onCancel={() => setParams({})} onDone={(p) => setParams({ id: p.id })} /></>);
   if (detail) return (<><div className="no-print"><PageHeader title="Projekt" subtitle="Aufgaben, Zeiterfassung, Nachkalkulation und Angebot" /></div><ProjectDetail p={detail} onBack={() => setParams({})} /></>);
   return (
     <>
       <PageHeader title="Projektverwaltung" subtitle="Berechnungen projektbezogen speichern, wieder öffnen, exportieren und importieren" />
       <Card>
+        <button className="btn primary big-btn" data-new-project onClick={() => setParams({ neu: '1' })}><Plus size={22} /> Neues Projekt</button>
+        <p className="muted small">Die App fragt, was es ist – Raum, Möbelstück, Reparatur … – und führt dann Schritt für Schritt durch.</p>
         <form className="savebar" onSubmit={(e) => { e.preventDefault(); createProject(name); setName(''); }}>
-          <input type="text" value={name} placeholder="Name des neuen Projekts" aria-label="Name des neuen Projekts" onChange={(e) => setName(e.target.value)} />
-          <button className="btn primary" type="submit"><Plus size={16} /> Projekt anlegen</button>
+          <input type="text" value={name} placeholder="Oder schnell: nur einen Namen eingeben" aria-label="Name des neuen Projekts" onChange={(e) => setName(e.target.value)} />
+          <button className="btn" type="submit"><Plus size={16} /> Leeres Projekt</button>
           <button className="btn" type="button" onClick={() => file.current?.click()}><Upload size={16} /> Importieren</button>
           <input
             ref={file}

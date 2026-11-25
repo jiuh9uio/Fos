@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.52.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.53.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -176,3 +176,7 @@ Die Diagnose heißt jetzt „Fehlersuche“ und umfasst 28 Entscheidungsbäume i
 ## Gesamtprüfung (0.52.0)
 
 Logik: 22 Fehler mit Tests behoben (u. a. Ortszeit statt UTC bei Datumsangaben, Rundgang „heute/gestern“, Serie über Zeitumstellung, Raum-/Wartungsstatus nach Löschen, WLAN-QR mit Rückstrich, FRITZ!Box nur an geprüfte Hausnetz-Adressen, Zinkenbrett-Schablone mit Überstand, Bohrzeit mit Spitze, Anschnitt an der Säge, Kantenband-Rundung, Deckenschrauben an Plattenstößen, Lagerbestand doppelter Artikel). Zeichnungen an echten Vorbildern ausgerichtet (Sägeblatt, Flachfräsbohrer, Kegelsenker, Dübel, Sechskant-Fase, CW/UW-Profile). Oberfläche nach WCAG 2.2 AA und 44-px-Touchzielen (Kontrast, Feldränder, Fokus, Druck).
+
+## Projekt-Konfigurator (ab 0.53.0)
+
+„Neues Projekt“ fragt zuerst „Was ist es?“ (Raum, Möbelstück, Reparatur, Trockenbau, Außenbereich, Haustechnik, Sonstiges) und führt dann typabhängig weiter. Raum: Grundriss skizzieren (Werkzeug des Bodenplaners), Raumhöhe, Türen und Fenster, dann Arbeiten wählen; daraus Boden-, Wand- (Umfang · Höhe − Öffnungen) und Deckenfläche. Das Projekt erhält einen geführten Ablauf als Aufgaben (`hint`, `path`, `action`); „Los“ schreibt die Maße als Entwurf in den passenden Rechner (Bodenplaner-Grundriss, Farbe, Tapete, Sockel, Trockenbau-Decke) und öffnet ihn. Logik: `src/calc/projectWizard.ts`.

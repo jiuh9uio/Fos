@@ -44,7 +44,7 @@ const clonePlan = (p: FloorPlan): FloorPlan => ({ rooms: p.rooms.map((r) => ({ .
 const ptsStr = (p: Pt[]) => p.map((q) => `${q.x.toFixed(2)},${q.y.toFixed(2)}`).join(' ');
 
 type Kind = 'rooms' | 'cutouts';
-interface PlanEdit {
+export interface PlanEdit {
   /** ganze Fläche verschieben (dx, dy gegenüber dem Beginn der Geste) */
   onShift: (kind: Kind, id: string, origin: PlanRect, dx: number, dy: number) => void;
   /** einzelnen Eckpunkt einer freien Form setzen */

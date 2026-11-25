@@ -4,6 +4,7 @@
  * und bleiben damit immer konsistent zur aktuellen Berechnungslogik.
  */
 import type { Expense, OfferLine, ProjectTask, TimeEntry } from '../calc/project';
+import { guidedSteps, type ProjectKind, type RoomSpec, type RoomWork, type WizardChoice } from '../calc/projectWizard';
 import { uid } from '../core/num';
 import { settingsStore } from './settings';
 import { createStore, readJson, useStore, writeJson } from './storage';
@@ -38,6 +39,14 @@ export interface Project {
   offer?: Offer;
   /** vereinbarter Auftragswert netto (für die Nachkalkulation) */
   orderValue?: number | null;
+  /* Projekt-Konfigurator (ab 0.53) */
+  kind?: ProjectKind;
+  sub?: string;
+  works?: RoomWork[];
+  room?: RoomSpec;
+  /** Verknüpfung mit einem Raum aus „Räume & Mängel“ */
+  hotelRoomId?: string;
+  guideId?: string;
 }
 
 export type ProjectStatus = 'anfrage' | 'angebot' | 'auftrag' | 'abgeschlossen';
@@ -106,6 +115,19 @@ export function duplicateProject(id: string): Project | null {
   return copy;
 }
 
+/** Projekt aus dem Konfigurator: Art, Raumskizze und geführter Ablauf als Aufgaben. Der erste Schritt (Skizze) ist erledigt. */
+export function createGuidedProject(name: string, choice: WizardChoice, extra: { room?: RoomSpec; hotelRoomId?: string } = {}): Project {
+  const steps = guidedSteps(choice);
+  const tasks: ProjectTask[] = steps.map((st) => ({ id: uid('auf'), title: st.title, status: st.action === 'skizze' ? 'erledigt' : 'offen', due: '', who: '', hint: st.hint || undefined, path: st.path, action: st.action }));
+  const p: Project = {
+    id: uid('prj'), name: name.trim() || 'Neues Projekt', notes: '', createdAt: now(), updatedAt: now(), items: [], status: 'auftrag',
+    kind: choice.kind, sub: choice.sub, works: choice.works, guideId: choice.guide?.id, room: extra.room ? structuredClone(extra.room) : undefined, hotelRoomId: extra.hotelRoomId || undefined, tasks,
+  };
+  projectStore.set((list) => [p, ...list]);
+  settingsStore.set((s) => ({ ...s, activeProjectId: p.id }));
+  return p;
+}
+
 /** Aktives Projekt; legt bei Bedarf eines an. */
 export function ensureActiveProject(): Project {
   const id = settingsStore.get().activeProjectId;
@@ -154,6 +176,11 @@ export function importProject(json: string): Project {
     expenses: Array.isArray(src.expenses) ? src.expenses : undefined,
     offer: src.offer && Array.isArray(src.offer.lines) ? src.offer : undefined,
     orderValue: typeof src.orderValue === 'number' ? src.orderValue : undefined,
+    kind: typeof src.kind === 'string' ? src.kind : undefined,
+    sub: typeof src.sub === 'string' ? src.sub : undefined,
+    works: Array.isArray(src.works) ? src.works : undefined,
+    room: src.room && src.room.plan && Array.isArray(src.room.plan.rooms) ? src.room : undefined,
+    guideId: typeof src.guideId === 'string' ? src.guideId : undefined,
   };
   projectStore.set((list) => [p, ...list]);
   return p;
