@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.61.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.62.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -212,3 +212,11 @@ Im Eingabefeld jeder Liste: „Befestigung beraten“ (`src/modules/FixingAdviso
 ## Befestigungsberater als Fenster (ab 0.61.0)
 
 Kleiner Knopf „Befestigungsberater“ oben auf der Einkaufsseite öffnet ein Fenster (Esc oder Klick daneben schließt): Ziel-Liste wählen (oder neue „Befestigung – TT.MM.“), Was → Wand → Empfehlungen. Je Empfehlung „Auch von:“ mit gleichartigen Markenprodukten anderer Hersteller aus der Datenbank (z. B. Betonschrauben von Heco, Hilti, Würth). fischer UltraCut FBS II gilt jetzt auch bei leichten Lasten in Beton als Vorschlag (Auswahlhilfe, keine Lastaussage).
+
+## 0.62.0 – Befestigungsberater rechnet mit Maßen und Hebel
+
+- Im Befestigungsberater (Einkaufszettel) gibt man Breite, Höhe und Ausladung des Teils ein. Das Gewicht wird entweder direkt eingegeben oder aus Material, Stärke, Fachböden, Türen und Inhalt geschätzt (Dichten aus der Materialdatenbank, obere Grenze; Glas 2500 kg/m³ – Richtwerte).
+- Die App schlägt Anzahl und Lage der Dübel vor: 5 cm Randabstand, höchstens 60 cm zwischen zwei Punkten, bei auskragenden Teilen ab 30 cm Höhe eine zweite Reihe unten. Danach werden so lange Punkte ergänzt, bis die Last je Punkt in der Sortierklasse für die Wand liegt (Gipskarton/Dämmung: leicht, sonst mittel). Alles als Richtwert gekennzeichnet; die Tragfähigkeit steht im Datenblatt des Herstellers.
+- Hebel: Zug an der oberen Reihe = Gewicht · Hebelarm / (Hebelhöhe · Punkte oben), Drehpunkt an der Unterkante. Maßstäbliche Skizze mit Vorderansicht (Dübelpunkte, Abstand) und Seitenansicht (Zug, Drehpunkt, Gewicht, Hebelarm).
+- Anzahl je Reihe lässt sich mit −/+ ändern; „Vorschlag" stellt zurück.
+- Neu: `src/calc/fixingPlan.ts` (estimateWeight, planFixings) mit Tests in `src/test/befestigungsplan.test.tsx`.
