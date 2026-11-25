@@ -29,3 +29,7 @@
 .pb-more { margin-top: 0.6rem; }
 .pb-more summary { cursor: pointer; color: var(--muted); }
 .pb-dim text.acc-zone { fill: var(--accent); }
+.pb-f.Bf { fill: color-mix(in srgb, var(--text) 22%, var(--surface-2)); }
+.pb-ext { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; }
+.pb-arc { fill: none; stroke: #f0b429; stroke-width: 2.2; vector-effect: non-scaling-stroke; }
+.pb-arc-text { fill: #f0b429; font-weight: 700; }

@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Play, Printer, RotateCcw } from 'lucide-react';
-import { profileBend, profileFaces, type BendInput, type Face, type FlangeSide, type ProfileKind } from '../calc/profileBend';
+import { bendCorner, profileBend, profileFaces, type BendInput, type Face, type FlangeSide, type ProfileKind } from '../calc/profileBend';
 import { fmt } from '../core/num';
 import { useModuleState } from '../store/useModuleState';
 import { Card, NumField, Notice, PageHeader, Stat } from '../ui/components';
@@ -48,21 +48,38 @@ function Bend3D({ input, phi }: { input: BendInput; phi: number }) {
   const size = Math.max(input.a, input.b);
   const L = Math.max(size * 2.2, 40);
   const faces = useMemo(() => profileFaces(input, phi, L, L), [input, phi, L]);
-  const yaw = (-32 * Math.PI) / 180, pitch = (24 * Math.PI) / 180;
-  const proj = (p: [number, number, number]) => {
-    const x = p[0] * Math.cos(yaw) - p[1] * Math.sin(yaw), y = p[0] * Math.sin(yaw) + p[1] * Math.cos(yaw);
-    return { sx: x, sy: -(p[2] * Math.cos(pitch) - y * Math.sin(pitch)), d: y * Math.cos(pitch) - p[2] * Math.sin(pitch) };
-  };
+  // Schrägbild (Kavalierperspektive): Die Biegeebene liegt unverzerrt vorn, nur die Tiefe läuft schräg nach hinten.
+  // So erscheinen Knickwinkel und Gehrung in wahrer Größe – keine optische Täuschung durch Verdrehen.
+  const k = 0.5, ang = (35 * Math.PI) / 180, back = (y: number) => input.b - y;
+  const proj = (p: [number, number, number]) => ({ sx: p[0] + back(p[1]) * k * Math.cos(ang), sy: -p[2] - back(p[1]) * k * Math.sin(ang), d: back(p[1]) });
   const drawn = faces.map((f: Face) => {
     const pp = f.pts.map(proj);
     return { f, pp, d: pp.reduce((s, p) => s + p.d, 0) / pp.length };
   }).sort((a, b) => a.f.layer - b.f.layer || b.d - a.d);
+  const corner = bendCorner(input, phi);
   const all = drawn.flatMap((x) => x.pp);
   const minX = Math.min(...all.map((p) => p.sx)), maxX = Math.max(...all.map((p) => p.sx)), minY = Math.min(...all.map((p) => p.sy)), maxY = Math.max(...all.map((p) => p.sy));
-  const pad = size * 0.25;
+  const pad = size * 0.45, fs = Math.max(size, 12) / 6;
+  let arc: ReactNode = null;
+  if (corner) {
+    const R = size * 1.25, cx = corner.x, cy = -corner.z; // vorn (y = b): keine Verschiebung
+    const [dx, dz] = corner.dir;
+    const ex = cx + R * dx, ey = cy - R * dz;
+    const sweep = dz > 0 ? 0 : 1;
+    const mid = Math.atan2(dz, dx) / 2;
+    arc = (
+      <g className="pb-angle-mark" data-angle={fmt(phi, 1)}>
+        <line x1={cx - L * 0.15} y1={cy} x2={cx + R * 1.25} y2={cy} className="pb-ext" />
+        <line x1={cx} y1={cy} x2={cx + R * 1.25 * dx} y2={cy - R * 1.25 * dz} className="pb-ext" />
+        <path d={`M ${cx + R} ${cy} A ${R} ${R} 0 0 ${sweep} ${ex} ${ey}`} className="pb-arc" />
+        <text x={cx + (R + fs * 1.4) * Math.cos(mid)} y={cy - (R + fs * 1.4) * Math.sin(mid)} fontSize={fs} textAnchor="middle" dominantBaseline="central" className="pb-arc-text">{fmt(phi, phi % 1 ? 1 : 0)}°</text>
+      </g>
+    );
+  }
   return (
     <svg className="pb-3d" viewBox={`${minX - pad} ${minY - pad} ${maxX - minX + 2 * pad} ${maxY - minY + 2 * pad}`} role="img" aria-label={`Profil, um ${fmt(phi, 0)}° gebogen`}>
       {drawn.map(({ f, pp }, i) => <polygon key={i} className={`pb-f ${f.part}`} points={pp.map((p) => `${p.sx.toFixed(2)},${p.sy.toFixed(2)}`).join(' ')} />)}
+      {arc}
     </svg>
   );
 }
@@ -233,7 +250,7 @@ export default function ProfileBendPage() {
             <label className="pb-slider"><span className="small muted">Biegung {fmt(phi, 0)}° von {fmt(s.angle, 1)}°</span>
               <input type="range" min={0} max={s.angle} step={0.5} value={phi} aria-label="Biegung" onChange={(e) => setPhi(Number(e.target.value))} />
             </label>
-            <p className="muted small">Hellgrün: Fläche von Schenkel B, die gebogen wird. Die Schnittkanten von Schenkel A treffen sich nach dem Biegen{input.side === 'innen' ? ' zur Gehrung' : ' nicht – es bleibt ein Spalt'}.</p>
+            <p className="muted small">Hellgrün: Fläche von Schenkel B, die gebogen wird. Die Ansicht zeigt die Biegeebene unverzerrt – der eingezeichnete Winkel ist der echte Knickwinkel. Die Schnittkanten von Schenkel A treffen sich nach dem Biegen{input.side === 'innen' ? ' zur Gehrung' : ' nicht – es bleibt ein Spalt'}.</p>
           </Card>
 
           <Card title="Schritt für Schritt">

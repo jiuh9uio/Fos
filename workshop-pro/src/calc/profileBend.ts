@@ -122,9 +122,10 @@ export function profileBend(i: BendInput): BendResult {
 
 /* ---------- 3D-Ansicht: Profil in beliebigem Biegezustand φ (0 … θ) ---------- */
 export type V3 = [number, number, number];
-/** part: B = Außenfläche von Schenkel B, Bt = Fläche, an der A sitzt, Be = vordere Stirnkante von B, A/cut = Schenkel A.
- * layer = feste Zeichenreihenfolge für die Ansicht von vorn oben (0 hinten … 5 vorn). */
-export interface Face { pts: V3[]; part: 'A' | 'B' | 'Bt' | 'Be' | 'cut'; depth: number; layer: number }
+/** part: B = Außenfläche von Schenkel B, Bt = Fläche, an der A sitzt, Be/Bf = Stirnkanten von B (y = 0 / y = b), A/cut = Schenkel A.
+ * layer = feste Zeichenreihenfolge für die Ansicht von oben auf die Biegeebene, Betrachter auf der Seite y = b
+ * (0 hinten … 5 vorn). So liegt die Biegeebene unverzerrt vorn und die Winkel erscheinen in wahrer Größe. */
+export interface Face { pts: V3[]; part: 'A' | 'B' | 'Bt' | 'Be' | 'Bf' | 'cut'; depth: number; layer: number }
 
 /**
  * Baut das Profil als Flächen. Koordinaten: x = Längsrichtung von Stück 1, y = Breite von Schenkel B (nach hinten),
@@ -159,11 +160,12 @@ export function profileFaces(i: BendInput, phiDeg: number, L1 = 60, L2 = 60, ste
   // Schenkel B: obere/innere Fläche und untere Fläche als Bänder über y
   for (let s = 0; s < faceA.length - 1; s++) {
     const [p, q] = [faceA[s], faceA[s + 1]];
-    push([[p[0], yB0, p[1]], [q[0], yB0, q[1]], [q[0], yB1, q[1]], [p[0], yB1, p[1]]], 'Bt', 1);
+    push([[p[0], yB0, p[1]], [q[0], yB0, q[1]], [q[0], yB1, q[1]], [p[0], yB1, p[1]]], 'Bt', 2);
     const [u, v] = [faceO[s], faceO[s + 1]];
     push([[u[0], yB0, u[1]], [v[0], yB0, v[1]], [v[0], yB1, v[1]], [u[0], yB1, u[1]]], 'B', 0);
     // Stirnkante vorn (y = 0)
-    push([[p[0], yB0, p[1]], [q[0], yB0, q[1]], [v[0], yB0, v[1]], [u[0], yB0, u[1]]], 'Be', 5);
+    push([[p[0], yB0, p[1]], [q[0], yB0, q[1]], [v[0], yB0, v[1]], [u[0], yB0, u[1]]], 'Be', 0);
+    push([[p[0], yB1, p[1]], [q[0], yB1, q[1]], [v[0], yB1, v[1]], [u[0], yB1, u[1]]], 'Bf', 3);
   }
   // Schenkel A: zwei Stücke in lokalen Koordinaten (u längs, w = Höhe ab A-Fläche, in Richtung von B weg)
   const h = Math.max(i.a - i.tB, 0), half = Math.tan(theta / 2);
@@ -187,11 +189,22 @@ export function profileFaces(i: BendInput, phiDeg: number, L1 = 60, L2 = 60, ste
       const front = poly.map((p) => map(p, y0)), back = poly.map((p) => map(p, y0 + i.tA));
       for (let s = 0; s < poly.length; s++) {
         const t = (s + 1) % poly.length;
-        push([front[s], front[t], back[t], back[s]], 'cut', y0 > 0 ? 2 : 3);
+        push([front[s], front[t], back[t], back[s]], 'cut', y0 > 0 ? 4 : 1);
       }
-      push(back, 'A', y0 > 0 ? 2 : 3);
-      push(front, 'A', y0 > 0 ? 2 : 4);
+      push(front, 'A', y0 > 0 ? 4 : 0);
+      push(back, 'A', y0 > 0 ? 5 : 1);
     }
   }
   return faces;
+}
+
+/** Außenecke (Schnittpunkt der Außenflächen von B) in der Biegeebene bei Biegezustand φ – für den Winkelbogen. */
+export function bendCorner(i: BendInput, phiDeg: number): { x: number; z: number; dir: [number, number] } | null {
+  const theta = rad(i.angle), phi = rad(Math.min(phiDeg, i.angle));
+  if (phi < rad(2)) return null;
+  const rk = ((i.r + i.k * i.tB) * theta) / phi;
+  const inner = i.side === 'innen';
+  const rA = inner ? rk - i.k * i.tB : rk + (1 - i.k) * i.tB;
+  const t = Math.tan(phi / 2);
+  return inner ? { x: (rA + i.tB) * t, z: -i.tB, dir: [Math.cos(phi), Math.sin(phi)] } : { x: rA * t, z: 0, dir: [Math.cos(phi), -Math.sin(phi)] };
 }

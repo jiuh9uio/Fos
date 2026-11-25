@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { profileBend, profileFaces, type BendInput } from '../calc/profileBend';
+import { bendCorner, profileBend, profileFaces, type BendInput } from '../calc/profileBend';
 import ProfileBendPage from '../modules/ProfileBendPage';
 
 afterEach(() => { cleanup(); localStorage.clear(); });
@@ -62,6 +62,15 @@ describe('Profil biegen', () => {
     expect(Math.max(...flat.flatMap((f) => f.pts.map((p) => Math.abs(p[2]))))).toBeLessThan(0.05);
   });
 
+  it('Ansicht ohne Verzerrung: Winkelbogen zeigt genau den Knickwinkel, Außenecke liegt auf beiden Außenflächen', () => {
+    for (const [angle, side] of [[45, 'innen'], [90, 'innen'], [30, 'aussen']] as const) {
+      const c = bendCorner({ ...base, angle, side, r: 4 }, angle)!;
+      expect((Math.atan2(Math.abs(c.dir[1]), c.dir[0]) * 180) / Math.PI).toBeCloseTo(angle, 9);
+      expect(c.z).toBe(side === 'innen' ? -2 : 0);
+    }
+    expect(bendCorner(base, 1)).toBeNull();
+  });
+
   it('Oberfläche: 45° antippen ändert Ausschnitt und 3D-Ansicht', () => {
     const { container, getByRole } = render(<MemoryRouter><ProfileBendPage /></MemoryRouter>);
     expect(container.textContent).toContain('37,6 mm');
@@ -69,5 +78,6 @@ describe('Profil biegen', () => {
     expect(container.textContent).toContain('15,7 mm');
     expect(container.querySelector('.pb-3d polygon')).not.toBeNull();
     expect(container.textContent).toContain('je 22,5°');
+    expect(container.querySelector('.pb-angle-mark')?.getAttribute('data-angle')).toBe('45');
   });
 });
