@@ -1,5 +1,5 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
-import { CalendarCheck, Gauge, KeyRound, DoorOpen, Footprints, Wifi, Axe, BookOpen, Bot, ShieldCheck, Calculator, ClipboardList, Globe, Hammer, Package, Stethoscope, Anvil, Boxes, Cog, Drill, LayoutGrid, Wrench, FolderKanban, Grid2x2, LayoutDashboard, Puzzle, Ruler, Settings, Shapes, Star, Table2, type LucideIcon, ListChecks, PanelsTopLeft, ShoppingCart } from 'lucide-react';
+import { Spline, CalendarCheck, Gauge, KeyRound, DoorOpen, Footprints, Wifi, Axe, BookOpen, Bot, ShieldCheck, Calculator, ClipboardList, Globe, Hammer, Package, Stethoscope, Anvil, Boxes, Cog, Drill, LayoutGrid, Wrench, FolderKanban, Grid2x2, LayoutDashboard, Puzzle, Ruler, Settings, Shapes, Star, Table2, type LucideIcon, ListChecks, PanelsTopLeft, ShoppingCart } from 'lucide-react';
 
 /**
  * Zentrale Modulregistrierung. Ein neues Modul benötigt nur einen Eintrag hier
@@ -39,6 +39,7 @@ export const MODULES: ModuleDef[] = [
     id: 'saegen', section: 'Holz & Werkstatt', path: '/saegen', title: 'Sägen', icon: Axe, status: 'fertig', description: 'Schnittgeschwindigkeit, Zähne im Eingriff, Zahnformen, Fugenverlust, Gehrungslängen',
     component: lazy(() => import('./SawingPage')),
   },
+  { id: 'profilbiegen', section: 'Holz & Werkstatt', path: '/profil-biegen', title: 'Profil biegen', icon: Spline, status: 'fertig', description: 'L- und U-Profile um die Ecke biegen: Ausklinkung, Biegezone, Zuschnitt, 3D-Ansicht und 1:1-Schablone', component: lazy(() => import('./ProfileBendPage')) },
   { id: 'programme', section: 'Holz & Werkstatt', path: '/programme', title: 'Werkstückprogramme', icon: ListChecks, status: 'fertig', description: 'Bohrungen, Lochreihen, Nuten, Falze, Taschen: Programme speichern, hochladen, Schritt für Schritt abarbeiten', component: lazy(() => import('./ProgramsPage')) },
   { id: 'geraete', section: 'Holz & Werkstatt', path: '/geraete', title: 'Meine Geräte', icon: Drill, status: 'fertig', description: 'Eigene Sägen, Fräsen und Bohrmaschinen mit Grenzwerten für die Gerätevorschläge', component: lazy(() => import('./DevicesPage')) },
   {
@@ -140,6 +141,7 @@ export const TASKS: TaskDef[] = [
     { module: 'zuschnitt', label: 'Platten aufteilen', text: 'Teile eingeben – die App zeigt, wie sie auf die Platte passen und führt Schnitt für Schnitt.' },
     { module: 'zuschnitt', path: '/zuschnitt?art=leiste', label: 'Leisten und Latten ablängen', text: 'Längen eingeben – so wenig Reststücke wie möglich.' },
     { module: 'saegen', label: 'Säge einstellen', text: 'Sägeblatt, Überstand, Gehrungslängen.' },
+    { module: 'profilbiegen', label: 'Profil um die Ecke biegen', text: 'L- oder U-Profil ausklinken und biegen – wie viel wegkommt und wo gebogen wird.' },
   ] },
   { id: 'bohren', title: 'Bohren & Fräsen', hint: 'Drehzahl, Lochbilder, Nuten', icon: Drill, tone: 'holz', goals: [
     { module: 'bohren', label: 'Bohren', text: 'Welche Drehzahl für welchen Bohrer und welches Material.' },

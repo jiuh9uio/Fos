@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.50.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.51.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -168,3 +168,7 @@ Die Diagnose heißt jetzt „Fehlersuche“ und umfasst 28 Entscheidungsbäume i
 - **Zählerstände** (`/zaehler`): Zähler je Art, Ablese-Runde, Zählerwechsel, Verbrauch je Tag/Monat (tagesanteilig), Vorjahresvergleich, Auffälligkeit nur gegenüber eigener Historie (Faktor = eigene Festlegung), CSV-Export. Logik: `src/calc/meters.ts`.
 - **Schlüssel & Ausleihe** (`/ausleihe`): Bestand mit Exemplaren, Ausgabe mit Rückgabetermin und optionaler Finger-Unterschrift (Quittung für den Hausgebrauch, keine rechtsverbindliche Signatur), Rücknahme, Verlust, Verlauf, Schlüsselbuch zum Drucken. Logik: `src/calc/loans.ts`.
 - Start-Kachel „Verwalten“ (Zähler, Schlüssel, Inventar); überfällige Ausleihen und fällige Ablesungen unter „Zu erledigen“.
+
+## Profil biegen (ab 0.51.0)
+
+`/profil-biegen`: L- und U-Profile um eine Ecke biegen. Schenkel A wird ausgeklinkt, Schenkel B gebogen. Ausschnitt innen: unten Breite = Bogenlänge der neutralen Faser (r + k·t)·θ, ab Höhe r V-förmig mit je θ/2 – nach dem Biegen schließt sich eine Gehrung. Außen: Schlitz, oben Spalt 2·(r + t + h)·sin(θ/2). Zuschnitt aus Außenmaßen: L1 + L2 − 2·(r + t)·tan(θ/2) + (r + k·t)·θ. k = 0,5 ist eine gekennzeichnete Annahme (änderbar). 3D-Ansicht mit Biegeregler (Teilbiegung bei gleicher Länge der neutralen Faser), Abwicklung, 1:1-Schablone (A4). Keine Temperaturen oder Biegeradien als Vorgabe – „laut Hersteller“. Logik: `src/calc/profileBend.ts`.

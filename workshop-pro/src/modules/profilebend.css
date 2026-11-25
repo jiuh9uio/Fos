@@ -1,0 +1,31 @@
+/* Profil biegen */
+.pb-ico { width: 40px; height: 30px; flex: none; fill: currentColor; }
+.pb-ico.line { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.pb-ico .acc { stroke: var(--accent); }
+.pb-choice { display: inline-flex; align-items: center; gap: 0.6rem; justify-content: flex-start; text-align: left; flex-wrap: wrap; }
+.pb-angles { display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); margin-bottom: 0.6rem; }
+.pb-angle { display: grid; justify-items: center; gap: 0.15rem; min-height: 96px; }
+.pb-angle strong { font-size: 1.25rem; }
+.pb-3d { display: block; width: 100%; max-height: 380px; margin: 0.4rem 0; }
+.pb-f { stroke: color-mix(in srgb, var(--text) 55%, transparent); stroke-width: 0.25; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.pb-f.A { fill: color-mix(in srgb, var(--text) 18%, var(--surface-2)); }
+.pb-f.cut { fill: color-mix(in srgb, var(--text) 32%, var(--surface-2)); }
+.pb-f.B, .pb-f.Be { fill: color-mix(in srgb, var(--text) 10%, var(--surface-2)); }
+.pb-f.Bt { fill: color-mix(in srgb, var(--accent) 38%, var(--surface-2)); }
+.pb-flat { display: block; width: 100%; max-height: 300px; margin: 0.6rem 0; }
+.pb-legA { fill: color-mix(in srgb, var(--text) 12%, var(--surface-2)); stroke: var(--text); stroke-width: 0.3; vector-effect: non-scaling-stroke; }
+.pb-legB { fill: color-mix(in srgb, var(--text) 25%, var(--surface-2)); stroke: var(--text); stroke-width: 0.3; vector-effect: non-scaling-stroke; }
+.pb-zone { fill: var(--accent); opacity: 0.85; }
+.pb-notch { fill: color-mix(in srgb, #e5534b 30%, var(--surface)); stroke: #e5534b; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.pb-hatch { stroke: #e5534b; stroke-width: 0.6; opacity: 0.6; vector-effect: non-scaling-stroke; }
+.pb-center { stroke: var(--accent); stroke-width: 1; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
+.pb-dim line { stroke: var(--muted); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.pb-dim text, .pb-label { fill: var(--text); font-weight: 600; }
+.pb-label { fill: var(--muted); }
+.acc-text { fill: #e5534b; }
+.pb-slider { display: grid; gap: 0.3rem; }
+.pb-slider input { width: 100%; accent-color: var(--accent); }
+.pb-steps { display: grid; gap: 0.6rem; padding-left: 1.3rem; }
+.pb-more { margin-top: 0.6rem; }
+.pb-more summary { cursor: pointer; color: var(--muted); }
+.pb-dim text.acc-zone { fill: var(--accent); }
