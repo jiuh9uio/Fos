@@ -1,0 +1,61 @@
+/* ───────── Zählerstände ───────── */
+.meters { min-width: 0; }
+.meters .sub-h { font-size: 1rem; margin: 1.1rem 0 0.5rem; }
+.meters .notice .variants { margin-top: 0.5rem; }
+.meters table.list { width: 100%; }
+.meters table.list td { vertical-align: top; }
+
+/* Übersicht */
+.meter-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 0.6rem; margin: 0.75rem 0; }
+.meter-tile { display: grid; grid-template-columns: auto 1fr auto; gap: 0.75rem; align-items: center; width: 100%; min-width: 0; min-height: 88px; padding: 0.8rem 0.9rem; text-align: left; font: inherit; color: var(--text); background: var(--surface-2); border: 1px solid var(--border); border-radius: 16px; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: border-color 0.15s, transform 0.15s; }
+.meter-tile:hover { border-color: var(--accent); }
+.meter-tile:active { transform: scale(0.98); }
+.meter-tile-body { display: grid; gap: 0.2rem; min-width: 0; overflow-wrap: anywhere; }
+.meter-tile-body .badge { margin-left: 0; margin-right: 0.3rem; }
+.meter-tile-go { color: var(--muted); }
+.meter-tile-icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; flex: none; color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); }
+.meter-head { display: flex; gap: 0.9rem; align-items: flex-start; min-width: 0; }
+.meter-head > div { min-width: 0; overflow-wrap: anywhere; }
+.meter-head h2 { margin: 0; font-size: clamp(1.4rem, 4vw, 1.9rem); }
+.meter-head p { margin: 0.2rem 0 0; }
+
+/* Art-Auswahl: große Knöpfe */
+.meter-kinds { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr)); gap: 0.5rem; }
+.choice-btn.meter-kind { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.35rem; min-height: 84px; text-align: center; }
+.choice-btn.meter-kind svg { color: var(--accent); }
+.meter-form { display: grid; gap: 0.9rem; }
+.meter-form .form-grid { margin-bottom: 0; }
+.meter-form input[type='text'] { margin-top: 0.4rem; }
+.meter-form .field > input[type='text']:first-of-type { margin-top: 0; }
+.meter-factor-own { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: flex-end; margin-top: 0.8rem; }
+.meter-factor-own .field { flex: 1 1 12rem; }
+
+/* Ablesung */
+.meter-read { display: grid; gap: 0.8rem; }
+.meter-read-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 0.75rem; align-items: start; }
+@media (max-width: 600px) { .meter-read-grid { grid-template-columns: 1fr; } }
+.meters input[type='date'] { width: 100%; min-width: 0; font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border); padding: 0.45rem 0.6rem; }
+.meter-big-num .num { min-height: 60px; border-width: 2px; }
+.meter-big-num .num input { min-height: 56px; font-size: 1.6rem; font-weight: 700; letter-spacing: 0.02em; }
+.meter-big-num .num .suffix { font-size: 1rem; }
+.meter-big-num.xl .num { min-height: 76px; border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); }
+.meter-big-num.xl .num input { min-height: 72px; font-size: clamp(1.8rem, 7vw, 2.6rem); text-align: center; }
+.meter-round-input { display: grid; gap: 0.35rem; margin: 0.9rem 0 0.6rem; }
+.meter-photos, .meter-details { margin-top: 0.8rem; }
+.meter-photos summary, .meter-details summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; color: var(--text); }
+.meter-details .form-grid { margin-top: 0.5rem; }
+
+/* Balkendiagramm */
+.meter-bars { display: block; width: 100%; height: auto; max-height: 260px; margin: 0.3rem 0; overflow: visible; }
+.meter-bar { fill: var(--accent); }
+.meter-bar.partial { fill: color-mix(in srgb, var(--accent) 40%, var(--surface-2)); }
+.meter-prev { stroke: var(--text); stroke-width: 1.6; stroke-dasharray: 3 2; opacity: 0.75; }
+.meter-bars-axis { stroke: var(--border); stroke-width: 1; }
+.meter-bars-label { fill: var(--muted); font-size: 8.5px; font-family: inherit; }
+
+.meter-iv .badge { margin-left: 0.4rem; }
+@media (max-width: 560px) {
+  .meter-tile { grid-template-columns: auto 1fr; }
+  .meter-tile-go { display: none; }
+  .meters table.list { font-size: 0.85rem; }
+}
