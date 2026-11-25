@@ -62,6 +62,8 @@ export function shade(color: RGB, n: V3, shine = 0, cam: Cam = ISO_CAM): string 
     // ohne diesen Anteil wirken flache Köpfe auf Produktfotos fälschlich schwarz
     k += 0.62 * smooth(0.55, 0.97, dot(n, cam.up));
     add = 255 * (Math.pow(Math.max(0, dot(n, cam.half)), 18) * shine * 0.9 + 0.34 * shine * smooth(0.5, 0.74, nx) * (1 - smooth(0.78, 0.98, nx)));
+    // dunkle Bereiche (Spannuten, Brünierung) spiegeln schwächer als blanker Stahl
+    add *= 0.35 + 0.65 * ((color[0] + color[1] + color[2]) / 765);
   }
   const c = color.map((v) => Math.max(0, Math.min(255, Math.round(v * k + add))));
   return `rgb(${c[0]},${c[1]},${c[2]})`;

@@ -28,6 +28,10 @@ export function Wall3D({ e, studs, boardWidth, spacing, thumb }: { e: WallElemen
   const face = (x0: number, x1: number, y0: number, y1: number, z: number): P2[] => [P(x0, y0, z), P(x1, y0, z), P(x1, y1, z), P(x0, y1, z)];
   const side = (x: number, y0: number, y1: number, z0: number, z1: number): P2[] => [P(x, y0, z0), P(x, y0, z1), P(x, y1, z1), P(x, y1, z0)];
   const top = (x0: number, x1: number, y: number, z0: number, z1: number): P2[] => [P(x0, y, z0), P(x1, y, z0), P(x1, y, z1), P(x0, y, z1)];
+  // Blechdicke und Lippen der Profile zur Lesbarkeit überhöht
+  const wt = T * 0.07, lip = T * 0.14;
+  /** U-Querschnitt am Profilende (Ebene x), Steg bei y0, Flansche nach y0 + h (h < 0: nach unten offen) */
+  const uEnd = (x: number, y0: number, h: number): P2[] => { const s = Math.sign(h), w = wt * s; return [P(x, y0, 0), P(x, y0, T), P(x, y0 + h, T), P(x, y0 + h, T - wt), P(x, y0 + w, T - wt), P(x, y0 + w, wt), P(x, y0 + h, wt), P(x, y0 + h, 0)]; };
   const corners = [P(0, 0, 0), P(L, 0, 0), P(0, H, 0), P(L, H, 0), P(0, 0, zf), P(L, 0, zf), P(0, H, zf), P(L, H, zf)];
   const pad = u * (thumb ? 0.04 : 0.17);
   const minX = Math.min(...corners.map((c) => c[0])) - pad * (thumb ? 1 : 3), maxX = Math.max(...corners.map((c) => c[0])) + pad * 0.4;
@@ -45,23 +49,29 @@ export function Wall3D({ e, studs, boardWidth, spacing, thumb }: { e: WallElemen
         ? <polygon points={pts(face(0, L, 0, H, -bt))} className="d3-back" />
         : <polygon points={pts(face(-u * 0.03, L + u * 0.03, 0, H + u * 0.03, -bt))} className="d3-mass" />}
       {e.insulation && <polygon points={pts(face(cover, L, rh, H - rh, T * 0.35))} className="d3-ins" />}
-      {/* Anschlussprofile unten und oben */}
-      <polygon points={pts(top(0, L, rh, 0, T))} className="d3-rail-top" />
+      {/* UW-Anschlussprofil unten: nach oben offenes U – man sieht in die Rinne hinein, am Ende den U-Querschnitt */}
+      <polygon points={pts(face(0, L, 0, rh, 0))} className="d3-rail-side" />
+      <polygon points={pts(top(0, L, wt, 0, T))} className="d3-rail-side" />
       <polygon points={pts(face(0, L, 0, rh, T))} className="d3-rail" />
-      <polygon points={pts(side(L, 0, rh, 0, T))} className="d3-rail-side" />
+      <polygon points={pts(uEnd(L, 0, rh))} className="d3-rail-top" />
+      {/* CW-Ständer: C-Profil, alle in dieselbe Richtung offen – Steg links, Flansche vorn und hinten mit Lippe */}
       {positions.filter((p) => p + sw > cover).map((p, i) => {
         const x0 = Math.max(0, p - sw / 2), x1 = Math.min(L, p + sw / 2);
         if (doors.some((d) => p > d.x + sw && p < d.x + d.w - sw)) return null;
         return (
           <g key={i} data-stud3d>
-            <polygon points={pts(side(x1, rh, H - rh, 0, T))} className="d3-stud-side" />
+            <polygon points={pts(face(x0, x1, rh, H - rh, wt))} className="d3-stud-side" />
+            <polygon points={pts(side(x0 + wt * 0.3, rh, H - rh, 0, T))} className="d3-stud-side" />
+            <polygon points={pts(side(x1, rh, H - rh, 0, lip))} className="d3-stud" />
+            <polygon points={pts(side(x1, rh, H - rh, T - lip, T))} className="d3-stud" />
             <polygon points={pts(face(x0, x1, rh, H - rh, T))} className="d3-stud" />
           </g>
         );
       })}
+      {/* UW-Anschlussprofil oben: nach unten offen, von oben sieht man den Steg */}
       <polygon points={pts(top(0, L, H, 0, T))} className="d3-rail-top" />
       <polygon points={pts(face(0, L, H - rh, H, T))} className="d3-rail" />
-      <polygon points={pts(side(L, H - rh, H, 0, T))} className="d3-rail-side" />
+      <polygon points={pts(uEnd(L, H, -rh))} className="d3-rail-side" />
       {/* Beplankung vorn, aufgeschnitten */}
       <polygon points={pts(side(cover, 0, H, T, T + bt))} className="d3-board-edge" />
       <polygon points={pts(top(0, cover, H, T, T + bt))} className="d3-board-edge" />

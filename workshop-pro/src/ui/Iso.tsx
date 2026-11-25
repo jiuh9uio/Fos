@@ -13,7 +13,9 @@ export interface Box { x: number; y: number; z: number; w: number; h: number; d:
   /** Spiralnuten: Anzahl Umdrehungen über die Länge (zwei Gänge) */
   helix?: number;
   /** umlaufende Rillen an diesen Stellen der Achse (0…1) */
-  bands?: number[] }
+  bands?: number[];
+  /** beleuchteter Körper (Mesh3D) statt Quader/Zylinder; der Quader dient dann nur als Hülle für die Zeichenreihenfolge */
+  mesh?: Facet[] }
 /** Freie Fläche im Raum (z. B. Dachfläche, Schwalbe); shade: t = hell, l = mittel, r = dunkel */
 export interface Poly { pts: P3[]; c?: string; shade?: 't' | 'l' | 'r'; key?: string; /** verdeckte Kontur: gestrichelt und durchscheinend */ hidden?: boolean }
 /** Nummerierte Markierung in der Skizze; die Erklärung steht in der Legende darunter. */
@@ -104,7 +106,9 @@ export function Iso({ boxes, polys = [], dims = [], marks = [], facets = [], lab
   const fs = (maxX - minX) * 0.034, lw = span / 380;
   return (
     <svg className={`d3 iso ${thumb ? 'd3-thumb' : ''}`} viewBox={`${minX} ${minY} ${maxX - minX} ${maxY - minY}`} role="img" aria-label={label} strokeWidth={lw}>
-      {sorted.map((b, i) => b.cyl ? (
+      {sorted.map((b, i) => b.mesh ? (
+        <g key={b.key ?? i} className="iso-b iso-mesh" data-box={b.key}>{sortFacets(b.mesh).map((f, k) => <polygon key={k} data-mesh={f.key} points={str(f.pts)} style={{ fill: f.fill, stroke: f.fill }} />)}</g>
+      ) : b.cyl ? (
         <g key={b.key ?? i} className={`iso-b iso-cyl c-${b.c ?? 'metal'}`} data-box={b.key} data-cyl={b.cyl}>
           <polygon className="iso-l" points={flat(hull([...ring(b, true), ...ring(b, false)].map(P)))} />
           <polygon className="iso-shade" style={{ fill: `url(#isoShade${b.cyl.toUpperCase()})` }} points={flat(hull([...ring(b, true), ...ring(b, false)].map(P)))} />

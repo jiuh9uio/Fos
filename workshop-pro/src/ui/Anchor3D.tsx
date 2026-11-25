@@ -4,6 +4,8 @@
  */
 import type { FischerProduct, WallId } from '../data/fischerAnchors';
 import { Iso, MarkLegend, type Box, type Mark, type Poly } from './Iso';
+import { ISO_CAM, sweepFacets, type Sweep, type V3 } from './Mesh3D';
+import { buildAnchor, buildScrew } from './parts';
 
 const W = 80, H = 60, HX = 40, HY = 36;
 
@@ -39,6 +41,29 @@ export function wallBoxes(wall: WallId): { boxes: Box[]; polys: Poly[] } {
   return { boxes, polys };
 }
 
+/**
+ * Teilebild (parts.ts, Kopf oben) als beleuchteter Körper in die Skizze legen: Achse entlang z, Spitze zur Wand bei z0,
+ * Kopf zum Betrachter. Maßstab über den Durchmesser (Teile sind mit d = 10 gebaut), höchstens maxLen lang.
+ */
+function partBox(key: string, sweeps: Sweep[], z0: number, dia: number, maxLen: number): Box {
+  const ymin = Math.min(...sweeps.map((w) => Math.min(w.y0, w.y1))), ymax = Math.max(...sweeps.map((w) => Math.max(w.y0, w.y1)));
+  const s = Math.min(dia / 10, maxLen / (ymax - ymin));
+  const place = (q: V3): V3 => [HX + q[0] * s, HY - q[2] * s, z0 + (q[1] - ymin) * s];
+  const mesh = sweeps.flatMap((w) => sweepFacets({ ...w, xf: (p) => place(w.xf ? w.xf(p) : p) }, ISO_CAM));
+  let r = 0;
+  for (const f of mesh) for (const p of f.pts) r = Math.max(r, Math.abs(p[0] - HX), Math.abs(p[1] - HY));
+  return { key, x: HX - r, y: HY - r, z: z0, w: 2 * r, h: 2 * r, d: (ymax - ymin) * s, mesh };
+}
+
+/** Teilebilder sind teuer zu beleuchten – je Teil, Lage und Größe nur einmal berechnen. */
+const PART_CACHE = new Map<string, Box>();
+function cachedPart(id: string, key: string, build: () => Sweep[], z0: number, dia: number, maxLen: number): Box {
+  const k = `${id}|${key}|${z0}|${dia}|${maxLen}`;
+  let b = PART_CACHE.get(k);
+  if (!b) { b = partBox(key, build(), z0, dia, maxLen); PART_CACHE.set(k, b); }
+  return b;
+}
+
 export function Anchor3D({ wall, product, thumb }: { wall: WallId; product?: FischerProduct; thumb?: boolean }) {
   const { boxes, polys } = wallBoxes(wall);
   const marks: Mark[] = [];
@@ -50,7 +75,7 @@ export function Anchor3D({ wall, product, thumb }: { wall: WallId; product?: Fis
     let z = 8;
     if (look === 'glue') {
       boxes.push(zc(z, 7, 9, { key: 'moertel', c: 'hot' }));
-      marks.push({ n: 2, at: [HX, HY + 8, z + 3], title: 'Zwei-Komponenten-Mörtel', text: 'Wird ins gereinigte Loch gepresst und verklebt die Ankerstange mit der Wand.' });
+      marks.push({ n: 2, at: [HX + 7, HY - 7, z + 3], title: 'Zwei-Komponenten-Mörtel', text: 'Wird ins gereinigte Loch gepresst und verklebt die Ankerstange mit der Wand.' });
       z += 12;
       boxes.push(zc(z, 26, 3.6, { key: 'ankerstange', c: 'metal' }));
       marks.push({ n: 3, at: [HX, HY + 6, z + 10], title: 'Ankerstange (Gewindestange)', text: 'Leicht drehend eindrücken. Erst nach der Aushärtezeit belasten.' });
@@ -58,21 +83,27 @@ export function Anchor3D({ wall, product, thumb }: { wall: WallId; product?: Fis
     } else if (look !== 'none') {
       const long = look === 'long' || look === 'bolt' || look === 'concrete-screw';
       const len = long ? 26 : look === 'screwin' ? 12 : 17, dia = look === 'screwin' || look === 'spiral' ? 8 : look === 'bolt' || look === 'concrete-screw' ? 5 : 6.4;
-      boxes.push(zc(z, len, dia, { key: 'duebel', c: look === 'metal' || look === 'bolt' || look === 'concrete-screw' ? 'metal' : 'back' }));
+      // Dübel als Teilebild (wie im Katalog); Kippdübel und Bolzenanker bleiben schematisch, weil ihre Teilebilder
+      // Schraube bzw. Mutter schon enthalten, die hier als eigener Montageschritt gezeigt werden
+      const real = look !== 'toggle' && look !== 'bolt';
+      const part = real ? cachedPart(look, 'duebel', () => buildAnchor(look, 0.4).filter((w) => (look !== 'metal' && look !== 'long') || (w.key !== 'schraubenkopf' && w.key !== 'antrieb')), z, dia, long ? 30 : 20) : null;
+      const plen = part ? part.d : len;
+      boxes.push(part ?? zc(z, len, dia, { key: 'duebel', c: look === 'metal' || look === 'bolt' || look === 'concrete-screw' ? 'metal' : 'back' }));
       if (look === 'toggle') boxes.push({ key: 'kippelement', x: HX - 9, y: HY - 2, z: z - 3, w: 18, h: 4, d: 3, c: 'metal' });
-      if (look === 'metal') boxes.push({ key: 'spreizstern', x: HX - 6, y: HY - 6, z: z - 1.5, w: 12, h: 12, d: 1.5, cyl: 'z', c: 'metal' });
-      marks.push({ n: 2, at: [HX, HY + 7, z + len / 2], title: product.name, text: product.how });
-      z += len + 6;
+      marks.push({ n: 2, at: [HX, HY + 9, z + plen / 2], title: product.name, text: product.how });
+      z += plen + 6;
     } else z = 6;
     boxes.push({ key: 'bauteil', x: HX - 13, y: HY - 16, z, w: 26, h: 28, d: 3, c: 'wood' });
-    marks.push({ n: marks.length + 1, at: [HX - 9, HY + 8, z + 3], title: 'Das Teil, das du aufhängst', text: 'Dicke des Teils zur Schraubenlänge dazurechnen.' });
+    marks.push({ n: marks.length + 1, at: [HX + 7, HY - 11, z + 3], title: 'Das Teil, das du aufhängst', text: 'Dicke des Teils zur Schraubenlänge dazurechnen.' });
     z += 9;
     if (look === 'glue' || look === 'bolt') {
       boxes.push(zc(z, 3.5, 8, { key: 'mutter', c: 'tool' }));
       marks.push({ n: marks.length + 1, at: [HX, HY + 7, z + 2], title: 'Scheibe und Mutter', text: 'Mit dem im Datenblatt genannten Drehmoment anziehen.' });
     } else if (look !== 'concrete-screw') {
-      boxes.push(zc(z, 20, 2.8, { key: 'schraube', c: 'tool' }), zc(z + 20, 2.2, 6.5, { key: 'schraubenkopf', c: 'tool' }));
-      marks.push({ n: marks.length + 1, at: [HX, HY + 6, z + 12], title: 'Schraube', text: look === 'none' ? 'Hält direkt im Holz.' : 'Durchmesser und Länge müssen zum Dübel passen – steht auf der Packung.' });
+      const kind = look === 'none' ? 'holzschraube' : 'spanplatte';
+      const screw = cachedPart(kind, 'schraube', () => buildScrew(kind, 0.45), z, 4.4, 26);
+      boxes.push(screw);
+      marks.push({ n: marks.length + 1, at: [HX, HY + 8, z + screw.d * 0.55], title: 'Schraube', text: look === 'none' ? 'Hält direkt im Holz.' : 'Durchmesser und Länge müssen zum Dübel passen – steht auf der Packung.' });
     }
   }
   return (

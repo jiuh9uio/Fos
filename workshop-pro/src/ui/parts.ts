@@ -5,7 +5,7 @@
  */
 import { faceFront, hexSection, layFlat, smooth, twistSection, type RGB, type Sweep } from './Mesh3D';
 
-const STEEL: RGB = [198, 206, 216], ZINC: RGB = [206, 198, 160], DARK: RGB = [38, 42, 50], NYLON: RGB = [150, 156, 164], RED: RGB = [200, 62, 54], BLUE: RGB = [70, 120, 190], MORTAR: RGB = [226, 138, 62], BLACK: RGB = [56, 60, 68], GOLD: RGB = [214, 172, 78], CARBIDE: RGB = [120, 124, 134];
+const STEEL: RGB = [198, 206, 216], ZINC: RGB = [206, 198, 160], DARK: RGB = [38, 42, 50], NYLON: RGB = [172, 177, 184], RED: RGB = [200, 62, 54], BLUE: RGB = [70, 120, 190], MORTAR: RGB = [226, 138, 62], BLACK: RGB = [56, 60, 68], GOLD: RGB = [214, 172, 78], CARBIDE: RGB = [120, 124, 134];
 
 interface Builder { sweeps: Sweep[]; y: number; add: (key: string, len: number, s: Partial<Sweep> & { radius: Sweep['radius'] }) => void }
 function builder(q = 1): Builder {
@@ -59,8 +59,8 @@ export function buildAnchor(look: string, detail = 1): Sweep[] {
     // Zwei-Komponenten-Universaldübel (z. B. DuoPower): grauer Grundkörper, rote Spreizflügel längs der Spreizzone,
     // durchgehender Schlitz, Sägezahnrippen, Sperrzungen gegen Mitdrehen am Hals
     const ang = (th: number, c: number) => Math.abs(Math.atan2(Math.sin(th - c), Math.cos(th - c)));
-    const wing = (th: number) => two && (ang(th, 0.55) < 0.42 || ang(th, 0.55 + Math.PI) < 0.42);
-    const slot = (th: number) => ang(th, 2.1) < 0.09 || ang(th, 2.1 + Math.PI) < 0.09;
+    const wing = (th: number) => two && (ang(th, 1.15) < 0.45 || ang(th, 1.15 + Math.PI) < 0.45);
+    const slot = (th: number) => ang(th, 2.25) < 0.09 || ang(th, 2.25 + Math.PI) < 0.09;
     b.add('spitze', d * 0.35, { color: NYLON, shine: 0.25, rings: 4, seg: 64, radius: (t) => R * (0.5 + 0.45 * t), colorAt: (th) => (wing(th) ? RED : NYLON), capTop: false });
     b.add('spreizzone', len * 0.62, { color: NYLON, shine: 0.25, rings: len * 2.2, seg: 96, radius: () => R, section: (th, t) => (slot(th) ? 0.55 : (wing(th) ? 1.03 : 1) * (0.9 + 0.1 * frac(t * (look === 'long' ? 16 : 9)))), colorAt: (th) => (slot(th) ? DARK : wing(th) ? RED : NYLON), capTop: false });
     b.add('hals', len * 0.3, { color: NYLON, shine: 0.25, radius: () => R * 0.97, rings: 6, seg: 96, section: (th, t) => (ang(th, 0) < 0.07 || ang(th, Math.PI) < 0.07 ? 1 + 0.22 * smooth(0.1, 0.6, t) * (1 - smooth(0.6, 0.75, t)) : 1), capTop: false });
@@ -140,14 +140,17 @@ export function buildSawBlade(teeth = 24, detail = 1): Sweep[] {
   };
   const tip = (th: number) => frac((th * z) / (2 * Math.PI)) < 0.14;
   const at = (dz: number, rot = 0, sx = 0, sy = 0) => (p: [number, number, number]): [number, number, number] => { const r = faceFront(p), c = Math.cos(rot), s = Math.sin(rot), x = r[0] + sx, y = r[1] + sy; return [x * c - y * s, x * s + y * c, r[2] + dz]; };
-  const slots: Sweep[] = [0, 1, 2, 3].map((k) => {
-    const n = Math.round((z * (k + 0.5)) / 4), a = -((n + 0.985) * 2 * Math.PI) / z;
-    // schmaler Schlitz vom Spanraum nach innen, am Ende eine kleine Bohrung (verhindert Risse)
-    return { key: 'dehnungsschlitz', cx: 0, cz: 0, y0: 0.8, y1: 0.85, rings: 2, seg: 24, radius: () => R * 0.07, section: (th: number) => 1 / Math.pow(Math.pow(Math.abs(Math.cos(th)), 6) + Math.pow(Math.abs(Math.sin(th)) / 0.13, 6), 1 / 6), color: DARK, capTop: true, depthBias: 500, xf: at(0, a, R * (1 - deep) - R * 0.07 + 0.3, 0) };
-  });
+  // flaches Teil auf der Blattfläche: Länge 2·half in radialer Richtung, Breite half·ratio quer dazu, Mitte bei Radius rc, Winkel th
+  const plate = (key: string, half: number, ratio: number, rc: number, th: number, color: RGB, shine = 0): Sweep => ({ key, cx: 0, cz: 0, y0: 0.8, y1: 0.86, rings: 2, seg: 20, radius: () => half, section: (a: number) => 1 / Math.pow(Math.pow(Math.abs(Math.cos(a)), 6) + Math.pow(Math.abs(Math.sin(a)) / ratio, 6), 1 / 6), color, shine, capTop: true, depthBias: 500, xf: at(0, -th, rc, 0) });
+  const pitch = (2 * Math.PI) / z;
+  // vier Dehnungsschlitze, jeweils aus einem Spanraum nach innen
+  const slots = [0, 1, 2, 3].map((k) => { const n = Math.round((z * (k + 0.5)) / 4), th = (n + 0.985) * pitch, len = R * 0.17, r0 = R * (1 - deep) + 0.6; return plate('dehnungsschlitz', len / 2, 0.11, r0 - len / 2, th, DARK); });
+  // aufgelötete Hartmetallschneide an jeder Zahnbrust
+  const tips = Array.from({ length: z }, (_, i) => plate('schneide', R * 0.03, Math.min(1.4, (0.13 * pitch * R) / (R * 0.06)), R * 0.965, (i + 0.065) * pitch, CARBIDE, 0.5));
   return [
     { key: 'stammblatt', cx: 0, cz: 0, y0: -0.8, y1: 0.8, rings: 2, seg: Math.max(120, Math.round(z * 18 * detail)), radius: () => R, section: tooth, color: STEEL, colorAt: (th) => (tip(th) ? CARBIDE : STEEL), shine: 0.7, capTop: true, xf: at(0) },
     ...slots,
+    ...tips,
     { key: 'flansch', cx: 0, cz: 0, y0: 0.8, y1: 1.4, rings: 2, seg: 48, radius: () => R * 0.3, color: [170, 178, 190], shine: 0.5, capTop: true, depthBias: 500, xf: at(0) },
     { key: 'bohrung', cx: 0, cz: 0, y0: 1.4, y1: 1.5, rings: 2, seg: 32, radius: () => R * 0.12, color: DARK, capTop: true, depthBias: 501, xf: at(0) },
   ];
