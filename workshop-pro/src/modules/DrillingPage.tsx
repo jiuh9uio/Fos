@@ -59,10 +59,10 @@ export default function DrillingPage() {
   const ok = errors.length === 0 && Number.isFinite(n);
   const vcReal = ok ? vcFromRpm(n, s.d) : NaN;
   const vf = ok ? attempt(() => feedRate(n, s.feed)) : {};
-  const time = vf.value !== undefined ? attempt(() => drillTime(s.depth, vf.value!, s.extra)) : {};
+  const tip = Number.isFinite(s.d) && s.d > 0 ? tipLength(s.d, tool.tipAngle) : 0;
+  const time = vf.value !== undefined ? attempt(() => drillTime(s.depth, vf.value!, s.extra, tip)) : {};
   const vol = attempt(() => holeVolume(s.d, s.depth, tool.tipAngle));
   const sink = attempt(() => countersinkDepth(s.sinkD, s.d, s.sinkAngle));
-  const tip = Number.isFinite(s.d) && s.d > 0 ? tipLength(s.d, tool.tipAngle) : 0;
 
   return (
     <>
@@ -135,8 +135,8 @@ export default function DrillingPage() {
             </div>
             <Notice>Für Vorschübe sind keine Richtwerte hinterlegt – sie hängen stark von Werkzeug, Werkstoff und Maschine ab. Die Zeit gilt für maschinellen, konstanten Vorschub ohne Entspanhübe.</Notice>
             <Steps
-              formula={['vf = n · f', 'th = (t + la) / vf', 'V = π · d² / 4 · (t + l_Spitze / 3)', 'l_Spitze = (d / 2) / tan(σ / 2)']}
-              steps={[`vf = ${fmt(n, 0)} · ${fmt(s.feed, 3)} = ${fmt(vf.value, 1)} mm/min`, `th = (${fmt(s.depth, 2)} + ${fmt(s.extra, 2)}) / ${fmt(vf.value, 1)} = ${fmt(time.value, 4)} min = ${fmt(time.value * 60, 1)} s`, `V = π · ${fmt(s.d, 2)}² / 4 · (${fmt(s.depth, 2)} + ${fmt(tip, 3)} / 3) = ${fmt(vol.value, 1)} mm³`]}
+              formula={['vf = n · f', 'th = (t + l_Spitze + la) / vf', 'V = π · d² / 4 · (t + l_Spitze / 3)', 'l_Spitze = (d / 2) / tan(σ / 2)']}
+              steps={[`vf = ${fmt(n, 0)} · ${fmt(s.feed, 3)} = ${fmt(vf.value, 1)} mm/min`, `th = (${fmt(s.depth, 2)} + ${fmt(tip, 3)} + ${fmt(s.extra, 2)}) / ${fmt(vf.value, 1)} = ${fmt(time.value, 4)} min = ${fmt(time.value * 60, 1)} s`, `V = π · ${fmt(s.d, 2)}² / 4 · (${fmt(s.depth, 2)} + ${fmt(tip, 3)} / 3) = ${fmt(vol.value, 1)} mm³`]}
             />
           </>
         ) : null}

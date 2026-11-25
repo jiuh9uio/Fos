@@ -82,4 +82,11 @@ describe('Leistenzuschnitt', () => {
     expect(optimizeLinear([], [st()], opt).errors.length).toBeGreaterThan(0);
     expect(optimizeLinear([p('a', 5, 1)], [], opt).errors.length).toBeGreaterThan(0);
   });
+
+  it('Anschnitt enthält die Fuge: kleiner als die Fuge (aber > 0) ist nicht ausführbar', () => {
+    // 2 mm Anschnitt bei 3 mm Fuge: der Sägeschnitt verbraucht mehr als eingeplant
+    expect(optimizeLinear([p('a', 500, 1)], [st()], { kerf: 3, minRest: 100, trimStart: 2 }).errors.join(' ')).toMatch(/Anschnitt/);
+    expect(optimizeLinear([p('a', 500, 1)], [st()], { kerf: 3, minRest: 100, trimStart: 3 }).errors).toEqual([]);
+    expect(optimizeLinear([p('a', 500, 1)], [st()], { kerf: 3, minRest: 100, trimStart: 0 }).errors).toEqual([]);
+  });
 });

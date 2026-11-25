@@ -58,7 +58,7 @@ export function cabinetShopping(i: CabinetInput, r: CabinetResult, o: CabinetSho
   }
   if (r.edgeLength > 0) {
     const m = (r.edgeLength * o.qty) / 1000;
-    add('kante', 'Kanten', `Kantenband ${fm(i.edgeThickness)} mm, Breite passend zu ${fm(i.thickness)} mm`, Math.ceil(m * (1 + o.edgeWastePercent / 100) * 10) / 10, 'm', `${fm(m, 2)} m netto + ${fm(o.edgeWastePercent)} % für Überstand und Verschnitt`);
+    add('kante', 'Kanten', `Kantenband ${fm(i.edgeThickness)} mm, Breite passend zu ${fm(i.thickness)} mm`, Math.ceil(m * (1 + o.edgeWastePercent / 100) * 10 - 1e-9) / 10, 'm', `${fm(m, 2)} m netto + ${fm(o.edgeWastePercent)} % für Überstand und Verschnitt`);
   }
   const hasPlinth = r.parts.some((p) => p.key === 'sockel');
   add('verbinder', 'Beschläge', 'Korpusverbinder für die Eckverbindungen', (4 + (hasPlinth ? 2 : 0)) * o.connectorsPerJoint * o.qty, 'Stück', `${4 + (hasPlinth ? 2 : 0)} Verbindungen je Korpus (Seiten an Ober-/Unterboden${hasPlinth ? ', Sockelblende' : ''}) × ${o.connectorsPerJoint} – Art frei wählbar (Dübel, Exzenter, Schrauben)`);

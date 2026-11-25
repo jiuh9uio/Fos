@@ -38,6 +38,13 @@ describe('Korpus-Einkaufsliste', () => {
     expect(q(s, 'kante')).toBe(Math.ceil((r.edgeLength / 1000) * 1.1 * 10) / 10);
   });
 
+  it('Kantenband: glatte Werte werden nicht durch Rundungsrauschen um 0,1 m erhöht', () => {
+    // 7 m + 10 % = 7,7 m (Gleitkomma: 7 · 1,1 · 10 = 77,00000000000001 → früher 7,8 m)
+    expect(q(cabinetShopping(input, { ...r, edgeLength: 7000 }, { ...O, edgeWastePercent: 10 }, 'Spanplatte', 'HDF'), 'kante')).toBe(7.7);
+    expect(q(cabinetShopping(input, { ...r, edgeLength: 6000 }, { ...O, edgeWastePercent: 5 }, 'Spanplatte', 'HDF'), 'kante')).toBe(6.3);
+    expect(q(cabinetShopping(input, { ...r, edgeLength: 7001 }, { ...O, edgeWastePercent: 10 }, 'Spanplatte', 'HDF'), 'kante')).toBe(7.8);
+  });
+
   it('ohne Türen und ohne Rückwand entfallen die Positionen', () => {
     const i2 = { ...input, doors: 0, backType: 'ohne' as const };
     const s = cabinetShopping(i2, cabinet(i2), O, 'Spanplatte', 'HDF');

@@ -76,3 +76,13 @@ describe('Smarter Einkauf', () => {
     expect(storeSearchUrl('Dübel', 'alle')).toContain('Baumarkt');
   });
 });
+
+describe('Lager mit doppelten Artikeln', () => {
+  it('zählt den Bestand gleichnamiger Lagerartikel zusammen', async () => {
+    const { smartPlan } = await import('./smartShopping');
+    const plan = smartPlan({ lists: [{ title: 'Bad', items: [{ name: 'Silikon weiß', unit: 'Stück', qty: 5 }] }], manual: [], stock: [{ name: 'Silikon weiß', unit: 'Stück', qty: 2, minQty: 0, price: null }, { name: 'Silikon weiß', unit: 'Stück', qty: 2, minQty: 0, price: null }], useStock: true, reorder: false, prices: {} } as never);
+    const row = plan.rows.find((r: { name: string }) => r.name === 'Silikon weiß')!;
+    expect(row.fromStock).toBe(4);
+    expect(row.buy).toBe(1);
+  });
+});

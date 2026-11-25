@@ -1,5 +1,6 @@
 /** Elektro-Messprotokolle (Dokumentation von Sichtprüfung und Messwerten je Stromkreis). */
 import { DEFAULT_LIMITS, type CircuitRow, type InspectionLimits } from '../calc/inspection';
+import { today } from '../calc/maintenance';
 import { uid } from '../core/num';
 import { createStore, useStore } from './storage';
 
@@ -47,7 +48,7 @@ export const newCircuit = (name = ''): CircuitRow => ({ id: uid('sk'), name, cha
 
 export function addInspection(title: string): Inspection {
   const p: Inspection = {
-    id: uid('prf'), title: title.trim() || 'Messprotokoll', kind: 'erstpruefung', date: new Date().toISOString().slice(0, 10), object: '', client: '', inspector: '', device: '', deviceAssetId: '', assetId: '', network: 'TN-S',
+    id: uid('prf'), title: title.trim() || 'Messprotokoll', kind: 'erstpruefung', date: today(), object: '', client: '', inspector: '', device: '', deviceAssetId: '', assetId: '', network: 'TN-S',
     limits: { ...DEFAULT_LIMITS }, visual: VISUAL_DEFAULT.map((text) => ({ id: uid('sp'), text, state: '' })), circuits: [newCircuit('Stromkreis 1')], notes: '', result: '',
   };
   inspectionStore.set((l) => [p, ...l]);
@@ -60,7 +61,7 @@ export function duplicateInspection(id: string): Inspection | null {
   if (!src) return null;
   // Vorlage für die nächste Prüfung: Stromkreise und Sichtprüfpunkte bleiben, Messwerte und Beurteilung nicht
   const copy: Inspection = {
-    ...structuredClone(src), id: uid('prf'), title: `${src.title} (neu)`, date: new Date().toISOString().slice(0, 10), kind: 'wiederholung', result: '', notes: '',
+    ...structuredClone(src), id: uid('prf'), title: `${src.title} (neu)`, date: today(), kind: 'wiederholung', result: '', notes: '',
     visual: src.visual.map((v) => ({ ...v, id: uid('sp'), state: '' as const })),
     circuits: src.circuits.map((c) => ({ ...c, id: uid('sk'), rpe: NaN, riso: NaN, zs: NaN, rcdTime: NaN, rcdCurrent: NaN })),
   };

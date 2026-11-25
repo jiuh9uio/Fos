@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, BookOpen, Check, Footprints, Plus, RotateCcw } from 'lucide-react';
 import { DEFECTS, guideForDefect } from '../data/defects';
 import { readJson, writeJson } from '../store/storage';
-import { addRoomTask, checkRoom, floorRank, openTasks, roundOrder, toggleRoomTask, useRooms, type Priority } from '../store/rooms';
+import { addRoomTask, checkedLabel, checkRoom, floorRank, openTasks, roundOrder, toggleRoomTask, useRooms, type Priority } from '../store/rooms';
 import { Card, PageHeader, Stat } from '../ui/components';
 import { Photos } from '../ui/Photos';
 import { reward } from '../ui/reward';
@@ -13,11 +13,6 @@ const KEY = 'wp.draft.rundgang';
 interface RoundState { area: string; index: number; running: boolean; results: Record<string, 'ok' | 'mangel'>; startedAt: string }
 const EMPTY: RoundState = { area: 'alle', index: 0, running: false, results: {}, startedAt: '' };
 const GROUPS = [...new Set(DEFECTS.map((d) => d.group))];
-const ago = (iso?: string) => {
-  if (!iso) return 'noch nie angesehen';
-  const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000);
-  return days <= 0 ? 'heute angesehen' : days === 1 ? 'gestern angesehen' : `vor ${days} Tagen angesehen`;
-};
 
 /** Rundgang fürs Tablet: Raum für Raum ansehen, mit einem Tipp „in Ordnung“ oder Mangel melden. */
 export default function RundgangPage() {
@@ -96,7 +91,7 @@ export default function RundgangPage() {
       </div>
       <Card>
         <div className="round-head">
-          <div><h2>{r.name}</h2><p className="muted">{[r.area, r.kind].filter(Boolean).join(' · ')} · {ago(r.lastCheck)}</p></div>
+          <div><h2>{r.name}</h2><p className="muted">{[r.area, r.kind].filter(Boolean).join(' · ')} · {checkedLabel(r.lastCheck)}</p></div>
           <Link className="btn small" to={`/raeume?id=${r.id}`}>Raum öffnen</Link>
         </div>
         {r.note && <p className="small">{r.note}</p>}

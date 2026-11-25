@@ -1,4 +1,5 @@
 /** Material- und Lagerverwaltung: Artikel, Bestandsbuchungen mit Historie, Bestellvorschlag. */
+import { today } from '../calc/maintenance';
 import { uid } from '../core/num';
 import { createStore, useStore } from './storage';
 
@@ -44,7 +45,7 @@ export const updateArticle = (id: string, p: Partial<Omit<Article, 'qty' | 'id'>
 export const removeArticle = (id: string) => stockStore.set((db) => ({ ...db, articles: db.articles.filter((a) => a.id !== id), movements: db.movements.filter((m) => m.articleId !== id) }));
 
 /** Bestandsbuchung. Wirft, wenn der Bestand negativ würde oder die Menge ungültig ist. */
-export function book(articleId: string, delta: number, reason: string, ref = '', date = new Date().toISOString().slice(0, 10)): Movement {
+export function book(articleId: string, delta: number, reason: string, ref = '', date = today()): Movement {
   if (!Number.isFinite(delta) || delta === 0) throw new Error('Die Buchungsmenge muss eine Zahl ungleich 0 sein.');
   const art = stockStore.get().articles.find((a) => a.id === articleId);
   if (!art) throw new Error('Artikel nicht gefunden.');

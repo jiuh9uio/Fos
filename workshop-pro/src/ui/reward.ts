@@ -20,7 +20,9 @@ export const erfolgeStore = createStore<Erfolge>('wp.erfolge', EMPTY, (raw) => {
 export const useErfolge = () => useStore(erfolgeStore);
 
 /** Zählerstand fortschreiben; neuer Tag setzt „heute“ zurück, aufeinanderfolgende Tage verlängern die Serie. */
-export function countReward(e: Erfolge, kind: RewardKind, today = dayOf(), yesterday = dayOf(new Date(Date.now() - 86400000))): Erfolge {
+/** Vortag als Kalendertag (nicht „jetzt − 24 h“ – das verfehlt nach der Zeitumstellung den Vortag). */
+const dayBefore = (day: string) => { const [y, m, d] = day.split('-').map(Number); return dayOf(new Date(y, m - 1, d - 1, 12)); };
+export function countReward(e: Erfolge, kind: RewardKind, today = dayOf(), yesterday = dayBefore(today)): Erfolge {
   const sameDay = e.day === today;
   const base: Erfolge = sameDay ? e : { ...e, day: today, today: 0, ticks: 0, streak: e.day === yesterday ? e.streak + 1 : 1 };
   return kind === 'tick' ? { ...base, ticks: base.ticks + 1 } : { ...base, today: base.today + 1, total: base.total + 1 };

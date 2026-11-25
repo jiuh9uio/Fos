@@ -125,8 +125,27 @@ export function addLog(assetId: string, entry: Omit<LogEntry, 'id'>): LogEntry {
 }
 export const updateLog = (assetId: string, logId: string, p: Partial<LogEntry>) =>
   assetStore.set((db) => ({ ...db, assets: db.assets.map((a) => (a.id === assetId ? { ...a, log: a.log.map((l) => (l.id === logId ? { ...l, ...p } : l)) } : a)) }));
-export const removeLog = (assetId: string, logId: string) =>
-  assetStore.set((db) => ({ ...db, assets: db.assets.map((a) => (a.id === assetId ? { ...a, log: a.log.filter((l) => l.id !== logId) } : a)) }));
+/**
+ * Historieneintrag löschen. Hatte er die Aufgabe fortgeschrieben, gilt danach wieder der jüngste verbleibende
+ * Eintrag dieser Aufgabe („zuletzt durchgeführt“ entsteht nur aus der Historie).
+ */
+export function removeLog(assetId: string, logId: string) {
+  assetStore.set((db) => ({
+    ...db,
+    assets: db.assets.map((a) => {
+      if (a.id !== assetId) return a;
+      const gone = a.log.find((l) => l.id === logId);
+      const log = a.log.filter((l) => l.id !== logId);
+      if (!gone?.taskId) return { ...a, log };
+      const tasks = a.tasks.map((t) => {
+        if (t.id !== gone.taskId || t.lastDone !== gone.date) return t;
+        const last = log.filter((l) => l.taskId === t.id && /^\d{4}-\d{2}-\d{2}$/.test(l.date)).reduce((m, l) => (l.date > m ? l.date : m), '');
+        return { ...t, lastDone: last };
+      });
+      return { ...a, log, tasks };
+    }),
+  }));
+}
 
 export const assetCost = (a: Asset) => a.log.reduce((s, l) => s + (Number.isFinite(l.cost) ? l.cost : 0), 0);
 export const openIssues = (a: Asset) => a.log.filter((l) => l.open);

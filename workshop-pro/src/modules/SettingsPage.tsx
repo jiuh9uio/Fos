@@ -1,3 +1,4 @@
+import { today } from '../calc/maintenance';
 import { useEffect, useState } from 'react';
 import { applyTheme, updateSettings, useSettings, type Theme } from '../store/settings';
 import type { LengthUnit } from '../core/units';
@@ -72,7 +73,7 @@ export default function SettingsPage() {
             const url = URL.createObjectURL(new Blob([JSON.stringify(createBackup(__APP_VERSION__))], { type: 'application/json' }));
             const a = document.createElement('a');
             a.href = url;
-            a.download = `workshop-pro-sicherung-${new Date().toISOString().slice(0, 10)}.json`;
+            a.download = `workshop-pro-sicherung-${today()}.json`;
             a.click();
             setTimeout(() => URL.revokeObjectURL(url), 2000);
           }}>Datensicherung erstellen</button>
@@ -92,7 +93,7 @@ export default function SettingsPage() {
           }} />
         </div>
         {msg && <Notice kind="error">{msg}</Notice>}
-        <p className="muted small">Die Datensicherung enthält alles: Projekte, Inventar mit Wartungshistorie, Lager, eigene Werte, Reststücke und Einstellungen. Sie ist auch der Weg, den Datenstand auf ein anderes Gerät zu übertragen (z. B. vom PC aufs Handy).</p>
+        <p className="muted small">Die Datensicherung enthält alle Einträge: Projekte, Räume und Mängel, Plan, Zähler, Ausleihe, Inventar mit Wartungshistorie, Lager, eigene Werte, Reststücke und Einstellungen. Fotos sind nicht enthalten – sie bleiben auf dem jeweiligen Gerät. Sie ist auch der Weg, den Datenstand auf ein anderes Gerät zu übertragen (z. B. vom PC aufs Handy).</p>
         <Field label="Web-Adresse der App (für QR-Codes)" help="Nur nötig im Windows-Programm: die Adresse, unter der die Web-App erreichbar ist. Leer = aktuelle Adresse.">
           <input type="text" value={s.appUrl} placeholder="https://…/werkstatt/" onChange={(e) => updateSettings({ appUrl: e.target.value })} />
         </Field>

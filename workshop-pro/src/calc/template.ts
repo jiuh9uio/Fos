@@ -26,11 +26,13 @@ export function tiles(width: number, maxWidth: number, overlap = 10): Tile[] {
 /**
  * Riss für das Zinkenbrett (Blick auf das Hirnholz): Die Schwalbe ist an der Außenfläche des
  * Zinkenbretts breit und an der Innenfläche schmal. Liefert die Trapeze über die Brettdicke `thickness`.
- * Bei Überstand liegt die Innenfläche etwas vor der Grundlinie des Schwalbenbretts – die Positionen
- * werden entlang der Flanke anteilig bestimmt.
+ * Zusammengesteckt liegt die Grundlinie des Schwalbenbretts an der Innenfläche des Zinkenbretts; bei
+ * Überstand ragt das Schwalbenbrett um (Zinkentiefe − Brettdicke) über die Außenfläche hinaus. Die
+ * Außenfläche liegt deshalb um diesen Überstand hinter der Brettstirn – die Positionen dort werden
+ * entlang der Flanke anteilig bestimmt, an der Innenfläche gelten die Maße der Grundlinie.
  */
 export function pinBoardSegments(r: DovetailResult, thickness: number): DovetailSegment[] {
-  const k = r.depth > 0 ? thickness / r.depth : 1;
+  const k = r.depth > 0 ? Math.max(0, r.depth - thickness) / r.depth : 0;
   const at = (end: number, base: number) => end + (base - end) * k;
-  return r.segments.map((s) => ({ type: s.type, x0End: s.x0End, x1End: s.x1End, x0Base: at(s.x0End, s.x0Base), x1Base: at(s.x1End, s.x1Base) }));
+  return r.segments.map((s) => ({ type: s.type, x0End: at(s.x0End, s.x0Base), x1End: at(s.x1End, s.x1Base), x0Base: s.x0Base, x1Base: s.x1Base }));
 }

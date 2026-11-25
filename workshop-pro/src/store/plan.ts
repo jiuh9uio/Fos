@@ -97,9 +97,18 @@ export function addPlanTask(p: PlanInput, today = todayStr()): PlanTask {
   return t;
 }
 
-export function updatePlanTask(id: string, p: PlanInput) {
+/**
+ * Aufgabe ändern. Wird das Startdatum dabei in die Vergangenheit verlegt, gilt wie beim Anlegen: Termine vor heute
+ * zählen nicht als überfällig (sonst stünde die Aufgabe sofort wochenlang „überfällig“ da).
+ */
+export function updatePlanTask(id: string, p: PlanInput, today = todayStr()) {
   const c = clean(p);
-  planStore.set((all) => all.map((t) => (t.id === id ? { ...t, ...c } : t)));
+  const yesterday = addDays(today, -1);
+  planStore.set((all) => all.map((t) => {
+    if (t.id !== id) return t;
+    const moved = c.start !== t.start && c.start < today && (!t.doneThrough || t.doneThrough < yesterday);
+    return { ...t, ...c, doneThrough: moved ? yesterday : t.doneThrough };
+  }));
 }
 export const removePlanTask = (id: string) => planStore.set((all) => all.filter((t) => t.id !== id));
 export const setPlanPaused = (id: string, paused: boolean, today = todayStr()) =>

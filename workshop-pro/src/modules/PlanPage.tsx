@@ -4,7 +4,7 @@ import { AlertTriangle, BookOpen, CalendarDays, Check, ChevronLeft, ChevronRight
 import { addDays, daysBetween, describeRule, fmtDate, fmtDay, isDate, mondayOf, nextDue, normalizeRule, parts, relDay, RULE_KINDS, RULE_LABEL, todayStr, upcoming, weekday, WEEKDAY_LONG, WEEKDAY_SHORT, type RuleKind } from '../calc/recurrence';
 import { GUIDES, GUIDE_TRADES } from '../data/guides';
 import { PLAN_TEMPLATES, TEMPLATE_GROUPS, type PlanTemplate } from '../data/planTemplates';
-import { addPlanTask, completePlanTask, dueToday, doneTodayCount, removePlanTask, setPlanPaused, skipPlanTask, tasksOnDay, undoPlanEntry, updatePlanTask, usePlan, type DueItem, type PlanTask } from '../store/plan';
+import { addPlanTask, completePlanTask, planStore, dueToday, doneTodayCount, removePlanTask, setPlanPaused, skipPlanTask, tasksOnDay, undoPlanEntry, updatePlanTask, usePlan, type DueItem, type PlanTask } from '../store/plan';
 import { addRoomTask, useRooms, type HotelRoom, type Priority } from '../store/rooms';
 import { Card, Field, Notice, PageHeader, Stat, Tabs } from '../ui/components';
 import { reward } from '../ui/reward';
@@ -355,9 +355,9 @@ function PlanEditor({ editing, today, onSaved, onCancel }: { editing: PlanTask |
     try {
       const input = { title: d.title, rule: r, start: d.start, roomId: d.roomId, guideId: d.guideId, note: d.note, minutes: Number.isFinite(minutes) ? minutes : undefined, templateId: d.templateId };
       if (editing) {
-        updatePlanTask(editing.id, input);
+        updatePlanTask(editing.id, input, today);
         reward('done', `Gespeichert: ${d.title.trim()}`);
-        onSaved(nextDue({ ...editing, rule: r, start: d.start }));
+        onSaved(nextDue(planStore.get().find((t) => t.id === editing.id) ?? { ...editing, rule: r, start: d.start }));
       } else {
         const t = addPlanTask(input, today);
         reward('done', `Im Plan: ${t.title}`);

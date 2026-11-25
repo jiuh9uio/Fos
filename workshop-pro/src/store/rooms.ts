@@ -17,7 +17,24 @@ const valid = (r: unknown): r is HotelRoom => {
   const x = r as HotelRoom;
   return !!x && typeof x.id === 'string' && typeof x.name === 'string';
 };
-export const roomStore = createStore<HotelRoom[]>('wp.rooms', [], (raw) => (Array.isArray(raw) ? raw.filter(valid).map((r) => ({ ...r, area: r.area ?? '', kind: r.kind ?? 'Sonstiges', status: r.status in ROOM_STATUS ? r.status : 'ok', note: r.note ?? '', tasks: Array.isArray(r.tasks) ? r.tasks : [] })) : []));
+const str = (v: unknown, fb: string) => (typeof v === 'string' ? v : fb);
+/** Aufgaben aus gespeicherten Daten: ohne Kennung oder Titel nicht bedienbar (Abhaken träfe sonst alle ohne Kennung). */
+function normTasks(raw: unknown): RoomTask[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((t): t is RoomTask => !!t && typeof t === 'object' && typeof (t as RoomTask).id === 'string' && typeof (t as RoomTask).title === 'string')
+    .map((t) => ({ ...t, done: t.done === true, createdAt: str(t.createdAt, new Date(0).toISOString()), priority: t.priority === 'dringend' ? 'dringend' : 'normal' }));
+}
+export function normalizeRooms(raw: unknown): HotelRoom[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter(valid).map((r) => ({
+    ...r, area: str(r.area, ''), kind: str(r.kind, 'Sonstiges'),
+    // eigene Schlüssel prüfen – „toString“ o. Ä. aus dem Objekt-Prototyp ist kein Zustand
+    status: typeof r.status === 'string' && Object.prototype.hasOwnProperty.call(ROOM_STATUS, r.status) ? r.status : 'ok',
+    note: str(r.note, ''), tasks: normTasks(r.tasks),
+  }));
+}
+export const roomStore = createStore<HotelRoom[]>('wp.rooms', [], normalizeRooms);
 export const useRooms = () => useStore(roomStore);
 
 const blank = (name: string, area: string, kind: string): HotelRoom => ({ id: uid('rm'), name, area: area.trim(), kind, status: 'ok', note: '', tasks: [], createdAt: new Date().toISOString() });
@@ -64,11 +81,26 @@ export function toggleRoomTask(id: string, taskId: string) {
     return { ...r, tasks, status: !open && r.status === 'mangel' ? 'ok' : open && r.status === 'ok' ? 'mangel' : r.status };
   }));
 }
-export const removeRoomTask = (id: string, taskId: string) => roomStore.set((all) => all.map((r) => (r.id === id ? { ...r, tasks: r.tasks.filter((t) => t.id !== taskId) } : r)));
+/** Entfernt eine Aufgabe; war es der letzte offene Mangel, wird aus „Mangel“ wieder „In Ordnung“. */
+export function removeRoomTask(id: string, taskId: string) {
+  roomStore.set((all) => all.map((r) => {
+    if (r.id !== id) return r;
+    const tasks = r.tasks.filter((t) => t.id !== taskId);
+    return { ...r, tasks, status: r.status === 'mangel' && !tasks.some((t) => !t.done) ? 'ok' : r.status };
+  }));
+}
 
 /** Raum beim Rundgang angesehen; ohne offene Mängel gilt er danach als „in Ordnung“ (gesperrte Räume bleiben gesperrt). */
 export function checkRoom(id: string, at = new Date().toISOString()) {
   roomStore.set((all) => all.map((r) => (r.id === id ? { ...r, lastCheck: at, status: openTasks(r).length === 0 && r.status === 'mangel' ? 'ok' : r.status } : r)));
+}
+
+/** „heute / gestern / vor n Tagen angesehen“ nach Kalendertagen in Ortszeit (nicht nach 24-Stunden-Blöcken). */
+export function checkedLabel(iso: string | undefined, now = new Date()): string {
+  const t = iso ? new Date(iso) : null;
+  if (!t || Number.isNaN(t.getTime())) return 'noch nie angesehen';
+  const days = Math.round((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(t.getFullYear(), t.getMonth(), t.getDate())) / 86400000);
+  return days <= 0 ? 'heute angesehen' : days === 1 ? 'gestern angesehen' : `vor ${days} Tagen angesehen`;
 }
 
 /** Stockwerk als Zahl für die Reihenfolge: Keller vor Erdgeschoss vor 1. OG … vor Dach; sonst ans Ende. */

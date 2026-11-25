@@ -109,9 +109,11 @@ export function smartPlan(i: SmartInput): SmartPlan {
     if (i.useStock && row && projectKeys.has(key) && a.qty > 0) {
       // nur abziehen, was über dem Mindestbestand liegt – der soll im Lager bleiben
       const free = Math.max(0, a.qty - Math.max(0, a.minQty));
-      row.fromStock = round(Math.min(row.need, free));
+      // mehrere Lagerartikel gleichen Namens/gleicher Einheit: Bestände zusammenzählen
+      const before = row.fromStock;
+      row.fromStock = round(Math.min(row.need, before + free));
       if (row.price === undefined && a.price !== null && a.price >= 0) row.price = a.price;
-      if (typeof row.price === 'number') savedByStock += row.fromStock * row.price;
+      if (typeof row.price === 'number') savedByStock += (row.fromStock - before) * row.price;
     }
     if (i.reorder && a.minQty > 0 && a.qty < a.minQty) add(a.name, a.unit, round(a.minQty - a.qty), 'Lager: Mindestbestand', a.name, 'fehlt bis zum Mindestbestand', a.price !== null && a.price >= 0 ? a.price : undefined);
   }

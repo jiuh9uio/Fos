@@ -49,6 +49,7 @@ export function validateLinearInput(parts: LinPart[], stocks: LinStock[], opt: L
   if (!isNum(opt.kerf) || opt.kerf < 0) e.push('Schnittfuge muss ≥ 0 sein.');
   if (!isNum(opt.minRest) || opt.minRest < 0) e.push('Mindestrestlänge muss ≥ 0 sein.');
   if (!isNum(opt.trimStart) || opt.trimStart < 0) e.push('Anschnitt muss ≥ 0 sein.');
+  else if (isNum(opt.kerf) && opt.trimStart > EPS && opt.trimStart < opt.kerf - EPS) e.push('Anschnitt (inkl. Schnittfuge) muss 0 oder mindestens so groß wie die Schnittfuge sein.');
   if (stocks.length === 0) e.push('Mindestens eine Ausgangslänge anlegen.');
   stocks.forEach((s, i) => {
     const n = s.name || `Ausgangslänge ${i + 1}`;

@@ -37,7 +37,8 @@ function parseGateway(text, linux) {
   return null;
 }
 
-const isPrivateIp = (v) => { const ip = String(v).trim(); if (/^fritz\.box$/i.test(ip)) return true; const m = /^(\d{1,3})\.(\d{1,3})\.\d{1,3}\.\d{1,3}$/.exec(ip); if (!m) return false; const a = Number(m[1]), b = Number(m[2]); return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 169 && b === 254); };
+const isPrivateIp = (v) => { const ip = String(v).trim(); if (/^fritz\.box$/i.test(ip)) return true; const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(ip); if (!m || m.slice(1).some((x) => Number(x) > 255)) return false; const a = Number(m[1]), b = Number(m[2]); return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 169 && b === 254); };
+const isPort = (p) => Number.isInteger(p) && p >= 1 && p <= 65535;
 
 function localNets() {
   return Object.values(networkInterfaces()).flat()
@@ -189,6 +190,8 @@ function createNet({ file, fetchFn = fetch, crypt, now = () => new Date() }) {
   const fritzConfig = () => {
     const s = fritzLoad();
     if (!s.enabled || !s.host || !s.passEnc) throw new Tr064Error('Die FRITZ!Box ist noch nicht eingerichtet (Internet → Verbindung).');
+    // auch ältere oder von Hand geänderte net.json: Zugangsdaten nur an eine Adresse im Hausnetz senden
+    if (!isPrivateIp(s.host) || !isPort(Number(s.port))) throw new Tr064Error('Die gespeicherte FRITZ!Box-Adresse liegt nicht im Hausnetz. Bitte unter Internet → Verbindung neu eintragen.');
     return { host: s.host, port: s.port, user: s.user, password: store.dec(s.passEnc) };
   };
   let current = null; // laufender Ausfall
@@ -367,8 +370,10 @@ function createNet({ file, fetchFn = fetch, crypt, now = () => new Date() }) {
     fritzSave(v) {
       const host = String(v.host || '').trim();
       if (host && !isPrivateIp(host)) throw new Error('Bitte die Adresse der FRITZ!Box im Hausnetz eintragen, z. B. 192.168.178.1');
+      const port = v.port === undefined || v.port === null || v.port === '' ? 49000 : Number(v.port);
+      if (!isPort(port)) throw new Error('Der Anschluss (Port) muss eine ganze Zahl von 1 bis 65535 sein – üblich ist 49000.');
       const cur = fritzLoad();
-      const next = { enabled: !!v.enabled, host, port: Number(v.port) || 49000, user: String(v.user || ''), passEnc: v.password ? store.enc(String(v.password)) : cur.passEnc, auto: !!v.auto, autoAfterMin: Math.min(60, Math.max(2, Number(v.autoAfterMin) || 5)) };
+      const next = { enabled: !!v.enabled, host, port, user: String(v.user || ''), passEnc: v.password ? store.enc(String(v.password)) : cur.passEnc, auto: !!v.auto, autoAfterMin: Math.min(60, Math.max(2, Number(v.autoAfterMin) || 5)) };
       store.patch({ fritz: next });
       return { ...next, passEnc: undefined, hasPassword: !!next.passEnc };
     },

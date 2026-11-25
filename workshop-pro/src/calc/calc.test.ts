@@ -66,6 +66,12 @@ describe('Bohrtechnik', () => {
     expect(drillTime(40, 80)).toBeCloseTo(0.5, 10); // 30 s
     expect(drillTime(37, 80, 3)).toBeCloseTo(0.5, 10);
   });
+  it('Hauptzeit enthält die Länge der Bohrerspitze (118°, d 10 → l ≈ 3 mm)', () => {
+    // Weg = 30 mm voller Durchmesser + 3,004 mm Spitze + 2 mm Anlauf
+    expect(drillTime(30, 80, 2, tipLength(10, 118))).toBeCloseTo((32 + 3.0043) / 80, 4);
+    expect(drillTime(30, 80, 2, 0)).toBeCloseTo(32 / 80, 10);
+    expect(() => drillTime(30, 80, 2, -1)).toThrow();
+  });
   it('Bohrerspitze 118°, d 10 → 3,00 mm', () => {
     expect(tipLength(10, 118)).toBeCloseTo(3.004, 3);
     expect(tipLength(10, 180)).toBe(0);
@@ -271,7 +277,7 @@ describe('Anreißschablone 1:1', () => {
     expect(() => tiles(0, 180)).toThrow();
     expect(() => tiles(100, 180, 180)).toThrow();
   });
-  it('Zinkenbrett-Riss: an der Außenfläche identisch zum Schwalbenbrett, an der Innenfläche anteilig entlang der Flanke', () => {
+  it('Zinkenbrett-Riss: an der Innenfläche identisch zur Grundlinie, an der Außenfläche um den Überstand entlang der Flanke versetzt', () => {
     const base = { width: 150, pinBoardThickness: 18, tailBoardThickness: 18, tails: 3, ratio: 6, pinNarrow: 6, edgePinNarrow: 6 };
     const r0 = dovetail({ ...base, allowance: 0 });
     expect(pinBoardSegments(r0, 18)).toEqual(r0.segments); // ohne Überstand deckungsgleich
@@ -279,7 +285,12 @@ describe('Anreißschablone 1:1', () => {
     const p = pinBoardSegments(r, 18);
     const tail = p.find((s) => s.type === 'schwalbe')!;
     const orig = r.segments.find((s) => s.type === 'schwalbe')!;
-    expect(tail.x0End).toBe(orig.x0End);
+    // Grundlinie des Schwalbenbretts liegt an der Innenfläche des Zinkenbretts → dort exakt gleiche Breite (Passung)
+    expect(tail.x0Base).toBeCloseTo(orig.x0Base, 9);
+    expect(tail.x1Base - tail.x0Base).toBeCloseTo(r.tailNarrow, 9);
+    // Außenfläche liegt 2 mm (Überstand) hinter der Brettstirn: Flanke dort schon 2/6 mm eingerückt
+    expect(tail.x0End).toBeCloseTo(orig.x0End + 2 / 6, 9);
+    expect(tail.x1End - tail.x0End).toBeCloseTo(r.tailWide - 4 / 6, 9);
     // Flanke 1:6 → nach 18 mm Tiefe 3 mm Versatz
     expect(tail.x0Base - tail.x0End).toBeCloseTo(3, 9);
     expect(tail.x1End - tail.x1Base).toBeCloseTo(3, 9);

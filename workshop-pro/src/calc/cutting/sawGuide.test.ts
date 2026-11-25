@@ -48,15 +48,36 @@ describe('Sägeführung', () => {
 describe('Schnittführung Leisten', () => {
   const lin = optimizeLinear([{ id: 'a', name: 'Lang', length: 1200, qty: 3 }, { id: 'b', name: 'Kurz', length: 395, qty: 4 }], [{ id: 's', name: 'Stange', length: 2000, qty: null }], { kerf: 3, minRest: 200, trimStart: 5 }).best!;
   it('je Stange ein Anschnitt und ein Schritt je Teil mit der Teillänge als Anschlagmaß', () => {
-    const steps = barSteps(lin.bars, 5);
+    const steps = barSteps(lin.bars, 5, 3);
     expect(steps.filter((s) => s.kind === 'anschnitt')).toHaveLength(lin.bars.length);
     expect(steps.filter((s) => s.kind === 'teil')).toHaveLength(7);
-    for (const s of steps) expect(s.stop).toBe(s.kind === 'anschnitt' ? 5 : s.cut!.length);
+    // Anschnitt 5 mm inkl. Fuge 3 mm → abzutrennendes Stück 2 mm
+    for (const s of steps) expect(s.stop).toBe(s.kind === 'anschnitt' ? 2 : s.cut!.length);
     expect(steps.filter((s) => s.kind === 'teil').map((s) => s.cut!.label).sort()).toEqual(lin.bars.flatMap((b) => b.cuts.map((c) => c.label)).sort());
+  });
+  it('knapp belegte Stange: Anschnitt inkl. Fuge lässt genau den eingeplanten Platz für alle Teile', () => {
+    // 2000 − 5 (Anschnitt inkl. Fuge) = 1995 = 997 + 3 + 995 → passt laut Plan exakt
+    const tight = optimizeLinear([{ id: 'a', name: 'A', length: 997, qty: 1 }, { id: 'b', name: 'B', length: 995, qty: 1 }], [{ id: 's', name: 'S', length: 2000, qty: null }], { kerf: 3, minRest: 100, trimStart: 5 }).best!;
+    expect(tight.bars).toHaveLength(1);
+    const steps = barSteps(tight.bars, 5, 3);
+    // an der Säge nachspielen: jeder Schnitt verbraucht Anschlagmaß + Fuge
+    let left = 2000;
+    for (const st of steps) {
+      expect(left).toBeGreaterThanOrEqual(st.stop - 1e-9);
+      left -= st.stop + (st.endOfBar ? 0 : 3);
+    }
+    expect(left).toBeGreaterThanOrEqual(-1e-9);
+  });
+  it('Reststück schmaler als die Fuge: Trennschnitt bleibt nötig', () => {
+    // 1000 + 3 + 996 = 1999 → 1 mm Rest geht in die Fuge, das letzte Teil muss trotzdem abgeschnitten werden
+    const sliver = optimizeLinear([{ id: 'a', name: 'A', length: 1000, qty: 1 }, { id: 'b', name: 'B', length: 996, qty: 1 }], [{ id: 's', name: 'S', length: 2000, qty: null }], { kerf: 3, minRest: 100, trimStart: 0 }).best!;
+    expect(sliver.bars).toHaveLength(1);
+    const steps = barSteps(sliver.bars, 0, 3);
+    expect(steps.at(-1)!.endOfBar).toBe(false);
   });
   it('ohne Anschnitt entfällt der Schritt; Stangenende ohne Rest braucht keinen Trennschnitt', () => {
     const exact = optimizeLinear([{ id: 'a', name: 'A', length: 997, qty: 1 }, { id: 'b', name: 'B', length: 1000, qty: 1 }], [{ id: 's', name: 'S', length: 2000, qty: null }], { kerf: 3, minRest: 100, trimStart: 0 }).best!;
-    const steps = barSteps(exact.bars, 0);
+    const steps = barSteps(exact.bars, 0, 3);
     expect(steps).toHaveLength(2);
     expect(steps[1].endOfBar).toBe(true);
     expect(steps[0].endOfBar).toBe(false);

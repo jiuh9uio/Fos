@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCheck, ChevronRight, Flame, Search, Trophy } from 'lucide-react';
-import { dueList, today } from '../calc/maintenance';
+import { addDays, dueList, today } from '../calc/maintenance';
 import { openIssues, useAssetDb } from '../store/assets';
 import { orderList, useStock } from '../store/stock';
 import { search } from './searchIndex';
@@ -26,7 +26,7 @@ export default function DashboardPage() {
   const due = dueList(assets, today()).filter((d) => d.info.status === 'ueberfaellig' || d.info.status === 'faellig');
   const issues = assets.reduce((a, x) => a + openIssues(x).length, 0);
   const orders = orderList(useStock().articles);
-  const soon = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+  const soon = addDays(today(), 7); // lokaler Kalendertag, nicht UTC
   const projectTasks = projects.flatMap((p) => (p.tasks ?? []).filter((t) => t.status !== 'erledigt' && t.due && t.due <= soon).map((t) => ({ p, t })));
   const timers = projects.filter((p) => p.timer);
   const roomDefects = openDefects(useRooms());

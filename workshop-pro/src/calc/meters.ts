@@ -53,7 +53,13 @@ export interface Interval {
 }
 
 const DAY = 86400000;
-const isDate = (s: unknown): s is string => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
+/** Gültiger Kalendertag „JJJJ-MM-TT“ – auch 30. Februar u. Ä. werden abgelehnt. */
+const isDate = (s: unknown): s is string => {
+  if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const [y, m, d] = s.split('-').map(Number);
+  const t = new Date(Date.UTC(y, m - 1, d));
+  return t.getUTCFullYear() === y && t.getUTCMonth() === m - 1 && t.getUTCDate() === d;
+};
 export { isDate as isIsoDate };
 
 /** Kalendertag als fortlaufende Tageszahl (UTC, damit Sommerzeit nicht stört). */

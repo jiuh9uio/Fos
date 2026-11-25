@@ -60,7 +60,12 @@ const DAY = 86400000;
 const pad = (n: number) => String(n).padStart(2, '0');
 /** Heutiger Kalendertag in Ortszeit. */
 export const dayOf = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-export const isDay = (s: unknown): s is string => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(`${s}T00:00:00Z`));
+/** Gültiger Kalendertag „JJJJ-MM-TT“ (Date.parse würde z. B. den 30. Februar still in den März schieben). */
+export const isDay = (s: unknown): s is string => {
+  if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const t = new Date(`${s}T00:00:00Z`);
+  return !Number.isNaN(t.getTime()) && t.toISOString().slice(0, 10) === s;
+};
 const dayNum = (s: string) => Math.round(Date.parse(`${s}T00:00:00Z`) / DAY);
 export function addDaysTo(day: string, n: number): string {
   const t = new Date(Date.parse(`${day}T00:00:00Z`) + n * DAY);

@@ -3,6 +3,7 @@
  * Die App liefert bewusst keine vorbefüllten Werte – jeder Eintrag stammt vom Nutzer und trägt seine Quelle.
  */
 import { uid } from '../core/num';
+import { today } from '../calc/maintenance';
 import { createStore, useStore } from './storage';
 
 export const REF_CATEGORIES = ['Anzugsmoment', 'Elektro', 'SHK', 'Möbelbeschlag', 'Holz & Material', 'Sonstiges'] as const;
@@ -31,7 +32,7 @@ export const useRefs = () => useStore(refStore);
 
 export function addRef(e: Omit<RefEntry, 'id' | 'checkedAt'> & { checkedAt?: string }): RefEntry {
   if (!e.title.trim() || !e.value.trim()) throw new Error('Bezeichnung und Wert sind erforderlich.');
-  const entry: RefEntry = { ...e, title: e.title.trim(), value: e.value.trim(), source: e.source.trim(), note: e.note.trim(), id: uid('ref'), checkedAt: e.checkedAt ?? new Date().toISOString().slice(0, 10) };
+  const entry: RefEntry = { ...e, title: e.title.trim(), value: e.value.trim(), source: e.source.trim(), note: e.note.trim(), id: uid('ref'), checkedAt: e.checkedAt ?? today() };
   refStore.set((list) => [entry, ...list]);
   return entry;
 }

@@ -85,12 +85,17 @@ export interface BarStep {
   endOfBar: boolean;
 }
 
-/** Schrittfolge für den Leistenzuschnitt: je Stange optional der Anschnitt, dann jedes Teil in Planreihenfolge. */
-export function barSteps(bars: Bar[], trimStart: number): BarStep[] {
+/**
+ * Schrittfolge für den Leistenzuschnitt: je Stange optional der Anschnitt, dann jedes Teil in Planreihenfolge.
+ * Der Anschnitt `trimStart` enthält die Fuge (so plant der Optimierer): abgetrennt wird ein Stück von
+ * trimStart − kerf, die Sägefuge liegt dahinter. Ein Teil ist nur dann Stangenende ohne Trennschnitt,
+ * wenn hinter ihm wirklich kein Material mehr liegt – ein Rest schmaler als die Fuge muss trotzdem abgeschnitten werden.
+ */
+export function barSteps(bars: Bar[], trimStart: number, kerf = 0): BarStep[] {
   const out: BarStep[] = [];
   bars.forEach((b, bi) => {
-    if (trimStart > TOL) out.push({ bar: bi, kind: 'anschnitt', stop: trimStart, nr: 0, of: b.cuts.length, endOfBar: false });
-    b.cuts.forEach((c, ci) => out.push({ bar: bi, kind: 'teil', stop: c.length, cut: c, nr: ci + 1, of: b.cuts.length, endOfBar: ci === b.cuts.length - 1 && b.rest <= TOL }));
+    if (trimStart > TOL) out.push({ bar: bi, kind: 'anschnitt', stop: Math.max(0, trimStart - kerf), nr: 0, of: b.cuts.length, endOfBar: false });
+    b.cuts.forEach((c, ci) => out.push({ bar: bi, kind: 'teil', stop: c.length, cut: c, nr: ci + 1, of: b.cuts.length, endOfBar: ci === b.cuts.length - 1 && b.length - (c.start + c.length) <= TOL }));
   });
   return out;
 }

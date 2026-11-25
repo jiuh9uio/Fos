@@ -73,7 +73,7 @@ export function BarSvg({ bar, partIndex, current, doneCount }: { bar: Bar; partI
 /** Vollbild-Schnittführung für Leisten: je Schritt das Maß am Längenanschlag. */
 function LinearGuide({ sig, bars, trimStart, kerf, partIndex, onClose }: { sig: string; bars: Bar[]; trimStart: number; kerf: number; partIndex: (id: string) => number; onClose: () => void }) {
   const { lengthUnit: lu } = useSettings();
-  const steps = useMemo(() => barSteps(bars, trimStart), [bars, trimStart]);
+  const steps = useMemo(() => barSteps(bars, trimStart, kerf), [bars, trimStart, kerf]);
   const n = steps.length;
   const [i, setI] = useGuide(`leiste|${sig}`, n, onClose);
   const step = i < n ? steps[i] : null;

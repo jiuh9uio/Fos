@@ -33,11 +33,16 @@ export function tipLength(d: number, tipAngle: number): number {
   return d / 2 / Math.tan(deg2rad(tipAngle / 2));
 }
 
-/** Hauptzeit th = (Bohrtiefe + Anlauf + Überlauf) / vf */
-export function drillTime(depth: number, vf: number, extra = 0): number {
+/**
+ * Hauptzeit th = (Bohrtiefe + Spitzenlänge + Anlauf + Überlauf) / vf.
+ * `depth` ist die Tiefe mit vollem Durchmesser; die Bohrerspitze (`tip`, siehe tipLength) muss zusätzlich
+ * zurückgelegt werden – beim Sackloch bis zum vollen Durchmesser, beim Durchgangsloch bis zum Austritt.
+ */
+export function drillTime(depth: number, vf: number, extra = 0, tip = 0): number {
   requirePositive(depth, 'Bohrtiefe');
   requireNonNegative(extra, 'Anlauf/Überlauf');
-  return div(depth + extra, requirePositive(vf, 'Vorschubgeschwindigkeit'));
+  requireNonNegative(tip, 'Spitzenlänge');
+  return div(depth + tip + extra, requirePositive(vf, 'Vorschubgeschwindigkeit'));
 }
 
 /** Senktiefe eines Kegelsenkers: t = (D − d) / (2 · tan(α / 2)) */
