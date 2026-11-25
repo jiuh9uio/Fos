@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Check, ListChecks, Play, Plus, Printer, Square, Trash2 } from 'lucide-react';
+import { ArrowLeft, Check, ListChecks, MapPin, Play, Plus, Printer, Square, Trash2 } from 'lucide-react';
+import { taskZone } from '../calc/projectWizard';
 import { costing, type CostingInput } from '../calc/costing';
 import { today } from '../calc/maintenance';
 import { actuals, categoryOf, groupByCategory, offerFromCosting, offerTotals, OTHER_CATEGORY, postCalculation, progress, subProgress, TASK_CATEGORIES, timerHours, type Expense, type OfferLine, type ProjectTask, type SubTask, type TaskStatus, type TimeEntry } from '../calc/project';
@@ -8,7 +9,7 @@ import { PROJECT_STATUS, updateProject, type Offer, type Project, type ProjectSt
 import { useSettings } from '../store/settings';
 import { book, useStock } from '../store/stock';
 import { Card, Field, Notice, NumInput, Stat, Tabs } from '../ui/components';
-import { ProjectGuide } from './ProjectGuide';
+import { ProjectGuide, type RoomSelection } from './ProjectGuide';
 import { reward } from '../ui/reward';
 
 const money = (v: number) => v.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
@@ -31,7 +32,7 @@ export function projectPlan(p: Project): { input: CostingInput; result: ReturnTy
 type TaskView = 'bereich' | 'stand';
 const STAND: { id: TaskStatus; label: string }[] = [{ id: 'laeuft', label: 'In Arbeit' }, { id: 'offen', label: 'Zu tun' }, { id: 'erledigt', label: 'Erledigt' }];
 
-function TaskRow({ task, cats, patch, remove }: { task: ProjectTask; cats: string[]; patch: (x: Partial<ProjectTask>) => void; remove: () => void }) {
+function TaskRow({ task, cats, patch, remove, room }: { task: ProjectTask; cats: string[]; patch: (x: Partial<ProjectTask>) => void; remove: () => void; room?: RoomSelection }) {
   const [open, setOpen] = useState(false);
   const [subTitle, setSubTitle] = useState('');
   const sub = task.sub ?? [];
@@ -53,6 +54,7 @@ function TaskRow({ task, cats, patch, remove }: { task: ProjectTask; cats: strin
           <select value={task.status} aria-label="Status" style={{ width: 'auto' }} onChange={(e) => patch({ status: e.target.value as TaskStatus })}>{(Object.keys(TASK_LABEL) as TaskStatus[]).map((st) => <option key={st} value={st}>{TASK_LABEL[st]}</option>)}</select>
           <input type="date" value={task.due} aria-label="Termin" style={{ width: 'auto' }} onChange={(e) => patch({ due: e.target.value })} />
           <input type="text" value={task.who} placeholder="Wer" aria-label="Zuständig" style={{ width: '8rem' }} onChange={(e) => patch({ who: e.target.value })} />
+          {room && <button type="button" className={`btn small ${room.sel === task.id ? 'active' : ''}`} aria-label={`${task.title} im Raum zeigen`} onClick={() => { room.setSel(task.id); room.setPlacing(!task.mark && !taskZone(task.action)); document.getElementById('raum-plan')?.scrollIntoView?.({ behavior: 'smooth', block: 'center' }); }}><MapPin size={14} /> {task.mark || taskZone(task.action) ? 'Im Raum' : 'Im Raum markieren'}</button>}
           <button type="button" className={`btn small ${open ? 'active' : ''}`} aria-expanded={open} onClick={() => setOpen((v) => !v)}><ListChecks size={14} /> {sp.total ? `${sp.done}/${sp.total}` : 'Unteraufgaben'}</button>
           {late && <span className="badge bad">überfällig</span>}
         </div>
@@ -80,7 +82,7 @@ function TaskRow({ task, cats, patch, remove }: { task: ProjectTask; cats: strin
   );
 }
 
-function Tasks({ p }: { p: Project }) {
+function Tasks({ p, room }: { p: Project; room?: RoomSelection }) {
   const tasks = p.tasks ?? [];
   const [title, setTitle] = useState('');
   const [cat, setCat] = useState<string>('Ausführung');
@@ -96,7 +98,7 @@ function Tasks({ p }: { p: Project }) {
     setTitle(''); if (cat === '__neu') { setCat(c); setCustom(''); }
     reward('tick');
   };
-  const row = (task: ProjectTask) => <TaskRow key={task.id} task={task} cats={cats} patch={(x) => set(tasks.map((y) => (y.id === task.id ? { ...y, ...x } : y)))} remove={() => set(tasks.filter((y) => y.id !== task.id))} />;
+  const row = (task: ProjectTask) => <TaskRow key={task.id} task={task} cats={cats} room={room} patch={(x) => set(tasks.map((y) => (y.id === task.id ? { ...y, ...x } : y)))} remove={() => set(tasks.filter((y) => y.id !== task.id))} />;
   const groups = view === 'bereich'
     ? groupByCategory(tasks).map((g) => ({ key: g.category, label: g.category, tasks: g.tasks }))
     : STAND.map((st) => ({ key: st.id, label: st.label, tasks: tasks.filter((t) => t.status === st.id) })).filter((g) => g.tasks.length);
@@ -325,6 +327,9 @@ function OfferTab({ p }: { p: Project }) {
 
 export function ProjectDetail({ p, onBack }: { p: Project; onBack: () => void }) {
   const [tab, setTab] = useState<Tab>('aufgaben');
+  const [sel, setSel] = useState<string | null>(null);
+  const [placing, setPlacing] = useState(false);
+  const room: RoomSelection | undefined = p.room ? { sel, setSel, placing, setPlacing } : undefined;
   const plan = projectPlan(p);
   const defaultRate = plan?.input.labor[0]?.price ?? 55;
   const open = (p.tasks ?? []).filter((t) => t.status !== 'erledigt').length;
@@ -339,9 +344,9 @@ export function ProjectDetail({ p, onBack }: { p: Project; onBack: () => void })
         <Field label="Notizen"><textarea rows={2} value={p.notes} onChange={(e) => updateProject(p.id, { notes: e.target.value })} /></Field>
         <p className="muted small">{p.items.length} gespeicherte Berechnung(en){plan ? ` · Kalkulation „${plan.title}“: ${money(plan.result.net)} netto` : ' · noch keine Kalkulation gespeichert'}</p>
       </Card>
-      <ProjectGuide p={p} />
+      <ProjectGuide p={p} room={room} />
       <Tabs<Tab> value={tab} onChange={setTab} tabs={[{ id: 'aufgaben', label: `Aufgaben (${open})` }, { id: 'zeiten', label: `Zeiten${p.timer ? ' ●' : ''}` }, { id: 'kosten', label: 'Kosten & Nachkalkulation' }, { id: 'angebot', label: 'Angebot' }]} />
-      {tab === 'aufgaben' && <Tasks p={p} />}
+      {tab === 'aufgaben' && <Tasks p={p} room={room} />}
       {tab === 'zeiten' && <Times p={p} defaultRate={defaultRate} />}
       {tab === 'kosten' && <Costs p={p} />}
       {tab === 'angebot' && <OfferTab p={p} />}

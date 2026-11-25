@@ -1,12 +1,11 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, Check, Pencil, Trophy } from 'lucide-react';
+import { ArrowRight, Check, MapPin, Pencil, Trophy, X } from 'lucide-react';
 import { attempt } from './FloorShared';
-import { PlanSvg } from './FloorPlanner';
+import { RoomTaskMap } from './RoomTaskMap';
 import { FigureStats, RoomSketch } from './ProjectWizard';
-import { planGeometry } from '../calc/floorplan';
 import type { ProjectTask } from '../calc/project';
-import { ceilingNote, draftsFor, PROJECT_KINDS, roomFigures, type StepAction } from '../calc/projectWizard';
+import { ceilingNote, draftsFor, PROJECT_KINDS, roomFigures, taskZone, type StepAction } from '../calc/projectWizard';
 import { readDraft, updateProject, writeDraft, type Project } from '../store/projects';
 import { updateSettings } from '../store/settings';
 import { useRooms } from '../store/rooms';
@@ -22,13 +21,17 @@ export function startStep(p: Project, t: ProjectTask): string | null {
 }
 
 /** Geführter Ablauf eines Projekts aus dem Konfigurator: nächster Schritt groß, jeder Schritt mit „Los“. */
-export function ProjectGuide({ p }: { p: Project }) {
+export interface RoomSelection { sel: string | null; setSel: (id: string | null) => void; placing: boolean; setPlacing: (v: boolean) => void }
+
+export function ProjectGuide({ p, room: rs }: { p: Project; room?: RoomSelection }) {
   const navigate = useNavigate();
   const rooms = useRooms();
   const [editing, setEditing] = useState(false);
+  const [ownSel, setOwnSel] = useState<string | null>(null);
+  const [ownPlacing, setOwnPlacing] = useState(false);
+  const sel = rs?.sel ?? ownSel, setSel = rs?.setSel ?? setOwnSel, placing = rs?.placing ?? ownPlacing, setPlacing = rs?.setPlacing ?? setOwnPlacing;
   const tasks = p.tasks ?? [];
   const guided = tasks.filter((t) => t.hint !== undefined || t.path || t.action);
-  const geo = useMemo(() => (p.room ? attempt(() => planGeometry(p.room!.plan, 0)) : null), [p.room]);
   const figs = useMemo(() => (p.room ? attempt(() => roomFigures(p.room!)) : null), [p.room]);
   if (!p.kind) return null;
   const next = guided.find((t) => t.status !== 'erledigt');
@@ -66,7 +69,7 @@ export function ProjectGuide({ p }: { p: Project }) {
           {guided.map((t, i) => (
             <li key={t.id} className={`${t.status === 'erledigt' ? 'done' : ''} ${next?.id === t.id ? 'next' : ''}`} data-guided={t.title}>
               <button type="button" className="g-n" aria-label={t.status === 'erledigt' ? `${t.title}: wieder öffnen` : `${t.title}: erledigt`} onClick={() => toggle(t)}>{t.status === 'erledigt' ? <Check size={18} /> : i + 1}</button>
-              <div className="grow"><div className="g-title">{t.title}</div>{t.hint && <div className="small muted">{t.hint}</div>}</div>
+              <div className={`grow ${p.room ? 'g-pick' : ''} ${sel === t.id ? 'picked' : ''}`} onClick={() => { if (p.room) setSel(sel === t.id ? null : t.id); }}><div className="g-title">{t.title}</div>{t.hint && <div className="small muted">{t.hint}</div>}</div>
               {t.path && <button type="button" className="btn small" onClick={() => go(t)}>Los <ArrowRight size={14} /></button>}
             </li>
           ))}
@@ -78,7 +81,23 @@ export function ProjectGuide({ p }: { p: Project }) {
           {hotel && <p className="small">Raum im Haus: <Link to={`/raeume?id=${hotel.id}`}>{hotel.name}</Link></p>}
           {editing
             ? <RoomSketch room={p.room} onChange={(room) => updateProject(p.id, { room })} />
-            : geo?.value && <div className="guided-plan"><PlanSvg plan={p.room.plan} geo={geo.value} /></div>}
+            : (() => {
+              const cur = tasks.find((t) => t.id === sel);
+              return (
+                <div id="raum-plan">
+                  <RoomTaskMap plan={p.room.plan} tasks={tasks} selected={sel} onSelect={setSel} placing={placing} onPlace={(x, y) => { if (cur) { setTask(cur.id, { mark: { x, y } }); reward('tick', 'Stelle markiert'); } setPlacing(false); }} />
+                  <div className="rtm-chips" role="group" aria-label="Aufgabe im Raum zeigen">
+                    {tasks.map((t, i) => <button key={t.id} type="button" className={`rtm-chip ${sel === t.id ? 'on' : ''} ${t.status}`} aria-pressed={sel === t.id} data-chip={t.title} onClick={() => { setPlacing(false); setSel(sel === t.id ? null : t.id); }}><span className="rtm-n">{i + 1}</span>{t.title}{(t.mark || taskZone(t.action)) && <MapPin size={13} />}</button>)}
+                  </div>
+                  {cur && !taskZone(cur.action) && (
+                    <div className="variants">
+                      <button type="button" className={`btn ${placing ? 'active' : 'primary'}`} onClick={() => setPlacing(!placing)}><MapPin size={16} /> {placing ? 'Abbrechen' : cur.mark ? 'Stelle neu setzen' : 'Stelle im Raum markieren'}</button>
+                      {cur.mark && <button type="button" className="btn ghost" onClick={() => setTask(cur.id, { mark: null })}><X size={16} /> Markierung entfernen</button>}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
           {figs?.error ? <Notice kind="error">{figs.error}</Notice> : figs?.value && <FigureStats f={figs.value} />}
           {decke && <Notice kind="warn">{decke}</Notice>}
         </Card>

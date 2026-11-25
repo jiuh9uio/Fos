@@ -103,6 +103,8 @@ export interface ProjectTask {
   category?: string;
   /** Unteraufgaben zum Abhaken */
   sub?: SubTask[];
+  /** Stelle im Raumgrundriss (mm), z. B. wo der Mangel ist */
+  mark?: { x: number; y: number } | null;
 }
 export interface SubTask { id: string; title: string; done: boolean }
 

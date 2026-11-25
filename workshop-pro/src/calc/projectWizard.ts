@@ -211,3 +211,16 @@ export function draftsFor(action: StepAction, room: RoomSpec | undefined, read: 
 /** Hinweis für nicht rechteckige Räume bei der abgehängten Decke. */
 export const ceilingNote = (f: RoomFigures) => (f.rectangular ? '' : 'Der Raum ist nicht rechteckig – für die Decke wurde das umschließende Rechteck eingetragen. Bitte im Trockenbau anpassen.');
 
+
+/** Welcher Teil des Raums zu einer Aufgabe gehört (für die Markierung in der Skizze). */
+export type RoomZone = 'boden' | 'waende' | 'decke' | 'sockel';
+export function taskZone(action?: string): RoomZone | null {
+  switch (action) {
+    case 'boden': return 'boden';
+    case 'waende': case 'tapete': return 'waende';
+    case 'decke': case 'abhaengen': return 'decke';
+    case 'sockel': return 'sockel';
+    default: return null;
+  }
+}
+export const ZONE_LABEL: Record<RoomZone, string> = { boden: 'Boden', waende: 'Wände', decke: 'Decke', sockel: 'Sockel entlang der Wände' };

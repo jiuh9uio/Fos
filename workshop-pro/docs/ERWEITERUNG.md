@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.55.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.56.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -188,3 +188,7 @@ Im Projekt-Konfigurator wahlweise „Genau: Wand für Wand“: 3–8 Ecken, alle
 ## Projekte gliedern (ab 0.55.0)
 
 Aufgaben haben einen Bereich (Planung, Material, Vorbereitung, Ausführung, Abnahme oder eigener wie „Bad“, „Elektro“) und Unteraufgaben zum Abhaken; sind alle Unteraufgaben erledigt, ist die Aufgabe erledigt. Ansicht nach Bereich oder nach Stand (In Arbeit / Zu tun / Erledigt). Geführte Schritte bekommen ihren Bereich automatisch. Projektliste: Filter nach Art und Stand (Noch nicht begonnen, In Arbeit, Fertig), Fortschrittsbalken, Bereichs-Zähler und „Als Nächstes“. Logik: `groupByCategory`, `projectPhase`, `nextTask` in `src/calc/project.ts`.
+
+## Aufgaben in der Raumskizze (ab 0.56.0)
+
+Im Projekt mit Raum zeigt „Der Raum“ die Skizze mit allen Aufgaben als Knöpfe. Eine gewählte Aufgabe leuchtet in der Skizze: Boden (Boden planen), Wände (Wandfarbe, Tapete), Decke (Deckenfarbe, abgehängte Decke) oder Sockellinie. Eigene Aufgaben bekommen mit „Stelle im Raum markieren“ und einem Tipp in die Skizze eine nummerierte Nadel (`task.mark` in mm, auf den Raum begrenzt); aus der Aufgabenliste führt „Im Raum“ direkt dorthin. Zuordnung: `taskZone` in `src/calc/projectWizard.ts`, Zeichnung: `src/modules/RoomTaskMap.tsx`.
