@@ -58,12 +58,16 @@ export const DEPARTMENTS: { id: string; words: string[] }[] = [
   { id: 'Sanitär & Heizung', words: ['armatur', 'siphon', 'eckventil', 'schlauch', 'heizkörper', 'thermostat', 'ventil', 'wc', 'spül', 'fitting', 'hanf', 'teflon'] },
   { id: 'Elektro', words: ['kabel', 'leitung', 'steckdose', 'schalter', 'klemme', 'sicherung', 'leuchte', 'lampe', 'kabelkanal', 'nym'] },
   { id: 'Werkzeug & Verbrauch', words: ['bohrer', 'sägeblatt', 'schleif', 'klinge', 'bit', 'handschuh', 'maske', 'eimer', 'kelle'] },
+  { id: 'Garten & Außen', words: ['garten', 'rasen', 'streusalz', 'streugut', 'schnee', 'pflanz', 'blumenerde', 'mulch', 'unkraut', 'gartenschlauch'] },
+  { id: 'Reinigung & Arbeitsschutz', words: ['reiniger', 'reinigung', 'müllbeutel', 'müllsack', 'besen', 'lappen', 'schwamm', 'schutzbrille', 'gehörschutz', 'warnweste', 'putztuch'] },
 ];
 export const OTHER_DEPT = 'Sonstiges';
 export function departmentOf(name: string, group = ''): string {
+  // Abteilung aus der Artikeldatenbank direkt übernehmen
+  if (DEPARTMENTS.some((d) => d.id === group)) return group;
   const n = ` ${normalizeName(`${name} ${group}`)} `;
   // spezifischere Treffer zuerst: Schrauben und Dübel vor „Platte“ (Spanplattenschraube), Kleber/Mörtel vor „Fliese“
-  const order = [2, 3, 4, 5, 6, 7, 8, 9, 1, 0];
+  const order = [2, 3, 4, 5, 6, 7, 8, 11, 10, 9, 1, 0];
   for (const i of order) if (DEPARTMENTS[i].words.some((w) => n.includes(w))) return DEPARTMENTS[i].id;
   return OTHER_DEPT;
 }

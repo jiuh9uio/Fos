@@ -2,8 +2,16 @@
 import type { ShopItem } from '../calc/shopping';
 import { uid } from '../core/num';
 import { createStore, useStore } from './storage';
+import { settingsStore } from './settings';
+import { normalizeName, normalizeUnit } from '../calc/smartShopping';
 
-export interface ShopList { id: string; title: string; source: string; items: ShopItem[]; addedAt: string; checked: string[]; /** zugeordneter Raum (Modul Räume) */ roomId?: string | null }
+export interface ShopList {
+  id: string; title: string; source: string; items: ShopItem[]; addedAt: string; checked: string[];
+  /** zugeordneter Raum (Modul Räume) */ roomId?: string | null;
+  /** zugehöriges Projekt (null = frei) */ projectId?: string | null;
+  /** Markt, z. B. OBI, Bauhaus */ store?: string;
+}
+export const FREE_SOURCE = 'Eigene Liste';
 const valid = (l: unknown): l is ShopList => {
   const x = l as ShopList;
   return !!x && typeof x.id === 'string' && typeof x.title === 'string' && Array.isArray(x.items);
@@ -13,13 +21,15 @@ export const useShopping = () => useStore(shoppingStore);
 
 /** Legt die Liste auf den Einkaufszettel; eine Liste gleicher Herkunft und gleichen (oder erweiterten) Titels wird ersetzt. */
 export function putOnShoppingList(title: string, source: string, items: ShopItem[]): ShopList {
-  const entry: ShopList = { id: uid('ek'), title, source, items: items.map((i) => ({ ...i })), addedAt: new Date().toISOString(), checked: [] };
+  const entry: ShopList = { id: uid('ek'), title, source, items: items.map((i) => ({ ...i })), addedAt: new Date().toISOString(), checked: [], projectId: settingsStore.get().activeProjectId ?? null };
   // Beim Ersetzen bleiben Raumzuordnung und bereits eingetragene Preise erhalten
   shoppingStore.set((all) => {
     // dieselbe Liste – oder ein Vorhaben, das inzwischen um Bauteile erweitert wurde (Titel beginnt gleich): ersetzen statt doppelt führen
     const old = all.find((l) => l.source === source && (l.title === title || title.startsWith(`${l.title},`) || l.title.startsWith(`${title},`)));
     if (old) {
       entry.roomId = old.roomId;
+      entry.projectId = old.projectId ?? entry.projectId;
+      entry.store = old.store;
       entry.items = entry.items.map((i) => ({ ...i, price: i.price ?? old.items.find((o) => o.name === i.name && o.unit === i.unit)?.price }));
     }
     return [entry, ...all.filter((l) => l !== old)];
@@ -27,6 +37,31 @@ export function putOnShoppingList(title: string, source: string, items: ShopItem
   return entry;
 }
 export const removeShopList = (id: string) => shoppingStore.set((all) => all.filter((l) => l.id !== id));
+
+/* ---------- freie und projektbezogene Listen ---------- */
+/** Neue, leere Liste – frei („Einkauf vom 25.11.“) oder zu einem Projekt. */
+export function createShopList(title: string, opts: { projectId?: string | null; store?: string } = {}): ShopList {
+  const l: ShopList = { id: uid('ek'), title: title.trim() || 'Einkauf', source: FREE_SOURCE, items: [], addedAt: new Date().toISOString(), checked: [], projectId: opts.projectId ?? null, store: opts.store || undefined };
+  shoppingStore.set((all) => [l, ...all]);
+  return l;
+}
+const keyOf = (name: string, unit: string) => `${normalizeName(name)}|${normalizeUnit(unit)}`;
+/** Position hinzufügen; gleicher Artikel (Name und Einheit) wird zusammengezählt. */
+export function addListItem(listId: string, it: { name: string; qty: number; unit: string; group?: string; detail?: string }) {
+  if (!it.name.trim() || !(it.qty > 0)) return;
+  shoppingStore.set((all) => all.map((l) => {
+    if (l.id !== listId) return l;
+    const k = keyOf(it.name, it.unit), same = l.items.find((i) => keyOf(i.name, i.unit) === k);
+    if (same) return { ...l, items: l.items.map((i) => (i === same ? { ...i, qty: Math.round((i.qty + it.qty) * 100) / 100 } : i)), checked: l.checked.filter((c) => c !== same.key) };
+    return { ...l, items: [...l.items, { key: uid('pos'), group: it.group ?? '', name: it.name.trim(), qty: it.qty, unit: it.unit, detail: it.detail ?? '' }] };
+  }));
+}
+/** Menge ändern; 0 oder weniger entfernt die Position. */
+export const setListItemQty = (listId: string, key: string, qty: number) => shoppingStore.set((all) => all.map((l) => (l.id === listId ? { ...l, items: qty > 0 ? l.items.map((i) => (i.key === key ? { ...i, qty } : i)) : l.items.filter((i) => i.key !== key), checked: qty > 0 ? l.checked : l.checked.filter((c) => c !== key) } : l)));
+export const removeListItem = (listId: string, key: string) => setListItemQty(listId, key, 0);
+export const patchShopList = (id: string, p: Partial<Pick<ShopList, 'title' | 'projectId' | 'store'>>) => shoppingStore.set((all) => all.map((l) => (l.id === id ? { ...l, ...p } : l)));
+/** Listen eines Projekts (null = ohne Projekt). */
+export const listsOfProject = (lists: ShopList[], projectId: string | null) => lists.filter((l) => (l.projectId ?? null) === projectId);
 export const toggleShopItem = (id: string, key: string) => shoppingStore.set((all) => all.map((l) => (l.id === id ? { ...l, checked: l.checked.includes(key) ? l.checked.filter((k) => k !== key) : [...l.checked, key] } : l)));
 export const setShopListRoom = (id: string, roomId: string | null) => shoppingStore.set((all) => all.map((l) => (l.id === id ? { ...l, roomId } : l)));
 export const setShopItemPrice = (id: string, key: string, price: number | undefined) => shoppingStore.set((all) => all.map((l) => (l.id === id ? { ...l, items: l.items.map((i) => (i.key === key ? { ...i, price } : i)) } : l)));
