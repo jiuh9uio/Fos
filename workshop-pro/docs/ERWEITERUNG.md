@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.58.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.59.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -200,3 +200,7 @@ Im Projekt mit Raum zeigt „Der Raum“ die Skizze mit allen Aufgaben als Knöp
 ## Einkaufslisten frei und je Projekt (ab 0.58.0)
 
 „Meine Listen“: neue Liste mit Name (Vorschlag „Einkauf vom TT.MM.“), Markt (OBI, Bauhaus, Hornbach, toom, Großhandel) und Projekt; Listen nach Projekten gruppiert. Listen aus den Rechnern landen beim aktiven Projekt. Artikel eintippen mit Vorschlägen aus der Artikeldatenbank (`src/data/bauCatalog.ts`, 714 Artikel in 12 Abteilungen mit Untergruppen, Suchbegriffen und gängigen Ausführungen; Umlaut-tolerante Suche) oder nach Abteilungen stöbern; eingetippte Größen werden vorgewählt; gleiche Artikel werden zusammengezählt; Mengen per + / −. Im Projekt: Karte „Einkauf für dieses Projekt“. „Alles zusammen“ (bisher „Smart einkaufen“) lässt sich auf ein Projekt einschränken.
+
+## Markenprodukte in der Artikeldatenbank (ab 0.59.0)
+
+3105 Artikel: 714 allgemeine plus rund 2400 Markenprodukte von über 500 Marken in `src/data/catalog/brands{Technik,Befestigung,Bau}.ts` (Zeilenformat Marke | Produkt | Einheit | Suchbegriffe | Varianten; Feld `brand`). Nur echte Marken und etablierte Produktlinien, bei Unsicherheit Marke + allgemeine Bezeichnung; keine Preise, Artikelnummern oder Leistungsangaben. Suche findet Marken und Produktlinien; allgemeine Artikel stehen bei allgemeinen Begriffen vorn. „Vakuumklemme“ (Nutzerbegriff) findet WAGO-/Hebelklemmen. Stöbern: je Untergruppe allgemeine Artikel, darunter Marken als Knöpfe mit Anzahl. Die Datenbank liegt in einem eigenen, nur bei Bedarf geladenen Teil der App.
