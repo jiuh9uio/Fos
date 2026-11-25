@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Copy, Printer, Share2, Trash2 } from 'lucide-react';
+import { Copy, Hammer, Printer, Share2, Trash2 } from 'lucide-react';
 import { shopText } from '../calc/shopping';
 import { smartPlan, smartText } from '../calc/smartShopping';
 import { shoppingStore, useShopping, useSmart } from '../store/shopping';
 import { useStock } from '../store/stock';
 import { SmartShopping } from './SmartShopping';
-import { ShopLists } from './ShopLists';
+import { FixingDialog, ShopLists } from './ShopLists';
 import { useProjects } from '../store/projects';
 import { Notice, PageHeader, Tabs } from '../ui/components';
 
@@ -18,6 +18,7 @@ export default function ShoppingPage() {
   const [view, setView] = useState<'listen' | 'smart'>(params.get('liste') ? 'listen' : 'listen');
   const projects = useProjects();
   const [scope, setScope] = useState<string>('alle');
+  const [fixing, setFixing] = useState(false);
   const smart = useSmart();
   const articles = useStock().articles;
   const plan = useMemo(() => smartPlan({ lists: lists.map((l) => ({ title: l.title, items: l.items })), manual: smart.extras, stock: articles.map((a) => ({ name: a.name, unit: a.unit, qty: a.qty, minQty: a.minQty, price: a.price })), useStock: smart.useStock, reorder: smart.reorder, prices: smart.prices }), [lists, smart, articles]);
@@ -27,6 +28,7 @@ export default function ShoppingPage() {
   return (
     <>
       <PageHeader moduleId={SHOPPING_MODULE} title="Einkaufszettel" subtitle="Alles für einen Gang in den Baumarkt: zusammengeführt, mit dem Lager abgeglichen, nach Abteilungen sortiert">
+        <button className="btn small ghost no-print" data-fixing onClick={() => setFixing(true)} title="Welcher Dübel, welche Schraube für welche Wand?"><Hammer size={15} /> Befestigungsberater</button>
         {plan.rows.length > 0 && <>
           <button className="btn" onClick={() => window.print()}><Printer size={16} /> Drucken</button>
           <button className="btn" onClick={async () => { try { await navigator.clipboard.writeText(text); setMsg('Einkaufszettel kopiert.'); } catch { setMsg('Kopieren nicht möglich.'); } }}><Copy size={16} /> Kopieren</button>
@@ -34,6 +36,7 @@ export default function ShoppingPage() {
         </>}
       </PageHeader>
       {msg && <Notice kind="ok">{msg}</Notice>}
+      {fixing && <FixingDialog onClose={() => setFixing(false)} />}
       {(
         <>
           <Tabs value={view} onChange={setView} tabs={[{ id: 'listen', label: `Meine Listen (${lists.length})` }, { id: 'smart', label: 'Alles zusammen' }]} />

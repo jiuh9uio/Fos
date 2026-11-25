@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.60.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.61.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -208,3 +208,7 @@ Im Projekt mit Raum zeigt „Der Raum“ die Skizze mit allen Aufgaben als Knöp
 ## Befestigung beraten im Einkaufszettel (ab 0.60.0)
 
 Im Eingabefeld jeder Liste: „Befestigung beraten“ (`src/modules/FixingAdvisor.tsx`). Was soll an die Wand (Bild, Spiegel, Handtuchhalter, Garderobe, Regal, Hängeschrank, TV, Gardinenstange, Kabelkanal, Deckenlampe – Gewicht und Punkte als anpassbare Beispielwerte) → Wandart → Empfehlungen aus dem Dübel-Berater (`advise`, inkl. Hebelwirkung und Warnungen) → „Größe wählen“ übernimmt den Artikel aus der Datenbank mit Varianten auf die Liste. Keine Tragfähigkeitsaussage; Verweis auf den ausführlichen Dübel-Berater.
+
+## Befestigungsberater als Fenster (ab 0.61.0)
+
+Kleiner Knopf „Befestigungsberater“ oben auf der Einkaufsseite öffnet ein Fenster (Esc oder Klick daneben schließt): Ziel-Liste wählen (oder neue „Befestigung – TT.MM.“), Was → Wand → Empfehlungen. Je Empfehlung „Auch von:“ mit gleichartigen Markenprodukten anderer Hersteller aus der Datenbank (z. B. Betonschrauben von Heco, Hilti, Würth). fischer UltraCut FBS II gilt jetzt auch bei leichten Lasten in Beton als Vorschlag (Auswahlhilfe, keine Lastaussage).

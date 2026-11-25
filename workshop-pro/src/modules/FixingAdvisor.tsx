@@ -30,6 +30,15 @@ const MAP: Record<string, string> = {
   duoxpand: 'fischer DuoXpand', gk: 'fischer GK Gipskartondübel', kd: 'fischer KD Kippdübel', hm: 'fischer HM Hohlraum-Metalldübel', duohm: 'fischer HM Hohlraum-Metalldübel',
   fh: 'fischer FH II Schwerlastanker', 'fis-em': 'fischer FIS EM Plus Injektionsmörtel', blindniet: 'Blindniet', nietmutter: 'Blindnietmutter', bohrschraube: 'Bohrschraube', holzschraube: 'fischer Power-Fast II Spanplattenschraube',
 };
+/** Gleiche Art von anderen Herstellern (für „Auch von …“). */
+const ALT: Record<string, string> = { fbs: 'betonschraube', faz: 'bolzenanker', fis: 'injektionsmörtel', 'fis-em': 'injektionsmörtel', duopower: 'universaldübel', ux: 'universaldübel', 'sx-plus': 'spreizdübel', kd: 'kippdübel', hm: 'hohlraumdübel', duohm: 'hohlraumdübel', fur: 'rahmendübel', sxrl: 'rahmendübel', gk: 'gipskartondübel', duoblade: 'gipskartondübel', n: 'nageldübel' };
+export function alternativesFor(p: FischerProduct): CatalogItem[] {
+  const q = ALT[p.id];
+  if (!q) return [];
+  const own = catalogFor(p)?.id;
+  return searchCatalog(q, 25).filter((c) => c.id !== own && c.brand && c.brand.toLowerCase() !== 'fischer').filter((c, i, a) => a.findIndex((x) => x.brand === c.brand) === i).slice(0, 5);
+}
+
 export function catalogFor(p: FischerProduct): CatalogItem | null {
   const name = MAP[p.id] ?? p.name.replace(/\s*\(.*\)$/, '');
   return CATALOG.find((c) => c.name === name) ?? searchCatalog(name, 3).find((c) => c.name.toLowerCase().startsWith(name.toLowerCase())) ?? null;
@@ -97,7 +106,9 @@ export function FixingAdvisor({ onPick, onFree, onClose }: { onPick: (it: Catalo
               const c = catalogFor(p), done = added.includes(p.id);
               return (
                 <div key={p.id} className="fx-rec" data-rec={p.id}>
-                  <div className="grow"><strong>{p.name}</strong><span className="small muted"> · {p.kind}</span><p className="small">{p.how}</p></div>
+                  <div className="grow"><strong>{p.name}</strong><span className="small muted"> · {p.kind}</span><p className="small">{p.how}</p>
+                    {alternativesFor(p).length > 0 && <div className="fx-alt"><span className="small muted">Auch von:</span>{alternativesFor(p).map((a) => <button key={a.id} type="button" className="sl-brand" data-alt={a.id} onClick={() => onPick(a)}>{a.name}</button>)}</div>}
+                  </div>
                   <button type="button" className={`btn ${done ? '' : 'primary'}`} onClick={() => take(p)}>{done ? <><Check size={16} /> Auf der Liste</> : <><Plus size={16} /> {c?.sizes?.length ? 'Größe wählen' : 'Auf die Liste'}</>}</button>
                 </div>
               );

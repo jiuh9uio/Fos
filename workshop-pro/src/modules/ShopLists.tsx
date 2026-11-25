@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ChevronDown, ChevronRight, FolderOpen, Hammer, LayoutGrid, Minus, Plus, Search, ShoppingCart, Trash2, X } from 'lucide-react';
+import { ChevronDown, ChevronRight, FolderOpen, LayoutGrid, Minus, Plus, Search, ShoppingCart, Trash2, X } from 'lucide-react';
 import { listTotal } from '../calc/shopping';
 import { departmentOf, DEPARTMENTS, OTHER_DEPT, parseQuick } from '../calc/smartShopping';
 import { catalogByDept, DEPTS, searchCatalog, type CatalogItem, type Dept } from '../data/bauCatalog';
@@ -26,7 +26,6 @@ export function ItemAdder({ onAdd }: { onAdd: (it: { name: string; qty: number; 
   const [qty, setQty] = useState(1);
   const [browse, setBrowse] = useState<Dept | 'zu' | null>(null);
   const [brandOpen, setBrandOpen] = useState<string | null>(null);
-  const [fixing, setFixing] = useState(false);
   const hits = useMemo(() => (q.trim().length >= 2 && !pick ? searchCatalog(parseQuick(q)?.name ?? q, 10) : []), [q, pick]);
   const choose = (it: CatalogItem) => {
     setPick(it);
@@ -53,33 +52,15 @@ export function ItemAdder({ onAdd }: { onAdd: (it: { name: string; qty: number; 
       <form className="quick-add" onSubmit={(e) => { e.preventDefault(); if (pick) commit(pick, size, qty); else if (hits[0] && !/^\d/.test(q.trim())) choose(hits[0]); else free(); }}>
         <Search size={20} aria-hidden />
         <input type="text" value={q} placeholder="Artikel eintippen, z. B. Silikon, Dübel 8, E27, Kreppband" aria-label="Artikel suchen" onChange={(e) => { setQ(e.target.value); setPick(null); }} />
-        <button type="button" className={`btn ${browse ? 'active' : ''}`} onClick={() => { setBrowse(browse ? null : 'zu'); setFixing(false); }}><LayoutGrid size={16} /> Stöbern</button>
-        <button type="button" className={`btn ${fixing ? 'active' : ''}`} data-fixing onClick={() => { setFixing(!fixing); setBrowse(null); }}><Hammer size={16} /> Befestigung beraten</button>
+        <button type="button" className={`btn ${browse ? 'active' : ''}`} onClick={() => setBrowse(browse ? null : 'zu')}><LayoutGrid size={16} /> Stöbern</button>
       </form>
-      {fixing && <FixingAdvisor onClose={() => setFixing(false)} onPick={choose} onFree={(name) => { onAdd({ name, qty: 1, unit: 'Packung', group: 'Schrauben, Dübel & Beschläge' }); reward('tick', name); }} />}
       {hits.length > 0 && (
         <ul className="sl-hits" role="listbox" aria-label="Vorschläge">
           {hits.map((h) => <li key={h.id}><button type="button" className="sl-hit" data-hit={h.id} onClick={() => choose(h)}><strong>{h.name}</strong><span className="muted small">{h.brand ? <span className="sl-brandtag">Marke</span> : null}{h.dept} · {h.sub}</span></button></li>)}
           <li><button type="button" className="sl-hit free" onClick={free}><Plus size={14} /> „{q.trim()}“ so übernehmen</button></li>
         </ul>
       )}
-      {pick && (
-        <div className="sl-pick" data-pick={pick.id}>
-          <strong>{pick.name}</strong> <span className="muted small">{pick.dept} · {pick.sub}</span>
-          {pick.sizes && pick.sizes.length > 0 && (
-            <div className="choice-row compact" role="group" aria-label="Ausführung">
-              {pick.sizes.map((s) => <button key={s} type="button" className={`choice-btn ${size === s ? 'on' : ''}`} aria-pressed={size === s} onClick={() => setSize(s)}>{s}</button>)}
-              <button type="button" className={`choice-btn ${size === '' ? 'on' : ''}`} aria-pressed={size === ''} onClick={() => setSize('')}>egal</button>
-            </div>
-          )}
-          <div className="sl-qtyrow">
-            <QtyStepper value={qty} onChange={setQty} label={pick.name} />
-            <span>{pick.unit}</span>
-            <button type="button" className="btn primary" onClick={() => commit(pick, size, qty)}><Plus size={16} /> Auf die Liste</button>
-            <button type="button" className="btn ghost" aria-label="Abbrechen" onClick={() => setPick(null)}><X size={16} /></button>
-          </div>
-        </div>
-      )}
+      {pick && <PickPanel key={pick.id + size} item={pick} initialSize={size} initialQty={qty} onCommit={(sz, n) => commit(pick, sz, n)} onCancel={() => setPick(null)} />}
       {browse && (
         <div className="sl-browse">
           <div className="sl-depts" role="group" aria-label="Abteilung">
@@ -107,6 +88,66 @@ export function ItemAdder({ onAdd }: { onAdd: (it: { name: string; qty: number; 
           {browse === 'zu' && <p className="muted small">Abteilung antippen – wie im Baumarkt.</p>}
         </div>
       )}
+    </div>
+  );
+}
+
+/** Ausführung und Menge wählen, dann auf die Liste. */
+export function PickPanel({ item, initialSize, initialQty = 1, onCommit, onCancel }: { item: CatalogItem; initialSize?: string; initialQty?: number; onCommit: (size: string, qty: number) => void; onCancel: () => void }) {
+  const [size, setSize] = useState(initialSize ?? item.sizes?.[0] ?? '');
+  const [qty, setQty] = useState(initialQty);
+  return (
+    <div className="sl-pick" data-pick={item.id}>
+      <strong>{item.name}</strong> <span className="muted small">{item.dept} · {item.sub}</span>
+      {item.sizes && item.sizes.length > 0 && (
+        <div className="choice-row compact" role="group" aria-label="Ausführung">
+          {item.sizes.map((x) => <button key={x} type="button" className={`choice-btn ${size === x ? 'on' : ''}`} aria-pressed={size === x} onClick={() => setSize(x)}>{x}</button>)}
+          <button type="button" className={`choice-btn ${size === '' ? 'on' : ''}`} aria-pressed={size === ''} onClick={() => setSize('')}>egal</button>
+        </div>
+      )}
+      <div className="sl-qtyrow">
+        <QtyStepper value={qty} onChange={setQty} label={item.name} />
+        <span>{item.unit}</span>
+        <button type="button" className="btn primary" onClick={() => onCommit(size, qty)}><Plus size={16} /> Auf die Liste</button>
+        <button type="button" className="btn ghost" aria-label="Abbrechen" onClick={onCancel}><X size={16} /></button>
+      </div>
+    </div>
+  );
+}
+
+/** Befestigungsberater als Fenster: Was, welche Wand, Empfehlung – auf eine gewählte Liste. */
+export function FixingDialog({ onClose }: { onClose: () => void }) {
+  const lists = useShopping();
+  const { activeProjectId } = useSettings();
+  const [target, setTarget] = useState<string>(lists[0]?.id ?? '__neu');
+  const [pick, setPick] = useState<CatalogItem | null>(null);
+  const [done, setDone] = useState<string[]>([]);
+  useEffect(() => { if (pick) setTimeout(() => document.querySelector('.sl-dialog .sl-pick')?.scrollIntoView?.({ behavior: 'smooth', block: 'center' }), 50); }, [pick]);
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', esc);
+    return () => window.removeEventListener('keydown', esc);
+  }, [onClose]);
+  const listId = () => {
+    if (target !== '__neu' && lists.some((l) => l.id === target)) return target;
+    const l = createShopList(`Befestigung – ${todayLabel()}`, { projectId: activeProjectId ?? null });
+    setTarget(l.id);
+    return l.id;
+  };
+  const add = (it: { name: string; qty: number; unit: string; group: string }) => { addListItem(listId(), it); setDone((d) => [...d, it.name]); reward('tick', `${num(it.qty)} ${it.unit} ${it.name}`); };
+  return (
+    <div className="sl-modal" role="presentation" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="sl-dialog" role="dialog" aria-modal="true" aria-label="Befestigungsberater">
+        <label className="field inline sl-target"><span className="field-label">Auf die Liste</span>
+          <select value={target} aria-label="Ziel-Liste" onChange={(e) => setTarget(e.target.value)}>
+            {lists.map((l) => <option key={l.id} value={l.id}>{l.title}</option>)}
+            <option value="__neu">+ Neue Liste „Befestigung – {todayLabel()}“</option>
+          </select>
+        </label>
+        <FixingAdvisor onClose={onClose} onPick={setPick} onFree={(name) => add({ name, qty: 1, unit: 'Packung', group: 'Schrauben, Dübel & Beschläge' })} />
+        {pick && <PickPanel key={pick.id} item={pick} onCommit={(sz, n) => { add({ name: sz ? `${pick.name} ${sz}` : pick.name, qty: n, unit: pick.unit, group: pick.dept }); setPick(null); }} onCancel={() => setPick(null)} />}
+        {done.length > 0 && <p className="small sl-done" data-added>Auf der Liste: {done.join(' · ')}</p>}
+      </div>
     </div>
   );
 }

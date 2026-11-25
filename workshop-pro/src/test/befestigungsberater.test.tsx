@@ -26,10 +26,29 @@ describe('Befestigung beraten im Einkaufszettel', () => {
     const recs = [...container.querySelectorAll('[data-rec]')].map((r) => r.getAttribute('data-rec'));
     expect(recs).toContain('duopower');
     expect(recs).not.toContain('sx-plus'); // Spreizdübel nicht in Hohlraumwand
-    fireEvent.click(within(container.querySelector('[data-rec="duopower"]') as HTMLElement).getByRole('button'));
-    fireEvent.click(within(container.querySelector('.sl-pick') as HTMLElement).getByRole('button', { name: /Auf die Liste/ }));
+    fireEvent.click(within(container.querySelector('[data-rec="duopower"]') as HTMLElement).getByRole('button', { name: /Größe wählen|Auf die Liste/ }));
+    fireEvent.click(within(container.querySelector('.sl-dialog .sl-pick') as HTMLElement).getByRole('button', { name: /Auf die Liste/ }));
     expect(shoppingStore.get()[0].items[0].name).toMatch(/^fischer DuoPower/);
     expect(container.querySelector('[data-dept="Schrauben, Dübel & Beschläge"]')).not.toBeNull();
+  });
+
+  it('Bild an Beton: Betonschraube wird mit vorgeschlagen, dazu andere Hersteller; ohne Liste entsteht eine neue', () => {
+    const { container, getByRole } = render(<MemoryRouter initialEntries={['/einkauf']}><ShoppingPage /></MemoryRouter>);
+    fireEvent.click(container.querySelector('[data-fixing]')!);
+    expect(getByRole('dialog', { name: 'Befestigungsberater' })).toBeTruthy();
+    fireEvent.click(container.querySelector('[data-fx="bild"]')!);
+    fireEvent.click(container.querySelector('[data-wall="beton"]')!);
+    const fbs = container.querySelector('[data-rec="fbs"]') as HTMLElement;
+    expect(fbs).not.toBeNull();
+    const alts = [...fbs.querySelectorAll('[data-alt]')].map((b) => b.textContent);
+    expect(alts.some((a) => /Heco|Hilti|Würth/.test(a ?? ''))).toBe(true);
+    fireEvent.click(fbs.querySelector('[data-alt]')!);
+    fireEvent.click(within(container.querySelector('.sl-dialog .sl-pick') as HTMLElement).getByRole('button', { name: /Auf die Liste/ }));
+    const l = shoppingStore.get()[0];
+    expect(l.title).toMatch(/^Befestigung – /);
+    expect(l.items[0].name).toMatch(/Betonschraube/);
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(container.querySelector('.sl-dialog')).toBeNull();
   });
 
   it('Hängeschrank an Beton: Hebelwirkung wird berücksichtigt, Warnhinweise erscheinen bei Bedarf', () => {
