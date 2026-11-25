@@ -1,5 +1,5 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
-import { DoorOpen, Footprints, Wifi, Axe, BookOpen, Bot, ShieldCheck, Calculator, ClipboardList, Globe, Hammer, Package, Stethoscope, Anvil, Boxes, Cog, Drill, LayoutGrid, Wrench, FolderKanban, Grid2x2, LayoutDashboard, Puzzle, Ruler, Settings, Shapes, Star, Table2, type LucideIcon, ListChecks, PanelsTopLeft, ShoppingCart } from 'lucide-react';
+import { CalendarCheck, Gauge, KeyRound, DoorOpen, Footprints, Wifi, Axe, BookOpen, Bot, ShieldCheck, Calculator, ClipboardList, Globe, Hammer, Package, Stethoscope, Anvil, Boxes, Cog, Drill, LayoutGrid, Wrench, FolderKanban, Grid2x2, LayoutDashboard, Puzzle, Ruler, Settings, Shapes, Star, Table2, type LucideIcon, ListChecks, PanelsTopLeft, ShoppingCart } from 'lucide-react';
 
 /**
  * Zentrale Modulregistrierung. Ein neues Modul benötigt nur einen Eintrag hier
@@ -62,9 +62,12 @@ export const MODULES: ModuleDef[] = [
   { id: 'bau', section: 'Bau & Technik', path: '/bau', title: 'Bau & Ausbau', icon: Hammer, status: 'fertig', description: 'Rohbau, Maler, Fliesen, Dach, Türen und Fenster, Garten', component: lazy(() => import('./BauPage')) },
   { id: 'metall', section: 'Bau & Technik', path: '/metall', title: 'Metall & Mechanik', icon: Anvil, status: 'fertig', description: 'Profilgewichte, Zerspanung, Schweißen, Mechanik, Hydraulik, Druckluft', component: lazy(() => import('./MetallPage')) },
   { id: 'rundgang', section: 'Haus', path: '/rundgang', title: 'Rundgang', icon: Footprints, status: 'fertig', description: 'Raum für Raum durchgehen: mit einem Tipp „in Ordnung“ oder Mangel melden – fürs Tablet', component: lazy(() => import('./RundgangPage')) },
+  { id: 'plan', section: 'Haus', path: '/plan', title: 'Hausmeister-Plan', icon: CalendarCheck, status: 'fertig', description: 'Wiederkehrende Aufgaben: heute fällig abhaken, Wochenplan drucken, Vorlagen wie Müll, Heizungsdruck, Außenbereich', component: lazy(() => import('./PlanPage')) },
   { id: 'raeume', section: 'Haus', path: '/raeume', title: 'Räume & Mängel', icon: DoorOpen, status: 'fertig', description: 'Zimmer und Bereiche, offene Mängel mit passender Anleitung, Material, Kosten, Fotos', component: lazy(() => import('./RoomsPage')) },
   { id: 'internet', section: 'Haus', path: '/internet', title: 'Internet & Hausnetz', icon: Wifi, status: 'fertig', description: 'Internetverbindung und Ausfallprotokoll, FRITZ!Box, Geräte im Netz, Gäste-WLAN-Aushang (aus dem PMS)', component: lazy(() => import('./InternetPage')) },
   { id: 'inventar', section: 'Haus', path: '/inventar', title: 'Inventar & Wartung', icon: ClipboardList, status: 'fertig', description: 'Objekte, Anlagen, Werkzeuge, Messgeräte, Wartungsfristen, QR-Codes', component: lazy(() => import('./InventoryPage')) },
+  { id: 'zaehler', section: 'Haus', path: '/zaehler', title: 'Zählerstände', icon: Gauge, status: 'fertig', description: 'Strom, Wasser, Gas, Wärme, Öl ablesen – Ablese-Runde, Verbrauch je Monat, Vorjahresvergleich, CSV-Export', component: lazy(() => import('./MetersPage')) },
+  { id: 'ausleihe', section: 'Haus', path: '/ausleihe', title: 'Schlüssel & Ausleihe', icon: KeyRound, status: 'fertig', description: 'Schlüssel, Transponder, Werkzeug und Geräte ausgeben und zurücknehmen: wer hat was bis wann, Quittung, Schlüsselbuch', component: lazy(() => import('./LoansPage')) },
   { id: 'anleitungen', section: 'Haus', path: '/anleitungen', title: 'Arbeitsanleitungen', icon: ClipboardList, status: 'fertig', description: 'Tausch- und Renovierungsarbeiten Schritt für Schritt: Sanitär, Heizung, Elektro, Wand, Boden, Türen', component: lazy(() => import('./GuidesPage')) },
   { id: 'diagnose', section: 'Haus', path: '/diagnose', title: 'Fehlersuche', icon: Stethoscope, status: 'fertig', description: 'Was ist kaputt? Strom, Wasser, Bad, Zimmergeräte, WLAN, Türen – Schritt für Schritt zur Ursache', component: lazy(() => import('./DiagnosisPage')) },
   { id: 'pruefung', section: 'Haus', path: '/pruefung', title: 'Elektroprüfung', icon: ShieldCheck, status: 'fertig', description: 'Messprotokolle: Sichtprüfung, Messwerte je Stromkreis, Auswertung, Druck', component: lazy(() => import('./InspectionPage')) },
@@ -122,11 +125,16 @@ export const SAVED_ROUTES: Record<string, { path: string; label: string }> = {
  */
 export interface TaskDef { id: string; title: string; hint: string; icon: LucideIcon; tone: string; goals: { module: string; path?: string; label: string; text: string }[] }
 export const TASKS: TaskDef[] = [
-  { id: 'haus', title: 'Haus & Zimmer', hint: 'Rundgang, Mängel, Internet, Wartung', icon: Footprints, tone: 'betrieb', goals: [
+  { id: 'haus', title: 'Haus & Zimmer', hint: 'Heute dran, Rundgang, Mängel, Internet', icon: Footprints, tone: 'betrieb', goals: [
+    { module: 'plan', label: 'Was ist heute dran?', text: 'Wiederkehrende Aufgaben abhaken – Müll, Heizungsdruck, Außenbereich, Wochenplan zum Ausdrucken.' },
     { module: 'rundgang', label: 'Rundgang starten', text: 'Raum für Raum: „in Ordnung“ antippen oder Mangel melden – mit Foto.' },
     { module: 'raeume', label: 'Offene Mängel', text: 'Alle Mängel aller Räume, dringende zuerst, mit passender Anleitung.' },
+    { module: 'internet', label: 'Internet & WLAN', text: 'Ist das Internet da? Ausfälle, FRITZ!Box-Meldungen, Geräte im Netz, WLAN-Aushang.' },
+  ] },
+  { id: 'verwalten', title: 'Verwalten', hint: 'Zähler, Schlüssel, Geräte & Wartung', icon: KeyRound, tone: 'betrieb', goals: [
+    { module: 'zaehler', path: '/zaehler?ansicht=runde', label: 'Zähler ablesen', text: 'Strom, Wasser, Gas: Zähler für Zähler den Stand eintippen – Verbrauch und Auffälliges sofort sehen.' },
+    { module: 'ausleihe', label: 'Schlüssel ausgeben', text: 'Wer hat welchen Schlüssel oder welches Werkzeug? Ausgeben, zurücknehmen, Überfälliges sehen.' },
     { module: 'inventar', label: 'Geräte und Wartung', text: 'Was ist fällig, Prüfprotokolle, QR-Etiketten.' },
-    { module: 'internet', label: 'Internet & WLAN', text: 'Ist das Internet da? Ausfälle, FRITZ!Box neu starten, Geräte im Netz, WLAN-Aushang.' },
   ] },
   { id: 'zuschneiden', title: 'Zuschneiden', hint: 'Platten, Leisten, Sägen', icon: Grid2x2, tone: 'holz', goals: [
     { module: 'zuschnitt', label: 'Platten aufteilen', text: 'Teile eingeben – die App zeigt, wie sie auf die Platte passen und führt Schnitt für Schnitt.' },

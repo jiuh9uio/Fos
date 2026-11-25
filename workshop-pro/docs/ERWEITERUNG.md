@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.49.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.50.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -161,3 +161,10 @@ Die Diagnose heißt jetzt „Fehlersuche“ und umfasst 28 Entscheidungsbäume i
 ## FRITZ!Box-Meldungen (ab 0.49.0)
 
 Über TR-064 liest das Windows-Programm alle 5 Minuten das Ereignisprotokoll (`DeviceInfo:GetDeviceLog`) und die Leitungswerte (`WANCommonInterfaceConfig:GetCommonLinkProperties`, bei DSL zusätzlich `WANDSLInterfaceConfig:GetInfo` und `GetStatisticsTotal`). Einträge werden in `net.json` gesammelt (bis 1000), auch wenn die Box sie verwirft; die Einordnung (Störung, Neustart, Anmeldeversuch, Info) erfolgt nach Stichworten. Neue Störungen der letzten Stunde erscheinen als Warnband. Leitungswerte: Messpunkt alle 15 Minuten, 7 Tage Verlauf, Neusynchronisationen werden gezählt; keine Bewertung mit Grenzwerten. Die FRITZ!Box sendet selbst nichts an Programme (nur E-Mail-Push-Service) – deshalb Abfrage. Nur gegen eine nachgebaute Box getestet.
+
+## Hausmeister-Plan, Zählerstände, Schlüssel & Ausleihe (ab 0.50.0)
+
+- **Hausmeister-Plan** (`/plan`): wiederkehrende Aufgaben (täglich, Wochentage, alle N Wochen/Monate, monatlich am Tag X, jährlich) mit Ansicht „Heute“, Woche (druckbar), Verlauf; Vorlagen mit Wiederholung nur als Vorschlag, keine Pflicht-Prüffristen. Startseite zeigt die heute fälligen Aufgaben. Logik: `src/calc/recurrence.ts`.
+- **Zählerstände** (`/zaehler`): Zähler je Art, Ablese-Runde, Zählerwechsel, Verbrauch je Tag/Monat (tagesanteilig), Vorjahresvergleich, Auffälligkeit nur gegenüber eigener Historie (Faktor = eigene Festlegung), CSV-Export. Logik: `src/calc/meters.ts`.
+- **Schlüssel & Ausleihe** (`/ausleihe`): Bestand mit Exemplaren, Ausgabe mit Rückgabetermin und optionaler Finger-Unterschrift (Quittung für den Hausgebrauch, keine rechtsverbindliche Signatur), Rücknahme, Verlust, Verlauf, Schlüsselbuch zum Drucken. Logik: `src/calc/loans.ts`.
+- Start-Kachel „Verwalten“ (Zähler, Schlüssel, Inventar); überfällige Ausleihen und fällige Ablesungen unter „Zu erledigen“.

@@ -11,6 +11,9 @@ import { Card, SECTION_CLASS } from '../ui/components';
 import { CALC_MODULES, MODULES, SAVED_ROUTES, SECTIONS, STATUS_LABEL, TASKS } from './registry';
 import { erfolgeHeute, useErfolge } from '../ui/reward';
 import { openDefects, useRooms } from '../store/rooms';
+import { useDueMeters } from '../store/meters';
+import { useOverdueLoans } from '../store/loans';
+import { PlanToday } from './PlanToday';
 
 export default function DashboardPage() {
   const projects = useProjects();
@@ -27,6 +30,8 @@ export default function DashboardPage() {
   const projectTasks = projects.flatMap((p) => (p.tasks ?? []).filter((t) => t.status !== 'erledigt' && t.due && t.due <= soon).map((t) => ({ p, t })));
   const timers = projects.filter((p) => p.timer);
   const roomDefects = openDefects(useRooms());
+  const dueReadings = useDueMeters();
+  const lateLoans = useOverdueLoans();
   const urgent = roomDefects.filter((d) => d.task.priority === 'dringend').length;
   const heute = erfolgeHeute(useErfolge());
   const [task, setTask] = useState<string | null>(null);
@@ -81,10 +86,13 @@ export default function DashboardPage() {
           </div>
         </div>
       )}
-      {(roomDefects.length > 0 || due.length > 0 || issues > 0 || orders.length > 0 || projectTasks.length > 0 || timers.length > 0) && (
+      <PlanToday />
+      {(roomDefects.length > 0 || dueReadings.length > 0 || lateLoans.length > 0 || due.length > 0 || issues > 0 || orders.length > 0 || projectTasks.length > 0 || timers.length > 0) && (
         <Card title="Zu erledigen">
           <ul className="plain-list">
             {roomDefects.length > 0 && <li><Link to="/raeume"><strong>{roomDefects.length} offene Mängel in Räumen{urgent > 0 ? ` – ${urgent} dringend` : ''}</strong></Link><span className="muted small">{roomDefects.slice(0, 2).map((d) => `${d.task.title} (${d.room.name})`).join(', ')}{roomDefects.length > 2 ? ' …' : ''}</span></li>}
+            {lateLoans.length > 0 && <li><Link to="/ausleihe?ansicht=jetzt"><strong>{lateLoans.length === 1 ? '1 Ausleihe überfällig' : `${lateLoans.length} Ausleihen überfällig`}</strong></Link><span className="muted small">{lateLoans.slice(0, 2).map((a) => `${a.item.name} bei ${a.loan.to}`).join(', ')}{lateLoans.length > 2 ? ' …' : ''}</span></li>}
+            {dueReadings.length > 0 && <li><Link to="/zaehler?ansicht=runde"><strong>{dueReadings.length === 1 ? '1 Zähler zum Ablesen fällig' : `${dueReadings.length} Zähler zum Ablesen fällig`}</strong></Link><span className="muted small">{dueReadings.slice(0, 2).map((d) => d.meter.name).join(', ')}{dueReadings.length > 2 ? ' …' : ''}</span></li>}
             {timers.map((p) => <li key={p.id}><Link to={`/projekte?id=${p.id}`}><strong>Stoppuhr läuft: {p.name}</strong></Link></li>)}
             {projectTasks.length > 0 && <li><Link to={`/projekte?id=${projectTasks[0].p.id}`}><strong>{projectTasks.length} Projektaufgabe(n) fällig in den nächsten 7 Tagen</strong></Link><span className="muted small">{projectTasks.slice(0, 2).map((x) => `${x.t.title} (${x.p.name})`).join(', ')}{projectTasks.length > 2 ? ' …' : ''}</span></li>}
             {due.length > 0 && <li><Link to="/inventar"><strong>{due.length} Wartung(en) fällig oder überfällig</strong></Link><span className="muted small">{due.slice(0, 2).map((d) => `${d.task.title} (${d.asset.code})`).join(', ')}{due.length > 2 ? ' …' : ''}</span></li>}

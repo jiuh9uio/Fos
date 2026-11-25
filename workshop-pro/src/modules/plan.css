@@ -1,0 +1,113 @@
+/* ───────── Hausmeister-Plan (Modul „plan“) ───────── */
+
+/* Heute: große Zeilen zum Abhaken */
+.plan-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+.plan-item { display: flex; align-items: flex-start; gap: 0.9rem; padding: 0.8rem; border: 1px solid var(--border); border-radius: 16px; background: var(--surface-2); min-width: 0; transition: border-color 0.2s, opacity 0.25s, transform 0.25s; }
+.plan-item.overdue { border-color: var(--danger); }
+.plan-item.leaving { opacity: 0.5; transform: scale(0.98); }
+.plan-item.is-done { opacity: 0.8; animation: plan-pop 0.45s cubic-bezier(0.3, 1.5, 0.5, 1); }
+.plan-item.is-done strong { text-decoration: line-through; text-decoration-color: var(--muted); }
+.plan-item.is-done.skip .plan-check { background: var(--surface); color: var(--muted); border-color: var(--border); }
+
+.plan-check { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; border: 2px solid var(--accent); background: var(--surface); color: transparent; cursor: pointer; transition: background 0.15s, color 0.15s, transform 0.15s; -webkit-tap-highlight-color: transparent; }
+.plan-check:hover { color: var(--accent); }
+.plan-check:active { transform: scale(0.9); }
+.plan-check.on { background: var(--accent); color: var(--accent-text, #fff); animation: plan-check 0.4s cubic-bezier(0.3, 1.8, 0.5, 1); }
+
+.plan-body { flex: 1 1 auto; min-width: 0; display: grid; gap: 0.3rem; }
+.plan-body strong { font-size: 1.08rem; overflow-wrap: anywhere; }
+.plan-meta { display: flex; flex-wrap: wrap; gap: 0.25rem 0.8rem; align-items: center; }
+.plan-meta > span, .plan-meta > a { display: inline-flex; align-items: center; gap: 0.25rem; }
+.plan-meta .badge { margin-left: 0; }
+.plan-note { color: var(--text); opacity: 0.85; overflow-wrap: anywhere; }
+.plan-actions { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.2rem; }
+.plan-actions .btn { white-space: normal; }
+.plan-inline { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; margin-top: 0.3rem; }
+.plan-inline input[type='text'] { flex: 1 1 14rem; min-width: 0; }
+.plan-defect { display: grid; gap: 0.5rem; margin-top: 0.4rem; padding: 0.7rem; border: 1px dashed var(--border); border-radius: 12px; background: var(--surface); }
+.plan-defect .choice-row { margin: 0; }
+.plan-late { color: var(--danger); font-weight: 600; }
+
+/* Vorschau Morgen / Diese Woche */
+.plan-preview { display: grid; gap: 0 1rem; }
+@media (min-width: 760px) { .plan-preview { grid-template-columns: 1fr 1fr; } }
+.plan-mini { list-style: none; margin: 0; padding: 0; }
+.plan-mini li { padding: 0.4rem 0; border-top: 1px solid var(--border); overflow-wrap: anywhere; }
+.plan-mini li:first-child { border-top: 0; }
+.plan-mini b { display: inline-block; min-width: 5.5rem; color: var(--muted); font-weight: 600; }
+
+/* Vorlagen-Kacheln */
+.plan-templates { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 0.6rem; }
+.plan-template { display: grid; gap: 0.3rem; align-content: start; text-align: left; min-height: 72px; padding: 0.8rem 0.9rem; border-radius: 14px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font: inherit; cursor: pointer; transition: border-color 0.15s, transform 0.15s; -webkit-tap-highlight-color: transparent; }
+.plan-template:hover { border-color: var(--accent); }
+.plan-template:active { transform: scale(0.98); }
+.plan-template strong { font-size: 1rem; }
+
+/* Editor */
+.plan-weekdays .choice-btn { flex: 1 1 3rem; min-width: 3rem; padding-inline: 0.4rem; }
+.plan-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.3rem; max-width: 28rem; }
+.plan-days .choice-btn { min-height: 42px; padding: 0.2rem; }
+input.plan-num { width: 5rem; min-height: 48px; font: inherit; color: var(--text); background: var(--surface-2); border: 1px solid var(--border); border-radius: 13px; padding: 0.3rem 0.5rem; }
+input[type='date'].plan-date { width: auto; flex: 1 1 10rem; min-height: 48px; border-radius: 13px; }
+.plan-min { flex: 1 1 8rem; max-width: 11rem; min-height: 48px; }
+.plan-rule-preview { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.7rem 0.9rem; margin: 0.6rem 0; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--border); }
+.plan-rule-preview > svg { color: var(--accent); flex: none; margin-top: 0.15rem; }
+
+/* Alle Aufgaben */
+.plan-all { list-style: none; margin: 0; padding: 0; }
+.plan-all > li { display: grid; gap: 0.4rem; padding: 0.8rem 0.2rem; border-top: 1px solid var(--border); min-width: 0; }
+.plan-all > li:first-child { border-top: 0; }
+.plan-all > li.paused .plan-body strong { color: var(--muted); }
+.plan-all-head { display: flex; gap: 0.6rem; align-items: flex-start; min-width: 0; }
+.plan-history { margin: 0.2rem 0 0; padding: 0.5rem 0.7rem; list-style: none; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); }
+.plan-history li { display: flex; flex-wrap: wrap; gap: 0.2rem 0.7rem; align-items: center; padding: 0.3rem 0; border-top: 1px solid var(--border); }
+.plan-history li:first-child { border-top: 0; }
+
+/* Woche: 7 Spalten, auf dem Handy untereinander */
+.plan-week-nav { display: inline-flex; flex-wrap: wrap; gap: 0.35rem; }
+.plan-week { display: grid; gap: 0.5rem; }
+@media (min-width: 900px) { .plan-week { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
+.plan-day { border: 1px solid var(--border); border-radius: 12px; padding: 0.5rem; background: var(--surface-2); min-width: 0; }
+.plan-day.today { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.plan-day h3 { margin: 0 0 0.35rem; font-size: 0.9rem; display: flex; align-items: center; gap: 0.3rem; flex-wrap: wrap; }
+.plan-day h3 > span:first-child { color: var(--accent); }
+.plan-day ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; }
+.plan-empty { margin: 0; }
+.plan-chip { display: flex; gap: 0.4rem; align-items: flex-start; font-size: 0.86rem; padding: 0.3rem 0.35rem; border-radius: 8px; background: var(--surface); border: 1px solid var(--border); overflow-wrap: anywhere; min-width: 0; }
+.plan-chip > span:last-child { min-width: 0; }
+.plan-box { flex: none; display: inline-grid; place-items: center; width: 1.05rem; height: 1.05rem; margin-top: 0.1rem; border: 1.5px solid var(--muted); border-radius: 4px; font-size: 0.75rem; line-height: 1; }
+.plan-chip.erledigt { opacity: 0.7; }
+.plan-chip.erledigt .plan-box { border-color: var(--ok); color: var(--ok); }
+.plan-chip.uebersprungen { opacity: 0.6; }
+.plan-chip.ueberfaellig { border-color: var(--danger); }
+.plan-chip.ueberfaellig .plan-chip-state { color: var(--danger); font-weight: 600; }
+.plan-chip-state { color: var(--muted); }
+
+/* Startseite */
+.plan-today .card-head h2 { display: inline-flex; align-items: center; gap: 0.4rem; }
+.plan-today .card-head h2 svg { color: var(--accent); }
+.plan-today-last { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0.6rem 0 0; color: var(--text); }
+.plan-today-last > svg { color: var(--ok); }
+
+@keyframes plan-pop { 0% { transform: scale(0.97); background: color-mix(in srgb, var(--accent) 22%, var(--surface-2)); } 60% { transform: scale(1.01); } 100% { transform: scale(1); } }
+@keyframes plan-check { 0% { transform: scale(0.6); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .plan-item, .plan-item.is-done, .plan-check, .plan-check.on, .plan-template { animation: none; transition: none; } }
+
+@media (max-width: 560px) {
+  .plan-item { gap: 0.65rem; padding: 0.65rem; }
+  .plan-check { width: 48px; height: 48px; }
+  .plan-mini b { display: block; }
+}
+
+/* Druck: Wochenliste zum Abhaken auf Papier */
+@media print {
+  .plan-week-card { box-shadow: none; border: 0; padding: 0; }
+  .plan-print-head { font-weight: 700; font-size: 13pt; margin: 0 0 3mm; }
+  .plan-week { display: block; }
+  .plan-day { break-inside: avoid; border: 0; border-top: 1px solid #999; border-radius: 0; padding: 2mm 0; background: #fff; box-shadow: none; }
+  .plan-day.today { box-shadow: none; }
+  .plan-day h3 { font-size: 11pt; }
+  .plan-day h3 .badge { display: none; }
+  .plan-chip { border: 0; background: #fff; padding: 1mm 0; font-size: 10.5pt; opacity: 1 !important; }
+  .plan-box { width: 4mm; height: 4mm; border: 1px solid #000; color: #000; }
+}
