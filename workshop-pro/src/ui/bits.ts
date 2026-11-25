@@ -44,12 +44,15 @@ export function buildBit(o: BitOptions): BitBuild {
   } else if (tool === 'flachfraes') {
     const sp = d * 0.5, blade = d * 1.25;
     body('zentrierspitze', sp, { radius: (t) => d * 0.13 * t, section: (th) => 0.22 + 0.78 * Math.abs(Math.cos(th)), rings: 8, seg: 20, capTop: false });
-    const flat = (th: number) => 1 / Math.pow(Math.pow(Math.abs(Math.cos(th)), 8) + Math.pow(Math.abs(Math.sin(th)) / 0.09, 8), 1 / 8);
     // Vorschneider an den beiden äußeren Ecken des Blatts
     for (const sgn of [1, -1]) sweeps.push({ key: 'vorschneider', cx: cx + sgn * R * 0.9, cz, y0: y - sp * 0.42, y1: y - sp * 0.2, rings: 3, seg: 10, radius: (t) => d * 0.07 * t, section: (th) => 0.3 + 0.7 * Math.abs(Math.cos(th)), color: STEEL, shine: 0.6 });
     y -= sp * 0.22;
     shankR = Math.max(d * 0.14, 3);
-    body('bohrer', blade, { rings: 22, seg: 72, section: (th, t) => (t < 0.5 ? flat(th) : flat(th) + (1 - flat(th)) * smooth(0.5, 1, t) * 0.9), radius: (t) => (t < 0.5 ? R : R - (R - shankR * 1.2) * smooth(0.5, 1, t)), capTop: false });
+    // flaches Blatt gleicher Dicke; die Schultern laufen schräg auf den Schaft zu, erst ganz oben wird es rund
+    const bw = (t: number) => (t < 0.55 ? R : R - (R - shankR * 1.15) * smooth(0.55, 0.93, t));
+    const thick = (t: number) => Math.min(1, (R * 0.09) / bw(t));
+    const blade2 = (th: number, t: number) => { const k = thick(t), f = 1 / Math.pow(Math.pow(Math.abs(Math.cos(th)), 8) + Math.pow(Math.abs(Math.sin(th)) / k, 8), 1 / 8); return f + (1 - f) * smooth(0.9, 1, t); };
+    body('bohrer', blade, { rings: 26, seg: 72, section: blade2, radius: bw, capTop: false });
     // Loch im Blatt (zum Aufhängen bzw. Durchziehen)
     const hy = y - blade * 0.62;
     sweeps.push({ key: 'blattloch', cx: 0, cz: 0, y0: -d * 0.1, y1: d * 0.1, rings: 2, seg: 20, radius: () => d * 0.11, color: [20, 23, 29], capTop: true, capBottom: true, xf: (p) => { const r = faceFront(p); return [r[0] + cx, r[1] + hy, r[2] + cz]; } });
@@ -103,11 +106,13 @@ export function buildBit(o: BitOptions): BitBuild {
     body('schaft', d * (o.fluteLen ? 4.5 : 4), { radius: () => shankR, rings: 2 });
   } else if (tool === 'senker') {
     // Kegelsenker 90° mit drei Schneiden
-    const hh = R, cut = (th: number) => { const k = (2 * Math.PI) / 3, m = ((th % k) + k) % k; return m < 0.5 ? 0.72 + 0.28 * (m / 0.5) : 1; };
-    body('bohrer', hh, { rings: 12, seg: 72, radius: (t) => R * (0.06 + 0.94 * t), section: cut, colorAt: (th) => (cut(th) < 0.93 ? DARK : STEEL), capTop: false });
-    body('bohrer', d * 0.3, { rings: 3, seg: 72, radius: () => R });
+    // (DIN 335): drei deutlich ausgeschliffene Spannuten im Kegel, dahinter verjüngt sich der Kopf zum Schaft
+    const hh = R, cut = (th: number) => { const k = (2 * Math.PI) / 3, m = ((th % k) + k) % k; return m < 0.75 ? 0.5 + 0.5 * Math.pow(m / 0.75, 1.6) : 1; };
+    body('bohrer', hh, { rings: 12, seg: 96, radius: (t) => R * (0.06 + 0.94 * t), section: cut, colorAt: (th) => (cut(th) < 0.9 ? FLUTE : STEEL), capTop: false });
     shankR = R * 0.45;
-    body('schaft', d * 1.6, { radius: () => shankR, rings: 2 });
+    body('bohrer', d * 0.06, { rings: 2, seg: 96, radius: () => R, capTop: false });
+    body('bohrer', d * 0.32, { rings: 6, seg: 72, radius: (t) => R - (R - shankR) * smooth(0, 1, t), capTop: false });
+    body('schaft', d * 1.5, { radius: () => shankR, rings: 2 });
   } else {
     const fl = flute(5.5), rings = fl / (d * 0.05);
     const tw = (len: number) => (t: number) => (2 * Math.PI * t * len) / lead;

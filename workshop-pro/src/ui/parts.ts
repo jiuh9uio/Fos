@@ -5,7 +5,7 @@
  */
 import { faceFront, hexSection, layFlat, smooth, twistSection, type RGB, type Sweep } from './Mesh3D';
 
-const STEEL: RGB = [198, 206, 216], ZINC: RGB = [206, 198, 160], DARK: RGB = [38, 42, 50], NYLON: RGB = [150, 156, 164], RED: RGB = [200, 62, 54], BLUE: RGB = [70, 120, 190], MORTAR: RGB = [226, 138, 62], BLACK: RGB = [56, 60, 68], GOLD: RGB = [214, 172, 78], ORANGE: RGB = [232, 120, 40];
+const STEEL: RGB = [198, 206, 216], ZINC: RGB = [206, 198, 160], DARK: RGB = [38, 42, 50], NYLON: RGB = [150, 156, 164], RED: RGB = [200, 62, 54], BLUE: RGB = [70, 120, 190], MORTAR: RGB = [226, 138, 62], BLACK: RGB = [56, 60, 68], GOLD: RGB = [214, 172, 78], CARBIDE: RGB = [120, 124, 134];
 
 interface Builder { sweeps: Sweep[]; y: number; add: (key: string, len: number, s: Partial<Sweep> & { radius: Sweep['radius'] }) => void }
 function builder(q = 1): Builder {
@@ -19,6 +19,9 @@ const frac = (x: number) => x - Math.floor(x);
 /** Gewinde: umlaufender Grat mit der Steigung p auf einem Kern (Anteil core des Außenradius). */
 const thread = (len: number, p: number, core: number, sharp = 1) => (th: number, t: number) => { const x = frac(th / (2 * Math.PI) - (t * len) / p); return core + (1 - core) * Math.pow(Math.max(0, 1 - Math.abs(x - 0.5) * 2), sharp); };
 const threadRings = (len: number, p: number) => Math.round((len / p) * 7);
+
+/** Sechskant mit der üblichen 30°-Fase oben: die Ecken sind abgedreht, auf jeder Schlüsselfläche entsteht ein Bogen. */
+const hexChamfer = (th: number, t: number) => Math.min(hexSection(th), t > 0.7 ? 1 - 0.12 * ((t - 0.7) / 0.3) : 1);
 
 export type ScrewKind = 'spanplatte' | 'holzschraube' | 'maschinenschraube' | 'senkkopf' | 'zylinder' | 'sechskant' | 'gewindestange' | 'stockschraube' | 'blechschraube';
 
@@ -37,8 +40,8 @@ export function buildScrew(kind: string, detail = 1): Sweep[] {
   else if (kind === 'holzschraube') { wood(d * 3.2, d * 0.5, STEEL, 0.3); shank(d * 2.2, STEEL, 0.92); countersunk(STEEL); }
   else if (kind === 'blechschraube') { wood(d * 3, d * 0.38, STEEL, 0.2); b.add('kopf', d * 0.45, { rings: 6, radius: (t) => R * (1.9 - 0.9 * t * t) }); drive(b, R * 0.75, false); }
   else if (kind === 'senkkopf') { metric(d * 4); countersunk(STEEL); }
-  else if (kind === 'zylinder') { metric(d * 3.2); shank(d * 0.8, BLACK, 1); b.add('kopf', d, { color: BLACK, rings: 3, seg: 64, radius: () => R * 1.5, section: (th, t) => (t < 0.85 ? 1 + 0.015 * (frac((th * 24) / (2 * Math.PI)) < 0.5 ? 1 : -1) : 1) }); drive(b, R * 0.85, true); }
-  else if (kind === 'sechskant' || kind === 'maschinenschraube') { metric(d * (kind === 'sechskant' ? 2.6 : 4)); if (kind === 'sechskant') shank(d * 1.4, STEEL, 1); b.add('bund', d * 0.06, { radius: () => R * 1.55, rings: 2 }); b.add('kopf', d * 0.65, { rings: 3, seg: 24, radius: () => R * 1.85, section: (th) => hexSection(th) }); }
+  else if (kind === 'zylinder') { metric(d * 3.2, BLACK); shank(d * 0.8, BLACK, 1); b.add('kopf', d, { color: BLACK, rings: 3, seg: 64, radius: () => R * 1.5, section: (th, t) => (t < 0.85 ? 1 + 0.015 * (frac((th * 24) / (2 * Math.PI)) < 0.5 ? 1 : -1) : 1) }); drive(b, R * 0.85, true); }
+  else if (kind === 'sechskant' || kind === 'maschinenschraube') { metric(d * (kind === 'sechskant' ? 2.6 : 4)); if (kind === 'sechskant') shank(d * 1.4, STEEL, 1); b.add('bund', d * 0.06, { radius: () => R * 1.55, rings: 2 }); b.add('kopf', d * 0.65, { rings: 8, seg: 96, radius: () => R * 1.85, section: hexChamfer }); }
   else if (kind === 'gewindestange') { metric(d * 6.5); b.sweeps[b.sweeps.length - 1].capTop = true; }
   else if (kind === 'stockschraube') { wood(d * 2.8, d * 0.5, STEEL, 0.25); shank(d * 0.5, STEEL, 0.8); metric(d * 2.6); b.sweeps[b.sweeps.length - 1].capTop = true; }
   else { wood(d * 4.5, d * 0.45, ZINC); countersunk(ZINC); }
@@ -48,14 +51,19 @@ export function buildScrew(kind: string, detail = 1): Sweep[] {
 /** Dübel und Anker nach Bauart (look aus der Produktliste des Dübel-Beraters). */
 export function buildAnchor(look: string, detail = 1): Sweep[] {
   const b = builder(detail), d = 10, R = d / 2;
-  const nut = () => { b.add('scheibe', d * 0.08, { radius: () => R * 1.7, rings: 2 }); b.add('mutter', d * 0.55, { rings: 2, seg: 24, radius: () => R * 1.6, section: (th) => hexSection(th) }); };
+  const nut = () => { b.add('scheibe', d * 0.08, { radius: () => R * 1.7, rings: 2 }); b.add('mutter', d * 0.55, { rings: 8, seg: 96, radius: () => R * 1.6, section: hexChamfer }); };
   const stud = (len: number) => b.add('gewinde', len, { rings: threadRings(len, d * 0.16), seg: 36, section: thread(len, d * 0.16, 0.84), radius: () => R * 0.8, capTop: false });
   if (look === 'plug' || look === 'long') {
     // Kunststoffdübel: geschlitzte Spreizzone mit Sperrzähnen, glatter Hals, Kragen
     const len = d * (look === 'long' ? 7 : 4), two = look === 'plug';
-    b.add('spitze', d * 0.35, { color: two ? RED : NYLON, shine: 0.25, rings: 4, radius: (t) => R * (0.45 + 0.5 * t), capTop: false });
-    b.add('spreizzone', len * 0.62, { color: NYLON, shine: 0.25, rings: len * 2.2, seg: 64, radius: () => R, section: (th, t) => { const slot = Math.abs(Math.sin(th)) < 0.1 ? 0.55 : 1; return slot * (0.9 + 0.1 * frac(t * (look === 'long' ? 16 : 9))); }, colorAt: (th, t) => (Math.abs(Math.sin(th)) < 0.1 ? DARK : two && frac(t * 3) < 0.5 ? RED : NYLON), capTop: false });
-    b.add('hals', len * 0.3, { color: NYLON, shine: 0.25, radius: () => R * 0.97, rings: 2, capTop: false });
+    // Zwei-Komponenten-Universaldübel (z. B. DuoPower): grauer Grundkörper, rote Spreizflügel längs der Spreizzone,
+    // durchgehender Schlitz, Sägezahnrippen, Sperrzungen gegen Mitdrehen am Hals
+    const ang = (th: number, c: number) => Math.abs(Math.atan2(Math.sin(th - c), Math.cos(th - c)));
+    const wing = (th: number) => two && (ang(th, 0.55) < 0.42 || ang(th, 0.55 + Math.PI) < 0.42);
+    const slot = (th: number) => ang(th, 2.1) < 0.09 || ang(th, 2.1 + Math.PI) < 0.09;
+    b.add('spitze', d * 0.35, { color: NYLON, shine: 0.25, rings: 4, seg: 64, radius: (t) => R * (0.5 + 0.45 * t), colorAt: (th) => (wing(th) ? RED : NYLON), capTop: false });
+    b.add('spreizzone', len * 0.62, { color: NYLON, shine: 0.25, rings: len * 2.2, seg: 96, radius: () => R, section: (th, t) => (slot(th) ? 0.55 : (wing(th) ? 1.03 : 1) * (0.9 + 0.1 * frac(t * (look === 'long' ? 16 : 9)))), colorAt: (th) => (slot(th) ? DARK : wing(th) ? RED : NYLON), capTop: false });
+    b.add('hals', len * 0.3, { color: NYLON, shine: 0.25, radius: () => R * 0.97, rings: 6, seg: 96, section: (th, t) => (ang(th, 0) < 0.07 || ang(th, Math.PI) < 0.07 ? 1 + 0.22 * smooth(0.1, 0.6, t) * (1 - smooth(0.6, 0.75, t)) : 1), capTop: false });
     b.add('kragen', d * 0.1, { color: NYLON, shine: 0.25, radius: () => R * 1.25, rings: 2 });
     if (look === 'long') { b.add('schraubenkopf', d * 0.4, { rings: 5, radius: (t) => R * (0.7 + 0.9 * t) }); drive(b, R * 0.8, false); }
   } else if (look === 'toggle') {
@@ -88,7 +96,7 @@ export function buildAnchor(look: string, detail = 1): Sweep[] {
     const len = d * 4.2;
     b.add('gewinde', len, { color: BLUE, shine: 0.5, rings: threadRings(len, d * 0.62), seg: 44, section: thread(len, d * 0.62, 0.7, 2.4), radius: (t) => R * Math.min(1, 0.7 + t * 4), capTop: false });
     b.add('bund', d * 0.1, { color: BLUE, radius: () => R * 1.8, rings: 2 });
-    b.add('kopf', d * 0.6, { color: BLUE, rings: 2, seg: 24, radius: () => R * 1.5, section: (th) => hexSection(th) });
+    b.add('kopf', d * 0.6, { color: BLUE, rings: 8, seg: 96, radius: () => R * 1.5, section: hexChamfer });
   } else if (look === 'glue') {
     // Verbundanker: Gewindestange im Mörtel, oben Scheibe und Mutter
     b.add('moertel', d * 2.6, { color: MORTAR, shine: 0.15, rings: 14, seg: 40, radius: (t) => R * (1.25 + 0.12 * Math.sin(t * 17) + 0.08 * Math.sin(t * 41)), capTop: true });
@@ -116,14 +124,31 @@ export function buildCutter(kind: CutterKind, detail = 1): Sweep[] {
   return b.sweeps;
 }
 
-/** Kreissägeblatt von vorn: Stammblatt mit Zähnen, Bohrung, farbige Zahnspitzen (Hartmetall). */
+/**
+ * Kreissägeblatt von vorn (Hartmetall-Kreissägeblatt): Stammblatt mit Zahnkörpern und gerundeten Spanräumen,
+ * aufgelötete Hartmetallschneiden an der Zahnbrust, Dehnungsschlitze am Rand, Bohrung in der Mitte.
+ */
 export function buildSawBlade(teeth = 24, detail = 1): Sweep[] {
   const R = 50, z = Math.max(8, Math.min(60, Math.round(teeth)));
-  const tooth = (th: number) => { const x = frac((th * z) / (2 * Math.PI)); return 0.86 + 0.14 * (x < 0.75 ? x / 0.75 : 0) ; };
-  const at = (dz: number) => (p: [number, number, number]): [number, number, number] => { const r = faceFront(p); return [r[0], r[1], r[2] + dz]; };
+  // je Teilung: Zahnbrust radial bei x = 0, Hartmetallschneide, Zahnrücken mit Freiwinkel, gerundeter Spanraum
+  const deep = z <= 30 ? 0.13 : 0.085;
+  const tooth = (th: number) => {
+    const x = frac((th * z) / (2 * Math.PI));
+    if (x < 0.14) return 1 - 0.012 * (x / 0.14);
+    if (x < 0.5) return 0.988 - 0.035 * ((x - 0.14) / 0.36);
+    return 0.953 - (0.953 - (1 - deep)) * Math.sin((Math.PI / 2) * smooth(0.5, 0.97, x));
+  };
+  const tip = (th: number) => frac((th * z) / (2 * Math.PI)) < 0.14;
+  const at = (dz: number, rot = 0, sx = 0, sy = 0) => (p: [number, number, number]): [number, number, number] => { const r = faceFront(p), c = Math.cos(rot), s = Math.sin(rot), x = r[0] + sx, y = r[1] + sy; return [x * c - y * s, x * s + y * c, r[2] + dz]; };
+  const slots: Sweep[] = [0, 1, 2, 3].map((k) => {
+    const n = Math.round((z * (k + 0.5)) / 4), a = -((n + 0.985) * 2 * Math.PI) / z;
+    // schmaler Schlitz vom Spanraum nach innen, am Ende eine kleine Bohrung (verhindert Risse)
+    return { key: 'dehnungsschlitz', cx: 0, cz: 0, y0: 0.8, y1: 0.85, rings: 2, seg: 24, radius: () => R * 0.07, section: (th: number) => 1 / Math.pow(Math.pow(Math.abs(Math.cos(th)), 6) + Math.pow(Math.abs(Math.sin(th)) / 0.13, 6), 1 / 6), color: DARK, capTop: true, depthBias: 500, xf: at(0, a, R * (1 - deep) - R * 0.07 + 0.3, 0) };
+  });
   return [
-    { key: 'stammblatt', cx: 0, cz: 0, y0: -0.8, y1: 0.8, rings: 2, seg: Math.max(60, Math.round(z * 8 * detail)), radius: () => R, section: tooth, color: STEEL, colorAt: (th) => (frac((th * z) / (2 * Math.PI)) > 0.6 && frac((th * z) / (2 * Math.PI)) < 0.76 ? ORANGE : STEEL), shine: 0.7, capTop: true, xf: at(0) },
-    { key: 'flansch', cx: 0, cz: 0, y0: 0.8, y1: 1.4, rings: 2, seg: 48, radius: () => R * 0.3, color: [170, 178, 190], shine: 0.5, capTop: true, xf: at(0) },
-    { key: 'bohrung', cx: 0, cz: 0, y0: 1.4, y1: 1.5, rings: 2, seg: 32, radius: () => R * 0.12, color: DARK, capTop: true, xf: at(0) },
+    { key: 'stammblatt', cx: 0, cz: 0, y0: -0.8, y1: 0.8, rings: 2, seg: Math.max(120, Math.round(z * 18 * detail)), radius: () => R, section: tooth, color: STEEL, colorAt: (th) => (tip(th) ? CARBIDE : STEEL), shine: 0.7, capTop: true, xf: at(0) },
+    ...slots,
+    { key: 'flansch', cx: 0, cz: 0, y0: 0.8, y1: 1.4, rings: 2, seg: 48, radius: () => R * 0.3, color: [170, 178, 190], shine: 0.5, capTop: true, depthBias: 500, xf: at(0) },
+    { key: 'bohrung', cx: 0, cz: 0, y0: 1.4, y1: 1.5, rings: 2, seg: 32, radius: () => R * 0.12, color: DARK, capTop: true, depthBias: 501, xf: at(0) },
   ];
 }

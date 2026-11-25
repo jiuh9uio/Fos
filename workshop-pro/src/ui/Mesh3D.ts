@@ -27,6 +27,8 @@ export interface Sweep {
   /** Glanzlicht 0…1 (Metall) */
   shine?: number;
   capTop?: boolean; capBottom?: boolean;
+  /** Zuschlag zur Zeichentiefe: flache Auflagen (Schlitze, Aufdrucke) auf einer großen Fläche zuverlässig davor zeichnen */
+  depthBias?: number;
   /** Lage im Raum: Drehung/Verschiebung der fertigen Punkte (muss eine echte Drehung sein, keine Spiegelung) */
   xf?: (p: V3) => V3;
 }
@@ -56,6 +58,9 @@ export function shade(color: RGB, n: V3, shine = 0, cam: Cam = ISO_CAM): string 
     // poliertes Metall: helles Lichtband, dunkle Zone daneben, zweite Spiegelung am abgewandten Rand, dunkle Kanten
     const nx = dot(n, cam.right), facing = Math.max(0, dot(n, cam.view));
     k = (0.16 + 0.5 * diff + 0.42 * Math.pow(diff, 5)) * (0.62 + 0.38 * facing);
+    // nach oben weisende Flächen (Schraubenkopf, Kragen, Stirnflächen) spiegeln die helle Umgebung über dem Teil –
+    // ohne diesen Anteil wirken flache Köpfe auf Produktfotos fälschlich schwarz
+    k += 0.62 * smooth(0.55, 0.97, dot(n, cam.up));
     add = 255 * (Math.pow(Math.max(0, dot(n, cam.half)), 18) * shine * 0.9 + 0.34 * shine * smooth(0.5, 0.74, nx) * (1 - smooth(0.78, 0.98, nx)));
   }
   const c = color.map((v) => Math.max(0, Math.min(255, Math.round(v * k + add))));
@@ -80,7 +85,7 @@ export function sweepFacets(s: Sweep, cam: Cam = ISO_CAM): Facet[] {
   const push = (pts: V3[], n: V3, color: RGB) => {
     if (dot(n, cam.view) <= 0.02) return;
     const c = pts.reduce((acc, p) => acc + dot(p, cam.view), 0) / pts.length;
-    out.push({ pts, fill: shade(color, n, s.shine, cam), depth: c, key: s.key });
+    out.push({ pts, fill: shade(color, n, s.shine, cam), depth: c + (s.depthBias ?? 0), key: s.key });
   };
   for (let i = 0; i < rings; i++) for (let j = 0; j < seg; j++) {
     const a = v[i][j], b = v[i][(j + 1) % seg], c = v[i + 1][(j + 1) % seg], d = v[i + 1][j];
