@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.51.1 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.52.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -172,3 +172,7 @@ Die Diagnose heißt jetzt „Fehlersuche“ und umfasst 28 Entscheidungsbäume i
 ## Profil biegen (ab 0.51.0)
 
 `/profil-biegen` (ab 0.51.1 Schrägbild mit unverzerrter Biegeebene und Winkelbogen – Winkel in wahrer Größe): L- und U-Profile um eine Ecke biegen. Schenkel A wird ausgeklinkt, Schenkel B gebogen. Ausschnitt innen: unten Breite = Bogenlänge der neutralen Faser (r + k·t)·θ, ab Höhe r V-förmig mit je θ/2 – nach dem Biegen schließt sich eine Gehrung. Außen: Schlitz, oben Spalt 2·(r + t + h)·sin(θ/2). Zuschnitt aus Außenmaßen: L1 + L2 − 2·(r + t)·tan(θ/2) + (r + k·t)·θ. k = 0,5 ist eine gekennzeichnete Annahme (änderbar). 3D-Ansicht mit Biegeregler (Teilbiegung bei gleicher Länge der neutralen Faser), Abwicklung, 1:1-Schablone (A4). Keine Temperaturen oder Biegeradien als Vorgabe – „laut Hersteller“. Logik: `src/calc/profileBend.ts`.
+
+## Gesamtprüfung (0.52.0)
+
+Logik: 22 Fehler mit Tests behoben (u. a. Ortszeit statt UTC bei Datumsangaben, Rundgang „heute/gestern“, Serie über Zeitumstellung, Raum-/Wartungsstatus nach Löschen, WLAN-QR mit Rückstrich, FRITZ!Box nur an geprüfte Hausnetz-Adressen, Zinkenbrett-Schablone mit Überstand, Bohrzeit mit Spitze, Anschnitt an der Säge, Kantenband-Rundung, Deckenschrauben an Plattenstößen, Lagerbestand doppelter Artikel). Zeichnungen an echten Vorbildern ausgerichtet (Sägeblatt, Flachfräsbohrer, Kegelsenker, Dübel, Sechskant-Fase, CW/UW-Profile). Oberfläche nach WCAG 2.2 AA und 44-px-Touchzielen (Kontrast, Feldränder, Fokus, Druck).
