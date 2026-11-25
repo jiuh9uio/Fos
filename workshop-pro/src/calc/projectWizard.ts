@@ -8,6 +8,7 @@
  */
 import { CalcError } from '../core/num';
 import { planGeometry, type FloorPlan } from './floorplan';
+import { wallAreaByHeights, type Survey } from './roomSurvey';
 
 export type ProjectKind = 'raum' | 'moebel' | 'reparatur' | 'trockenbau' | 'aussen' | 'technik' | 'sonstiges';
 
@@ -23,7 +24,8 @@ export const PROJECT_KINDS: { id: ProjectKind; label: string; text: string }[] =
 
 /* ---------- Raum ---------- */
 export interface Opening { id: string; kind: 'tuer' | 'fenster'; w: number; h: number; count: number }
-export interface RoomSpec { plan: FloorPlan; height: number; openings: Opening[] }
+/** survey: genaues Aufmaß Wand für Wand (schiefe Räume); daraus ist plan berechnet. */
+export interface RoomSpec { plan: FloorPlan; height: number; openings: Opening[]; survey?: Survey }
 
 export interface RoomFigures {
   floor: number; // m²
@@ -45,13 +47,15 @@ export function roomFigures(r: RoomSpec): RoomFigures {
   const g = planGeometry(r.plan, 0);
   const perimeter = g.perimeter / 1000, height = r.height / 1000;
   const openingArea = r.openings.reduce((s, o) => s + (o.w * o.h * o.count) / 1e6, 0);
-  const wallGross = perimeter * height;
+  // eigene Höhe je Wand (ungleich hohe Decke), sonst Umfang · Raumhöhe
+  const byWall = r.survey ? wallAreaByHeights(r.survey.walls, r.survey.heights) : null;
+  const wallGross = byWall ?? perimeter * height;
   if (openingArea >= wallGross) throw new CalcError('Türen und Fenster sind zusammen größer als die Wandfläche.');
   const doorWidth = r.openings.filter((o) => o.kind === 'tuer').reduce((s, o) => s + (o.w * o.count) / 1000, 0);
   const openingWidth = r.openings.reduce((s, o) => s + (o.w * o.count) / 1000, 0);
   if (doorWidth >= perimeter) throw new CalcError('Die Türen sind zusammen breiter als der Raumumfang.');
   const b = g.bbox;
-  const rectangular = r.plan.rooms.length === 1 && r.plan.cutouts.length === 0 && !r.plan.rooms[0].pts;
+  const rectangular = !r.survey && r.plan.rooms.length === 1 && r.plan.cutouts.length === 0 && !r.plan.rooms[0].pts;
   return { floor: g.area / 1e6, perimeter, wallGross, openingArea, wall: wallGross - openingArea, ceiling: g.area / 1e6, doorWidth, openingWidth, length: (b.x1 - b.x0) / 1000, width: (b.y1 - b.y0) / 1000, rectangular };
 }
 

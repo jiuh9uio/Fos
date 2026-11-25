@@ -10,6 +10,8 @@ import { createGuidedProject, type Project } from '../store/projects';
 import { useRooms } from '../store/rooms';
 import { Card, Field, Notice, NumInput, Stat } from '../ui/components';
 import { reward } from '../ui/reward';
+import { RoomSurvey, surveyPlan } from './RoomSurvey';
+import { defaultSurvey, surveyPolygon } from '../calc/roomSurvey';
 import './projectwizard.css';
 
 const KIND_ICON: Record<ProjectKind, LucideIcon> = { raum: House, moebel: Armchair, reparatur: Wrench, trockenbau: BrickWall, aussen: Trees, technik: Zap, sonstiges: Sparkles };
@@ -28,8 +30,24 @@ export function wizardSteps(kind: ProjectKind | null): StepId[] {
   return ['art', 'genauer', 'fertig'];
 }
 
+/** Raum erfassen: schnell über Vorlage + Maße, oder genau Wand für Wand mit Diagonalen (schiefe Räume). */
+export function RoomSketch({ room, onChange }: { room: RoomSpec; onChange: (r: RoomSpec) => void }) {
+  const exact = !!room.survey;
+  return (
+    <>
+      <div className="choice-row" role="group" aria-label="Art der Erfassung">
+        <button type="button" className={`choice-btn ${!exact ? 'on' : ''}`} aria-pressed={!exact} onClick={() => onChange({ ...room, survey: undefined, plan: clonePlan(PLAN_TEMPLATES[0].plan) })}>Schnell: Form + Maße</button>
+        <button type="button" className={`choice-btn ${exact ? 'on' : ''}`} aria-pressed={exact} data-exact onClick={() => { if (exact) return; const sv = defaultSurvey(4); onChange({ ...room, survey: sv, plan: surveyPlan(surveyPolygon(sv)) }); }}>Genau: Wand für Wand (schiefe Wände)</button>
+      </div>
+      {exact
+        ? <RoomSurvey survey={room.survey!} height={room.height} onChange={(sv, plan) => onChange({ ...room, survey: sv, plan: plan ?? room.plan })} />
+        : <QuickSketch plan={room.plan} onChange={(plan) => onChange({ ...room, plan })} />}
+    </>
+  );
+}
+
 /** Grundriss skizzieren: Vorlage wählen, Maße eintragen, mit dem Finger verschieben. */
-export function RoomSketch({ plan, onChange }: { plan: FloorPlan; onChange: (p: FloorPlan) => void }) {
+function QuickSketch({ plan, onChange }: { plan: FloorPlan; onChange: (p: FloorPlan) => void }) {
   const geo = useMemo(() => attempt(() => planGeometry(plan, 0)), [plan]);
   const set = (kind: 'rooms' | 'cutouts', id: string, p: Partial<PlanRect>) => onChange({ ...plan, [kind]: plan[kind].map((r) => (r.id === id ? { ...r, ...p } : r)) });
   const edit: PlanEdit = {
@@ -124,7 +142,7 @@ export function ProjectWizard({ onDone, onCancel }: { onDone: (p: Project) => vo
     return k?.label ?? 'Projekt';
   })();
 
-  const canNext = step === 'art' ? !!kind : step === 'skizze' ? !!attempt(() => planGeometry(room.plan, 0)).value : step === 'masse' ? !!figs.value : step === 'arbeiten' ? works.length > 0 : step === 'genauer' ? (kind === 'reparatur' ? true : !!sub) : true;
+  const canNext = step === 'art' ? !!kind : step === 'skizze' ? (room.survey ? !attempt(() => surveyPolygon(room.survey!)).error : !!attempt(() => planGeometry(room.plan, 0)).value) : step === 'masse' ? !!figs.value : step === 'arbeiten' ? works.length > 0 : step === 'genauer' ? (kind === 'reparatur' ? true : !!sub) : true;
   const next = () => { if (canNext && at < steps.length - 1) { setAt(at + 1); reward('tick'); window.scrollTo({ top: 0 }); } };
   const back = () => { if (at > 0) setAt(at - 1); else onCancel(); };
   const create = () => {
@@ -150,8 +168,8 @@ export function ProjectWizard({ onDone, onCancel }: { onDone: (p: Project) => vo
 
       {step === 'skizze' && (
         <Card title="Raum skizzieren">
-          <p className="muted">Form wählen und die Innenmaße eintragen. Die App rechnet daraus Boden-, Wand- und Deckenfläche.</p>
-          <RoomSketch plan={room.plan} onChange={(plan) => setRoom((r) => ({ ...r, plan }))} />
+          <p className="muted">Räume sind selten ganz gerade. Für ein schnelles Ergebnis Form und Innenmaße eintragen – für ein genaues Aufmaß jede Wand und die Diagonalen messen.</p>
+          <RoomSketch room={room} onChange={setRoom} />
         </Card>
       )}
 

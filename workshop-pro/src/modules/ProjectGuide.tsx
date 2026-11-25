@@ -77,7 +77,7 @@ export function ProjectGuide({ p }: { p: Project }) {
         <Card title="Der Raum" actions={<button className="btn small" onClick={() => setEditing((v) => !v)}><Pencil size={14} /> {editing ? 'Fertig' : 'Skizze ändern'}</button>}>
           {hotel && <p className="small">Raum im Haus: <Link to={`/raeume?id=${hotel.id}`}>{hotel.name}</Link></p>}
           {editing
-            ? <RoomSketch plan={p.room.plan} onChange={(plan) => updateProject(p.id, { room: { ...p.room!, plan } })} />
+            ? <RoomSketch room={p.room} onChange={(room) => updateProject(p.id, { room })} />
             : geo?.value && <div className="guided-plan"><PlanSvg plan={p.room.plan} geo={geo.value} /></div>}
           {figs?.error ? <Notice kind="error">{figs.error}</Notice> : figs?.value && <FigureStats f={figs.value} />}
           {decke && <Notice kind="warn">{decke}</Notice>}
