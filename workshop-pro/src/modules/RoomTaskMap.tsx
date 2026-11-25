@@ -1,4 +1,5 @@
-import { useMemo, useRef } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import { Room3D } from './Room3D';
 import { MapPin } from 'lucide-react';
 import { planGeometry, type FloorPlan } from '../calc/floorplan';
 import type { ProjectTask } from '../calc/project';
@@ -9,12 +10,13 @@ import { attempt } from './FloorShared';
  * Raumskizze mit den Aufgaben: Die gewählte Aufgabe leuchtet in der Skizze (Boden, Wände, Decke oder Sockel),
  * eigene Aufgaben stehen als nummerierte Nadel an der markierten Stelle. Im Markiermodus setzt ein Tipp die Nadel.
  */
-export function RoomTaskMap({ plan, tasks, selected, onSelect, placing, onPlace }: {
-  plan: FloorPlan; tasks: ProjectTask[]; selected: string | null; onSelect: (id: string | null) => void;
+export function RoomTaskMap({ plan, height = 2500, heights, tasks, selected, onSelect, placing, onPlace }: {
+  plan: FloorPlan; height?: number; heights?: number[]; tasks: ProjectTask[]; selected: string | null; onSelect: (id: string | null) => void;
   placing: boolean; onPlace: (x: number, y: number) => void;
 }) {
   const geo = useMemo(() => attempt(() => planGeometry(plan, 0)), [plan]);
   const svg = useRef<SVGSVGElement>(null);
+  const [view, setView] = useState<'3d' | 'plan'>('3d');
   if (!geo.value) return null;
   const g = geo.value, b = g.bbox;
   const W = b.x1 - b.x0, H = b.y1 - b.y0, big = Math.max(W, H), m = big * 0.08, sw = big / 140, fs = big * 0.035;
@@ -32,7 +34,11 @@ export function RoomTaskMap({ plan, tasks, selected, onSelect, placing, onPlace 
   };
   return (
     <div className={`rtm ${placing ? 'placing' : ''}`}>
-      <svg ref={svg} className="rtm-svg" viewBox={`${b.x0 - m} ${b.y0 - m} ${W + 2 * m} ${H + 2 * m}`} role="img" aria-label={sel ? `Raum, markiert: ${sel.title}` : 'Raum mit Aufgaben'} onPointerDown={tap} data-zone={zone ?? ''}>
+      <div className="choice-row compact rtm-view" role="group" aria-label="Ansicht des Raums">
+        <button type="button" className={`choice-btn ${view === '3d' ? 'on' : ''}`} aria-pressed={view === '3d'} onClick={() => setView('3d')}>3D</button>
+        <button type="button" className={`choice-btn ${view === 'plan' ? 'on' : ''}`} aria-pressed={view === 'plan'} onClick={() => setView('plan')}>Grundriss</button>
+      </div>
+      {view === '3d' ? <Room3D plan={plan} height={height} heights={heights} tasks={tasks} selected={selected} onSelect={onSelect} placing={placing} onPlace={onPlace} /> : <svg ref={svg} className="rtm-svg" viewBox={`${b.x0 - m} ${b.y0 - m} ${W + 2 * m} ${H + 2 * m}`} role="img" aria-label={sel ? `Raum, markiert: ${sel.title}` : 'Raum mit Aufgaben'} onPointerDown={tap} data-zone={zone ?? ''}>
         {g.rawParts.map((pts, i) => <polygon key={i} points={pts.map((q) => `${q.x},${q.y}`).join(' ')} className={`rtm-floor ${zone === 'boden' ? 'on' : ''} ${zone === 'decke' ? 'ceiling' : ''}`} />)}
         {zone === 'decke' && <g className="rtm-hatch">{g.rawParts.map((pts, i) => <polygon key={i} points={pts.map((q) => `${q.x},${q.y}`).join(' ')} fill="url(#rtm-h)" />)}</g>}
         <defs><pattern id="rtm-h" width={big / 25} height={big / 25} patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2={big / 25} stroke="#f0b429" strokeWidth={sw * 0.6} /></pattern></defs>
@@ -54,7 +60,7 @@ export function RoomTaskMap({ plan, tasks, selected, onSelect, placing, onPlace 
             </g>
           );
         })}
-      </svg>
+      </svg>}
       <p className="small muted rtm-cap">
         {placing ? <><MapPin size={14} /> In die Skizze tippen, wo „{sel?.title}“ ist.</>
           : sel ? (zone ? <>Markiert: <strong>{ZONE_LABEL[zone]}</strong> – {sel.title}</> : sel.mark ? <>Nadel {tasks.indexOf(sel) + 1}: <strong>{sel.title}</strong></> : <>„{sel.title}“ hat noch keine Stelle im Raum.</>)

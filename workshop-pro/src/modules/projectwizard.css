@@ -99,3 +99,34 @@
 .rtm-n { display: inline-grid; place-items: center; min-width: 26px; height: 26px; border-radius: 99px; background: var(--accent); color: var(--accent-text, #fff); font-weight: 800; font-size: 0.8rem; }
 .g-pick { cursor: pointer; border-radius: 10px; }
 .g-pick.picked .g-title { color: #f0b429; }
+/* Raum in 3D */
+.r3 { --r3-floor-a: color-mix(in srgb, #c89b6a 55%, var(--surface-2)); --r3-floor-b: color-mix(in srgb, #8b6a48 55%, var(--surface-2)); }
+.r3-svg { display: block; width: 100%; max-height: 460px; border-radius: 16px; touch-action: pan-y; user-select: none; cursor: grab;
+  background: radial-gradient(ellipse at 50% 30%, color-mix(in srgb, var(--accent) 10%, var(--surface-2)), var(--surface-2) 70%); border: 1px solid var(--border); }
+.r3-svg.placing { cursor: crosshair; outline: 3px dashed #f0b429; outline-offset: 3px; }
+.r3-floor { fill: url(#r3-floor); stroke: color-mix(in srgb, var(--text) 35%, transparent); stroke-width: 1px; vector-effect: non-scaling-stroke; transition: fill 0.3s; }
+.r3-floor.glow { fill: color-mix(in srgb, #f0b429 55%, var(--r3-floor-a)); }
+.r3-grid line { stroke: color-mix(in srgb, #000 22%, transparent); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.r3-wall { fill: color-mix(in srgb, #f4f1ea calc(var(--l) * 100%), #6b7280); stroke: color-mix(in srgb, #1f2937 60%, transparent); stroke-width: 1.2px; vector-effect: non-scaling-stroke; stroke-linejoin: round; transition: fill 0.3s; }
+.r3-wall.cut { fill: color-mix(in srgb, #e5e2da calc(var(--l) * 100%), #4b5563); }
+.r3-wall.glow { fill: color-mix(in srgb, #f0b429 calc(var(--l) * 75%), #7a5a10); }
+.r3-wall.focus { stroke: #f0b429; stroke-width: 3px; }
+.r3-sockel { fill: #f0b429; stroke: #b37d0e; stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.r3-ceiling-fill { fill: color-mix(in srgb, #f0b429 30%, transparent); stroke: #f0b429; stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.r3-ceiling { stroke: none; pointer-events: none; }
+.glow { animation: r3-pulse 1.6s ease-in-out infinite; }
+@keyframes r3-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.72; } }
+.r3-stick { stroke: color-mix(in srgb, var(--text) 70%, transparent); stroke-width: 2.5px; vector-effect: non-scaling-stroke; }
+.r3-head { fill: var(--accent); stroke: #fff; stroke-width: 2px; vector-effect: non-scaling-stroke; cursor: pointer; filter: drop-shadow(0 3px 4px rgba(0,0,0,0.4)); }
+.r3-pin text { fill: var(--accent-text, #fff); font-weight: 800; pointer-events: none; }
+.r3-pin.on .r3-head { fill: #f0b429; animation: r3-bob 1.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.r3-pin.on text { fill: #1a1a1a; }
+.r3-pin.erledigt .r3-head { fill: color-mix(in srgb, var(--accent) 35%, var(--muted)); }
+.r3-spot { fill: #f0b429; opacity: 0.9; }
+.r3-pin.on .r3-spot { animation: r3-pulse 1s ease-in-out infinite; }
+.r3-ring { fill: color-mix(in srgb, #f0b429 35%, transparent); stroke: #f0b429; stroke-width: 2px; vector-effect: non-scaling-stroke; animation: r3-pulse 1s ease-in-out infinite; }
+@keyframes r3-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8%); } }
+.r3-note { fill: var(--muted); font-weight: 600; }
+.r3-ctrl { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: 0.4rem; }
+@media (prefers-reduced-motion: reduce) { .glow, .r3-pin.on .r3-head, .r3-ring, .r3-pin.on .r3-spot { animation: none; } }
+.rtm-view { margin-bottom: 0.5rem; }

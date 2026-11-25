@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.56.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.57.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -192,3 +192,7 @@ Aufgaben haben einen Bereich (Planung, Material, Vorbereitung, Ausführung, Abna
 ## Aufgaben in der Raumskizze (ab 0.56.0)
 
 Im Projekt mit Raum zeigt „Der Raum“ die Skizze mit allen Aufgaben als Knöpfe. Eine gewählte Aufgabe leuchtet in der Skizze: Boden (Boden planen), Wände (Wandfarbe, Tapete), Decke (Deckenfarbe, abgehängte Decke) oder Sockellinie. Eigene Aufgaben bekommen mit „Stelle im Raum markieren“ und einem Tipp in die Skizze eine nummerierte Nadel (`task.mark` in mm, auf den Raum begrenzt); aus der Aufgabenliste führt „Im Raum“ direkt dorthin. Zuordnung: `taskZone` in `src/calc/projectWizard.ts`, Zeichnung: `src/modules/RoomTaskMap.tsx`.
+
+## Raum in 3D (ab 0.57.0)
+
+„Der Raum“ zeigt den skizzierten Raum als 3D-Puppenhaus (eigene Projektion, `src/modules/Room3D.tsx`): Boden mit Raster, Wände in Raumhöhe (bei genauem Aufmaß je Wand), die vorderen Wände aufgeschnitten. Die gewählte Aufgabe leuchtet pulsierend (Wände, Boden, Decke, Sockelstreifen); bei einer Nadel dreht sich der Raum animiert, bis die Wand hinten steht, die Nadel hüpft. Nadeln nahe einer Wand (unter 45 cm) sitzen an der Wand, sonst stehen sie im Raum. Markieren per Tipp in die 3D-Ansicht (Rückrechnung auf den Boden). Drehen per Wischen oder Knöpfen; „Grundriss“ schaltet auf die Draufsicht. Bewegungen entfallen bei „Bewegung reduzieren“.

@@ -85,7 +85,7 @@ export function ProjectGuide({ p, room: rs }: { p: Project; room?: RoomSelection
               const cur = tasks.find((t) => t.id === sel);
               return (
                 <div id="raum-plan">
-                  <RoomTaskMap plan={p.room.plan} tasks={tasks} selected={sel} onSelect={setSel} placing={placing} onPlace={(x, y) => { if (cur) { setTask(cur.id, { mark: { x, y } }); reward('tick', 'Stelle markiert'); } setPlacing(false); }} />
+                  <RoomTaskMap plan={p.room.plan} height={p.room.height} heights={p.room.survey?.heights.length ? p.room.survey.heights : undefined} tasks={tasks} selected={sel} onSelect={setSel} placing={placing} onPlace={(x, y) => { if (cur) { setTask(cur.id, { mark: { x, y } }); reward('tick', 'Stelle markiert'); } setPlacing(false); }} />
                   <div className="rtm-chips" role="group" aria-label="Aufgabe im Raum zeigen">
                     {tasks.map((t, i) => <button key={t.id} type="button" className={`rtm-chip ${sel === t.id ? 'on' : ''} ${t.status}`} aria-pressed={sel === t.id} data-chip={t.title} onClick={() => { setPlacing(false); setSel(sel === t.id ? null : t.id); }}><span className="rtm-n">{i + 1}</span>{t.title}{(t.mark || taskZone(t.action)) && <MapPin size={13} />}</button>)}
                   </div>
