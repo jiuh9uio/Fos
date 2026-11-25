@@ -37,3 +37,17 @@
 .sl-brand.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface-2)); color: var(--accent); }
 .brand-items { margin-top: 0.5rem; padding: 0.5rem; border-radius: 12px; border: 1px dashed var(--accent); }
 .sl-brandtag { display: inline-block; margin-right: 0.4rem; padding: 0 0.4rem; border-radius: 6px; font-size: 0.75rem; font-weight: 700; color: var(--accent); border: 1px solid currentColor; }
+/* Befestigung beraten */
+.sl-adder .quick-add { flex-wrap: wrap; }
+.fx { margin-top: 0.6rem; padding: 0.8rem; border-radius: 16px; border: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 5%, var(--surface-2)); display: grid; gap: 0.7rem; }
+.fx-head { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+.fx-head strong { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 1.05rem; }
+.fx-head .btn { margin-left: auto; }
+.fx-sec { display: grid; gap: 0.4rem; }
+.fx-tiles { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.fx-tiles .choice-btn { flex: 0 1 auto; }
+.fx-nums { display: flex; flex-wrap: wrap; align-items: end; gap: 0.6rem 1rem; }
+.fx-nums label { display: grid; gap: 0.15rem; max-width: 170px; }
+.fx-recs { display: grid; gap: 0.5rem; }
+.fx-rec { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; padding: 0.6rem 0.8rem; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); }
+.fx-rec p { margin: 0.2rem 0 0; }

@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.59.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.60.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -204,3 +204,7 @@ Im Projekt mit Raum zeigt „Der Raum“ die Skizze mit allen Aufgaben als Knöp
 ## Markenprodukte in der Artikeldatenbank (ab 0.59.0)
 
 3105 Artikel: 714 allgemeine plus rund 2400 Markenprodukte von über 500 Marken in `src/data/catalog/brands{Technik,Befestigung,Bau}.ts` (Zeilenformat Marke | Produkt | Einheit | Suchbegriffe | Varianten; Feld `brand`). Nur echte Marken und etablierte Produktlinien, bei Unsicherheit Marke + allgemeine Bezeichnung; keine Preise, Artikelnummern oder Leistungsangaben. Suche findet Marken und Produktlinien; allgemeine Artikel stehen bei allgemeinen Begriffen vorn. „Vakuumklemme“ (Nutzerbegriff) findet WAGO-/Hebelklemmen. Stöbern: je Untergruppe allgemeine Artikel, darunter Marken als Knöpfe mit Anzahl. Die Datenbank liegt in einem eigenen, nur bei Bedarf geladenen Teil der App.
+
+## Befestigung beraten im Einkaufszettel (ab 0.60.0)
+
+Im Eingabefeld jeder Liste: „Befestigung beraten“ (`src/modules/FixingAdvisor.tsx`). Was soll an die Wand (Bild, Spiegel, Handtuchhalter, Garderobe, Regal, Hängeschrank, TV, Gardinenstange, Kabelkanal, Deckenlampe – Gewicht und Punkte als anpassbare Beispielwerte) → Wandart → Empfehlungen aus dem Dübel-Berater (`advise`, inkl. Hebelwirkung und Warnungen) → „Größe wählen“ übernimmt den Artikel aus der Datenbank mit Varianten auf die Liste. Keine Tragfähigkeitsaussage; Verweis auf den ausführlichen Dübel-Berater.

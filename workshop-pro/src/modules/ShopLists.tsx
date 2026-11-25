@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ChevronDown, ChevronRight, FolderOpen, LayoutGrid, Minus, Plus, Search, ShoppingCart, Trash2, X } from 'lucide-react';
+import { ChevronDown, ChevronRight, FolderOpen, Hammer, LayoutGrid, Minus, Plus, Search, ShoppingCart, Trash2, X } from 'lucide-react';
 import { listTotal } from '../calc/shopping';
 import { departmentOf, DEPARTMENTS, OTHER_DEPT, parseQuick } from '../calc/smartShopping';
 import { catalogByDept, DEPTS, searchCatalog, type CatalogItem, type Dept } from '../data/bauCatalog';
@@ -10,6 +10,7 @@ import { useSettings } from '../store/settings';
 import { addListItem, createShopList, patchShopList, removeShopList, setListItemQty, setShopItemPrice, setShopListRoom, toggleShopItem, useShopping, type ShopList } from '../store/shopping';
 import { Card, NumInput } from '../ui/components';
 import { reward } from '../ui/reward';
+import { FixingAdvisor } from './FixingAdvisor';
 import './shoplists.css';
 
 const MARKETS = ['OBI', 'Bauhaus', 'Hornbach', 'toom', 'Großhandel'];
@@ -25,6 +26,7 @@ export function ItemAdder({ onAdd }: { onAdd: (it: { name: string; qty: number; 
   const [qty, setQty] = useState(1);
   const [browse, setBrowse] = useState<Dept | 'zu' | null>(null);
   const [brandOpen, setBrandOpen] = useState<string | null>(null);
+  const [fixing, setFixing] = useState(false);
   const hits = useMemo(() => (q.trim().length >= 2 && !pick ? searchCatalog(parseQuick(q)?.name ?? q, 10) : []), [q, pick]);
   const choose = (it: CatalogItem) => {
     setPick(it);
@@ -51,8 +53,10 @@ export function ItemAdder({ onAdd }: { onAdd: (it: { name: string; qty: number; 
       <form className="quick-add" onSubmit={(e) => { e.preventDefault(); if (pick) commit(pick, size, qty); else if (hits[0] && !/^\d/.test(q.trim())) choose(hits[0]); else free(); }}>
         <Search size={20} aria-hidden />
         <input type="text" value={q} placeholder="Artikel eintippen, z. B. Silikon, Dübel 8, E27, Kreppband" aria-label="Artikel suchen" onChange={(e) => { setQ(e.target.value); setPick(null); }} />
-        <button type="button" className={`btn ${browse ? 'active' : ''}`} onClick={() => setBrowse(browse ? null : 'zu')}><LayoutGrid size={16} /> Stöbern</button>
+        <button type="button" className={`btn ${browse ? 'active' : ''}`} onClick={() => { setBrowse(browse ? null : 'zu'); setFixing(false); }}><LayoutGrid size={16} /> Stöbern</button>
+        <button type="button" className={`btn ${fixing ? 'active' : ''}`} data-fixing onClick={() => { setFixing(!fixing); setBrowse(null); }}><Hammer size={16} /> Befestigung beraten</button>
       </form>
+      {fixing && <FixingAdvisor onClose={() => setFixing(false)} onPick={choose} onFree={(name) => { onAdd({ name, qty: 1, unit: 'Packung', group: 'Schrauben, Dübel & Beschläge' }); reward('tick', name); }} />}
       {hits.length > 0 && (
         <ul className="sl-hits" role="listbox" aria-label="Vorschläge">
           {hits.map((h) => <li key={h.id}><button type="button" className="sl-hit" data-hit={h.id} onClick={() => choose(h)}><strong>{h.name}</strong><span className="muted small">{h.brand ? <span className="sl-brandtag">Marke</span> : null}{h.dept} · {h.sub}</span></button></li>)}
