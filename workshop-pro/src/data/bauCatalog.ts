@@ -628,8 +628,8 @@ Schrumpfschlauch|Set|schrumpfschlauch sortiment;isolierschlauch elektro
 Isolierband|Rolle|isoband;elektroband;pvc klebeband|schwarz;rot;blau;gelb-grün
 `],
   ['Elektro', 'Installationsmaterial', `
-Hebelklemme|Packung|verbindungsklemme;klemme;hebelklemmen|2-polig;3-polig;5-polig
-Steckklemme|Packung|dosenklemme;steckverbinder|2-polig;3-polig;5-polig
+Hebelklemme|Packung|verbindungsklemme;klemme;hebelklemmen;wago;wagoklemme;vakuumklemme;vakuumklemmen|2-polig;3-polig;5-polig
+Steckklemme|Packung|dosenklemme;steckverbinder;wago;wagoklemme;vakuumklemme|2-polig;3-polig;5-polig
 Lüsterklemme|Stück|klemmleiste;lüsterklemmen;klemmenleiste|2,5 mm²;4 mm²;10 mm²
 Schalterdose|Packung|unterputzdose;up dose;gerätedose
 Hohlwanddose|Packung|hohlraumdose;rigipsdose;trockenbaudose
