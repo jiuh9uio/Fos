@@ -1,8 +1,12 @@
 /**
  * Artikeldatenbank für Baumarkt-Einkäufe (Hotel-Hausmeister).
  * Dient der Autovervollständigung auf dem Einkaufszettel und dem Stöbern nach Abteilungen.
- * Allgemeine Produktbezeichnungen ohne Markennamen, ohne Preise, ohne Leistungsangaben.
+ * Allgemeine Produktbezeichnungen plus Markenprodukte (Marke steht im Feld `brand` und vorn im Namen),
+ * ohne Preise, ohne Leistungsangaben. Markenprodukte liegen in `./catalog/brands*.ts`.
  */
+import { ROWS as BRANDS_TECHNIK } from './catalog/brandsTechnik';
+import { ROWS as BRANDS_BEFESTIGUNG } from './catalog/brandsBefestigung';
+import { ROWS as BRANDS_BAU } from './catalog/brandsBau';
 
 export interface CatalogItem {
   id: string;
@@ -12,6 +16,8 @@ export interface CatalogItem {
   unit: string;
   words?: string[];
   sizes?: string[];
+  /** Hersteller/Marke bei Markenprodukten */
+  brand?: string;
 }
 
 export const DEPTS = [
@@ -960,8 +966,29 @@ function build(): CatalogItem[] {
       out.push(item);
     }
   }
+  // Markenprodukte: Marke | Produktname | Einheit | Suchbegriffe | Varianten
+  const seen = new Set(out.map((i) => i.id));
+  for (const [dept, sub, rows] of [...BRANDS_TECHNIK, ...BRANDS_BEFESTIGUNG, ...BRANDS_BAU]) {
+    for (const line of rows.split('\n')) {
+      const row = line.trim();
+      if (!row) continue;
+      const [brand, product, unit, words, sizes] = row.split('|').map((x) => x.trim());
+      if (!brand || !product || !unit) continue;
+      const name = `${brand} ${product}`, id = slug(name);
+      if (seen.has(id)) continue;
+      seen.add(id);
+      const item: CatalogItem = { id, name, dept, sub, unit, brand };
+      const w = list(words), sz = list(sizes);
+      if (w) item.words = w;
+      if (sz) item.sizes = sz;
+      out.push(item);
+    }
+  }
   return out;
 }
+
+/** Alle Marken im Katalog (alphabetisch). */
+export const BRANDS = (): string[] => [...new Set(CATALOG.map((i) => i.brand).filter((b): b is string => !!b))].sort((a, b) => a.localeCompare(b, 'de'));
 
 export const CATALOG: CatalogItem[] = build();
 

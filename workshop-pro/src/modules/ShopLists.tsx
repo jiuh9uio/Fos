@@ -24,7 +24,8 @@ export function ItemAdder({ onAdd }: { onAdd: (it: { name: string; qty: number; 
   const [size, setSize] = useState('');
   const [qty, setQty] = useState(1);
   const [browse, setBrowse] = useState<Dept | 'zu' | null>(null);
-  const hits = useMemo(() => (q.trim().length >= 2 && !pick ? searchCatalog(parseQuick(q)?.name ?? q, 8) : []), [q, pick]);
+  const [brandOpen, setBrandOpen] = useState<string | null>(null);
+  const hits = useMemo(() => (q.trim().length >= 2 && !pick ? searchCatalog(parseQuick(q)?.name ?? q, 10) : []), [q, pick]);
   const choose = (it: CatalogItem) => {
     setPick(it);
     // eingetippte Größe übernehmen, z. B. „Dübel 8“ → 8 mm
@@ -54,7 +55,7 @@ export function ItemAdder({ onAdd }: { onAdd: (it: { name: string; qty: number; 
       </form>
       {hits.length > 0 && (
         <ul className="sl-hits" role="listbox" aria-label="Vorschläge">
-          {hits.map((h) => <li key={h.id}><button type="button" className="sl-hit" data-hit={h.id} onClick={() => choose(h)}><strong>{h.name}</strong><span className="muted small">{h.dept} · {h.sub}</span></button></li>)}
+          {hits.map((h) => <li key={h.id}><button type="button" className="sl-hit" data-hit={h.id} onClick={() => choose(h)}><strong>{h.name}</strong><span className="muted small">{h.brand ? <span className="sl-brandtag">Marke</span> : null}{h.dept} · {h.sub}</span></button></li>)}
           <li><button type="button" className="sl-hit free" onClick={free}><Plus size={14} /> „{q.trim()}“ so übernehmen</button></li>
         </ul>
       )}
@@ -80,12 +81,25 @@ export function ItemAdder({ onAdd }: { onAdd: (it: { name: string; qty: number; 
           <div className="sl-depts" role="group" aria-label="Abteilung">
             {DEPTS.map((d) => <button key={d} type="button" className={`choice-btn ${browse === d ? 'on' : ''}`} aria-pressed={browse === d} onClick={() => setBrowse(d)}>{d}</button>)}
           </div>
-          {browse !== 'zu' && catalogByDept(browse).map((g) => (
-            <div key={g.sub} className="sl-sub">
-              <h4>{g.sub}</h4>
-              <div className="sl-items">{g.items.map((it) => <button key={it.id} type="button" className="sl-item" data-item={it.id} onClick={() => { if (it.sizes?.length) choose(it); else commit(it, '', 1); }}>{it.name}</button>)}</div>
-            </div>
-          ))}
+          {browse !== 'zu' && catalogByDept(browse).map((g) => {
+            const generic = g.items.filter((it) => !it.brand);
+            const brands = [...new Set(g.items.map((it) => it.brand).filter((b): b is string => !!b))].sort((a, b) => a.localeCompare(b, 'de'));
+            const tap = (it: CatalogItem) => { if (it.sizes?.length) choose(it); else commit(it, '', 1); };
+            const openB = brandOpen?.startsWith(`${g.sub}|`) ? brandOpen.slice(g.sub.length + 1) : null;
+            return (
+              <div key={g.sub} className="sl-sub">
+                <h4>{g.sub}</h4>
+                {generic.length > 0 && <div className="sl-items">{generic.map((it) => <button key={it.id} type="button" className="sl-item" data-item={it.id} onClick={() => tap(it)}>{it.name}</button>)}</div>}
+                {brands.length > 0 && (
+                  <div className="sl-brands" role="group" aria-label={`Marken in ${g.sub}`}>
+                    <span className="small muted">Marken:</span>
+                    {brands.map((b) => { const n = g.items.filter((it) => it.brand === b).length; return <button key={b} type="button" className={`sl-brand ${openB === b ? 'on' : ''}`} aria-pressed={openB === b} data-brand={b} onClick={() => setBrandOpen(openB === b ? null : `${g.sub}|${b}`)}>{b} <small>{n}</small></button>; })}
+                  </div>
+                )}
+                {openB && <div className="sl-items brand-items">{g.items.filter((it) => it.brand === openB).map((it) => <button key={it.id} type="button" className="sl-item" data-item={it.id} onClick={() => tap(it)}>{it.name.slice(openB.length + 1)}</button>)}</div>}
+              </div>
+            );
+          })}
           {browse === 'zu' && <p className="muted small">Abteilung antippen – wie im Baumarkt.</p>}
         </div>
       )}

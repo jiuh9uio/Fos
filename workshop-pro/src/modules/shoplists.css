@@ -31,3 +31,9 @@
 .sl-item:hover { border-color: var(--accent); }
 .sl-item:active { transform: scale(0.97); }
 @media (max-width: 600px) { .sl-rows .sl-step { margin-left: auto; } }
+.sl-brands { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin-top: 0.5rem; }
+.sl-brand { min-height: 40px; padding: 0.3rem 0.7rem; border-radius: 99px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
+.sl-brand small { color: var(--muted); font-weight: 500; margin-left: 0.15rem; }
+.sl-brand.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface-2)); color: var(--accent); }
+.brand-items { margin-top: 0.5rem; padding: 0.5rem; border-radius: 12px; border: 1px dashed var(--accent); }
+.sl-brandtag { display: inline-block; margin-right: 0.4rem; padding: 0 0.4rem; border-radius: 6px; font-size: 0.75rem; font-weight: 700; color: var(--accent); border: 1px solid currentColor; }
