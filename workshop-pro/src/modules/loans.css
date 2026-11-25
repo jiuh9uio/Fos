@@ -1,0 +1,94 @@
+/* Schlüssel & Ausleihe – nur für dieses Modul (alle Regeln unter .loans) */
+.loans {
+  /* Unterschrift: helles „Papier“ mit dunkler Tinte in beiden Farbschemata, damit sie auch gedruckt lesbar bleibt */
+  --loan-paper: color-mix(in srgb, #ffffff 92%, var(--surface-2));
+  --loan-ink: #1b1d21;
+  min-width: 0;
+}
+.loans .loan-ok { color: var(--ok); font-weight: 600; }
+.loans .loan-bad { color: var(--danger); font-weight: 600; }
+.loans .loan-gap { margin-top: 0.8rem; }
+.loans .loan-empty { display: flex; align-items: center; gap: 0.5rem; font-size: 1.1rem; font-weight: 600; color: var(--ok); margin: 0 0 0.9rem; }
+.loans .loan-submit { width: 100%; margin: 0 0 1.1rem; white-space: normal; text-align: center; }
+.loans .choice-btn.urgent.on { border-color: var(--danger); color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, var(--surface-2)); box-shadow: 0 0 0 2px color-mix(in srgb, var(--danger) 22%, transparent); }
+.loans .choice-btn.small-choice { flex: 0 1 auto; min-height: 42px; padding: 0.35rem 0.8rem; font-weight: 500; }
+.loans .loan-names { margin: 0.6rem 0 0.9rem; }
+.loans .loan-big-input { min-height: 54px; font-size: 1.1rem; width: 100%; }
+.loans input[type='text'], .loans input[type='search'], .loans select { max-width: 100%; box-sizing: border-box; }
+
+/* Kacheln zur Auswahl */
+.loans .loan-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 0.6rem; }
+.loans .loan-tile {
+  display: grid; justify-items: start; gap: 0.2rem; text-align: left; min-height: 92px; padding: 0.7rem 0.8rem; border-radius: 14px;
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font: inherit; cursor: pointer; min-width: 0;
+  transition: border-color 0.15s, background 0.15s, transform 0.06s;
+}
+.loans .loan-tile strong { overflow-wrap: anywhere; }
+.loans .loan-tile:hover:not(:disabled) { border-color: var(--accent); }
+.loans .loan-tile.on { border-color: var(--accent); background: var(--accent-bg); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent); }
+.loans .loan-tile:disabled { opacity: 0.5; cursor: not-allowed; }
+.loans .loan-tile:active:not(:disabled) { transform: scale(0.97); }
+.loans .loan-ico { display: inline-grid; place-items: center; width: 2.4rem; height: 2.4rem; flex: none; border-radius: 12px; background: var(--accent-bg); color: var(--accent); }
+
+/* Art-Knöpfe beim Anlegen */
+.loans .loan-kinds { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 0.5rem; }
+.loans .choice-btn.loan-kind { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.35rem; min-height: 84px; text-align: center; line-height: 1.2; }
+
+/* Zähler (Exemplare, Anzahl) */
+.loans .loan-stepper { display: inline-flex; align-items: center; gap: 0.6rem; }
+.loans .loan-stepper .btn { min-width: 48px; min-height: 48px; }
+.loans .loan-stepper b { min-width: 2.2rem; text-align: center; font-size: 1.3rem; }
+
+/* Listen */
+.loans .loan-list { list-style: none; margin: 0; padding: 0; }
+.loans .loan-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem 0.9rem; padding: 0.8rem 0.4rem; border-top: 1px solid var(--border); border-radius: 10px; }
+.loans .loan-row:first-child { border-top: 0; }
+.loans .loan-row.overdue { background: color-mix(in srgb, var(--danger) 9%, transparent); border-left: 4px solid var(--danger); padding-left: 0.6rem; }
+.loans .loan-row.overdue .loan-ico { background: color-mix(in srgb, var(--danger) 14%, var(--surface)); color: var(--danger); }
+.loans .loan-main { flex: 1 1 240px; min-width: 0; display: grid; gap: 0.2rem; overflow-wrap: anywhere; }
+.loans .loan-count { display: grid; justify-items: end; gap: 0.1rem; min-width: 5.5rem; }
+.loans .loan-count b { font-size: 1.25rem; }
+.loans .loan-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+.loans .loan-actions .big-btn { min-width: 9rem; }
+.loans .loan-problem { flex: 1 1 100%; display: grid; gap: 0.6rem; padding: 0.8rem; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); }
+.loans .loan-problem p { margin: 0; }
+.loans .loan-undo { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; justify-content: space-between; }
+.loans .notice p { margin: 0.4rem 0 0; }
+
+/* Unterschrift */
+.loans .loan-sig { display: grid; gap: 0.5rem; margin-bottom: 0.5rem; }
+.loans .loan-sig-pad {
+  display: block; width: 100%; aspect-ratio: 8 / 3; max-height: 240px; touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none;
+  background: var(--loan-paper); border: 2px dashed var(--border); border-radius: 14px;
+  background-image: linear-gradient(to top, transparent 22%, color-mix(in srgb, var(--loan-ink) 25%, transparent) 22%, color-mix(in srgb, var(--loan-ink) 25%, transparent) calc(22% + 1px), transparent calc(22% + 1px));
+}
+.loans .loan-sig-foot { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; justify-content: space-between; }
+.loans .loan-sig-img { display: block; height: 2.6rem; width: auto; max-width: 8rem; background: var(--loan-paper); border-radius: 6px; border: 1px solid var(--border); }
+
+/* Tabellen: auf schmalen Geräten innerhalb der Karte scrollen statt die Seite zu verbreitern */
+.loans .loan-table-wrap { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.loans .loan-table { width: 100%; border-collapse: collapse; }
+.loans .loan-table th { text-align: left; font-size: 0.82rem; color: var(--muted); padding: 0.4rem; white-space: nowrap; }
+.loans .loan-table td { vertical-align: top; }
+.loans .loan-table td .btn { margin-top: 0.3rem; }
+.loans .loan-book-title { font-size: 1.2rem; margin: 0.5rem 0 0.3rem; }
+.loans .loan-book-title .muted { font-size: 0.9rem; font-weight: 500; }
+
+@media (max-width: 560px) {
+  .loans .loan-actions { flex: 1 1 100%; }
+  .loans .loan-actions .big-btn { flex: 1 1 100%; }
+  .loans .loan-count { justify-items: start; }
+  .loans .loan-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .loans .loan-kinds { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media print {
+  .loans .stats, .loans .loan-actions { display: none !important; }
+  .loans .loan-table-wrap { overflow: visible; }
+  .loans .loan-table th, .loans .loan-table td { padding: 2px 5px; font-size: 9.5pt; border: 1px solid #999; color: #000; }
+  .loans .loan-table tr { break-inside: avoid; }
+  .loans .loan-table tr.row-bad td { background: none; font-weight: 600; }
+  .loans .loan-sig-img { height: 11mm; max-width: 40mm; border: 0; background: none; }
+  .loans .loan-book-title { font-size: 15pt; }
+  .loans .loan-bad, .loans .loan-ok { color: #000; }
+}
