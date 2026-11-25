@@ -10,6 +10,7 @@ import { useSettings } from '../store/settings';
 import { book, useStock } from '../store/stock';
 import { Card, Field, Notice, NumInput, Stat, Tabs } from '../ui/components';
 import { ProjectGuide, type RoomSelection } from './ProjectGuide';
+import { ProjectShopCard } from './ShopLists';
 import { reward } from '../ui/reward';
 
 const money = (v: number) => v.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
@@ -345,6 +346,7 @@ export function ProjectDetail({ p, onBack }: { p: Project; onBack: () => void })
         <p className="muted small">{p.items.length} gespeicherte Berechnung(en){plan ? ` · Kalkulation „${plan.title}“: ${money(plan.result.net)} netto` : ' · noch keine Kalkulation gespeichert'}</p>
       </Card>
       <ProjectGuide p={p} room={room} />
+      <ProjectShopCard projectId={p.id} projectName={p.name} />
       <Tabs<Tab> value={tab} onChange={setTab} tabs={[{ id: 'aufgaben', label: `Aufgaben (${open})` }, { id: 'zeiten', label: `Zeiten${p.timer ? ' ●' : ''}` }, { id: 'kosten', label: 'Kosten & Nachkalkulation' }, { id: 'angebot', label: 'Angebot' }]} />
       {tab === 'aufgaben' && <Tasks p={p} room={room} />}
       {tab === 'zeiten' && <Times p={p} defaultRate={defaultRate} />}

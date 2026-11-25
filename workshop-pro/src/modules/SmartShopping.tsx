@@ -11,8 +11,9 @@ const money = (v: number) => v.toLocaleString('de-DE', { minimumFractionDigits: 
 const num = (v: number) => String(v).replace('.', ',');
 
 /** Smarter Einkauf: eine Liste für alles, zusammengeführt, mit Lagerabgleich, nach Abteilungen sortiert. */
-export function SmartShopping({ onPlan }: { onPlan?: (text: string) => void }) {
-  const lists = useShopping();
+export function SmartShopping({ onPlan, scope = 'alle' }: { onPlan?: (text: string) => void; scope?: string }) {
+  const all = useShopping();
+  const lists = scope === 'alle' ? all : scope === 'frei' ? all.filter((l) => !l.projectId) : all.filter((l) => l.projectId === scope);
   const smart = useSmart();
   const articles = useStock().articles;
   const [quick, setQuick] = useState('');

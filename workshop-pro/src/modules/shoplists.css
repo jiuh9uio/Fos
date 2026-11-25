@@ -1,0 +1,33 @@
+/* Einkaufslisten */
+.sl-new .big-btn { margin-top: 0.6rem; }
+.sl-new .choice-row .choice-btn { flex: 0 1 auto; }
+.sl-group { margin-top: 1.2rem; }
+.sl-group > h3 { display: flex; align-items: baseline; gap: 0.6rem; }
+.sl-head { display: flex; align-items: flex-start; gap: 0.5rem; }
+.sl-head .grow { cursor: pointer; min-width: 0; }
+.sl-title { font-size: 1.1rem; }
+.sl-meta { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; margin-top: 0.2rem; }
+.sl-bar { height: 6px; border-radius: 99px; background: var(--surface-2); border: 1px solid var(--border); overflow: hidden; margin-top: 0.4rem; }
+.sl-bar span { display: block; height: 100%; background: var(--grad, var(--accent)); transition: width 0.3s; }
+.sl-opts { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: end; margin: 0.6rem 0; }
+.sl-adder { margin: 0.4rem 0 0.8rem; position: relative; }
+.sl-hits { list-style: none; margin: 0.3rem 0 0; padding: 0.3rem; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); box-shadow: 0 12px 30px rgba(0,0,0,0.25); display: grid; gap: 0.15rem; }
+.sl-hit { width: 100%; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.3rem 0.8rem; min-height: 48px; padding: 0.4rem 0.7rem; border: 0; border-radius: 10px; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.sl-hit:hover, .sl-hit:focus-visible { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.sl-hit.free { color: var(--muted); justify-content: flex-start; }
+.sl-pick { margin-top: 0.5rem; padding: 0.7rem 0.8rem; border-radius: 14px; border: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 7%, var(--surface-2)); display: grid; gap: 0.5rem; }
+.sl-pick .choice-btn { flex: 0 1 auto; }
+.sl-qtyrow { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.sl-step { display: inline-flex; align-items: center; gap: 0.2rem; }
+.sl-step b { min-width: 2.6rem; text-align: center; font-variant-numeric: tabular-nums; }
+.sl-unit { min-width: 4.5rem; color: var(--muted); }
+.sl-rows li { gap: 0.6rem; flex-wrap: wrap; }
+.sl-browse { margin-top: 0.6rem; padding: 0.7rem; border-radius: 14px; border: 1px solid var(--border); background: var(--surface-2); }
+.sl-depts { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.sl-depts .choice-btn { flex: 0 1 auto; min-height: 44px; }
+.sl-sub h4 { margin: 0.8rem 0 0.4rem; font-size: 0.95rem; }
+.sl-items { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.sl-item { min-height: 44px; padding: 0.4rem 0.8rem; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 0.95rem; cursor: pointer; }
+.sl-item:hover { border-color: var(--accent); }
+.sl-item:active { transform: scale(0.97); }
+@media (max-width: 600px) { .sl-rows .sl-step { margin-left: auto; } }

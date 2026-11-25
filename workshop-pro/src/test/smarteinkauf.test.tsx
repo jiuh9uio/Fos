@@ -16,6 +16,7 @@ describe('Smarter Einkauf (Oberfläche)', () => {
     putOnShoppingList('Wand 1', 'Trockenbau', [item('Schnellbauschrauben 3,5 × 25 mm', 242), item('Gipskartonplatte 12,5 mm', 6, 'Platten')]);
     putOnShoppingList('Decke 1', 'Trockenbau', [item('Schnellbauschrauben 3.5 x 25 mm', 300)]);
     const { container, getByLabelText, getByRole } = render(<MemoryRouter><ShoppingPage /></MemoryRouter>);
+    fireEvent.click(getByRole('tab', { name: 'Alles zusammen' }));
     expect(container.querySelectorAll('[data-row]')).toHaveLength(2);
     expect(container.textContent).toContain('1 doppelte Positionen zusammengeführt');
     expect(container.textContent).toContain('zusammengeführt aus');
