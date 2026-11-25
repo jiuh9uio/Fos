@@ -95,6 +95,7 @@ export function drywall(elements: DryElement[], s: DrySettings): DryResult {
   pos(s.boardThickness, 'Plattendicke');
   if (!(s.wastePercent >= 0)) throw new CalcError('Verschnittzuschlag muss ≥ 0 sein.');
   for (const [k, n] of [['studSpacing', 'Ständerabstand'], ['screwWall', 'Schraubenabstand Wand'], ['screwWallFirstLayer', 'Schraubenabstand untere Lage'], ['anchorSpacing', 'Dübelabstand'], ['cwLength', 'CW-Profillänge'], ['uwLength', 'UW-Profillänge'], ['carrierSpacing', 'Tragprofilabstand'], ['mainSpacing', 'Grundprofilabstand'], ['hangerSpacing', 'Abhängerabstand'], ['screwCeiling', 'Schraubenabstand Decke'], ['udAnchorSpacing', 'Dübelabstand UD-Profil'], ['cdLength', 'CD-Profillänge'], ['udLength', 'UD-Profillänge'], ['anchorsPerHanger', 'Befestiger je Abhänger'], ['fillerPerMeter', 'Spachtelverbrauch']] as const) pos(s[k], n);
+  if (!Number.isInteger(s.anchorsPerHanger)) throw new CalcError('Befestiger je Abhänger muss eine ganze Zahl sein.');
   if (elements.length === 0) throw new CalcError('Mindestens eine Wand oder Decke anlegen.');
   const a: Acc = { boardArea: 0, cw: 0, uwM: 0, cdPieces: 0, cdConnectors: 0, udM: 0, screwsShort: 0, screwsLong: 0, anchors: 0, hangers: 0, hangerAnchors: 0, hangerScrews: 0, cross: 0, insulation: 0, tape: 0, jointM: 0, edgeM: 0, doorPosts: 0 };
   const results: ElementResult[] = [];
@@ -163,10 +164,13 @@ export function drywall(elements: DryElement[], s: DrySettings): DryResult {
       a.hangerScrews += hangers * 2;
       a.cross += mains * carriers;
       const perRow = up(B / s.screwCeiling) + 1;
-      if (e.layers === 1) a.screwsShort += carriers * perRow;
+      // Schraubreihen: jedes Tragprofil, zusätzlich eine zweite Reihe an jedem Stirnkantenstoß (Platten längs zur Raumlänge)
+      const endJoints = up(L / bl) - 1;
+      const rows = carriers + endJoints;
+      if (e.layers === 1) a.screwsShort += rows * perRow;
       else {
-        a.screwsShort += carriers * (up(B / (s.screwCeiling * 3)) + 1);
-        a.screwsLong += carriers * perRow;
+        a.screwsShort += rows * (up(B / (s.screwCeiling * 3)) + 1);
+        a.screwsLong += rows * perRow;
       }
       a.jointM += area * perM2;
       a.edgeM += 2 * (L + B) / 1000;
@@ -177,7 +181,7 @@ export function drywall(elements: DryElement[], s: DrySettings): DryResult {
           `Grundprofile = aufrunden(${fm(B, 0)} / ${fm(s.mainSpacing, 0)}) + 1 = ${mains}, je ${fm(L / 1000, 2)} m lang (${piecesMain} Stück je Strang)`,
           `Tragprofile = aufrunden(${fm(L, 0)} / ${fm(s.carrierSpacing, 0)}) + 1 = ${carriers}, je ${fm(B / 1000, 2)} m lang (${piecesCarrier} Stück je Strang)`,
           `Abhänger = ${mains} · (aufrunden(${fm(L, 0)} / ${fm(s.hangerSpacing, 0)}) + 1) = ${hangers}; Kreuzverbinder = ${mains} · ${carriers} = ${mains * carriers}`,
-          `Schrauben je Tragprofil = aufrunden(${fm(B, 0)} / ${fm(s.screwCeiling, 0)}) + 1 = ${perRow}`,
+          `Schraubreihen = ${carriers} Tragprofile + ${endJoints} Stirnkantenstöße = ${rows}; je Reihe aufrunden(${fm(B, 0)} / ${fm(s.screwCeiling, 0)}) + 1 = ${perRow} Schrauben`,
         ],
       });
     }

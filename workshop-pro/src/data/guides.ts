@@ -196,7 +196,7 @@ export const GUIDES: Guide[] = [
     tools: ['Abdeckfolie, Malerkrepp', 'Spachtel', 'Schleifklotz', 'Pinsel und Heizkörperpinsel', 'Farbroller mit Teleskopstange', 'Abstreifgitter'],
     materials: ['Wandfarbe', 'Tiefengrund bei saugendem oder sandendem Untergrund', 'Spachtelmasse', 'Acryl für Anschlussfugen'],
     steps: [
-      { title: 'Menge ermitteln', text: 'Wandfläche abzüglich Fenster und Türen berechnen und mit der Ergiebigkeit auf dem Gebinde die Menge für zwei Anstriche bestimmen.', link: { label: 'Farbbedarf berechnen', path: '/bau?rechner=beschichtung' } },
+      { title: 'Menge ermitteln', text: 'Wandfläche abzüglich Fenster und Türen berechnen und mit der Ergiebigkeit auf dem Gebinde die Menge für zwei Anstriche bestimmen.', link: { label: 'Farbbedarf berechnen', path: '/bau?rechner=farbe' } },
       { title: 'Raum vorbereiten', text: 'Möbel abrücken und abdecken, Boden auslegen, Steckdosenabdeckungen abnehmen, Kanten abkleben.', warn: 'Abdeckungen von Steckdosen und Schaltern nur bei abgeschaltetem Stromkreis abnehmen.' },
       { title: 'Untergrund prüfen', text: 'Wischprobe (kreidet die alte Farbe?), Kratzprobe (haftet sie?) und Wasserprobe (saugt der Untergrund stark?). Lose Schichten entfernen.' },
       { title: 'Ausbessern', text: 'Löcher und Risse spachteln, nach dem Trocknen schleifen und entstauben. Anschlussfugen mit Acryl schließen.' },

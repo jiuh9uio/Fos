@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { defaultValues, runCalc, type CalcDef } from '../../core/calcdef';
+import { calcHint } from '../../data/calcHints';
+import { ELECTRO_CALCS, ELECTRO_EXTRA, TORQUE_CALCS } from '../technik';
 import { DRUCKLUFT_CALCS, HYDRAULIK_CALCS, MECHANIK_CALCS, METALL_CALCS, SCHWEISS_CALCS, TRADES_METALL_ALL, ZERSPANUNG_CALCS } from './metall';
 
 const full = (list: CalcDef[], id: string, v: Record<string, number> = {}) => {
@@ -129,6 +131,19 @@ describe('Schweißen', () => {
 describe('Mechanik', () => {
   it('Hebel: 200 N an 800 mm gegen 100 mm → 1600 N', () => {
     expect(run(MECHANIK_CALCS, 'hebel')).toEqual([1600, 8, 160]);
+  });
+
+  it('Erklärtexte passen zum Rechner (gleiche id „hebel“ in Drehmoment und Mechanik)', () => {
+    const lever = MECHANIK_CALCS.find((c) => c.id === 'hebel')!;
+    const wrench = TORQUE_CALCS.find((c) => c.id === 'hebel')!;
+    // Hebelgesetz rechnet die Kraft F2, nicht das Drehmoment am Schlüssel
+    expect(calcHint(lever)).not.toBe(calcHint(wrench));
+    expect(calcHint(lever)).toMatch(/Kraft/);
+    expect(calcHint(lever)).not.toMatch(/Schlüssel/);
+    // Ohm und Leistung rechnen nur in eine Richtung – kein „aus zwei Werten den dritten“
+    const ohm = ELECTRO_EXTRA.find((c) => c.id === 'ohm')!, power = ELECTRO_CALCS.find((c) => c.id === 'leistung')!;
+    expect(calcHint(ohm)).not.toMatch(/dritte/);
+    expect(calcHint(power)).not.toMatch(/dritte/);
   });
   it('Drehmoment ↔ Leistung: 9550 Nm bei 1 1/min = 1 kW; 50 Nm bei 1450 1/min = 7,59 kW', () => {
     expect(run(MECHANIK_CALCS, 'moment-leistung', { m: 9550, n: 1 })[0]).toBeCloseTo(1, 9);

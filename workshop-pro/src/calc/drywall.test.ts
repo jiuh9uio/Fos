@@ -60,10 +60,27 @@ describe('Trockenbau-Stückliste', () => {
     expect(qty(r, 'kreuz')).toBe(55);
     expect(qty(r, 'ud')).toBe(6); // 18 m / 3 m
     expect(qty(r, 'platten')).toBe(9); // 20 · 1,1 / 2,5
-    // 11 Tragprofile · (aufrunden(4000/170) + 1 = 25)
-    expect(qty(r, 'schr1')).toBe(275);
+    // (11 Tragprofile + 2 Stirnkantenstöße) · (aufrunden(4000/170) + 1 = 25)
+    expect(qty(r, 'schr1')).toBe(325);
     expect(qty(r, 'abhaenger')).toBe(35);
     expect(qty(r, 'blech')).toBe(70);
+  });
+
+  it('Decke: an jedem Stirnkantenstoß zweite Schraubreihe (wie an der Wand)', () => {
+    // 5000 mm Länge mit 2000-mm-Platten → aufrunden(5000/2000) − 1 = 2 Stoßreihen auf Tragprofilen
+    const r = drywall([ceil()], S);
+    expect(qty(r, 'schr1')).toBe((11 + 2) * 25);
+    // zweilagig: untere Lage mit dreifachem Abstand, obere eng – beide mit Stoßreihen
+    const r2 = drywall([ceil({ layers: 2 })], S);
+    expect(qty(r2, 'schr1')).toBe((11 + 2) * (Math.ceil(4000 / 510) + 1));
+    expect(qty(r2, 'schr2')).toBe((11 + 2) * 25);
+    // Decke kürzer als eine Platte: kein Stoß
+    expect(qty(drywall([ceil({ length: 2000 })], S), 'schr1')).toBe((Math.ceil(2000 / 500) + 1) * 25);
+  });
+
+  it('Befestiger je Abhänger nur als ganze Zahl', () => {
+    expect(() => drywall([ceil()], { ...S, anchorsPerHanger: 1.5 })).toThrow(CalcError);
+    expect(qty(drywall([ceil()], { ...S, anchorsPerHanger: 2 }), 'abhduebel')).toBe(70);
   });
 
   it('mehrere Bauteile werden zu einer Liste zusammengefasst', () => {

@@ -39,6 +39,16 @@ describe('Einkaufslisten', () => {
     expect(q(items, 'schraube')).toBe(r.screws);
   });
 
+  it('Terrasse: Text zur Dielenzahl nennt die tatsächliche Rechengrundlage', () => {
+    // 4,5 m mit 4-m-Dielen: 2 Stücke je Reihe → 21 · 2 = 42 Dielen ohne Reststückverwertung, + 5 % = 45
+    const d = { length: 4500, width: 3000, boardWidth: 140, boardLength: 4000, gap: 5, joistSpacing: 500, overhang: 50, supportSpacing: 800, screwsPerCrossing: 2, slopePercent: 2, wastePercent: 5 };
+    const r = deck(d);
+    const diele = deckShopping(d, r).find((i) => i.key === 'diele')!;
+    expect(diele.qty).toBe(45);
+    expect(diele.detail).toContain('21 Reihen × 2 Dielen = 42');
+    expect(diele.detail).toContain(`mind. ${r.boardsMin}`);
+  });
+
   it('Zusammenfassen addiert gleiche Positionen', () => {
     const a = [{ key: 'x', group: 'Befestigung', name: 'Schrauben 4 × 40', qty: 100, unit: 'Stück', detail: '' }];
     const b = [{ key: 'y', group: 'Befestigung', name: 'Schrauben 4 × 40', qty: 50, unit: 'Stück', detail: '' }, { key: 'z', group: 'Platten', name: 'OSB', qty: 2, unit: 'Stück', detail: '' }];

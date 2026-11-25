@@ -279,6 +279,7 @@ export const SCHWEISS_CALCS: CalcDef[] = [
 export const MECHANIK_CALCS: CalcDef[] = [
   {
     id: 'hebel', title: 'Hebelgesetz', group: 'Mechanik',
+    description: 'Welche Kraft am anderen Ende eines Hebels ankommt – z. B. bei Brechstange oder Zange.',
     formula: ['F1 · l1 = F2 · l2', 'F2 = F1 · l1 / l2'],
     inputs: [num('f1', 'Kraft F1', 'N', 200), num('l1', 'Hebelarm l1', 'mm', 800), num('l2', 'Hebelarm l2', 'mm', 100)],
     compute: ({ f1, l1, l2 }) => ({
