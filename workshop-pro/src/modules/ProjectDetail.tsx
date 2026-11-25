@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Check, Play, Plus, Printer, Square, Trash2 } from 'lucide-react';
+import { ArrowLeft, Check, ListChecks, Play, Plus, Printer, Square, Trash2 } from 'lucide-react';
 import { costing, type CostingInput } from '../calc/costing';
 import { today } from '../calc/maintenance';
-import { actuals, offerFromCosting, offerTotals, postCalculation, progress, timerHours, type Expense, type OfferLine, type ProjectTask, type TaskStatus, type TimeEntry } from '../calc/project';
+import { actuals, categoryOf, groupByCategory, offerFromCosting, offerTotals, OTHER_CATEGORY, postCalculation, progress, subProgress, TASK_CATEGORIES, timerHours, type Expense, type OfferLine, type ProjectTask, type SubTask, type TaskStatus, type TimeEntry } from '../calc/project';
 import { CalcError, fmt, uid } from '../core/num';
 import { PROJECT_STATUS, updateProject, type Offer, type Project, type ProjectStatus } from '../store/projects';
 import { useSettings } from '../store/settings';
 import { book, useStock } from '../store/stock';
 import { Card, Field, Notice, NumInput, Stat, Tabs } from '../ui/components';
 import { ProjectGuide } from './ProjectGuide';
+import { reward } from '../ui/reward';
 
 const money = (v: number) => v.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
 const day = (iso: string) => (iso ? new Date(iso + 'T00:00:00').toLocaleDateString('de-DE') : '–');
@@ -27,39 +28,104 @@ export function projectPlan(p: Project): { input: CostingInput; result: ReturnTy
   }
 }
 
+type TaskView = 'bereich' | 'stand';
+const STAND: { id: TaskStatus; label: string }[] = [{ id: 'laeuft', label: 'In Arbeit' }, { id: 'offen', label: 'Zu tun' }, { id: 'erledigt', label: 'Erledigt' }];
+
+function TaskRow({ task, cats, patch, remove }: { task: ProjectTask; cats: string[]; patch: (x: Partial<ProjectTask>) => void; remove: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [subTitle, setSubTitle] = useState('');
+  const sub = task.sub ?? [];
+  const sp = subProgress(task);
+  const late = task.status !== 'erledigt' && task.due && task.due < today();
+  const setSub = (next: SubTask[]) => {
+    const all = next.length > 0 && next.every((x) => x.done);
+    // alle Unteraufgaben erledigt → Aufgabe erledigt; eine wieder geöffnet → Aufgabe wieder in Arbeit
+    patch({ sub: next, status: all ? 'erledigt' : task.status === 'erledigt' && next.length ? 'laeuft' : next.some((x) => x.done) && task.status === 'offen' ? 'laeuft' : task.status });
+    if (all && task.status !== 'erledigt') reward('done', `${task.title} – erledigt`);
+  };
+  return (
+    <li className={`ptask ${task.status}`} data-task={task.title}>
+      <button className={`btn icon ${task.status === 'erledigt' ? 'active' : ''}`} aria-label={task.status === 'erledigt' ? 'Als offen markieren' : 'Als erledigt markieren'} onClick={() => { const done = task.status !== 'erledigt'; patch({ status: done ? 'erledigt' : 'offen' }); if (done) reward('done', `${task.title} – erledigt`); }}><Check size={18} /></button>
+      <div className="grow">
+        <input type="text" value={task.title} aria-label="Aufgabe" className={task.status === 'erledigt' ? 'done' : ''} onChange={(e) => patch({ title: e.target.value })} />
+        <div className="row-actions small">
+          <select value={categoryOf(task)} aria-label="Bereich" style={{ width: 'auto' }} onChange={(e) => patch({ category: e.target.value })}>{cats.map((c) => <option key={c} value={c}>{c}</option>)}</select>
+          <select value={task.status} aria-label="Status" style={{ width: 'auto' }} onChange={(e) => patch({ status: e.target.value as TaskStatus })}>{(Object.keys(TASK_LABEL) as TaskStatus[]).map((st) => <option key={st} value={st}>{TASK_LABEL[st]}</option>)}</select>
+          <input type="date" value={task.due} aria-label="Termin" style={{ width: 'auto' }} onChange={(e) => patch({ due: e.target.value })} />
+          <input type="text" value={task.who} placeholder="Wer" aria-label="Zuständig" style={{ width: '8rem' }} onChange={(e) => patch({ who: e.target.value })} />
+          <button type="button" className={`btn small ${open ? 'active' : ''}`} aria-expanded={open} onClick={() => setOpen((v) => !v)}><ListChecks size={14} /> {sp.total ? `${sp.done}/${sp.total}` : 'Unteraufgaben'}</button>
+          {late && <span className="badge bad">überfällig</span>}
+        </div>
+        {task.hint && <p className="small muted ptask-hint">{task.hint}</p>}
+        {sp.total > 0 && !open && <div className="ptask-bar" aria-hidden><span style={{ width: `${(sp.done / sp.total) * 100}%` }} /></div>}
+        {open && (
+          <div className="ptask-sub">
+            <ul>
+              {sub.map((x) => (
+                <li key={x.id}>
+                  <label className="check"><input type="checkbox" checked={x.done} aria-label={`${x.title} erledigt`} onChange={() => setSub(sub.map((y) => (y.id === x.id ? { ...y, done: !y.done } : y)))} /> <span className={x.done ? 'done' : ''}>{x.title}</span></label>
+                  <button type="button" className="btn icon ghost" aria-label={`Unteraufgabe ${x.title} löschen`} onClick={() => setSub(sub.filter((y) => y.id !== x.id))}><Trash2 size={14} /></button>
+                </li>
+              ))}
+            </ul>
+            <form className="savebar" onSubmit={(e) => { e.preventDefault(); if (!subTitle.trim()) return; setSub([...sub, { id: uid('ua'), title: subTitle.trim(), done: false }]); setSubTitle(''); }}>
+              <input type="text" value={subTitle} placeholder="Unteraufgabe, z. B. Steckdosen abkleben" aria-label={`Unteraufgabe zu ${task.title}`} onChange={(e) => setSubTitle(e.target.value)} />
+              <button className="btn" type="submit"><Plus size={16} /> Dazu</button>
+            </form>
+          </div>
+        )}
+      </div>
+      <button className="btn icon ghost" aria-label="Aufgabe löschen" onClick={remove}><Trash2 size={16} /></button>
+    </li>
+  );
+}
+
 function Tasks({ p }: { p: Project }) {
   const tasks = p.tasks ?? [];
   const [title, setTitle] = useState('');
+  const [cat, setCat] = useState<string>('Ausführung');
+  const [custom, setCustom] = useState('');
+  const [view, setView] = useState<TaskView>('bereich');
   const set = (next: ProjectTask[]) => updateProject(p.id, { tasks: next });
-  const t = today();
+  const own = [...new Set(tasks.map(categoryOf).filter((c) => !(TASK_CATEGORIES as readonly string[]).includes(c) && c !== OTHER_CATEGORY))];
+  const cats = [...TASK_CATEGORIES, ...own, OTHER_CATEGORY];
+  const add = () => {
+    const c = cat === '__neu' ? custom.trim() || OTHER_CATEGORY : cat;
+    if (!title.trim()) return;
+    set([...tasks, { id: uid('auf'), title: title.trim(), status: 'offen', due: '', who: '', category: c }]);
+    setTitle(''); if (cat === '__neu') { setCat(c); setCustom(''); }
+    reward('tick');
+  };
+  const row = (task: ProjectTask) => <TaskRow key={task.id} task={task} cats={cats} patch={(x) => set(tasks.map((y) => (y.id === task.id ? { ...y, ...x } : y)))} remove={() => set(tasks.filter((y) => y.id !== task.id))} />;
+  const groups = view === 'bereich'
+    ? groupByCategory(tasks).map((g) => ({ key: g.category, label: g.category, tasks: g.tasks }))
+    : STAND.map((st) => ({ key: st.id, label: st.label, tasks: tasks.filter((t) => t.status === st.id) })).filter((g) => g.tasks.length);
   return (
-    <Card title={`Aufgaben und Termine – ${fmt(progress(tasks), 0)} % erledigt`}>
-      <form className="savebar" onSubmit={(e) => { e.preventDefault(); if (!title.trim()) return; set([...tasks, { id: uid('auf'), title: title.trim(), status: 'offen', due: '', who: '' }]); setTitle(''); }}>
+    <Card title={`Aufgaben – ${fmt(progress(tasks), 0)} % erledigt`} actions={
+      <div className="choice-row compact" role="group" aria-label="Ansicht">
+        <button type="button" className={`choice-btn ${view === 'bereich' ? 'on' : ''}`} aria-pressed={view === 'bereich'} onClick={() => setView('bereich')}>Nach Bereich</button>
+        <button type="button" className={`choice-btn ${view === 'stand' ? 'on' : ''}`} aria-pressed={view === 'stand'} onClick={() => setView('stand')}>Nach Stand</button>
+      </div>
+    }>
+      <form className="savebar" onSubmit={(e) => { e.preventDefault(); add(); }}>
         <input type="text" value={title} placeholder="Neue Aufgabe, z. B. Aufmaß, Material bestellen, Montage" aria-label="Neue Aufgabe" onChange={(e) => setTitle(e.target.value)} />
         <button className="btn primary" type="submit"><Plus size={16} /> Aufgabe</button>
       </form>
+      <div className="choice-row ptask-cats" role="group" aria-label="Bereich der neuen Aufgabe">
+        {cats.map((c) => <button key={c} type="button" className={`choice-btn ${cat === c ? 'on' : ''}`} aria-pressed={cat === c} onClick={() => setCat(c)}>{c}</button>)}
+        <button type="button" className={`choice-btn ${cat === '__neu' ? 'on' : ''}`} aria-pressed={cat === '__neu'} onClick={() => setCat('__neu')}><Plus size={14} /> Eigener Bereich</button>
+      </div>
+      {cat === '__neu' && <input type="text" value={custom} placeholder="Name des Bereichs, z. B. Elektro, Bad, Zimmer 104" aria-label="Eigener Bereich" onChange={(e) => setCustom(e.target.value)} />}
       {tasks.length === 0 && <p className="muted">Noch keine Aufgaben.</p>}
-      <ul className="plain-list">
-        {tasks.map((task) => {
-          const patch = (x: Partial<ProjectTask>) => set(tasks.map((y) => (y.id === task.id ? { ...y, ...x } : y)));
-          const late = task.status !== 'erledigt' && task.due && task.due < t;
-          return (
-            <li key={task.id}>
-              <button className={`btn icon ${task.status === 'erledigt' ? 'active' : ''}`} aria-label={task.status === 'erledigt' ? 'Als offen markieren' : 'Als erledigt markieren'} onClick={() => patch({ status: task.status === 'erledigt' ? 'offen' : 'erledigt' })}><Check size={18} /></button>
-              <div className="grow">
-                <input type="text" value={task.title} aria-label="Aufgabe" className={task.status === 'erledigt' ? 'done' : ''} onChange={(e) => patch({ title: e.target.value })} />
-                <div className="row-actions small">
-                  <select value={task.status} aria-label="Status" style={{ width: 'auto' }} onChange={(e) => patch({ status: e.target.value as TaskStatus })}>{(Object.keys(TASK_LABEL) as TaskStatus[]).map((s) => <option key={s} value={s}>{TASK_LABEL[s]}</option>)}</select>
-                  <input type="date" value={task.due} aria-label="Termin" style={{ width: 'auto' }} onChange={(e) => patch({ due: e.target.value })} />
-                  <input type="text" value={task.who} placeholder="Wer" aria-label="Zuständig" style={{ width: '8rem' }} onChange={(e) => patch({ who: e.target.value })} />
-                  {late && <span className="badge bad">überfällig</span>}
-                </div>
-              </div>
-              <button className="btn icon ghost" aria-label="Aufgabe löschen" onClick={() => set(tasks.filter((y) => y.id !== task.id))}><Trash2 size={16} /></button>
-            </li>
-          );
-        })}
-      </ul>
+      {groups.map((g) => {
+        const done = g.tasks.filter((t) => t.status === 'erledigt').length;
+        return (
+          <section key={g.key} className="ptask-group" data-group={g.label}>
+            <h3 className="sub-h">{g.label} <span className="muted small">{done}/{g.tasks.length} erledigt</span></h3>
+            <ul className="plain-list">{g.tasks.map(row)}</ul>
+          </section>
+        );
+      })}
     </Card>
   );
 }

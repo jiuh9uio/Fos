@@ -74,7 +74,7 @@ const round = (v: number) => (Math.round(v * 100) / 100).toLocaleString('de-DE')
 
 /* ---------- geführte Schritte ---------- */
 /** action: was beim „Los“ vorbereitet wird (Eingaben in den Rechner übernehmen), path: wohin es geht. */
-export interface GuidedStep { title: string; hint: string; path?: string; action?: StepAction }
+export interface GuidedStep { title: string; hint: string; path?: string; action?: StepAction; category?: string }
 export type StepAction = RoomWork | 'skizze' | 'terrasse';
 
 export interface WizardChoice {
@@ -85,7 +85,21 @@ export interface WizardChoice {
   guide?: { id: string; title: string; steps: string[] } | null;
 }
 
+/** Bereich eines geführten Schritts (für die Gruppierung im Projekt). */
+export function stepCategory(s: GuidedStep): string {
+  if (s.category) return s.category;
+  if (s.path === '/einkauf' || /material|bereitlegen/i.test(s.title)) return 'Material';
+  if (/vorbereiten|untergrund|ursache/i.test(s.title)) return 'Vorbereitung';
+  if (/prüfen und dokumentieren|abnehmen|abschließen/i.test(s.title)) return 'Abnahme';
+  if (s.action || /berechnen|planen|festlegen|skizziert|eingeben|anleitung|wählen/i.test(s.title)) return 'Planung';
+  return 'Ausführung';
+}
+
 export function guidedSteps(c: WizardChoice): GuidedStep[] {
+  return rawSteps(c).map((s) => ({ ...s, category: stepCategory(s) }));
+}
+
+function rawSteps(c: WizardChoice): GuidedStep[] {
   switch (c.kind) {
     case 'raum': {
       const works = c.works ?? [];

@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.54.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.55.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -184,3 +184,7 @@ Logik: 22 Fehler mit Tests behoben (u. a. Ortszeit statt UTC bei Datumsangaben, 
 ## Genaues Raumaufmaß (ab 0.54.0)
 
 Im Projekt-Konfigurator wahlweise „Genau: Wand für Wand“: 3–8 Ecken, alle Wandlängen und die Diagonalen von Ecke A (Dreiecksmessung). Jede Ecke wird als Kreisschnitt berechnet; einspringende Ecken lassen sich umlegen, Selbstüberschneidung und unmögliche Dreiecke werden gemeldet. Beim Viereck prüft eine zweite Diagonale B–D die Messung (Abweichung in mm; „ab etwa 5 mm nachmessen“ als gekennzeichneter Richtwert). Eckwinkel werden angezeigt; optional eigene Höhe je Wand für ungleich hohe Decken (Wandfläche = Σ Länge · Höhe). Der Grundriss geht als freie Form in Bodenplaner und Flächenrechnung. Logik: `src/calc/roomSurvey.ts`.
+
+## Projekte gliedern (ab 0.55.0)
+
+Aufgaben haben einen Bereich (Planung, Material, Vorbereitung, Ausführung, Abnahme oder eigener wie „Bad“, „Elektro“) und Unteraufgaben zum Abhaken; sind alle Unteraufgaben erledigt, ist die Aufgabe erledigt. Ansicht nach Bereich oder nach Stand (In Arbeit / Zu tun / Erledigt). Geführte Schritte bekommen ihren Bereich automatisch. Projektliste: Filter nach Art und Stand (Noch nicht begonnen, In Arbeit, Fertig), Fortschrittsbalken, Bereichs-Zähler und „Als Nächstes“. Logik: `groupByCategory`, `projectPhase`, `nextTask` in `src/calc/project.ts`.

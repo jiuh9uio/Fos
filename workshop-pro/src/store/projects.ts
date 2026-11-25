@@ -118,7 +118,7 @@ export function duplicateProject(id: string): Project | null {
 /** Projekt aus dem Konfigurator: Art, Raumskizze und geführter Ablauf als Aufgaben. Der erste Schritt (Skizze) ist erledigt. */
 export function createGuidedProject(name: string, choice: WizardChoice, extra: { room?: RoomSpec; hotelRoomId?: string } = {}): Project {
   const steps = guidedSteps(choice);
-  const tasks: ProjectTask[] = steps.map((st) => ({ id: uid('auf'), title: st.title, status: st.action === 'skizze' ? 'erledigt' : 'offen', due: '', who: '', hint: st.hint || undefined, path: st.path, action: st.action }));
+  const tasks: ProjectTask[] = steps.map((st) => ({ id: uid('auf'), title: st.title, status: st.action === 'skizze' ? 'erledigt' : 'offen', due: '', who: '', hint: st.hint || undefined, path: st.path, action: st.action, category: st.category }));
   const p: Project = {
     id: uid('prj'), name: name.trim() || 'Neues Projekt', notes: '', createdAt: now(), updatedAt: now(), items: [], status: 'auftrag',
     kind: choice.kind, sub: choice.sub, works: choice.works, guideId: choice.guide?.id, room: extra.room ? structuredClone(extra.room) : undefined, hotelRoomId: extra.hotelRoomId || undefined, tasks,

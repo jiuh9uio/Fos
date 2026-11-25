@@ -53,3 +53,27 @@
 .rs-more summary { cursor: pointer; font-weight: 700; padding: 0.4rem 0; }
 .ok-text { color: var(--ok, #2ea043); }
 .warn-text { color: var(--warn, #d29922); font-weight: 600; }
+/* Aufgaben nach Bereich / Stand */
+.choice-row.compact .choice-btn { min-height: 40px; padding: 0.35rem 0.8rem; flex: 0 1 auto; }
+.ptask-cats { margin: 0.6rem 0; }
+.ptask-cats .choice-btn { flex: 0 1 auto; }
+.ptask-group { margin-top: 1rem; }
+.ptask-group > h3 { display: flex; align-items: baseline; gap: 0.6rem; border-bottom: 1px solid var(--border); padding-bottom: 0.3rem; }
+.ptask.erledigt { opacity: 0.75; }
+.ptask.laeuft { border-left: 3px solid var(--accent); padding-left: 0.4rem; }
+.ptask-hint { margin: 0.2rem 0 0; }
+.ptask-bar { height: 6px; border-radius: 99px; background: var(--surface-2); border: 1px solid var(--border); overflow: hidden; margin-top: 0.4rem; max-width: 280px; }
+.ptask-bar span { display: block; height: 100%; background: var(--grad, var(--accent)); }
+.ptask-sub { margin-top: 0.5rem; padding: 0.5rem 0.7rem; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); }
+.ptask-sub ul { list-style: none; margin: 0 0 0.4rem; padding: 0; display: grid; gap: 0.2rem; }
+.ptask-sub li { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.ptask-sub .done { text-decoration: line-through; opacity: 0.7; }
+/* Projektliste */
+.pl-filters { display: grid; gap: 0.5rem; margin-bottom: 0.6rem; }
+.pl-filters .choice-btn { flex: 0 1 auto; }
+.pl-progress { display: flex; align-items: center; gap: 0.6rem; margin: 0.3rem 0 0.5rem; }
+.pl-progress .ptask-bar { flex: 1; max-width: none; margin: 0; height: 8px; }
+.pl-next { font-weight: 600; }
+.pl-cats { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 0.4rem; }
+.pl-cat { font-size: 0.8rem; padding: 0.15rem 0.55rem; border-radius: 99px; border: 1px solid var(--border); background: var(--surface-2); }
+.pl-cat.done { border-color: var(--accent); color: var(--accent); }

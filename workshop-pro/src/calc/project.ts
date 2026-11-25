@@ -99,5 +99,38 @@ export interface ProjectTask {
   id: string; title: string; status: TaskStatus; due: string; who: string;
   /** geführter Ablauf (Projekt-Konfigurator): Erklärung, Ziel in der App und vorzubereitende Eingaben */
   hint?: string; path?: string; action?: string;
+  /** Bereich, z. B. Planung, Material, Ausführung (frei wählbar) */
+  category?: string;
+  /** Unteraufgaben zum Abhaken */
+  sub?: SubTask[];
 }
+export interface SubTask { id: string; title: string; done: boolean }
+
+/** Vorgeschlagene Bereiche in der Reihenfolge eines typischen Projekts; eigene Bereiche sind erlaubt. */
+export const TASK_CATEGORIES = ['Planung', 'Material', 'Vorbereitung', 'Ausführung', 'Abnahme'] as const;
+export const OTHER_CATEGORY = 'Sonstiges';
+export const categoryOf = (t: ProjectTask) => (t.category && t.category.trim()) || OTHER_CATEGORY;
+
+/** Aufgaben nach Bereich gruppieren: feste Bereiche zuerst in Ablaufreihenfolge, dann eigene, „Sonstiges“ zuletzt. */
+export function groupByCategory(tasks: ProjectTask[]): { category: string; tasks: ProjectTask[] }[] {
+  const map = new Map<string, ProjectTask[]>();
+  for (const t of tasks) { const c = categoryOf(t); map.set(c, [...(map.get(c) ?? []), t]); }
+  const rank = (c: string) => { const i = (TASK_CATEGORIES as readonly string[]).indexOf(c); return i >= 0 ? i : c === OTHER_CATEGORY ? 1000 : 100; };
+  return [...map.entries()].sort((a, b) => rank(a[0]) - rank(b[0]) || a[0].localeCompare(b[0], 'de')).map(([category, list]) => ({ category, tasks: list }));
+}
+
+/** Stand einer Aufgabe mit Unteraufgaben: sind alle Unteraufgaben erledigt, gilt sie als erledigt. */
+export const subProgress = (t: ProjectTask) => ({ done: (t.sub ?? []).filter((s) => s.done).length, total: (t.sub ?? []).length });
+
+export type ProjectPhase = 'geplant' | 'laeuft' | 'fertig';
+export const PHASE_LABEL: Record<ProjectPhase, string> = { geplant: 'Noch nicht begonnen', laeuft: 'In Arbeit', fertig: 'Fertig' };
+/** Stand eines Projekts aus seinen Aufgaben (bzw. Status „abgeschlossen“). */
+export function projectPhase(tasks: ProjectTask[], closed = false): ProjectPhase {
+  if (closed) return 'fertig';
+  if (tasks.length > 0 && tasks.every((t) => t.status === 'erledigt')) return 'fertig';
+  if (tasks.some((t) => t.status !== 'offen' || (t.sub ?? []).some((s) => s.done))) return 'laeuft';
+  return 'geplant';
+}
+/** Nächste offene Aufgabe (in Arbeit befindliche zuerst). */
+export const nextTask = (tasks: ProjectTask[]) => tasks.find((t) => t.status === 'laeuft') ?? tasks.find((t) => t.status === 'offen') ?? null;
 export const progress = (tasks: ProjectTask[]) => (tasks.length ? (tasks.filter((t) => t.status === 'erledigt').length / tasks.length) * 100 : 0);

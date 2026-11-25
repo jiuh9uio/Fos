@@ -15,7 +15,8 @@ import type { LinearState } from './cutting/LinearPage';
 import type { PanelState } from './cutting/PanelPage';
 import { SAVED_ROUTES } from './registry';
 import { ProjectWizard } from './ProjectWizard';
-import { PROJECT_KINDS } from '../calc/projectWizard';
+import { PROJECT_KINDS, type ProjectKind } from '../calc/projectWizard';
+import { groupByCategory, nextTask, PHASE_LABEL, projectPhase, type ProjectPhase } from '../calc/project';
 
 function download(name: string, text: string) {
   const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
@@ -69,6 +70,16 @@ function ProjectCard({ p, active, onOpen }: { p: Project; active: boolean; onOpe
       }
     >
       <p className="small muted">{p.kind ? `${PROJECT_KINDS.find((k) => k.id === p.kind)?.label} · ` : ''}{PROJECT_STATUS[p.status ?? 'anfrage']}{p.customer ? ` · ${p.customer}` : ''}{p.tasks?.length ? ` · Aufgaben ${fmt(progress(p.tasks), 0)} % erledigt` : ''}{p.timer ? ' · Stoppuhr läuft' : ''}</p>
+      {(p.tasks?.length ?? 0) > 0 && (() => {
+        const t = p.tasks!, done = t.filter((x) => x.status === 'erledigt').length, nx = nextTask(t);
+        return (
+          <>
+            <div className="pl-progress" data-progress={`${done}/${t.length}`}><span className="small">{done} von {t.length} erledigt</span><div className="ptask-bar"><span style={{ width: `${(done / t.length) * 100}%` }} /></div></div>
+            <div className="pl-cats">{groupByCategory(t).map((g) => { const d = g.tasks.filter((x) => x.status === 'erledigt').length; return <span key={g.category} className={`pl-cat ${d === g.tasks.length ? 'done' : ''}`}>{g.category} {d}/{g.tasks.length}</span>; })}</div>
+            {nx && <p className="small">Als Nächstes: <span className="pl-next">{nx.title}</span></p>}
+          </>
+        );
+      })()}
       <textarea rows={2} placeholder="Notizen zum Projekt" value={p.notes} aria-label="Notizen" onChange={(e) => updateProject(p.id, { notes: e.target.value })} />
       {p.items.length === 0 ? (
         <p className="muted">Noch keine Berechnungen. In jedem Rechner unten „Im Projekt speichern“ wählen.</p>
@@ -116,6 +127,13 @@ export default function ProjectsPage() {
   const [msg, setMsg] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const file = useRef<HTMLInputElement>(null);
   const [params, setParams] = useSearchParams();
+  const [kindF, setKindF] = useState<ProjectKind | 'ohne' | 'alle'>('alle');
+  const [phaseF, setPhaseF] = useState<ProjectPhase | 'alle'>('alle');
+  const phaseOf = (p: Project) => projectPhase(p.tasks ?? [], p.status === 'abgeschlossen');
+  const kinds = [...new Set(projects.map((p) => p.kind ?? 'ohne'))] as (ProjectKind | 'ohne')[];
+  // laufende zuerst, dann geplante, fertige zuletzt
+  const order: Record<ProjectPhase, number> = { laeuft: 0, geplant: 1, fertig: 2 };
+  const shown = projects.filter((p) => (kindF === 'alle' || (p.kind ?? 'ohne') === kindF) && (phaseF === 'alle' || phaseOf(p) === phaseF)).sort((a, b) => order[phaseOf(a)] - order[phaseOf(b)]);
   const detail = projects.find((p) => p.id === params.get('id'));
   if (params.get('neu')) return (<><PageHeader title="Neues Projekt" subtitle="Ein paar Fragen – dann führt die App Schritt für Schritt durch das Projekt" /><ProjectWizard onCancel={() => setParams({})} onDone={(p) => setParams({ id: p.id })} /></>);
   if (detail) return (<><div className="no-print"><PageHeader title="Projekt" subtitle="Aufgaben, Zeiterfassung, Nachkalkulation und Angebot" /></div><ProjectDetail p={detail} onBack={() => setParams({})} /></>);
@@ -150,7 +168,19 @@ export default function ProjectsPage() {
         {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
       </Card>
       {projects.length === 0 && <p className="muted">Noch keine Projekte vorhanden.</p>}
-      {projects.map((p) => <ProjectCard key={p.id} p={p} active={p.id === activeProjectId} onOpen={() => { updateSettings({ activeProjectId: p.id }); setParams({ id: p.id }); }} />)}
+      {projects.length > 0 && (
+        <div className="pl-filters no-print">
+          <div className="choice-row" role="group" aria-label="Nach Art filtern">
+            <button type="button" className={`choice-btn ${kindF === 'alle' ? 'on' : ''}`} aria-pressed={kindF === 'alle'} onClick={() => setKindF('alle')}>Alle Arten</button>
+            {kinds.map((k) => <button key={k} type="button" className={`choice-btn ${kindF === k ? 'on' : ''}`} aria-pressed={kindF === k} onClick={() => setKindF(k)}>{k === 'ohne' ? 'Ohne Art' : PROJECT_KINDS.find((x) => x.id === k)?.label} ({projects.filter((p) => (p.kind ?? 'ohne') === k).length})</button>)}
+          </div>
+          <div className="choice-row" role="group" aria-label="Nach Stand filtern">
+            {(['alle', 'laeuft', 'geplant', 'fertig'] as const).map((ph) => <button key={ph} type="button" className={`choice-btn ${phaseF === ph ? 'on' : ''}`} aria-pressed={phaseF === ph} onClick={() => setPhaseF(ph)}>{ph === 'alle' ? 'Jeder Stand' : PHASE_LABEL[ph]} ({ph === 'alle' ? projects.length : projects.filter((p) => phaseOf(p) === ph).length})</button>)}
+          </div>
+        </div>
+      )}
+      {projects.length > 0 && shown.length === 0 && <p className="muted">Keine Projekte mit dieser Auswahl.</p>}
+      {shown.map((p) => <ProjectCard key={p.id} p={p} active={p.id === activeProjectId} onOpen={() => { updateSettings({ activeProjectId: p.id }); setParams({ id: p.id }); }} />)}
     </>
   );
 }
