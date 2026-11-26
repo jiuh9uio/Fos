@@ -297,7 +297,7 @@ describe('Oberfläche', () => {
 
   it('App startet mit einfacher Startseite: Aufgaben statt Modulwand, Menü eingeklappt', async () => {
     const { findByRole, container, getByRole } = render(<App />);
-    expect(await findByRole('heading', { level: 1, name: 'Was möchtest du machen?' })).toBeTruthy();
+    expect(await findByRole('heading', { level: 2, name: 'Was möchtest du machen?' })).toBeTruthy();
     // alle Module bleiben erreichbar, die Bereiche sind aber zunächst eingeklappt
     expect(container.querySelectorAll('nav.sidebar ul a')).toHaveLength(MODULES.length);
     expect(container.querySelectorAll('nav.sidebar ul:not([hidden]) a')).toHaveLength(1);

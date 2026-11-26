@@ -1,1 +1,0 @@
-export{S as default}from"./index-D1VosS7B.js";

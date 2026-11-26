@@ -7,6 +7,7 @@ import { saveItem } from '../store/projects';
 import { toggleFavorite, useSettings } from '../store/settings';
 import { MODULES } from '../modules/registry';
 import { reward } from './reward';
+import { Link } from 'react-router-dom';
 
 export function Card({ title, children, actions, className = '' }: { title?: ReactNode; children: ReactNode; actions?: ReactNode; className?: string }) {
   return (
@@ -33,6 +34,7 @@ export function PageHeader({ moduleId, title, subtitle, children }: { moduleId?:
     <div className="page-head">
       {mod && <span className={`head-icon sec-${SECTION_CLASS[mod.section] ?? 'x'}`} aria-hidden><mod.icon size={24} /></span>}
       <div className="page-title">
+        {mod && mod.section !== 'Start' && <nav className="crumbs no-print" aria-label="Du bist hier"><Link to="/">Start</Link><span aria-hidden>›</span><span>{mod.section}</span><span aria-hidden>›</span><span aria-current="page">{mod.title}</span></nav>}
         <h1>{title}</h1>
         {subtitle && <p className="muted">{subtitle}</p>}
       </div>

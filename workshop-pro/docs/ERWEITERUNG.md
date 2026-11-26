@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.69.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.70.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -292,3 +292,9 @@ Alle 39 Seiten im Browser (Handy hell, Tablet dunkel) geprüft; dazu zwei Code-P
 - Meldungen als sachliche Hinweiskarten mit Farbbalken; Abzeichen und Meldungen mit Linien-Symbolen statt Emojis; Fortschrittskarte und Erfolge-Seite dezent (Gold nur für erreichte Ziele); weniger Konfetti.
 - Schritt-Anzeige im Projekt-Konfigurator: Text über schlanker Leiste (vorher Text im Balken schlecht lesbar).
 - Farbige Bereichssymbole der Startseite bleiben zur Orientierung.
+
+## 0.70.0 – Übersichtlicher
+
+- Startseite in klarer Reihenfolge: Datum und Begrüßung, Suche direkt darunter, schmale Fortschrittszeile, dann **Heute** (Hausmeister-Plan und „Zu erledigen“ nebeneinander, bzw. „Heute steht nichts an“), dann „Was möchtest du machen?“ mit den Kacheln, ganz unten Favoriten und „Alle Funktionen“. Die doppelte Karte „Aktives Projekt“ entfällt (steht in der Seitenleiste).
+- Wegzeile auf jeder Seite: „Start › Bereich › Seite“ (Start ist ein Link).
+- Handy: Fortschritt als eine Zeile, kompaktere Kacheln.
