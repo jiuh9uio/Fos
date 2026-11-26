@@ -6,7 +6,8 @@ import { Card, Field, Notice } from './components';
 
 interface UpdateInfo { shell: string; version: string; source: 'programm' | 'update' }
 interface UpdateResult { status: 'aktuell' | 'bereit' | 'fehler'; version?: string; message?: string }
-interface UpdateApi { updateInfo: () => Promise<UpdateInfo | null>; checkUpdate: (url: string, token?: string) => Promise<UpdateResult>; applyUpdate: () => Promise<boolean>; resetUpdate: () => Promise<boolean> }
+interface UpdateSetup { url?: string; token?: string; auto?: boolean; error?: string }
+interface UpdateApi { takeUpdateSetup?: () => Promise<UpdateSetup | null>; updateInfo: () => Promise<UpdateInfo | null>; checkUpdate: (url: string, token?: string) => Promise<UpdateResult>; applyUpdate: () => Promise<boolean>; resetUpdate: () => Promise<boolean> }
 const api = (): UpdateApi | undefined => {
   const d = (window as unknown as { workshopDesktop?: Partial<UpdateApi> }).workshopDesktop;
   return d && typeof d.checkUpdate === 'function' ? (d as UpdateApi) : undefined;
@@ -34,6 +35,17 @@ export function UpdateBanner() {
   const source = updateUrl.trim();
   const [ready, setReady] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  // Einrichtung aus der BAT-Datei übernehmen (einmalig beim Start)
+  const [setupMsg, setSetupMsg] = useState<string | null>(null);
+  useEffect(() => {
+    api()?.takeUpdateSetup?.().then((st) => {
+      if (!st) return;
+      if (st.error) { setSetupMsg(`Update-Einrichtung nicht übernommen: ${st.error}`); return; }
+      updateSettings({ ...(st.url ? { updateUrl: st.url } : {}), autoUpdate: st.auto !== false });
+      if (st.token !== undefined) writeGithubToken(st.token);
+      setSetupMsg('Update-Einrichtung übernommen.');
+    }).catch(() => undefined);
+  }, []);
   useEffect(() => {
     const a = api();
     if (!a || !autoUpdate || !source) return;
@@ -54,6 +66,13 @@ export function UpdateBanner() {
     window.addEventListener('online', run);
     return () => { window.clearInterval(t); window.removeEventListener('online', run); };
   }, [source, autoUpdate]);
+  if (setupMsg) return (
+    <div className={`update-banner no-print ${setupMsg.startsWith('Update-Einrichtung nicht') ? 'warn' : ''}`} role="status" data-update-setup>
+      <span>{setupMsg}</span>
+      <Link className="btn small" to="/einstellungen" onClick={() => setSetupMsg(null)}>Ansehen</Link>
+      <button className="btn small ghost" onClick={() => setSetupMsg(null)}>OK</button>
+    </div>
+  );
   if (ready) return (
     <div className="update-banner no-print" role="status">
       <span>Version {ready} wurde geladen und geprüft.</span>
@@ -83,7 +102,7 @@ export function UpdateCard() {
   const last = readUpdateStatus();
   if (!a) return null;
   const source = s.updateUrl.trim();
-  const onGithub = source.startsWith('https://raw.githubusercontent.com/');
+  const onGithub = source.startsWith('https://raw.githubusercontent.com/') || source.startsWith('https://github.com/');
   const check = async () => {
     setBusy(true);
     setRes(null);
@@ -126,7 +145,8 @@ export function UpdateCard() {
       {res?.status === 'bereit' && <Notice kind="ok">Version {res.version} wurde vollständig geladen und geprüft. Sie wird nach dem Neuladen verwendet.</Notice>}
       {res?.status === 'fehler' && <Notice kind="error">Update nicht möglich: {res.message}</Notice>}
       <p className="muted small">
-        Das Update lädt nur die App-Dateien (rund 1 MB) von der angegebenen Adresse, prüft jede Datei per Prüfsumme und schaltet erst danach um; deine Daten bleiben unberührt. Schlägt etwas fehl, bleibt die bisherige Version aktiv.
+        Bequemer einrichten: die Datei „Update einrichten.bat“ neben das Programm legen und doppelklicken – sie fragt Link und Zugriffsschlüssel ab, prüft die Verbindung und trägt alles beim nächsten Start ein. Hier kannst du auch den normalen GitHub-Link aus dem Browser einfügen (…/tree/Zweig/werkstatt).
+        <br />Das Update lädt nur die App-Dateien (rund 1 MB) von der angegebenen Adresse, prüft jede Datei per Prüfsumme und schaltet erst danach um; deine Daten bleiben unberührt. Schlägt etwas fehl, bleibt die bisherige Version aktiv.
         Vertraut wird dabei der eingetragenen Quelle – nur die eigene eintragen. Neue Versionen erscheinen bei GitHub wenige Minuten nach dem Hochladen. Die Programmhülle selbst (Fenster, Druckanbindung) wird so nicht erneuert; dafür ist gelegentlich eine neue Exe nötig.
       </p>
     </Card>

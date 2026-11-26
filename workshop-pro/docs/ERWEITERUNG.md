@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.70.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.71.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -298,3 +298,9 @@ Alle 39 Seiten im Browser (Handy hell, Tablet dunkel) geprüft; dazu zwei Code-P
 - Startseite in klarer Reihenfolge: Datum und Begrüßung, Suche direkt darunter, schmale Fortschrittszeile, dann **Heute** (Hausmeister-Plan und „Zu erledigen“ nebeneinander, bzw. „Heute steht nichts an“), dann „Was möchtest du machen?“ mit den Kacheln, ganz unten Favoriten und „Alle Funktionen“. Die doppelte Karte „Aktives Projekt“ entfällt (steht in der Seitenleiste).
 - Wegzeile auf jeder Seite: „Start › Bereich › Seite“ (Start ist ein Link).
 - Handy: Fortschritt als eine Zeile, kompaktere Kacheln.
+
+## 0.71.0 – Update einrichten per Doppelklick
+
+- Neue Datei `scripts/windows/Update einrichten.bat` (liegt jeder Version bei): neben die Exe legen und doppelklicken. Geführt in drei Schritten – Link (Enter = Standard-Ordner auf GitHub; auch der normale Browser-Link …/tree/Zweig/werkstatt geht), privates Repository ja/nein mit Anleitung und verdeckter Eingabe des Zugriffsschlüssels, automatisch aktualisieren ja/nein. Danach prüft sie den Link (zeigt die gefundene Version oder einen verständlichen Fehler), speichert `update-setup.json` neben der Exe und im Benutzerprofil und bietet an, Workshop Pro zu starten.
+- Das Programm übernimmt die Datei beim nächsten Start (Update-Quelle, Zugriffsschlüssel, Automatik), meldet „Update-Einrichtung übernommen“ und löscht alle Kopien (der Schlüssel liegt nur bis dahin in der Datei).
+- Update-Quelle: GitHub-Links aus dem Browser werden automatisch in die Rohdaten-Adresse umgewandelt (`githubPageToRaw` in `electron/update-core.cjs`), auch bei Zweignamen mit Schrägstrich.

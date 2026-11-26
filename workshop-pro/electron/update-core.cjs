@@ -17,11 +17,30 @@ function compareVersions(a, b) {
   return 0;
 }
 
+/**
+ * Link aus dem Browser (github.com/…/tree/Zweig/Ordner oder …/blob/…/update.json) in die Rohdaten-Adresse umwandeln.
+ * Zweignamen dürfen Schrägstriche enthalten: Endet der Pfad auf einen Ordner „werkstatt“, ist das der Ordner, sonst der letzte Teil.
+ */
+function githubPageToRaw(input) {
+  let u;
+  try { u = new URL(String(input).trim()); } catch { return String(input).trim(); }
+  if (u.hostname !== 'github.com') return u.toString();
+  const parts = u.pathname.split('/').filter(Boolean);
+  const kind = parts[2];
+  if (parts.length < 5 || (kind !== 'tree' && kind !== 'blob')) return u.toString();
+  let rest = parts.slice(3);
+  if (kind === 'blob' && /\.[a-z0-9]+$/i.test(rest[rest.length - 1])) rest = rest.slice(0, -1);
+  const w = rest.lastIndexOf('werkstatt');
+  const cut = w > 0 ? w : rest.length - 1;
+  if (cut < 1) return u.toString();
+  return githubBase({ owner: parts[0], repo: parts[1], branch: rest.slice(0, cut).join('/'), dir: rest.slice(cut).join('/') });
+}
+
 /** Nur https (oder http auf dem eigenen Rechner für Tests); liefert die Basisadresse mit abschließendem Schrägstrich. */
 function normalizeBase(input) {
   let u;
   try {
-    u = new URL(String(input).trim());
+    u = new URL(githubPageToRaw(input));
   } catch {
     throw new Error('Die Web-Adresse ist ungültig.');
   }
@@ -119,4 +138,4 @@ function activeContent(contentDir, bundledDir, bundledVersion) {
   return { dir: bundledDir, version: bundledVersion, source: 'programm' };
 }
 
-module.exports = { githubBase, authHeadersFor, compareVersions, normalizeBase, validateManifest, installContent, activeContent, sha256 };
+module.exports = { githubPageToRaw, githubBase, authHeadersFor, compareVersions, normalizeBase, validateManifest, installContent, activeContent, sha256 };

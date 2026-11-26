@@ -14,6 +14,7 @@ const core = createRequire(import.meta.url)('../../electron/update-core.cjs') as
   sha256: (b: Buffer) => string;
   githubBase: (o: { owner: string; repo: string; branch: string; dir: string }) => string;
   authHeadersFor: (url: string, token: unknown) => Record<string, string>;
+  githubPageToRaw: (u: string) => string;
 };
 
 const file = (path: string, text: string) => ({ path, size: Buffer.byteLength(text), sha256: core.sha256(Buffer.from(text)), text });
@@ -92,5 +93,18 @@ describe('Inhalts-Update des Windows-Programms', () => {
     expect(readdirSync(content)).toEqual([]);
     await expect(core.installContent({ base: 'https://example.org/w/', manifest: manifest('0.8.0', files), contentDir: content, fetchBytes: async () => { throw new Error('offline'); } })).rejects.toThrow('offline');
     expect(readdirSync(content)).toEqual([]);
+  });
+});
+
+describe('Link aus dem Browser (für „Update einrichten.bat“ und Einstellungen)', () => {
+  it('github.com-Ordnerlink wird zur Rohdaten-Adresse, auch mit Schrägstrich im Zweignamen', () => {
+    expect(core.normalizeBase('https://github.com/jiuh9uio/Website/tree/claude/workshop-pro-app-lozgih/werkstatt')).toBe('https://raw.githubusercontent.com/jiuh9uio/Website/claude/workshop-pro-app-lozgih/werkstatt/');
+    expect(core.normalizeBase('https://github.com/a/b/tree/main/werkstatt/')).toBe('https://raw.githubusercontent.com/a/b/main/werkstatt/');
+    expect(core.normalizeBase('https://github.com/a/b/blob/main/app/update.json')).toBe('https://raw.githubusercontent.com/a/b/main/app/');
+  });
+  it('andere Adressen bleiben unverändert', () => {
+    expect(core.githubPageToRaw('https://example.org/x/')).toBe('https://example.org/x/');
+    expect(core.normalizeBase('https://raw.githubusercontent.com/a/b/main/werkstatt/')).toBe('https://raw.githubusercontent.com/a/b/main/werkstatt/');
+    expect(core.githubPageToRaw('https://github.com/a/b')).toBe('https://github.com/a/b');
   });
 });

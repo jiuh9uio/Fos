@@ -7,6 +7,7 @@ contextBridge.exposeInMainWorld('workshopDesktop', {
   checkUpdate: (url, token) => ipcRenderer.invoke('update-check', String(url || ''), String(token || '')),
   applyUpdate: () => ipcRenderer.invoke('update-apply'),
   resetUpdate: () => ipcRenderer.invoke('update-reset'),
+  takeUpdateSetup: () => ipcRenderer.invoke('update-setup-take'),
   net: {
     status: () => ipcRenderer.invoke('net-status'),
     outages: () => ipcRenderer.invoke('net-outages'),

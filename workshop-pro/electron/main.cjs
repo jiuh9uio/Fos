@@ -65,7 +65,7 @@ function createWindow() {
   win.loadURL('app://workshop/index.html');
   if (process.env.WORKSHOP_PRO_SELFTEST) {
     win.webContents.once('did-finish-load', async () => {
-      const js = `new Promise((res) => setTimeout(async () => { localStorage.setItem('wp.selftest', 'ok'); res(JSON.stringify({ h1: document.querySelector('h1')?.textContent, nav: document.querySelectorAll('nav a').length, storage: localStorage.getItem('wp.selftest'), origin: location.origin, desktopApi: typeof window.workshopDesktop?.listPrinters, printers: (await window.workshopDesktop.listPrinters()).length })); }, 1500))`;
+      const js = `new Promise((res) => setTimeout(async () => { localStorage.setItem('wp.selftest', 'ok'); res(JSON.stringify({ h1: document.querySelector('h1')?.textContent, nav: document.querySelectorAll('nav a').length, storage: localStorage.getItem('wp.selftest'), updateUrl: JSON.parse(localStorage.getItem('wp.settings') || '{}').updateUrl, origin: location.origin, desktopApi: typeof window.workshopDesktop?.listPrinters, printers: (await window.workshopDesktop.listPrinters()).length })); }, 1500))`;
       console.log('SELFTEST ' + (await win.webContents.executeJavaScript(js)));
       if (process.env.WORKSHOP_PRO_NETTEST) {
         const st = await netApi().status();
@@ -134,6 +134,24 @@ async function checkUpdate(url, token) {
   await core.installContent({ base, manifest, contentDir: contentDir(), fetchBytes });
   return { status: 'bereit', version: manifest.version };
 }
+// Einrichtung aus „Update einrichten.bat“: Datei im Benutzerprofil (oder neben der Exe) einmalig übernehmen und löschen.
+const setupFiles = () => [path.join(app.getPath('userData'), 'update-setup.json'), process.env.PORTABLE_EXECUTABLE_DIR && path.join(process.env.PORTABLE_EXECUTABLE_DIR, 'update-setup.json')].filter(Boolean);
+ipcMain.handle('update-setup-take', (event) => {
+  if (!fromApp(event)) return null;
+  const found = setupFiles().filter((f) => fs.existsSync(f));
+  for (const f of found) {
+    let raw = null;
+    try { raw = JSON.parse(fs.readFileSync(f, 'utf8').replace(/^\uFEFF/, '')); } catch { raw = null; }
+    // alle Kopien entfernen – die Datei kann einen Zugriffsschlüssel enthalten
+    for (const g of found) { try { fs.rmSync(g, { force: true }); } catch { /* bleibt liegen */ } }
+    if (!raw || typeof raw !== 'object') return { error: 'Die Einrichtungsdatei war unlesbar.' };
+    let url = '';
+    try { url = typeof raw.url === 'string' && raw.url.trim() ? core.normalizeBase(raw.url) : ''; } catch (e) { return { error: e.message }; }
+    const token = typeof raw.token === 'string' && /^[A-Za-z0-9_]{20,255}$/.test(raw.token.trim()) ? raw.token.trim() : '';
+    return { url, token, auto: raw.auto !== false };
+  }
+  return null;
+});
 ipcMain.handle('update-info', (event) => (fromApp(event) ? { shell: app.getVersion(), ...active(), dir: undefined } : null));
 ipcMain.handle('update-check', async (event, url, token) => {
   if (!fromApp(event)) return { status: 'fehler', message: 'Ungültige Anfrage' };
