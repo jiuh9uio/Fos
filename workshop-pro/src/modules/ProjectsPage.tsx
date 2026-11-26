@@ -17,6 +17,7 @@ import { SAVED_ROUTES } from './registry';
 import { ProjectWizard } from './ProjectWizard';
 import { PROJECT_KINDS, type ProjectKind } from '../calc/projectWizard';
 import { groupByCategory, nextTask, PHASE_LABEL, projectPhase, type ProjectPhase } from '../calc/project';
+import { fmtDateTime } from '../core/date';
 
 function download(name: string, text: string) {
   const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
@@ -89,7 +90,7 @@ function ProjectCard({ p, active, onOpen }: { p: Project; active: boolean; onOpe
             const route = SAVED_ROUTES[i.moduleId];
             return (
               <li key={i.id}>
-                <span>{i.title} <span className="muted">({route?.label ?? i.moduleId}, {new Date(i.savedAt).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })})</span></span>
+                <span>{i.title} <span className="muted">({route?.label ?? i.moduleId}, {fmtDateTime(i.savedAt)})</span></span>
                 <span className="row-actions">
                   <button
                     className="btn small"

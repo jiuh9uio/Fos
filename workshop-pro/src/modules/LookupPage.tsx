@@ -4,6 +4,7 @@ import { addRef, exportRefs, importRefs, REF_CATEGORIES, removeRef, useRefs, typ
 import { Card, Field, Notice, PageHeader } from '../ui/components';
 import { DeviceLookup } from '../ui/DeviceLookup';
 import { WebLookup } from '../ui/WebLookup';
+import { fmtDate } from '../core/date';
 
 export const LOOKUP_MODULE = 'nachschlagen';
 const EMPTY = { category: 'Anzugsmoment' as RefCategory, title: '', value: '', source: '', note: '' };
@@ -90,7 +91,7 @@ export default function LookupPage() {
                       <td><strong>{r.title}</strong><br /><span className="muted small">{r.category}{r.note ? ` · ${r.note}` : ''}</span></td>
                       <td>{r.value}</td>
                       <td className="small">{isUrl(r.source) ? <a href={r.source} target="_blank" rel="noopener noreferrer">Quelle öffnen <ExternalLink size={12} /></a> : r.source || <span className="muted">keine Quelle</span>}</td>
-                      <td className="small">{r.checkedAt ? new Date(r.checkedAt).toLocaleDateString('de-DE') : '–'}</td>
+                      <td className="small">{r.checkedAt ? fmtDate(r.checkedAt) : '–'}</td>
                       <td><button className="btn icon ghost" aria-label="Eintrag löschen" onClick={() => { if (confirm(`„${r.title}“ löschen?`)) removeRef(r.id); }}><Trash2 size={16} /></button></td>
                     </tr>
                   ))}

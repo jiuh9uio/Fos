@@ -5,7 +5,7 @@ import { taskZone } from '../calc/projectWizard';
 import { costing, type CostingInput } from '../calc/costing';
 import { today } from '../calc/maintenance';
 import { actuals, categoryOf, groupByCategory, offerFromCosting, offerTotals, OTHER_CATEGORY, postCalculation, progress, subProgress, TASK_CATEGORIES, timerHours, type Expense, type OfferLine, type ProjectTask, type SubTask, type TaskStatus, type TimeEntry } from '../calc/project';
-import { CalcError, fmt, uid } from '../core/num';
+import { CalcError, fmt, uid, money } from '../core/num';
 import { PROJECT_STATUS, updateProject, type Offer, type Project, type ProjectStatus } from '../store/projects';
 import { useSettings } from '../store/settings';
 import { book, useStock } from '../store/stock';
@@ -13,9 +13,9 @@ import { Card, Field, Notice, NumInput, Stat, Tabs } from '../ui/components';
 import { ProjectGuide, type RoomSelection } from './ProjectGuide';
 import { ProjectShopCard } from './ShopLists';
 import { reward } from '../ui/reward';
+import { fmtDate, fmtDateTime } from '../core/date';
 
-const money = (v: number) => v.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
-const day = (iso: string) => (iso ? new Date(iso + 'T00:00:00').toLocaleDateString('de-DE') : '–');
+const day = (iso: string) => (iso ? fmtDate(iso) : '–');
 const TASK_LABEL: Record<TaskStatus, string> = { offen: 'offen', laeuft: 'in Arbeit', erledigt: 'erledigt' };
 type Tab = 'aufgaben' | 'zeiten' | 'kosten' | 'angebot';
 
@@ -152,7 +152,7 @@ function Times({ p, defaultRate }: { p: Project; defaultRate: number }) {
         {p.timer ? (
           <div className="row-actions">
             <span className="diag-question">{fmt(Math.floor(running), 0)} h {fmt(Math.round((running % 1) * 60), 0)} min</span>
-            <span className="muted small">läuft seit {new Date(p.timer.start).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })}{p.timer.text ? ` · ${p.timer.text}` : ''}</span>
+            <span className="muted small">läuft seit {fmtDateTime(p.timer.start)}{p.timer.text ? ` · ${p.timer.text}` : ''}</span>
             <button className="btn primary" onClick={() => {
               const hours = timerHours(p.timer!.start, new Date());
               updateProject(p.id, { timer: null, times: hours > 0 ? [{ id: uid('zeit'), date: today(), hours, rate: f.rate, who: f.who, text: p.timer!.text }, ...times] : times });
@@ -258,7 +258,7 @@ function OfferTab({ p }: { p: Project }) {
   let totals: ReturnType<typeof offerTotals> | null = null;
   let error: string | null = null;
   try { totals = offerTotals(offer.lines, offer.vatPercent); } catch (e) { if (e instanceof CalcError) error = e.message; else throw e; }
-  const validUntil = offer.date ? new Date(addDays(offer.date, offer.validDays) + 'T00:00:00').toLocaleDateString('de-DE') : '';
+  const validUntil = offer.date ? fmtDate(addDays(offer.date, offer.validDays)) : '';
   return (
     <>
       <Card title="Angebot bearbeiten" className="no-print">

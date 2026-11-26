@@ -2,7 +2,7 @@ import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Archive, Check, ChevronLeft, ChevronRight, Play, Plus, Printer, Trash2, X } from 'lucide-react';
 import { optimizeLinear, type Bar, type LinOptions, type LinPart, type LinStock } from '../../calc/cutting/linear';
-import { fmt, uid } from '../../core/num';
+import { fmt, uid, money } from '../../core/num';
 import { fmtLength } from '../../core/units';
 import { addRemnant, removeRemnant, useRemnants } from '../../store/projects';
 import { useSettings } from '../../store/settings';
@@ -137,7 +137,6 @@ export function LinearPage() {
   const setStock = (id: string, p: Partial<LinStock>) => setState((s) => ({ ...s, stocks: s.stocks.map((x) => (x.id === id ? { ...x, ...p } : x)) }));
   const setOpt = (p: Partial<LinOptions>) => patch({ options: { ...state.options, ...p } });
   const partIndex = (id: string) => state.parts.findIndex((p) => p.id === id);
-  const money = (v: number) => v.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
 
   return (
     <>

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Plus, Printer, Trash2 } from 'lucide-react';
 import { costing, hourlyRate, type CostingInput, type CostLine, type HourlyInput } from '../calc/costing';
-import { CalcError, fmt, uid } from '../core/num';
+import { CalcError, fmt, uid, money } from '../core/num';
 import { useProjects } from '../store/projects';
 import { useSettings } from '../store/settings';
 import { useStock } from '../store/stock';
@@ -20,7 +20,6 @@ const DEFAULTS: CostingState = {
   materialOverheadPercent: 10, overheadPercent: 15, profitPercent: 10, discountPercent: 0, vatPercent: 19, laborVariable: false,
   hourly: { yearlyCosts: 90000, ownerSalary: 40000, workDays: 220, hoursPerDay: 8, productivePercent: 70, staff: 1 },
 };
-const money = (v: number) => v.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
 type Group = 'materials' | 'labor' | 'machines' | 'external';
 const GROUPS: { key: Group; title: string; qty: string; price: string; add: string }[] = [
   { key: 'materials', title: 'Material', qty: 'Menge', price: 'Einzelpreis netto', add: 'Material' },

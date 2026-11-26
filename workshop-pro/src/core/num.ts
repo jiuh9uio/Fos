@@ -69,3 +69,6 @@ export function uid(prefix = 'id'): string {
   idCounter += 1;
   return `${prefix}_${Date.now().toString(36)}_${idCounter.toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;
 }
+
+/** Geldbetrag „1.234,50 €“ – überall gleich. */
+export const money = (v: number) => v.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';

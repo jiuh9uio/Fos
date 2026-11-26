@@ -22,7 +22,7 @@ export const LABEL_FORMATS: LabelFormat[] = [
 
 export interface LabelItem { id: string; title: string; size: string; detail: string; copies: number }
 interface LabelState { format: string; customW: number; customH: number; labels: LabelItem[]; printer: string }
-const DEFAULTS: LabelState = {
+export const LABEL_DEFAULTS: LabelState = {
   format: '62x29', customW: 60, customH: 30, printer: '',
   labels: [{ id: 'l1', title: 'Spanplattenschraube', size: '4,5 × 40', detail: 'TX20 · verzinkt · Teilgewinde', copies: 1 }],
 };
@@ -97,7 +97,7 @@ export function setPrintMode(on: boolean, w = 0, h = 0) {
 }
 
 export function LabelsTab() {
-  const { state: s, patch, setState } = useModuleState<LabelState>(LABEL_MODULE, DEFAULTS, (raw, d) => {
+  const { state: s, patch, setState } = useModuleState<LabelState>(LABEL_MODULE, LABEL_DEFAULTS, (raw, d) => {
     const r = raw as Partial<LabelState>;
     return { ...d, ...r, labels: Array.isArray(r.labels) ? r.labels.filter((l) => l && typeof l.id === 'string') : d.labels };
   });

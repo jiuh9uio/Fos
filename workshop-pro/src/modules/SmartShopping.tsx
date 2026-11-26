@@ -7,8 +7,8 @@ import { useStock } from '../store/stock';
 import { useProjects } from '../store/projects';
 import { Card, Notice, NumInput, Stat } from '../ui/components';
 import { reward } from '../ui/reward';
+import { money } from '../core/num';
 
-const money = (v: number) => v.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
 const num = (v: number) => String(v).replace('.', ',');
 
 /** Smarter Einkauf: eine Liste für alles, zusammengeführt, mit Lagerabgleich, nach Abteilungen sortiert. */

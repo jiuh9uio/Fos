@@ -12,9 +12,9 @@ import { Card, NumInput } from '../ui/components';
 import { reward } from '../ui/reward';
 import { FixingAdvisor } from './FixingAdvisor';
 import './shoplists.css';
+import { money } from '../core/num';
 
 const MARKETS = ['OBI', 'Bauhaus', 'Hornbach', 'toom', 'Großhandel'];
-const money = (v: number) => v.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
 const num = (v: number) => String(Math.round(v * 100) / 100).replace('.', ',');
 const todayLabel = () => new Date().toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
 

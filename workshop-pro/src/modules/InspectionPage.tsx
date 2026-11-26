@@ -7,8 +7,9 @@ import { addLog, useAssetDb } from '../store/assets';
 import { addInspection, duplicateInspection, KIND_LABELS, newCircuit, removeInspection, updateInspection, useInspections, type Inspection, type InspectionKind, type VisualItem } from '../store/inspections';
 import { Card, Field, Notice, NumInput, PageHeader, Stat } from '../ui/components';
 import { stepTitle } from '../ui/CalcPicker';
+import { fmtDate } from '../core/date';
 
-const day = (iso: string) => (iso ? new Date(iso + 'T00:00:00').toLocaleDateString('de-DE') : '–');
+const day = (iso: string) => (iso ? fmtDate(iso) : '–');
 const RESULT: Record<Inspection['result'], string> = { '': '– noch nicht beurteilt –', ohne: 'ohne Mängel', mit: 'mit Mängeln (siehe Bemerkungen)', nicht: 'nicht bestanden – Anlage nicht in Betrieb nehmen' };
 const Mark = ({ v }: { v: Verdict }) => (v === 'none' ? null : <span className={v === 'ok' ? 'ok-mark' : 'bad-mark'} title={v === 'ok' ? 'innerhalb des Grenzwerts' : 'außerhalb des Grenzwerts'}> {v === 'ok' ? '✓' : '✗'}</span>);
 const num = (v: number, d = 2) => (Number.isFinite(v) ? fmt(v, d) : '–');

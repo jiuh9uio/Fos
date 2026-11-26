@@ -72,9 +72,7 @@ export function fromDayNum(n: number): string {
 }
 export const daysBetween = (a: string, b: string) => dayNum(b) - dayNum(a);
 /** Heutiges Datum in Ortszeit als „JJJJ-MM-TT“. */
-export function todayIso(d = new Date()): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
+export { todayIso } from '../core/date';
 export const fmtDate = (iso: string) => (isDate(iso) ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}` : iso);
 const MONTHS = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
 const MONTHS_LONG = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];

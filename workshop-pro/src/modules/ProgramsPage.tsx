@@ -14,6 +14,7 @@ import { useGuide } from '../ui/useGuide';
 import { MachinePark, ToolAdvice } from './cutting/MachinePark';
 import { Card, Errors, Notice, NumField, PageHeader, SelectField, Tabs } from '../ui/components';
 import { stepTitle } from '../ui/CalcPicker';
+import { fmtDate } from '../core/date';
 
 export const PROGRAM_MODULE = 'programme';
 
@@ -311,7 +312,7 @@ export default function ProgramsPage() {
             <ul className="plain-list">
               {programs.map((p) => (
                 <li key={p.id}>
-                  <span className="grow"><strong>{p.name}</strong><span className="muted small">{fmtLength(p.part.length, lu, false)} × {fmtLength(p.part.width, lu, false)} × {fmtLength(p.part.thickness, lu)} · {p.ops.length} Bearbeitung(en) · {new Date(p.savedAt).toLocaleDateString('de-DE')}{p.note ? ` · ${p.note}` : ''}</span></span>
+                  <span className="grow"><strong>{p.name}</strong><span className="muted small">{fmtLength(p.part.length, lu, false)} × {fmtLength(p.part.width, lu, false)} × {fmtLength(p.part.thickness, lu)} · {p.ops.length} Bearbeitung(en) · {fmtDate(p.savedAt)}{p.note ? ` · ${p.note}` : ''}</span></span>
                   <span className="row-actions">
                     <button className="btn small primary" onClick={() => load(p, true)}><Play size={14} /> Starten</button>
                     <button className="btn small" onClick={() => load(p)}><FolderOpen size={14} /> Öffnen</button>

@@ -53,7 +53,7 @@ const toUtc = (s: string) => { const { y, m, d } = parts(s); return Date.UTC(y, 
 const fromUtc = (t: number) => { const x = new Date(t); return ymd(x.getUTCFullYear(), x.getUTCMonth() + 1, x.getUTCDate()); };
 
 /** Heutiges lokales Datum. */
-export const todayStr = (now = new Date()) => ymd(now.getFullYear(), now.getMonth() + 1, now.getDate());
+export { todayIso as todayStr } from '../core/date';
 export const addDays = (s: string, n: number) => fromUtc(toUtc(s) + n * DAY_MS);
 /** Ganze Tage von a nach b (b später → positiv). */
 export const daysBetween = (a: string, b: string) => Math.round((toUtc(b) - toUtc(a)) / DAY_MS);

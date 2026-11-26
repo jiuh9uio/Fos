@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Minus, Plus, Tag, Trash2 } from 'lucide-react';
-import { fmt, uid } from '../core/num';
+import { fmt, uid, money } from '../core/num';
 import { readDraft, writeDraft } from '../store/projects';
 import { addArticle, book, orderList, removeArticle, STOCK_CATEGORIES, stockValue, updateArticle, useStock, type Article } from '../store/stock';
 import { Card, Field, Notice, NumInput, PageHeader, Stat, Tabs } from '../ui/components';
+import { fmtDate } from '../core/date';
+import { LABEL_DEFAULTS, LABEL_MODULE } from './LabelsTab';
 
-const money = (v: number) => v.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
 
 function ArticleRow({ a }: { a: Article }) {
   const [open, setOpen] = useState(false);
@@ -51,8 +52,8 @@ function ArticleRow({ a }: { a: Article }) {
             <div className="row-actions">
               <button className="btn small" onClick={() => {
                 // Verknüpfung Lager → Etikettendruck: Artikel als Etikett in die Etikettenliste übernehmen
-                const d = readDraft<{ labels?: unknown[] }>('etiketten', {});
-                writeDraft('etiketten', { format: '62x29', customW: 60, customH: 30, printer: '', ...d, labels: [...(Array.isArray(d.labels) ? d.labels : []), { id: uid('lb'), title: a.category, size: a.name, detail: [a.number, a.location].filter(Boolean).join(' · '), copies: 1 }] });
+                const d = readDraft<{ labels?: unknown[] }>(LABEL_MODULE, {});
+                writeDraft(LABEL_MODULE, { ...LABEL_DEFAULTS, ...d, labels: [...(Array.isArray(d.labels) ? d.labels : []), { id: uid('lb'), title: a.category, size: a.name, detail: [a.number, a.location].filter(Boolean).join(' · '), copies: 1 }] });
                 navigate('/gewinde?teil=etiketten');
               }}><Tag size={14} /> Etikett für Lagerplatz</button>
               <button className="btn small danger" onClick={() => { if (confirm(`Artikel „${a.name}“ mit allen Buchungen löschen?`)) removeArticle(a.id); }}><Trash2 size={14} /> Artikel löschen</button>
@@ -118,7 +119,7 @@ export default function StockPage() {
         <Card title="Letzte Buchungen">
           {db.movements.length === 0 && <p className="muted">Noch keine Buchungen.</p>}
           <div className="table-wrap"><table className="list"><thead><tr><th>Datum</th><th>Artikel</th><th>Menge</th><th>Bestand danach</th><th>Grund</th></tr></thead>
-            <tbody>{db.movements.slice(0, 200).map((m) => { const a = db.articles.find((x) => x.id === m.articleId); return <tr key={m.id}><td>{new Date(m.date + 'T00:00:00').toLocaleDateString('de-DE')}</td><td>{a?.name ?? '–'}</td><td className={m.delta < 0 ? 'bad-mark' : 'ok-mark'}>{m.delta > 0 ? '+' : ''}{fmt(m.delta, 2)}</td><td>{fmt(m.balance, 2)} {a?.unit}</td><td>{m.reason}</td></tr>; })}</tbody></table></div>
+            <tbody>{db.movements.slice(0, 200).map((m) => { const a = db.articles.find((x) => x.id === m.articleId); return <tr key={m.id}><td>{fmtDate(m.date)}</td><td>{a?.name ?? '–'}</td><td className={m.delta < 0 ? 'bad-mark' : 'ok-mark'}>{m.delta > 0 ? '+' : ''}{fmt(m.delta, 2)}</td><td>{fmt(m.balance, 2)} {a?.unit}</td><td>{m.reason}</td></tr>; })}</tbody></table></div>
         </Card>
       )}
     </>

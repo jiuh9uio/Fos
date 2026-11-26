@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Camera, Trash2, X } from 'lucide-react';
 import { addPhoto, listPhotos, removePhoto, type Photo } from '../store/files';
+import { fmtDate } from '../core/date';
 
 /** Fotos zu einem Raum, Gerät oder Projekt: aufnehmen oder auswählen, ansehen, löschen. */
 export function Photos({ owner }: { owner: string }) {
@@ -49,8 +50,8 @@ export function Photos({ owner }: { owner: string }) {
         <div className="photo-grid">
           {items.map(({ photo, url }) => (
             <figure key={photo.id} data-photo={photo.id}>
-              <button type="button" className="photo-thumb" onClick={() => setBig(url)} aria-label={`Foto vom ${new Date(photo.createdAt).toLocaleDateString('de-DE')} vergrößern`}><img src={url} alt="" /></button>
-              <figcaption><span className="muted small">{new Date(photo.createdAt).toLocaleDateString('de-DE')}</span><button className="btn icon ghost no-print" aria-label="Foto löschen" onClick={async () => { if (confirm('Foto löschen?')) { await removePhoto(photo.id); await load(); } }}><Trash2 size={15} /></button></figcaption>
+              <button type="button" className="photo-thumb" onClick={() => setBig(url)} aria-label={`Foto vom ${fmtDate(photo.createdAt)} vergrößern`}><img src={url} alt="" /></button>
+              <figcaption><span className="muted small">{fmtDate(photo.createdAt)}</span><button className="btn icon ghost no-print" aria-label="Foto löschen" onClick={async () => { if (confirm('Foto löschen?')) { await removePhoto(photo.id); await load(); } }}><Trash2 size={15} /></button></figcaption>
             </figure>
           ))}
         </div>
