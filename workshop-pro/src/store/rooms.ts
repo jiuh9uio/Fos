@@ -1,8 +1,10 @@
 /**
  * Räume des Betriebs (z. B. Hotelzimmer, Flure, Technikräume): Zustand, Aufgaben und Mängel je Raum.
- * Einkaufslisten werden über ihre Raumzuordnung (store/shopping) verknüpft, Fotos über die Dateiablage (store/files).
+ * Einkaufslisten werden über ihre Raumzuordnung (store/shopping) verknüpft, Fotos über die Dateiablage (store/files),
+ * Geräte aus dem Inventar über ihre `roomId` (store/assets) – deren Störungen erscheinen bei den Mängeln mit.
  */
 import { uid } from '../core/num';
+import { clearRoomFromAssets } from './assets';
 import { createStore, useStore } from './storage';
 
 export type RoomStatus = 'ok' | 'mangel' | 'arbeit' | 'gesperrt';
@@ -63,7 +65,11 @@ export function addRoomRange(prefix: string, from: number, to: number, area = ''
 }
 
 export const updateRoom = (id: string, p: Partial<Omit<HotelRoom, 'id'>>) => roomStore.set((all) => all.map((r) => (r.id === id ? { ...r, ...p } : r)));
-export const removeRoom = (id: string) => roomStore.set((all) => all.filter((r) => r.id !== id));
+/** Entfernt einen Raum; zugeordnete Geräte im Inventar bleiben erhalten und verlieren nur die Raumzuordnung. */
+export function removeRoom(id: string) {
+  roomStore.set((all) => all.filter((r) => r.id !== id));
+  clearRoomFromAssets(id);
+}
 export const openTasks = (r: HotelRoom) => r.tasks.filter((t) => !t.done);
 
 /** Neue Aufgabe / neuer Mangel. Ein Raum „in Ordnung“ wechselt dabei auf „Mangel“. */

@@ -1,7 +1,8 @@
 /**
  * Einheitliche Stammdaten für Gebäude, Anlagen, Werkzeuge und Messgeräte.
  * Ein Gerät (Asset) trägt seine Wartungs-/Prüfaufgaben und seine Historie selbst;
- * Verknüpfungen zu Objekt (siteId) und Lagerartikeln (partsUsed) laufen über IDs.
+ * Verknüpfungen zu Objekt (siteId), Raum (roomId) und Lagerartikeln (partsUsed) laufen über IDs;
+ * Werkstatt-Maschinen (store/machines) verweisen über ihre `assetId` hierher.
  */
 import type { DueTask } from '../calc/maintenance';
 import { uid } from '../core/num';
@@ -44,6 +45,8 @@ export interface Asset {
   name: string;
   category: string;
   siteId: string | null;
+  /** Raum aus „Räume & Mängel“ (store/rooms), in dem das Gerät steht – optional */
+  roomId?: string;
   location: string;
   manufacturer: string;
   model: string;
@@ -68,7 +71,11 @@ function normalize(raw: unknown): AssetDb {
   const assets = Array.isArray(r.assets) ? r.assets.filter((a) => a && typeof a.id === 'string' && typeof a.name === 'string') : [];
   return {
     sites: Array.isArray(r.sites) ? r.sites.filter((s) => s && typeof s.id === 'string') : [],
-    assets: assets.map((a) => ({ ...a, tasks: Array.isArray(a.tasks) ? a.tasks : [], log: Array.isArray(a.log) ? a.log : [] })),
+    assets: assets.map((a) => {
+      const { roomId, ...rest } = a;
+      const base = { ...rest, tasks: Array.isArray(a.tasks) ? a.tasks : [], log: Array.isArray(a.log) ? a.log : [] };
+      return typeof roomId === 'string' && roomId ? { ...base, roomId } : base;
+    }),
     counters: r.counters && typeof r.counters === 'object' ? r.counters : {},
   };
 }
@@ -149,3 +156,27 @@ export function removeLog(assetId: string, logId: string) {
 
 export const assetCost = (a: Asset) => a.log.reduce((s, l) => s + (Number.isFinite(l.cost) ? l.cost : 0), 0);
 export const openIssues = (a: Asset) => a.log.filter((l) => l.open);
+
+export interface AssetIssue { asset: Asset; log: LogEntry }
+/** Alle offenen Störungen / Mängel an Geräten, älteste zuerst. */
+export const allOpenIssues = (assets: Asset[]): AssetIssue[] =>
+  assets.flatMap((asset) => openIssues(asset).map((log) => ({ asset, log }))).sort((a, b) => a.log.date.localeCompare(b.log.date));
+/** Geräte, die einem Raum zugeordnet sind. */
+export const assetsInRoom = (assets: Asset[], roomId: string) => assets.filter((a) => a.roomId === roomId);
+/** Zuordnung zu einem Raum setzen oder (mit `null`) lösen. */
+export function setAssetRoom(id: string, roomId: string | null) {
+  assetStore.set((db) => ({ ...db, assets: db.assets.map((a) => {
+    if (a.id !== id) return a;
+    const { roomId: _old, ...rest } = a;
+    return roomId ? { ...rest, roomId } : rest;
+  }) }));
+}
+/** Nach dem Löschen eines Raums: Geräte bleiben erhalten und verlieren nur die Raumzuordnung. */
+export function clearRoomFromAssets(roomId: string) {
+  if (!assetStore.get().assets.some((a) => a.roomId === roomId)) return;
+  assetStore.set((db) => ({ ...db, assets: db.assets.map((a) => {
+    if (a.roomId !== roomId) return a;
+    const { roomId: _old, ...rest } = a;
+    return rest;
+  }) }));
+}
