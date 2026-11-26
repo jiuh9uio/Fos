@@ -4,6 +4,7 @@ import { Check, ExternalLink, Plus, Search, Trash2 } from 'lucide-react';
 import { parseQuick, smartPlan, STORES, storeSearchUrl, type StoreId } from '../calc/smartShopping';
 import { addShopExtra, finishShopping, patchSmart, rememberPrice, removeShopExtra, toggleSmartRow, useShopping, useSmart } from '../store/shopping';
 import { useStock } from '../store/stock';
+import { useProjects } from '../store/projects';
 import { Card, Notice, NumInput, Stat } from '../ui/components';
 import { reward } from '../ui/reward';
 
@@ -13,7 +14,8 @@ const num = (v: number) => String(v).replace('.', ',');
 /** Smarter Einkauf: eine Liste für alles, zusammengeführt, mit Lagerabgleich, nach Abteilungen sortiert. */
 export function SmartShopping({ onPlan, scope = 'alle' }: { onPlan?: (text: string) => void; scope?: string }) {
   const all = useShopping();
-  const lists = scope === 'alle' ? all : scope === 'frei' ? all.filter((l) => !l.projectId) : all.filter((l) => l.projectId === scope);
+  const projects = useProjects();
+  const lists = scope === 'alle' ? all : scope === 'frei' ? all.filter((l) => !l.projectId || !projects.some((p) => p.id === l.projectId)) : all.filter((l) => l.projectId === scope);
   const smart = useSmart();
   const articles = useStock().articles;
   const [quick, setQuick] = useState('');

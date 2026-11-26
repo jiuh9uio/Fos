@@ -3,7 +3,7 @@
  * Holz: mittlere Rohdichte bei ca. 12 % Holzfeuchte; natürliche Streuung ±10–20 % ist üblich.
  * Holzwerkstoffe: typischer Bereich, hersteller- und dickenabhängig – Datenblatt hat Vorrang.
  * Metalle/Kunststoffe: übliche Tabellenwerte.
- * Die vollständige Materialdatenbank (Modul I) ist noch nicht implementiert.
+ * Ausführliche Materialangaben (Bearbeitung, Formate) stehen in materialsDb.ts.
  */
 export interface DensityEntry {
   id: string;
@@ -34,6 +34,7 @@ export const DENSITIES: DensityEntry[] = [
   { id: 'multiplex', label: 'Multiplex (Birke)', group: 'Holzwerkstoff', density: 700, range: [650, 750] },
   { id: 'sperrholz', label: 'Sperrholz (allgemein)', group: 'Holzwerkstoff', density: 550, range: [400, 700] },
   { id: 'osb', label: 'OSB', group: 'Holzwerkstoff', density: 620, range: [580, 680] },
+  { id: 'siebdruck', label: 'Siebdruckplatte', group: 'Holzwerkstoff', density: 700, range: [650, 750] },
   { id: 'alu', label: 'Aluminium', group: 'Metall', density: 2700 },
   { id: 'stahl', label: 'Baustahl', group: 'Metall', density: 7850 },
   { id: 'edelstahl', label: 'Edelstahl (1.4301)', group: 'Metall', density: 7900 },

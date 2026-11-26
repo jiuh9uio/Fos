@@ -1,5 +1,5 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
-import { Spline, CalendarCheck, Gauge, KeyRound, DoorOpen, Footprints, Wifi, Axe, BookOpen, Bot, ShieldCheck, Calculator, ClipboardList, Globe, Hammer, Package, Stethoscope, Anvil, Boxes, Cog, Drill, LayoutGrid, Wrench, FolderKanban, Grid2x2, LayoutDashboard, Puzzle, Ruler, Settings, Shapes, Star, Table2, type LucideIcon, ListChecks, PanelsTopLeft, ShoppingCart } from 'lucide-react';
+import { Spline, Cpu, BookMarked, CalendarCheck, Gauge, KeyRound, DoorOpen, Footprints, Wifi, Axe, BookOpen, Bot, ShieldCheck, Calculator, ClipboardList, Globe, Hammer, Package, Stethoscope, Anvil, Boxes, Cog, Drill, LayoutGrid, Wrench, FolderKanban, Grid2x2, LayoutDashboard, Puzzle, Ruler, Settings, Shapes, Star, Table2, type LucideIcon, ListChecks, PanelsTopLeft, ShoppingCart } from 'lucide-react';
 
 /**
  * Zentrale Modulregistrierung. Ein neues Modul benötigt nur einen Eintrag hier
@@ -41,7 +41,7 @@ export const MODULES: ModuleDef[] = [
   },
   { id: 'profilbiegen', section: 'Holz & Werkstatt', path: '/profil-biegen', title: 'Profil biegen', icon: Spline, status: 'fertig', description: 'L- und U-Profile um die Ecke biegen: Ausklinkung, Biegezone, Zuschnitt, 3D-Ansicht und 1:1-Schablone', component: lazy(() => import('./ProfileBendPage')) },
   { id: 'programme', section: 'Holz & Werkstatt', path: '/programme', title: 'Werkstückprogramme', icon: ListChecks, status: 'fertig', description: 'Bohrungen, Lochreihen, Nuten, Falze, Taschen: Programme speichern, hochladen, Schritt für Schritt abarbeiten', component: lazy(() => import('./ProgramsPage')) },
-  { id: 'geraete', section: 'Holz & Werkstatt', path: '/geraete', title: 'Meine Geräte', icon: Drill, status: 'fertig', description: 'Eigene Sägen, Fräsen und Bohrmaschinen mit Grenzwerten für die Gerätevorschläge', component: lazy(() => import('./DevicesPage')) },
+  { id: 'geraete', section: 'Holz & Werkstatt', path: '/geraete', title: 'Meine Geräte', icon: Cpu, status: 'fertig', description: 'Eigene Sägen, Fräsen und Bohrmaschinen mit Grenzwerten für die Gerätevorschläge', component: lazy(() => import('./DevicesPage')) },
   {
     id: 'verbindungen', section: 'Holz & Werkstatt', path: '/holzverbindungen', title: 'Holzverbindungen', icon: Puzzle, status: 'teilweise', description: 'Zinkenrechner mit Zeichnung, Katalog mit 16 Verbindungen',
     planned: ['Zeichnungen und Maßrechner für die übrigen Verbindungen (Schlitz und Zapfen, Dübel, Überblattung …)'],
@@ -69,7 +69,7 @@ export const MODULES: ModuleDef[] = [
   { id: 'inventar', section: 'Haus', path: '/inventar', title: 'Inventar & Wartung', icon: ClipboardList, status: 'fertig', description: 'Objekte, Anlagen, Werkzeuge, Messgeräte, Wartungsfristen, QR-Codes', component: lazy(() => import('./InventoryPage')) },
   { id: 'zaehler', section: 'Haus', path: '/zaehler', title: 'Zählerstände', icon: Gauge, status: 'fertig', description: 'Strom, Wasser, Gas, Wärme, Öl ablesen – Ablese-Runde, Verbrauch je Monat, Vorjahresvergleich, CSV-Export', component: lazy(() => import('./MetersPage')) },
   { id: 'ausleihe', section: 'Haus', path: '/ausleihe', title: 'Schlüssel & Ausleihe', icon: KeyRound, status: 'fertig', description: 'Schlüssel, Transponder, Werkzeug und Geräte ausgeben und zurücknehmen: wer hat was bis wann, Quittung, Schlüsselbuch', component: lazy(() => import('./LoansPage')) },
-  { id: 'anleitungen', section: 'Haus', path: '/anleitungen', title: 'Arbeitsanleitungen', icon: ClipboardList, status: 'fertig', description: 'Tausch- und Renovierungsarbeiten Schritt für Schritt: Sanitär, Heizung, Elektro, Wand, Boden, Türen', component: lazy(() => import('./GuidesPage')) },
+  { id: 'anleitungen', section: 'Haus', path: '/anleitungen', title: 'Arbeitsanleitungen', icon: BookMarked, status: 'fertig', description: 'Tausch- und Renovierungsarbeiten Schritt für Schritt: Sanitär, Heizung, Elektro, Wand, Boden, Türen', component: lazy(() => import('./GuidesPage')) },
   { id: 'diagnose', section: 'Haus', path: '/diagnose', title: 'Fehlersuche', icon: Stethoscope, status: 'fertig', description: 'Was ist kaputt? Strom, Wasser, Bad, Zimmergeräte, WLAN, Türen – Schritt für Schritt zur Ursache', component: lazy(() => import('./DiagnosisPage')) },
   { id: 'pruefung', section: 'Haus', path: '/pruefung', title: 'Elektroprüfung', icon: ShieldCheck, status: 'fertig', description: 'Messprotokolle: Sichtprüfung, Messwerte je Stromkreis, Auswertung, Druck', component: lazy(() => import('./InspectionPage')) },
   { id: 'lager', section: 'Betrieb', path: '/lager', title: 'Material & Lager', icon: Package, status: 'fertig', description: 'Artikel, Bestände, Mindestbestand, Bestellliste', component: lazy(() => import('./StockPage')) },

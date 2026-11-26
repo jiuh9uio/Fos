@@ -3,7 +3,7 @@ import type { ShopItem } from '../calc/shopping';
 import { uid } from '../core/num';
 import { createStore, useStore } from './storage';
 import { settingsStore } from './settings';
-import { normalizeName, normalizeUnit } from '../calc/smartShopping';
+import { rowKey } from '../calc/smartShopping';
 
 export interface ShopList {
   id: string; title: string; source: string; items: ShopItem[]; addedAt: string; checked: string[];
@@ -28,7 +28,7 @@ export function putOnShoppingList(title: string, source: string, items: ShopItem
     const old = all.find((l) => l.source === source && (l.title === title || title.startsWith(`${l.title},`) || l.title.startsWith(`${title},`)));
     if (old) {
       entry.roomId = old.roomId;
-      entry.projectId = old.projectId ?? entry.projectId;
+      entry.projectId = old.projectId !== undefined ? old.projectId : entry.projectId;
       entry.store = old.store;
       entry.items = entry.items.map((i) => ({ ...i, price: i.price ?? old.items.find((o) => o.name === i.name && o.unit === i.unit)?.price }));
     }
@@ -45,7 +45,7 @@ export function createShopList(title: string, opts: { projectId?: string | null;
   shoppingStore.set((all) => [l, ...all]);
   return l;
 }
-const keyOf = (name: string, unit: string) => `${normalizeName(name)}|${normalizeUnit(unit)}`;
+const keyOf = rowKey;
 /** Position hinzufügen; gleicher Artikel (Name und Einheit) wird zusammengezählt. */
 export function addListItem(listId: string, it: { name: string; qty: number; unit: string; group?: string; detail?: string }) {
   if (!it.name.trim() || !(it.qty > 0)) return;

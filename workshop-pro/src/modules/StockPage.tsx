@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Minus, Plus, Tag, Trash2 } from 'lucide-react';
 import { fmt, uid } from '../core/num';
 import { readDraft, writeDraft } from '../store/projects';
@@ -66,7 +66,8 @@ function ArticleRow({ a }: { a: Article }) {
 
 export default function StockPage() {
   const db = useStock();
-  const [tab, setTab] = useState<'bestand' | 'bestellen' | 'buchungen'>('bestand');
+  const [params] = useSearchParams();
+  const [tab, setTab] = useState<'bestand' | 'bestellen' | 'buchungen'>(() => (params.get('tab') === 'bestellen' ? 'bestellen' : params.get('tab') === 'buchungen' ? 'buchungen' : 'bestand'));
   const [name, setName] = useState('');
   const [q, setQ] = useState('');
   const [cat, setCat] = useState('Alle');
@@ -110,7 +111,7 @@ export default function StockPage() {
                 <tbody>{orders.filter((o) => (o.article.supplier || 'ohne Lieferant') === sup).map(({ article: a, missing }) => <tr key={a.id}><td><strong>{a.name}</strong></td><td>{a.number}</td><td>{fmt(a.qty, 2)} {a.unit}</td><td>{fmt(a.minQty, 2)}</td><td><strong>{fmt(missing, 2)} {a.unit}</strong></td></tr>)}</tbody></table>
             </div>
           ))}
-          <p className="muted small">Fehlmenge = Mindestbestand − Bestand. Bestellmengen (Verpackungseinheiten, Reserve) legst du selbst fest.</p>
+          <p className="muted small">Fehlmenge = Mindestbestand − Bestand. Bestellmengen (Verpackungseinheiten, Reserve) legst du selbst fest. Fürs Einkaufen: im <Link to="/einkauf">Einkaufszettel</Link> unter „Alles zusammen“ „Fehlendes aus dem Lager mit aufnehmen“ einschalten – dann steht es mit auf dem Zettel.</p>
         </Card>
       )}
       {tab === 'buchungen' && (

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, BookOpen, FolderPlus, Footprints, Plus, Trash2 } from 'lucide-react';
 import { listTotal } from '../calc/shopping';
@@ -86,6 +86,8 @@ export default function RoomsPage() {
   const rooms = useRooms();
   const [params] = useSearchParams();
   const room = rooms.find((r) => r.id === params.get('id'));
+  const toDefects = params.get('ansicht') === 'maengel';
+  useEffect(() => { if (toDefects) setTimeout(() => document.querySelector('.maengel-card')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }), 60); }, [toDefects]);
   const [name, setName] = useState(''), [area, setArea] = useState(''), [kind, setKind] = useState<string>('Gästezimmer');
   const [prefix, setPrefix] = useState('Zimmer'), [from, setFrom] = useState(101), [to, setTo] = useState(110);
   const [filter, setFilter] = useState<'alle' | RoomStatus>('alle'), [areaFilter, setAreaFilter] = useState('alle');
@@ -114,7 +116,7 @@ export default function RoomsPage() {
           )}
           {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
           {rooms.length > 0 && (
-            <Card title={`Offene Mängel (${defects.length})`} actions={<Link className="btn primary no-print" to="/rundgang"><Footprints size={16} /> Rundgang</Link>}>
+            <Card className="maengel-card" title={`Offene Mängel (${defects.length})`} actions={<Link className="btn primary no-print" to="/rundgang"><Footprints size={16} /> Rundgang</Link>}>
               {defects.length === 0 ? <p className="muted">Alles erledigt.</p> : (
                 <ul className="shop-list defect-list">
                   {defects.map(({ room: r, task: t }) => (
@@ -168,7 +170,7 @@ export default function RoomsPage() {
               <button className="btn" onClick={() => safe(() => { const r = addRoomRange(prefix, from, to, area, kind); return `${r.added} Räume angelegt${r.skipped ? `, ${r.skipped} gab es schon` : ''}.`; })}><Plus size={16} /> {prefix} {from}–{to} anlegen</button>
             </details>
           </Card>
-          <p className="muted small">Geräte, Wartungen und Prüffristen gehören ins Modul „Inventar & Wartung“. Die beiden Listen sind noch nicht miteinander verknüpft.</p>
+          <p className="muted small">Geräte, Wartungen, Störungen an Geräten und Prüffristen stehen in <Link to="/inventar">Inventar & Wartung</Link>.</p>
         </>
       )}
     </>

@@ -147,7 +147,7 @@ export function FittingsTab() {
           </>
         )}
       </Card>
-      <SaveBar moduleId={DETAIL_MODULE} defaultTitle="Lochreihe und Scharniere" input={state} />
+      <SaveBar moduleId={DETAIL_MODULE} defaultTitle="Lochreihe und Scharniere" input={{ ...state, teil: 'beschlaege' }} />
     </>
   );
 }

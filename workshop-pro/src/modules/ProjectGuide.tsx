@@ -29,9 +29,10 @@ export function ProjectGuide({ p, room: rs }: { p: Project; room?: RoomSelection
   const [editing, setEditing] = useState(false);
   const [ownSel, setOwnSel] = useState<string | null>(null);
   const [ownPlacing, setOwnPlacing] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
   const sel = rs?.sel ?? ownSel, setSel = rs?.setSel ?? setOwnSel, placing = rs?.placing ?? ownPlacing, setPlacing = rs?.setPlacing ?? setOwnPlacing;
   const tasks = p.tasks ?? [];
-  const guided = tasks.filter((t) => t.hint !== undefined || t.path || t.action);
+  const guided = tasks.filter((t) => t.guided || t.hint !== undefined || t.path || t.action);
   const figs = useMemo(() => (p.room ? attempt(() => roomFigures(p.room!)) : null), [p.room]);
   if (!p.kind) return null;
   const next = guided.find((t) => t.status !== 'erledigt');
@@ -47,7 +48,8 @@ export function ProjectGuide({ p, room: rs }: { p: Project; room?: RoomSelection
     }
   };
   const go = (t: ProjectTask) => {
-    const path = startStep(p, t);
+    let path: string | null;
+    try { path = startStep(p, t); setErr(null); } catch (e) { setErr(e instanceof Error ? e.message : 'Der Rechner ließ sich nicht vorbereiten – bitte die Raumskizze prüfen.'); return; }
     if (t.status === 'offen') setTask(t.id, { status: 'laeuft' });
     if (path) navigate(path);
   };
@@ -66,14 +68,15 @@ export function ProjectGuide({ p, room: rs }: { p: Project; room?: RoomSelection
           <Notice kind="ok"><Trophy size={16} /> Alle Schritte erledigt. {p.status !== 'abgeschlossen' && <button className="btn small" onClick={() => { updateProject(p.id, { status: 'abgeschlossen' }); reward('big', 'Projekt abgeschlossen'); }}>Projekt abschließen</button>}</Notice>
         )}
         <ol className="guided">
-          {guided.map((t, i) => (
+          {guided.map((t) => (
             <li key={t.id} className={`${t.status === 'erledigt' ? 'done' : ''} ${next?.id === t.id ? 'next' : ''}`} data-guided={t.title}>
-              <button type="button" className="g-n" aria-label={t.status === 'erledigt' ? `${t.title}: wieder öffnen` : `${t.title}: erledigt`} onClick={() => toggle(t)}>{t.status === 'erledigt' ? <Check size={18} /> : i + 1}</button>
+              <button type="button" className="g-n" aria-label={t.status === 'erledigt' ? `${t.title}: wieder öffnen` : `${t.title}: erledigt`} onClick={() => toggle(t)}>{t.status === 'erledigt' ? <Check size={18} /> : tasks.indexOf(t) + 1}</button>
               <div className={`grow ${p.room ? 'g-pick' : ''} ${sel === t.id ? 'picked' : ''}`} onClick={() => { if (p.room) setSel(sel === t.id ? null : t.id); }}><div className="g-title">{t.title}</div>{t.hint && <div className="small muted">{t.hint}</div>}</div>
               {t.path && <button type="button" className="btn small" onClick={() => go(t)}>Los <ArrowRight size={14} /></button>}
             </li>
           ))}
         </ol>
+        {err && <Notice kind="error">{err}</Notice>}
         <p className="muted small">„Los“ öffnet den passenden Rechner – {p.room ? 'mit den Maßen aus der Skizze schon eingetragen. ' : ''}Was du dort speicherst, landet in diesem Projekt.</p>
       </Card>
       {p.room && (

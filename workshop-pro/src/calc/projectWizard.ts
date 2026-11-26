@@ -202,7 +202,9 @@ export function draftsFor(action: StepAction, room: RoomSpec | undefined, read: 
     case 'abhaengen': {
       const prev = (read('trockenbau') as Draft) ?? {};
       const el = { id: 'dk-projekt', kind: 'decke', name: 'Decke (aus Projekt)', length: Math.round(f.length * 1000), width: Math.round(f.width * 1000), layers: 1 };
-      return [['trockenbau', { ...prev, elements: [el], selected: el.id }]];
+      // vorhandene Wände/Decken bleiben, die Projekt-Decke wird ersetzt bzw. ergänzt
+      const others = Array.isArray(prev.elements) ? (prev.elements as { id?: string }[]).filter((e) => e?.id !== el.id) : [];
+      return [['trockenbau', { ...prev, elements: [...others, el], selected: el.id }]];
     }
     default: return [];
   }

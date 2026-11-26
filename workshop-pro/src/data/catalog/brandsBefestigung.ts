@@ -48,6 +48,14 @@ Dresselhaus|Sechskantschraube|Packung|dresselhaus sechskant;din 933 dresselhaus|
 `],
   ['Schrauben, Dübel & Beschläge', 'Dübel & Anker', `
 fischer|DuoPower|Packung|duo power;duopower;universaldübel;duebel;plug;fischer dübel;fischer duebel|5 × 25;6 × 30;8 × 40;10 × 50;12 × 60;14 × 70
+fischer|DuoPower lang|Packung|duopower lang;duopower langversion;langer universaldübel
+fischer|DuoHM|Packung|duo hm;duohm;hohlraum metalldübel fischer
+fischer|Dämmstoffdübel FID|Packung|fid;dämmstoffdübel;daemmstoffduebel;wdvs dübel
+fischer|Plattendübel PD|Packung|pd;plattendübel;plattenduebel
+fischer|Porenbetonanker FPX-I|Packung|fpx;porenbetonanker;gasbetonanker
+fischer|Nagelanker FNA II|Packung|fna;nagelanker;deckennagel
+fischer|Einschlaganker EA II|Packung|ea ii;einschlaganker;deckenanker innengewinde
+fischer|Zykon-Hinterschnittanker FZA|Packung|fza;zykon;hinterschnittanker
 fischer|DuoPower mit Schraube|Packung|duopower set;duo power schraube;dübel mit schraube|5 × 25 S;6 × 30 S;8 × 40 S
 fischer|DuoXpand|Packung|duo xpand;duoxpand;rahmendübel fischer;langschaftdübel|8 × 80;10 × 100;10 × 120;10 × 140;10 × 160
 fischer|UX Universaldübel|Packung|ux;fischer ux;ux dübel;universal dübel;fischer universaldübel|5 × 30;6 × 35;8 × 50;10 × 60

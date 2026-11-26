@@ -7,6 +7,7 @@ import type { Expense, OfferLine, ProjectTask, TimeEntry } from '../calc/project
 import { guidedSteps, type ProjectKind, type RoomSpec, type RoomWork, type WizardChoice } from '../calc/projectWizard';
 import { uid } from '../core/num';
 import { settingsStore } from './settings';
+import { shoppingStore } from './shopping';
 import { createStore, readJson, useStore, writeJson } from './storage';
 
 export const EXPORT_FORMAT = 'workshop-pro-projekt';
@@ -92,6 +93,8 @@ export function updateProject(id: string, patch: Partial<Omit<Project, 'id' | 'c
 
 export function deleteProject(id: string) {
   projectStore.set((list) => list.filter((p) => p.id !== id));
+  // Einkaufslisten bleiben erhalten, gehören dann aber zu „Ohne Projekt“
+  shoppingStore.set((all) => (all.some((l) => l.projectId === id) ? all.map((l) => (l.projectId === id ? { ...l, projectId: null } : l)) : all));
   if (settingsStore.get().activeProjectId === id) settingsStore.set((s) => ({ ...s, activeProjectId: null }));
 }
 
@@ -110,7 +113,7 @@ export function duplicateProject(id: string): Project | null {
   copy.times = [];
   copy.expenses = [];
   copy.timer = null;
-  copy.tasks = (copy.tasks ?? []).map((t) => ({ ...t, id: uid('auf'), status: 'offen' as const }));
+  copy.tasks = (copy.tasks ?? []).map((t) => ({ ...t, id: uid('auf'), status: 'offen' as const, sub: t.sub?.map((s) => ({ ...s, id: uid('sub'), done: false })) }));
   projectStore.set((list) => [copy, ...list]);
   return copy;
 }
@@ -118,7 +121,7 @@ export function duplicateProject(id: string): Project | null {
 /** Projekt aus dem Konfigurator: Art, Raumskizze und geführter Ablauf als Aufgaben. Der erste Schritt (Skizze) ist erledigt. */
 export function createGuidedProject(name: string, choice: WizardChoice, extra: { room?: RoomSpec; hotelRoomId?: string } = {}): Project {
   const steps = guidedSteps(choice);
-  const tasks: ProjectTask[] = steps.map((st) => ({ id: uid('auf'), title: st.title, status: st.action === 'skizze' ? 'erledigt' : 'offen', due: '', who: '', hint: st.hint || undefined, path: st.path, action: st.action, category: st.category }));
+  const tasks: ProjectTask[] = steps.map((st) => ({ id: uid('auf'), title: st.title, status: st.action === 'skizze' ? 'erledigt' : 'offen', due: '', who: '', hint: st.hint || undefined, guided: true, path: st.path, action: st.action, category: st.category }));
   const p: Project = {
     id: uid('prj'), name: name.trim() || 'Neues Projekt', notes: '', createdAt: now(), updatedAt: now(), items: [], status: 'auftrag',
     kind: choice.kind, sub: choice.sub, works: choice.works, guideId: choice.guide?.id, room: extra.room ? structuredClone(extra.room) : undefined, hotelRoomId: extra.hotelRoomId || undefined, tasks,
@@ -171,7 +174,7 @@ export function importProject(json: string): Project {
     status: src.status,
     customer: typeof src.customer === 'string' ? src.customer : undefined,
     customerAddress: typeof src.customerAddress === 'string' ? src.customerAddress : undefined,
-    tasks: Array.isArray(src.tasks) ? src.tasks : undefined,
+    tasks: Array.isArray(src.tasks) ? cleanTasks(src.tasks) : undefined,
     times: Array.isArray(src.times) ? src.times : undefined,
     expenses: Array.isArray(src.expenses) ? src.expenses : undefined,
     offer: src.offer && Array.isArray(src.offer.lines) ? src.offer : undefined,
@@ -181,9 +184,22 @@ export function importProject(json: string): Project {
     works: Array.isArray(src.works) ? src.works : undefined,
     room: src.room && src.room.plan && Array.isArray(src.room.plan.rooms) ? src.room : undefined,
     guideId: typeof src.guideId === 'string' ? src.guideId : undefined,
+    hotelRoomId: typeof src.hotelRoomId === 'string' ? src.hotelRoomId : undefined,
   };
   projectStore.set((list) => [p, ...list]);
   return p;
+}
+
+const TASK_STATUS = ['offen', 'laeuft', 'erledigt'];
+const str = (v: unknown) => (typeof v === 'string' ? v : undefined);
+/** Aufgaben aus einer Importdatei: nur gültige Einträge, Felder geprüft. */
+function cleanTasks(raw: unknown[]): ProjectTask[] {
+  return raw.filter((t): t is Record<string, unknown> => !!t && typeof t === 'object' && typeof (t as { title?: unknown }).title === 'string').map((t) => ({
+    id: uid('auf'), title: t.title as string, status: TASK_STATUS.includes(t.status as string) ? (t.status as ProjectTask['status']) : 'offen',
+    due: str(t.due) ?? '', who: str(t.who) ?? '', hint: str(t.hint), guided: t.guided === true || undefined, path: str(t.path), action: str(t.action), category: str(t.category),
+    sub: Array.isArray(t.sub) ? t.sub.filter((x) => x && typeof x.title === 'string').map((x) => ({ id: uid('sub'), title: x.title as string, done: x.done === true })) : undefined,
+    mark: t.mark && typeof t.mark === 'object' && Number.isFinite((t.mark as { x?: number }).x) && Number.isFinite((t.mark as { y?: number }).y) ? (t.mark as ProjectTask['mark']) : undefined,
+  }));
 }
 
 /* Arbeitsstand je Modul (Entwurf) – überlebt Neuladen und dient als Übergabe zwischen Modulen. */

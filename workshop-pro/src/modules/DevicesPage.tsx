@@ -1,5 +1,6 @@
 import { MACHINE_GROUPS, MACHINE_LABEL, machineErrors } from '../calc/cutting/machines';
 import { useMachines } from '../store/machines';
+import { Link } from 'react-router-dom';
 import { Card, PageHeader, Stat } from '../ui/components';
 import { MachineEditor } from './cutting/MachinePark';
 
@@ -24,7 +25,7 @@ export default function DevicesPage() {
         <ul>
           <li><strong>Sägen</strong> erscheinen in der Sägeführung (Platten) und Schnittführung (Leisten).</li>
           <li><strong>Fräsen und Bohren</strong> erscheinen in der Bearbeitungsführung der Werkstückprogramme.</li>
-          <li><strong>Sonstige Geräte</strong> werden nur aufgelistet. Wartung, Prüfungen und Seriennummern gehören ins Modul „Inventar & Wartung“.</li>
+          <li><strong>Sonstige Geräte</strong> werden nur aufgelistet. Wartung, Prüfungen und Seriennummern stehen in <Link to="/inventar">Inventar & Wartung</Link>.</li>
         </ul>
         <p className="muted small">Die Liste liegt lokal auf diesem Gerät und ist in der Datensicherung enthalten.</p>
       </Card>

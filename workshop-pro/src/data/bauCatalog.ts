@@ -160,6 +160,8 @@ Terrassenschraube|Packung|dielenschraube;edelstahl a2;terrasse|5,0 × 50 mm;5,0 
 Schnellbauschraube|Packung|trockenbauschraube;gk schraube;rigipsschraube|3,5 × 25 mm;3,5 × 35 mm;3,9 × 45 mm
 Blechschraube|Packung|linsenkopf blech;blechtreibschraube|3,5 × 13 mm;4,2 × 16 mm;4,8 × 19 mm
 Bohrschraube|Packung|selbstbohrende schraube;bohrspitze;blech bohrschraube|4,2 × 19 mm;4,8 × 25 mm
+Blindniet|Packung|popniete;popnieten;nieten;blechniet|
+Blindnietmutter|Packung|nietmutter;einnietmutter;gewindeniet|
 Sechskant-Holzschraube|Packung|schlüsselschraube;schwellenschraube|6 × 60 mm;8 × 80 mm;10 × 100 mm
 Sechskantschraube metrisch|Packung|maschinenschraube;sechskant;din 933|M6 × 30;M8 × 40;M10 × 50
 Zylinderschraube Innensechskant|Packung|inbusschraube;imbus;din 912|M4 × 20;M5 × 25;M6 × 30;M8 × 40

@@ -1,3 +1,4 @@
+import { addDays } from '../calc/recurrence';
 import { useEffect, useState } from 'react';
 import { ArrowLeft, Check, ListChecks, MapPin, Play, Plus, Printer, Square, Trash2 } from 'lucide-react';
 import { taskZone } from '../calc/projectWizard';
@@ -231,7 +232,7 @@ function Costs({ p }: { p: Project }) {
             <div className="savebar">
               <select value={take.articleId} aria-label="Lagerartikel" onChange={(e) => setTake({ ...take, articleId: e.target.value })}><option value="">– Artikel wählen –</option>{stock.articles.map((a) => <option key={a.id} value={a.id}>{a.name} (Bestand {fmt(a.qty, 2)} {a.unit})</option>)}</select>
               <input className="copies" type="number" min={0} step="any" value={take.qty} aria-label="Entnahmemenge" onChange={(e) => setTake({ ...take, qty: Number(e.target.value) })} />
-              <button className="btn" disabled={!take.articleId} onClick={() => { try { book(take.articleId, -take.qty, `Projekt ${p.name}`, p.id); setErr(null); } catch (e) { setErr(e instanceof Error ? e.message : 'Buchung fehlgeschlagen.'); } }}>Entnehmen</button>
+              <button className="btn" disabled={!take.articleId || !(take.qty > 0)} onClick={() => { try { book(take.articleId, -Math.abs(take.qty), `Projekt ${p.name}`, p.id); setErr(null); } catch (e) { setErr(e instanceof Error ? e.message : 'Buchung fehlgeschlagen.'); } }}>Entnehmen</button>
             </div>
             {err && <Notice kind="error">{err}</Notice>}
           </>
@@ -257,7 +258,7 @@ function OfferTab({ p }: { p: Project }) {
   let totals: ReturnType<typeof offerTotals> | null = null;
   let error: string | null = null;
   try { totals = offerTotals(offer.lines, offer.vatPercent); } catch (e) { if (e instanceof CalcError) error = e.message; else throw e; }
-  const validUntil = offer.date ? new Date(new Date(offer.date + 'T00:00:00').getTime() + offer.validDays * 86400000).toLocaleDateString('de-DE') : '';
+  const validUntil = offer.date ? new Date(addDays(offer.date, offer.validDays) + 'T00:00:00').toLocaleDateString('de-DE') : '';
   return (
     <>
       <Card title="Angebot bearbeiten" className="no-print">

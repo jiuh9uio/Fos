@@ -13,12 +13,15 @@ import { Notice, PageHeader, Tabs } from '../ui/components';
 export const SHOPPING_MODULE = 'einkauf';
 
 export default function ShoppingPage() {
-  const lists = useShopping();
+  const allLists = useShopping();
   const [params] = useSearchParams();
-  const [view, setView] = useState<'listen' | 'smart'>(params.get('liste') ? 'listen' : 'listen');
+  const [view, setView] = useState<'listen' | 'smart'>('listen');
   const projects = useProjects();
   const [scope, setScope] = useState<string>('alle');
-  const [fixing, setFixing] = useState(false);
+  const known = (id?: string | null) => !!id && projects.some((p) => p.id === id);
+  // „Alles zusammen“ zeigt, kopiert und teilt nur den gewählten Bereich
+  const lists = view === 'listen' || scope === 'alle' ? allLists : allLists.filter((l) => (scope === 'frei' ? !known(l.projectId) : l.projectId === scope));
+  const [fixing, setFixing] = useState(() => params.get('befestigung') === '1');
   const smart = useSmart();
   const articles = useStock().articles;
   const plan = useMemo(() => smartPlan({ lists: lists.map((l) => ({ title: l.title, items: l.items })), manual: smart.extras, stock: articles.map((a) => ({ name: a.name, unit: a.unit, qty: a.qty, minQty: a.minQty, price: a.price })), useStock: smart.useStock, reorder: smart.reorder, prices: smart.prices }), [lists, smart, articles]);

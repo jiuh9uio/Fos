@@ -11,7 +11,7 @@ export function wifiProblem(w: WifiSettings): string | null {
   // Grenze ist 32 Byte (UTF-8): Umlaute und Sonderzeichen belegen mehr als ein Byte
   if (new TextEncoder().encode(w.ssid).length > 32) return 'Der WLAN-Name hat höchstens 32 Byte (Umlaute zählen doppelt).';
   if (!w.open && w.password.length < 8) return 'WLAN-Passwörter haben mindestens 8 Zeichen.';
-  if (w.password.length > 63) return 'Höchstens 63 Zeichen beim Passwort.';
+  if (!w.open && w.password.length > 63) return 'Höchstens 63 Zeichen beim Passwort.';
   return null;
 }
 /** Dauer eines Ausfalls lesbar. */

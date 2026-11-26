@@ -40,7 +40,7 @@ export interface SmartPlan { rows: SmartRow[]; depts: string[]; total: number; m
 
 /** Vergleichsform eines Artikelnamens: Groß-/Kleinschreibung, ×/x, Kommas, Leerzeichen und Satzzeichen egal. */
 export function normalizeName(name: string): string {
-  return name.toLowerCase().replace(/ß/g, 'ss').replace(/[×x*]/g, 'x').replace(/(\d),(\d)/g, '$1.$2').replace(/\s*x\s*/g, 'x').replace(/[^a-z0-9äöü.x]+/g, ' ').trim().replace(/\s+/g, ' ');
+  return name.toLowerCase().replace(/ß/g, 'ss').replace(/[×x*]/g, 'x').replace(/(\d),(\d)/g, '$1.$2').replace(/(\d)\s*x\s*(?=\d)/g, '$1x').replace(/[^a-z0-9äöü.x]+/g, ' ').trim().replace(/\s+/g, ' ');
 }
 const UNIT: Record<string, string> = { stk: 'Stück', 'stk.': 'Stück', stück: 'Stück', st: 'Stück', pkg: 'Pakete', paket: 'Pakete', pakete: 'Pakete', pack: 'Pakete', rolle: 'Rollen', rollen: 'Rollen', sack: 'Säcke', säcke: 'Säcke', eimer: 'Eimer', dose: 'Dosen', dosen: 'Dosen', kartusche: 'Kartuschen', kartuschen: 'Kartuschen', m: 'm', lfm: 'm', 'm²': 'm²', m2: 'm²', qm: 'm²', kg: 'kg', l: 'l', liter: 'l', platte: 'Platten', platten: 'Platten' };
 export const normalizeUnit = (u: string): string => UNIT[u.trim().toLowerCase()] ?? u.trim();
@@ -124,7 +124,8 @@ export function smartPlan(i: SmartInput): SmartPlan {
   let total = 0, missingPrices = 0;
   const list = [...rows.values()].map((r) => {
     const buy = round(Math.max(0, r.need - r.fromStock));
-    const price = r.price ?? i.prices[r.key];
+    // selbst eingetragener Preis im Gesamtzettel geht vor
+    const price = i.prices[r.key] ?? r.price;
     const sum = typeof price === 'number' ? round(buy * price) : undefined;
     if (buy > 0) { if (sum === undefined) missingPrices++; else total += sum; }
     return { ...r, buy, price, sum };

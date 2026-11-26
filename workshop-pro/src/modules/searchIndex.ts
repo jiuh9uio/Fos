@@ -16,6 +16,7 @@ import { SCREW_TYPES } from '../data/screwData';
 import { MODULES } from './registry';
 import { TECH_SETS } from './TechnikPage';
 import { BAU_TABS, METALL_TABS } from './TradePage';
+import { fold } from '../core/fold';
 
 export interface SearchEntry { title: string; sub: string; path: string; kind: 'Modul' | 'Anleitung' | 'Rechner' | 'Material' | 'Norm' | 'Verbindung' | 'Schraube' | 'Dübel' | 'Diagnose'; text: string }
 
@@ -47,7 +48,7 @@ export function searchIndex(): SearchEntry[] {
     ...calcs(BAU_TABS.flatMap((t) => t.calcs), '/bau', 'Bau & Ausbau'),
     ...calcs(METALL_TABS.flatMap((t) => t.calcs), '/metall', 'Metall & Mechanik'),
     ...PATTERNS.map((p): SearchEntry => ({ title: p.name, sub: `Verlegemuster · ${p.group}`, path: `/boden?muster=${p.id}`, kind: 'Rechner', text: `${p.name} ${p.group} ${p.description} Parkett Verlegeplan Verlegemuster Stabparkett Mosaik` })),
-    { title: 'Hausmeister-Plan', sub: 'Wiederkehrende Aufgaben · heute fällig, Woche, Vorlagen', path: '/plan', kind: 'Modul', text: 'Hausmeister Plan Wochenplan Aufgabenplan wiederkehrend Wiederholung täglich wöchentlich monatlich jährlich Turnus Routine Checkliste abhaken fällig überfällig Müll Mülltonnen rausstellen Heizungsdruck ablesen Wasserfilter rückspülen Pool Poolwasser Dachrinne Notbeleuchtung Sichtkontrolle Fluchtwege Leuchtmittel Flur Außenbereich Winterdienst streuen Rasen mähen Wochenliste drucken' },
+    { title: 'Wiederkehrende Aufgaben', sub: 'Hausmeister-Plan · heute fällig, Woche, Vorlagen', path: '/plan?tab=heute', kind: 'Modul', text: 'Hausmeister Plan Wochenplan Aufgabenplan wiederkehrend Wiederholung täglich wöchentlich monatlich jährlich Turnus Routine Checkliste abhaken fällig überfällig Müll Mülltonnen rausstellen Heizungsdruck ablesen Wasserfilter rückspülen Pool Poolwasser Dachrinne Notbeleuchtung Sichtkontrolle Fluchtwege Leuchtmittel Flur Außenbereich Winterdienst streuen Rasen mähen Wochenliste drucken' },
     { title: 'Zähler ablesen', sub: 'Zählerstände · Ablese-Runde, Verbrauch, Vorjahr', path: '/zaehler?ansicht=runde', kind: 'Modul', text: 'Zähler Zählerstand Ablesung ablesen Stromzähler Wasserzähler Gaszähler Wärmemengenzähler Ölstand Heizöl Verbrauch kWh m³ Liter Zählerwechsel Monatsverbrauch Vorjahr Energie CSV Export' },
     { title: 'Schlüssel ausgeben', sub: 'Schlüssel & Ausleihe · Ausgabe, Rücknahme, Schlüsselbuch', path: '/ausleihe', kind: 'Modul', text: 'Schlüssel Generalschlüssel Schließgruppe Transponder Karte Schlüsselkasten ausleihen Ausleihe verleihen ausgeben Rückgabe zurückgeben Handwerker Firma Quittung Unterschrift Schlüsselbuch Ausgabeliste verloren Schließzylinder Werkzeug Gerät überfällig' },
     { title: 'Profil um die Ecke biegen', sub: 'Profil biegen · Ausklinken, Biegezone, Schablone', path: '/profil-biegen', kind: 'Rechner', text: 'Profil biegen L-Profil U-Profil Winkelprofil Kunststoffprofil PVC Aluminium Kantenschutz Ecke 45 Grad 90 Grad ausklinken Ausklinkung Kerbe V-Schnitt Gehrung Biegezone erwärmen Heißluft Abwicklung Zuschnitt Schablone' },
@@ -65,7 +66,7 @@ export function searchIndex(): SearchEntry[] {
   return cache;
 }
 
-const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ß/g, 'ss');
+const norm = fold;
 
 /** Alle Suchwörter müssen vorkommen; Treffer im Titel zählen mehr. */
 export function search(query: string, limit = 30): SearchEntry[] {

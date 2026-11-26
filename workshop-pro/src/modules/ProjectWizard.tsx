@@ -36,7 +36,7 @@ export function RoomSketch({ room, onChange }: { room: RoomSpec; onChange: (r: R
   return (
     <>
       <div className="choice-row" role="group" aria-label="Art der Erfassung">
-        <button type="button" className={`choice-btn ${!exact ? 'on' : ''}`} aria-pressed={!exact} onClick={() => onChange({ ...room, survey: undefined, plan: clonePlan(PLAN_TEMPLATES[0].plan) })}>Schnell: Form + Maße</button>
+        <button type="button" className={`choice-btn ${!exact ? 'on' : ''}`} aria-pressed={!exact} onClick={() => { if (!exact) return; onChange({ ...room, survey: undefined, plan: clonePlan(PLAN_TEMPLATES[0].plan) }); }}>Schnell: Form + Maße</button>
         <button type="button" className={`choice-btn ${exact ? 'on' : ''}`} aria-pressed={exact} data-exact onClick={() => { if (exact) return; const sv = defaultSurvey(4); onChange({ ...room, survey: sv, plan: surveyPlan(surveyPolygon(sv)) }); }}>Genau: Wand für Wand (schiefe Wände)</button>
       </div>
       {exact
@@ -130,7 +130,7 @@ export function ProjectWizard({ onDone, onCancel }: { onDone: (p: Project) => vo
   const step = steps[at];
   const figs = useMemo(() => attempt(() => roomFigures(room)), [room]);
   const guide = GUIDES.find((g) => g.id === guideId) ?? null;
-  const choice: WizardChoice = { kind: kind ?? 'sonstiges', works, sub: sub || undefined, guide: guide ? { id: guide.id, title: guide.title, steps: guide.steps.map((s) => s.title) } : null };
+  const choice: WizardChoice = { kind: kind ?? 'sonstiges', works, sub: sub || undefined, guide: guide && kind === 'reparatur' ? { id: guide.id, title: guide.title, steps: guide.steps.map((s) => s.title) } : null };
   const hotelRoom = rooms.find((r) => r.id === hotelRoomId);
   const suggested = (() => {
     const k = PROJECT_KINDS.find((x) => x.id === kind);
@@ -146,7 +146,7 @@ export function ProjectWizard({ onDone, onCancel }: { onDone: (p: Project) => vo
   const next = () => { if (canNext && at < steps.length - 1) { setAt(at + 1); reward('tick'); window.scrollTo({ top: 0 }); } };
   const back = () => { if (at > 0) setAt(at - 1); else onCancel(); };
   const create = () => {
-    const p = createGuidedProject(name.trim() || suggested, choice, { room: kind === 'raum' ? room : undefined, hotelRoomId: hotelRoomId || undefined });
+    const p = createGuidedProject(name.trim() || suggested, choice, { room: kind === 'raum' ? room : undefined, hotelRoomId: (kind === 'raum' || kind === 'reparatur') && hotelRoomId ? hotelRoomId : undefined });
     reward('big', 'Projekt angelegt – los geht’s!');
     onDone(p);
   };
@@ -162,7 +162,7 @@ export function ProjectWizard({ onDone, onCancel }: { onDone: (p: Project) => vo
 
       {step === 'art' && (
         <Card title="Was möchtest du machen?">
-          <Tiles items={PROJECT_KINDS.map((k) => ({ ...k, icon: KIND_ICON[k.id] }))} value={kind ? [kind] : []} onPick={(id) => { setKind(id); setSub(''); setWorks([]); }} />
+          <Tiles items={PROJECT_KINDS.map((k) => ({ ...k, icon: KIND_ICON[k.id] }))} value={kind ? [kind] : []} onPick={(id) => { setKind(id); setSub(''); setWorks([]); setGuideId(''); }} />
         </Card>
       )}
 

@@ -99,6 +99,8 @@ export interface ProjectTask {
   id: string; title: string; status: TaskStatus; due: string; who: string;
   /** geführter Ablauf (Projekt-Konfigurator): Erklärung, Ziel in der App und vorzubereitende Eingaben */
   hint?: string; path?: string; action?: string;
+  /** gehört zum geführten Ablauf aus dem Konfigurator */
+  guided?: boolean;
   /** Bereich, z. B. Planung, Material, Ausführung (frei wählbar) */
   category?: string;
   /** Unteraufgaben zum Abhaken */
@@ -130,7 +132,8 @@ export const PHASE_LABEL: Record<ProjectPhase, string> = { geplant: 'Noch nicht 
 export function projectPhase(tasks: ProjectTask[], closed = false): ProjectPhase {
   if (closed) return 'fertig';
   if (tasks.length > 0 && tasks.every((t) => t.status === 'erledigt')) return 'fertig';
-  if (tasks.some((t) => t.status !== 'offen' || (t.sub ?? []).some((s) => s.done))) return 'laeuft';
+  // die beim Anlegen schon erledigte Raumskizze zählt noch nicht als „angefangen“
+  if (tasks.some((t) => (t.status !== 'offen' && t.action !== 'skizze') || (t.sub ?? []).some((s) => s.done))) return 'laeuft';
   return 'geplant';
 }
 /** Nächste offene Aufgabe (in Arbeit befindliche zuerst). */

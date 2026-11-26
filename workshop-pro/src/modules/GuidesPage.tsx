@@ -8,13 +8,14 @@ import { createStore, readJson, useStore, writeJson } from '../store/storage';
 import { Card, Notice, PageHeader } from '../ui/components';
 import { readGuidePos, useGuide } from '../ui/useGuide';
 import { GUIDE_SCENES, GuideScene3D } from '../ui/GuideScenes';
+import { fold } from '../core/fold';
 
 export const GUIDES_MODULE = 'anleitungen';
 
 /** Eigene Notizen je Anleitung (z. B. Herstellerwerte der eigenen Anlage) – lokal, im Backup enthalten. */
 const noteStore = createStore<Record<string, string>>('wp.guideNotes', {}, (raw) => (raw && typeof raw === 'object' ? (raw as Record<string, string>) : {}));
 const CHECK_KEY = 'wp.draft.anleitung-material';
-const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ß/g, 'ss');
+const norm = fold;
 
 function GuideRunner({ guide, onClose }: { guide: Guide; onClose: () => void }) {
   const n = guide.steps.length;

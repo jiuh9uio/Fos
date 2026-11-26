@@ -1,4 +1,5 @@
-import { ChevronRight, ExternalLink, Pencil } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ChevronRight, ExternalLink, Pencil, ShoppingCart } from 'lucide-react';
 import { advise, checkLoad, CLASS_LIMITS, type AdvisorInput } from '../calc/anchorAdvisor';
 import { plugMounting } from '../calc/anchors';
 import { CalcError, fmt } from '../core/num';
@@ -20,8 +21,8 @@ const DEFAULTS: AdvisorState = { wall: 'beton', weight: 20, points: 2, mount: 'f
 const PRESETS: { label: string; p: Partial<AdvisorState> }[] = [
   { label: 'Bild / Spiegel', p: { weight: 5, points: 2, mount: 'flach' } },
   { label: 'Wandregal', p: { weight: 25, points: 4, mount: 'ragt', depth: 240, front: false, height: 200 } },
-  { label: 'Hängeschrank', p: { weight: 60, points: 4, mount: 'ragt', depth: 360, front: false, height: 600 } },
-  { label: 'Fernseher am Arm', p: { weight: 30, points: 4, mount: 'ragt', depth: 400, front: true, height: 300 } },
+  { label: 'Hängeschrank', p: { weight: 40, points: 4, mount: 'ragt', depth: 360, front: false, height: 600 } },
+  { label: 'Fernseher am Arm', p: { weight: 20, points: 4, mount: 'ragt', depth: 400, front: true, height: 300 } },
   { label: 'Heizkörper', p: { weight: 40, points: 4, mount: 'ragt', depth: 120, front: false, height: 500 } },
   { label: 'Lampe an der Decke', p: { weight: 4, points: 2, mount: 'decke' } },
 ];
@@ -142,6 +143,7 @@ export function AnchorAdvisor() {
               <Anchor3D wall={s.wall} product={product} />
               {product.glue && <><h3 className="sub-h">So wird eingeklebt</h3><ol className="glue-steps">{GLUE_STEPS.map((t) => <li key={t}>{t}</li>)}</ol></>}
               <p className="muted small">{product.verified ? 'Eignung für diese Wandart aus fischer-Unterlagen (Recherche 11/2026).' : 'Beispiel aus Fachwissen, nicht gegen Herstellerunterlagen geprüft.'} Schematische Skizze. Die App nennt bewusst keine Tragfähigkeit – die steht im Datenblatt.</p>
+              <p className="no-print"><Link className="btn" to="/einkauf?befestigung=1"><ShoppingCart size={16} /> Auf den Einkaufszettel (Befestigungsberater mit Maßen und Dübelanzahl)</Link></p>
             </div>
           )}
           <Steps steps={r.steps} formula={['Querlast je Punkt = Gewichtskraft / Punkte', 'Hebelarm = halbe Ausladung (Gewicht verteilt) bzw. ganze Ausladung (Gewicht vorn)', 'Zug je oberem Punkt = Gewichtskraft · Hebelarm / (Höhe · obere Punkte)', 'Maßgebend = √(Quer² + Zug²); an der Decke: Zug = Gewichtskraft / Punkte']} />

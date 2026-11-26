@@ -37,6 +37,7 @@ export function ItemAdder({ onAdd }: { onAdd: (it: { name: string; qty: number; 
     setTimeout(() => document.querySelector('.sl-pick')?.scrollIntoView?.({ behavior: 'smooth', block: 'center' }), 60);
   };
   const commit = (it: CatalogItem, sz: string, n: number) => {
+    if (!(n > 0)) return;
     onAdd({ name: sz ? `${it.name} ${sz}` : it.name, qty: n, unit: it.unit, group: it.dept });
     reward('tick', `${num(n)} ${it.unit} ${it.name}`);
     setPick(null); setQ(''); setSize(''); setQty(1);
@@ -108,7 +109,7 @@ export function PickPanel({ item, initialSize, initialQty = 1, onCommit, onCance
       <div className="sl-qtyrow">
         <QtyStepper value={qty} onChange={setQty} label={item.name} />
         <span>{item.unit}</span>
-        <button type="button" className="btn primary" onClick={() => onCommit(size, qty)}><Plus size={16} /> Auf die Liste</button>
+        <button type="button" className="btn primary" disabled={!(qty > 0)} onClick={() => { if (qty > 0) onCommit(size, qty); }}><Plus size={16} /> Auf die Liste</button>
         <button type="button" className="btn ghost" aria-label="Abbrechen" onClick={onCancel}><X size={16} /></button>
       </div>
     </div>
@@ -134,7 +135,7 @@ export function FixingDialog({ onClose }: { onClose: () => void }) {
     setTarget(l.id);
     return l.id;
   };
-  const add = (it: { name: string; qty: number; unit: string; group: string }) => { addListItem(listId(), it); setDone((d) => [...d, it.name]); reward('tick', `${num(it.qty)} ${it.unit} ${it.name}`); };
+  const add = (it: { name: string; qty: number; unit: string; group: string }) => { if (!(it.qty > 0)) return; addListItem(listId(), it); setDone((d) => [...d, it.name]); reward('tick', `${num(it.qty)} ${it.unit} ${it.name}`); };
   return (
     <div className="sl-modal" role="presentation" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="sl-dialog" role="dialog" aria-modal="true" aria-label="Befestigungsberater">

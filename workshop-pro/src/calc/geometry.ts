@@ -214,7 +214,8 @@ export const GEOMETRY_CALCS: CalcDef[] = [
     formula: ['m = l · b · h · ρ · n'],
     inputs: [
       len('l', 'Länge', 2800), len('b', 'Breite', 2070), len('h', 'Dicke', 19),
-      { key: 'rho', label: 'Material (Rohdichte, Richtwert)', kind: 'custom', unit: 'kg/m³', default: 650, min: 0, minExclusive: true, options: DENSITIES.map((d) => ({ value: d.density, label: `${d.label} – ${d.density} kg/m³` })) },
+      { key: 'rho', label: 'Material (Rohdichte, Richtwert)', kind: 'custom', unit: 'kg/m³', default: 650, min: 0, minExclusive: true, // gleiche Dichte → ein Eintrag (sonst springt die Auswahl auf den ersten mit diesem Wert)
+        options: [...new Set(DENSITIES.map((d) => d.density))].map((rho) => ({ value: rho, label: `${DENSITIES.filter((d) => d.density === rho).map((d) => d.label).join(' / ')} – ${rho} kg/m³` })) },
       { key: 'n', label: 'Stückzahl', kind: 'count', default: 1, min: 1, integer: true },
     ],
     compute: ({ l, b, h, rho, n }) => {

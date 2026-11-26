@@ -211,7 +211,7 @@ export const ZERSPANUNG_CALCS: CalcDef[] = [
 ];
 
 const WELD_NOTE = 'Reine Mengenermittlung. Die Bemessung tragender Schweißnähte (Nahtdicke, Nachweis) ist Fachplanung und nicht Gegenstand dieses Rechners.';
-const WELD_K = [{ label: 'UP-Schweißen – k = 1,0', value: 1.0 }, { label: 'E-Hand – k = 0,8', value: 0.8 }, { label: 'MAG / MIG – k = 0,8', value: 0.8 }, { label: 'WIG – k = 0,6', value: 0.6 }];
+const WELD_K = [{ label: 'UP-Schweißen – k = 1,0', value: 1.0 }, { label: 'E-Hand oder MAG / MIG – k = 0,8', value: 0.8 }, { label: 'WIG – k = 0,6', value: 0.6 }];
 
 function weldMass(areaMm2: number, lengthMm: number, yieldPct: number) {
   const vol = (areaMm2 * lengthMm) / 1000; // cm³

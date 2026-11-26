@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.62.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.63.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -220,3 +220,13 @@ Kleiner Knopf „Befestigungsberater“ oben auf der Einkaufsseite öffnet ein F
 - Hebel: Zug an der oberen Reihe = Gewicht · Hebelarm / (Hebelhöhe · Punkte oben), Drehpunkt an der Unterkante. Maßstäbliche Skizze mit Vorderansicht (Dübelpunkte, Abstand) und Seitenansicht (Zug, Drehpunkt, Gewicht, Hebelarm).
 - Anzahl je Reihe lässt sich mit −/+ ändern; „Vorschlag" stellt zurück.
 - Neu: `src/calc/fixingPlan.ts` (estimateWeight, planFixings) mit Tests in `src/test/befestigungsplan.test.tsx`.
+
+## 0.63.0 – Prüfung auf Logik-, Design- und Doppelfehler
+
+Alle 39 Seiten im Browser (Handy hell, Tablet dunkel) geprüft; dazu zwei Code-Prüfungen (Logik der neueren Module, Doppeltes).
+
+- **Projekte:** geführte Schritte ohne Erklärung (z. B. Reparaturschritte, „Spachteln und schleifen“) verschwanden aus dem Ablauf – jetzt mit Kennzeichen `guided`. Kopie setzt auch Unteraufgaben zurück. Nur die Raumskizze erledigt = noch „geplant“. „Gültig bis“ im Angebot rechnet über die Zeitumstellung richtig. Entnahme aus dem Lager nur mit positiver Menge. Import prüft Aufgaben und behält den Hotelraum. „Los“ zeigt einen Fehler statt stumm nichts zu tun; Schrittnummern passen zu den Nummern im Raum. „Abgehängte Decke“ lässt vorhandene Trockenbau-Elemente stehen. Konfigurator: Art wechseln setzt alte Auswahl zurück; „Schnell“ erneut tippen löscht die Skizze nicht mehr.
+- **Einkauf:** selbst eingetragener Preis gilt im Gesamtzettel; Kopieren/Teilen folgt dem gewählten Bereich; Listen gelöschter Projekte landen bei „Ohne Projekt“; „ohne Projekt“ bleibt beim Aktualisieren; Menge 0 lässt sich nicht hinzufügen; Zusammenführen einheitlich („Box Schrauben“ wird nicht mehr zu „boxschrauben“).
+- **Befestigung:** Fehler in der Gewichtsschätzung rechnet nicht mehr mit dem Beispielgewicht weiter; „Auf der Liste“ erst, wenn wirklich etwas draufsteht; DuoPower lang, DuoHM, FID, PD, FPX-I, FNA II, EA II, FZA, Blindniet und Blindnietmutter als eigene Artikel; Beispielwerte der beiden Berater angeglichen; großer Dübel-Berater verlinkt auf den Befestigungsberater im Einkaufszettel (`/einkauf?befestigung=1`).
+- **Doppeltes / Wege:** doppelter Suchtreffer „Hausmeister-Plan“ entfernt; gespeicherte „Lochreihe und Scharniere“ öffnet den richtigen Reiter; `/raeume?ansicht=maengel` springt zu den Mängeln; Hinweis „unter Mindestbestand“ öffnet den Bestellvorschlag; Querverweise Räume/Geräte → Inventar als Links; Lager-Bestellvorschlag verweist auf den Einkaufszettel; eigene Symbole für „Meine Geräte“ und „Arbeitsanleitungen“; Auswahllisten mit gleicher Dichte bzw. gleichem k-Wert zusammengefasst; Siebdruckplatte im Gewichtsrechner; Suche findet „Duebel“ wie „Dübel“.
+- **Design:** Reiter brechen auf dem Handy um statt abgeschnitten zu werden; Schieberegler beschriftet.

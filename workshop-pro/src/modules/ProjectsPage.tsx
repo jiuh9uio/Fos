@@ -98,7 +98,9 @@ function ProjectCard({ p, active, onOpen }: { p: Project; active: boolean; onOpe
                       // Übergabe an das Modul: gespeicherte Eingaben werden zum Arbeitsstand
                       writeDraft(i.moduleId, i.input);
                       updateSettings({ activeProjectId: p.id });
-                      navigate(route.path);
+                      // Möbelbau-Details: Schubkasten und Lochreihe teilen sich ein Modul – der Reiter steht in den Eingaben
+                      const teil = (i.input as { teil?: unknown } | null)?.teil;
+                      navigate(i.moduleId === 'moebelbau-detail' && teil === 'beschlaege' ? '/moebelbau?teil=beschlaege' : route.path);
                     }}
                   >
                     <FolderOpen size={14} /> Öffnen

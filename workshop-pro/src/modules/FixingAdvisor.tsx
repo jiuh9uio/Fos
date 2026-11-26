@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, BookOpen, Check, Hammer, Plus } from 'lucide-react';
+import { ArrowLeft, BookOpen, Hammer, Plus } from 'lucide-react';
 import type { Mount } from '../calc/anchorAdvisor';
 import { EDGE, estimateWeight, MATERIAL_LABEL, MAX_SPACING, planFixings, type FixingPlan, type Material, type ObjKind } from '../calc/fixingPlan';
 import { LOAD_LABEL } from '../data/anchorData';
@@ -27,11 +27,11 @@ const MATS: Material[] = ['span', 'mdf', 'multiplex', 'fichte', 'buche', 'eiche'
 
 /** Empfehlung → Artikel in der Datenbank (Name dort, ggf. leicht anders geschrieben). */
 const MAP: Record<string, string> = {
-  duopower: 'fischer DuoPower', 'duopower-lang': 'fischer DuoPower', 'sx-plus': 'fischer SX Plus', ux: 'fischer UX Universaldübel', duoblade: 'fischer DuoBlade',
+  duopower: 'fischer DuoPower', 'duopower-lang': 'fischer DuoPower lang', 'sx-plus': 'fischer SX Plus', ux: 'fischer UX Universaldübel', duoblade: 'fischer DuoBlade',
   duotec: 'fischer DuoTec', gb: 'fischer GB Porenbetondübel', sxrl: 'fischer SXRL Langschaftdübel', fbs: 'fischer Ultracut FBS II Betonschraube', faz: 'fischer FAZ II Bolzenanker',
   fis: 'fischer FIS V 360 S Injektionsmörtel', 'fis-sieb': 'fischer FIS H Siebhülse', thermax: 'fischer Thermax', n: 'fischer N Nageldübel', fur: 'fischer FUR Rahmendübel',
-  duoxpand: 'fischer DuoXpand', gk: 'fischer GK Gipskartondübel', kd: 'fischer KD Kippdübel', hm: 'fischer HM Hohlraum-Metalldübel', duohm: 'fischer HM Hohlraum-Metalldübel',
-  fh: 'fischer FH II Schwerlastanker', 'fis-em': 'fischer FIS EM Plus Injektionsmörtel', blindniet: 'Blindniet', nietmutter: 'Blindnietmutter', bohrschraube: 'Bohrschraube', holzschraube: 'fischer Power-Fast II Spanplattenschraube',
+  duoxpand: 'fischer DuoXpand', gk: 'fischer GK Gipskartondübel', kd: 'fischer KD Kippdübel', hm: 'fischer HM Hohlraum-Metalldübel', duohm: 'fischer DuoHM',
+  fh: 'fischer FH II Schwerlastanker', 'fis-em': 'fischer FIS EM Plus Injektionsmörtel', blindniet: 'Blindniet', nietmutter: 'Blindnietmutter', fid: 'fischer Dämmstoffdübel FID', pd: 'fischer Plattendübel PD', fpx: 'fischer Porenbetonanker FPX-I', fna: 'fischer Nagelanker FNA II', ea: 'fischer Einschlaganker EA II', fza: 'fischer Zykon-Hinterschnittanker FZA', bohrschraube: 'Bohrschraube', holzschraube: 'fischer Power-Fast II Spanplattenschraube',
 };
 /** Gleiche Art von anderen Herstellern (für „Auch von …“). */
 const ALT: Record<string, string> = { fbs: 'betonschraube', faz: 'bolzenanker', fis: 'injektionsmörtel', 'fis-em': 'injektionsmörtel', duopower: 'universaldübel', ux: 'universaldübel', 'sx-plus': 'spreizdübel', kd: 'kippdübel', hm: 'hohlraumdübel', duohm: 'hohlraumdübel', fur: 'rahmendübel', sxrl: 'rahmendübel', gk: 'gipskartondübel', duoblade: 'gipskartondübel', n: 'nageldübel' };
@@ -114,7 +114,6 @@ export function FixingAdvisor({ onPick, onFree, onClose }: { onPick: (it: Catalo
   const [doors, setDoors] = useState(false);
   const [custom, setCustom] = useState<number | null>(null);
   const [wall, setWall] = useState<WallId | null>(null);
-  const [added, setAdded] = useState<string[]>([]);
   const pr = FIX_PRESETS.find((x) => x.id === preset);
   const choose = (x: FixPreset) => {
     setPreset(x.id); setB(x.B); setH(x.H); setT(x.T); setFront(x.front); setWeight(x.weight); setCustom(null);
@@ -124,16 +123,15 @@ export function FixingAdvisor({ onPick, onFree, onClose }: { onPick: (it: Catalo
     if (!pr || !estimate || pr.kind === 'frei') return null;
     try { return { value: estimateWeight({ kind: pr.kind, B, H, T, material, thickness, shelves, content, doors }) }; } catch (e) { return { error: e instanceof CalcError ? e.message : 'Maße prüfen.' }; }
   }, [pr, estimate, B, H, T, material, thickness, shelves, content, doors]);
-  const kg = est?.value ? est.value.total : weight;
+  const kg = est ? (est.value ? est.value.total : NaN) : weight;
   const res = useMemo(() => {
-    if (!pr || !wall) return null;
+    if (!pr || !wall || est?.error) return null;
     try { return { value: planFixings({ mount: pr.mount, B, H, T, weight: kg, wall, front, top: custom ?? undefined }) }; } catch (e) { return { error: e instanceof CalcError ? e.message : 'Eingaben prüfen.' }; }
   }, [pr, wall, B, H, T, kg, front, custom]);
   const step = !pr ? 1 : !wall ? 2 : 3;
   const take = (p: FischerProduct) => {
     const c = catalogFor(p);
-    if (c) onPick(c); else onFree(p.name);
-    setAdded((a) => [...a, p.id]);
+    if (c) onPick(c); else onFree(p.name.replace(/\s*\(herstellerneutral\)/i, ''));
   };
   const plan = res?.value;
   const adv = plan?.advice;
@@ -237,13 +235,13 @@ export function FixingAdvisor({ onPick, onFree, onClose }: { onPick: (it: Catalo
           {!plan.reachedTarget && custom === null && <Notice kind="warn">Auch mit {plan.total} Punkten bleibt die Last je Punkt hoch. Hier eher eine Schiene/Leiste über mehrere Punkte, eine Abstützung unten oder einen Schwerlast-Befestiger nehmen – und das Datenblatt prüfen.</Notice>}
           <div className="fx-recs">
             {[...adv.products, ...adv.glue].map((p) => {
-              const c = catalogFor(p), done = added.includes(p.id);
+              const c = catalogFor(p);
               return (
                 <div key={p.id} className="fx-rec" data-rec={p.id}>
                   <div className="grow"><strong>{p.name}</strong><span className="small muted"> · {p.kind}</span><p className="small">{p.how}</p>
                     {alternativesFor(p).length > 0 && <div className="fx-alt"><span className="small muted">Auch von:</span>{alternativesFor(p).map((a) => <button key={a.id} type="button" className="sl-brand" data-alt={a.id} onClick={() => onPick(a)}>{a.name}</button>)}</div>}
                   </div>
-                  <button type="button" className={`btn ${done ? '' : 'primary'}`} onClick={() => take(p)}>{done ? <><Check size={16} /> Auf der Liste</> : <><Plus size={16} /> {c?.sizes?.length ? 'Größe wählen' : 'Auf die Liste'}</>}</button>
+                  <button type="button" className="btn primary" onClick={() => take(p)}><Plus size={16} /> {c?.sizes?.length ? 'Größe wählen' : 'Auf die Liste'}</button>
                 </div>
               );
             })}
