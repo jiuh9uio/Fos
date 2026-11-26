@@ -8,6 +8,7 @@
  */
 import type { CalcDef, InputDef } from '../../core/calcdef';
 import { CalcError, fmt } from '../../core/num';
+import { skirtingTiles, tileAdhesive, tileGrout, tilesForArea } from '../tiles';
 
 const num = (key: string, label: string, unit: string, def: number, extra: Partial<InputDef> = {}): InputDef => ({ key, label, kind: 'custom', unit, default: def, min: 0, minExclusive: true, ...extra });
 const cnt = (key: string, label: string, def: number, extra: Partial<InputDef> = {}): InputDef => ({ key, label, kind: 'count', default: def, min: 1, integer: true, ...extra });
@@ -288,10 +289,10 @@ export const FLIESEN_CALCS: CalcDef[] = [
     formula: ['Verbrauch [kg/m²] = (L + B) / (L · B) · Fugenbreite · Fugentiefe · Dichte', 'Maße in mm, Dichte in kg/dm³'],
     inputs: [num('a', 'Fläche', 'm²', 12), num('fl', 'Fliesenlänge L', 'mm', 600), num('fb', 'Fliesenbreite B', 'mm', 300), num('br', 'Fugenbreite', 'mm', 3), num('t', 'Fugentiefe', 'mm', 8), num('rho', 'Dichte des Fugenmörtels', 'kg/dm³', 1.6), pct('z', 'Zuschlag', 10)],
     compute: ({ a, fl, fb, br, t, rho, z }) => {
-      const perM2 = ((fl + fb) / (fl * fb)) * br * t * rho;
+      const { perM2, kg } = tileGrout({ area: a, length: fl, width: fb, joint: br, depth: t, density: rho, wastePercent: z, bag: 1 });
       return {
-        outputs: [{ label: 'Fugenmörtel inkl. Zuschlag', value: a * perM2 * (1 + z / 100), kind: 'custom', unit: 'kg', decimals: 2, primary: true }, { label: 'Verbrauch je m²', value: perM2, kind: 'custom', unit: 'kg/m²', decimals: 3 }],
-        steps: [`Verbrauch = (${f(fl)} + ${f(fb)}) / (${f(fl)} · ${f(fb)}) · ${f(br)} · ${f(t)} · ${f(rho)} = ${f(perM2, 4)} kg/m²`, `${f(a)} m² · ${f(perM2, 4)} · (1 + ${f(z)} %) = ${f(a * perM2 * (1 + z / 100), 2)} kg`],
+        outputs: [{ label: 'Fugenmörtel inkl. Zuschlag', value: kg, kind: 'custom', unit: 'kg', decimals: 2, primary: true }, { label: 'Verbrauch je m²', value: perM2, kind: 'custom', unit: 'kg/m²', decimals: 3 }],
+        steps: [`Verbrauch = (${f(fl)} + ${f(fb)}) / (${f(fl)} · ${f(fb)}) · ${f(br)} · ${f(t)} · ${f(rho)} = ${f(perM2, 4)} kg/m²`, `${f(a)} m² · ${f(perM2, 4)} · (1 + ${f(z)} %) = ${f(kg, 2)} kg`],
         notes: ['Die Dichte ist produktabhängig – Wert bzw. Verbrauchstabelle des Herstellers verwenden. Fugentiefe meist etwa gleich der Fliesendicke.'],
       };
     },
@@ -301,10 +302,10 @@ export const FLIESEN_CALCS: CalcDef[] = [
     formula: ['Menge = Fläche · Verbrauch · (1 + Zuschlag)', 'Säcke = aufrunden(Menge / Sackgröße)'],
     inputs: [num('a', 'Fläche', 'm²', 12), num('v', 'Verbrauch laut Datenblatt (zur Zahnung passend)', 'kg/m²', 3.5), pct('z', 'Zuschlag', 5), num('s', 'Sackgröße', 'kg', 25)],
     compute: ({ a, v, z, s }) => {
-      const m = a * v * (1 + z / 100);
+      const { kg: m, bags } = tileAdhesive({ area: a, perM2: v, wastePercent: z, bag: s });
       return {
-        outputs: [{ label: 'Kleber', value: m, kind: 'custom', unit: 'kg', decimals: 1, primary: true }, { label: 'Säcke', value: up(m / s), kind: 'count', primary: true }],
-        steps: [`Menge = ${f(a)} · ${f(v)} · (1 + ${f(z)} %) = ${f(m, 2)} kg`, `Säcke = aufrunden(${f(m, 2)} / ${f(s)}) = ${up(m / s)}`],
+        outputs: [{ label: 'Kleber', value: m, kind: 'custom', unit: 'kg', decimals: 1, primary: true }, { label: 'Säcke', value: bags, kind: 'count', primary: true }],
+        steps: [`Menge = ${f(a)} · ${f(v)} · (1 + ${f(z)} %) = ${f(m, 2)} kg`, `Säcke = aufrunden(${f(m, 2)} / ${f(s)}) = ${bags}`],
         notes: [HERSTELLER, 'Der Verbrauch hängt von Zahnung, Fliesenformat und Verfahren (Dünnbett, Buttering-Floating) ab.'],
       };
     },
@@ -316,7 +317,7 @@ export const FLIESEN_CALCS: CalcDef[] = [
     compute: ({ u, t, fl, z }) => {
       if (t >= u) throw new CalcError('Die Türbreiten sind größer als der Raumumfang.');
       const len = u - t;
-      const n = up(((len * 1000) / fl) * (1 + z / 100));
+      const n = skirtingTiles(len * 1000, fl, z);
       return {
         outputs: [{ label: 'Sockelfliesen', value: n, kind: 'count', primary: true }, { label: 'Sockellänge', value: len, kind: 'custom', unit: 'm', decimals: 2 }],
         steps: [`Sockellänge = ${f(u)} − ${f(t)} = ${f(len, 2)} m`, `Stück = aufrunden(${f((len * 1000) / fl, 2)} · (1 + ${f(z)} %)) = ${n}`],
@@ -336,14 +337,14 @@ export const FLIESEN_CALCS: CalcDef[] = [
   },
   {
     id: 'diagonal', title: 'Diagonalverlegung', group: 'Fliesen & Boden',
-    formula: ['Bedarf = Fläche · (1 + Zuschlag)', 'Fliesen = aufrunden(Bedarf / Fliesenfläche)', 'Diagonalmaß = √(L² + B²)'],
-    inputs: [num('a', 'Fläche', 'm²', 12), num('fl', 'Fliesenlänge L', 'mm', 600), num('fb', 'Fliesenbreite B', 'mm', 600), pct('z', 'Verschnittzuschlag', 15)],
-    compute: ({ a, fl, fb, z }) => {
-      const need = a * (1 + z / 100);
-      const tile = (fl * fb) / 1e6;
+    formula: ['Bedarf = Fläche · (1 + Zuschlag)', 'Fliesen = aufrunden(Bedarf / ((L + Fuge) · (B + Fuge)))', 'Diagonalmaß = √(L² + B²)'],
+    inputs: [num('a', 'Fläche', 'm²', 12), num('fl', 'Fliesenlänge L', 'mm', 600), num('fb', 'Fliesenbreite B', 'mm', 600), pct('z', 'Verschnittzuschlag', 15), num('fu', 'Fugenbreite (0 = ohne Fuge, sichere Seite)', 'mm', 0, { minExclusive: false })],
+    compute: ({ a, fl, fb, z, fu = 0 }) => {
+      const t = tilesForArea({ area: a, length: fl, width: fb, joint: fu, wastePercent: z });
+      const need = t.areaWithWaste, tile = t.gridArea;
       return {
-        outputs: [{ label: 'Fliesen', value: up(need / tile), kind: 'count', primary: true }, { label: 'Bedarf inkl. Zuschlag', value: need, kind: 'custom', unit: 'm²', decimals: 2 }, { label: 'Diagonalmaß der Fliese', value: Math.hypot(fl, fb), kind: 'custom', unit: 'mm', decimals: 1 }],
-        steps: [`Bedarf = ${f(a)} · (1 + ${f(z)} %) = ${f(need, 2)} m²`, `Fliesen = aufrunden(${f(need, 2)} / ${f(tile, 4)}) = ${up(need / tile)}`, `Diagonalmaß = √(${f(fl)}² + ${f(fb)}²) = ${f(Math.hypot(fl, fb), 1)} mm`],
+        outputs: [{ label: 'Fliesen', value: t.count, kind: 'count', primary: true }, { label: 'Bedarf inkl. Zuschlag', value: need, kind: 'custom', unit: 'm²', decimals: 2 }, { label: 'Diagonalmaß der Fliese', value: Math.hypot(fl, fb), kind: 'custom', unit: 'mm', decimals: 1 }],
+        steps: [`Bedarf = ${f(a)} · (1 + ${f(z)} %) = ${f(need, 2)} m²`, `Fliesen = aufrunden(${f(need, 2)} / ${f(tile, 4)}) = ${t.count}`, `Diagonalmaß = √(${f(fl)}² + ${f(fb)}²) = ${f(Math.hypot(fl, fb), 1)} mm`],
         notes: ['Bei diagonaler Verlegung fällt an allen Rändern Verschnitt an; verbreitet werden etwa 15 % Zuschlag angesetzt (Erfahrungswert, raumabhängig). Das Diagonalmaß ist der Achsabstand der Fliesenspitzen in Wandrichtung (ohne Fuge) und hilft beim Einteilen.'],
       };
     },

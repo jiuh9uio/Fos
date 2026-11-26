@@ -9,7 +9,7 @@ import { fmtArea, fmtLength } from '../core/units';
 import { useSettings } from '../store/settings';
 import { useModuleState } from '../store/useModuleState';
 import { Card, Errors, Notice, NumField, SaveBar, SelectField, Steps } from '../ui/components';
-import { attempt, PlanFrame, ShopCard, Slider } from './FloorShared';
+import { attempt, PlanFrame, ShopCard, Slider, TileQuickCalcLink } from './FloorShared';
 
 export const PLANNER_MODULE = 'boden-planer';
 type Covering = 'fliesen' | 'parkett' | 'dielen' | 'platten';
@@ -321,12 +321,15 @@ export function FloorPlanner({ initialPattern }: { initialPattern?: string | nul
             <div className="form-grid no-print">
               <NumField label="Stück je Paket" value={s.tileShop.perPack} onChange={(v) => patch({ tileShop: { ...s.tileShop, perPack: v } })} help="0 = Einzelstücke" />
               <NumField label="Kleberverbrauch" unit="kg/m²" value={s.tileShop.adhesivePerM2} onChange={(v) => patch({ tileShop: { ...s.tileShop, adhesivePerM2: v } })} help="laut Datenblatt" />
+              <NumField label="Zuschlag Kleber" unit="%" value={s.tileShop.adhesiveWastePercent} onChange={(v) => patch({ tileShop: { ...s.tileShop, adhesiveWastePercent: v } })} help="0 = Verbrauch laut Datenblatt" />
               <NumField label="Fugentiefe" length value={s.tileShop.jointDepth} onChange={(v) => patch({ tileShop: { ...s.tileShop, jointDepth: v } })} help="etwa Fliesendicke" />
               <NumField label="Dichte Fugenmörtel" unit="kg/dm³" value={s.tileShop.groutDensity} onChange={(v) => patch({ tileShop: { ...s.tileShop, groutDensity: v } })} help="laut Datenblatt" />
+              <NumField label="Zuschlag Fugenmörtel" unit="%" value={s.tileShop.groutWastePercent} onChange={(v) => patch({ tileShop: { ...s.tileShop, groutWastePercent: v } })} help="0 = Verbrauch laut Datenblatt" />
               <NumField label="Türbreiten zusammen" length value={s.tileShop.doorWidth} onChange={(v) => patch({ tileShop: { ...s.tileShop, doorWidth: v } })} />
               <NumField label="Länge Sockelfliese" length value={s.tileShop.skirtingTileLength} onChange={(v) => patch({ tileShop: { ...s.tileShop, skirtingTileLength: v } })} help="0 = kein Sockel" />
             </div>
           )}
+          {s.covering === 'fliesen' && <TileQuickCalcLink />}
           {(s.covering === 'parkett' || s.covering === 'dielen') && (
             <div className="form-grid no-print">
               <NumField label="Stück je Paket" value={s.floorShop.perPack} onChange={(v) => patch({ floorShop: { ...s.floorShop, perPack: v } })} help="0 = Einzelstücke" />

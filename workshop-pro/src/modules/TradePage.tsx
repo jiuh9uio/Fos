@@ -37,7 +37,7 @@ const pick = (...ids: string[]) => ids.map((id) => AUSBAU_CALCS.find((c) => c.id
 export const BAU_TABS: TradeTab[] = [
   { id: 'rohbau', label: 'Rohbau', calcs: [...BAU_CALCS, ...pick('beton')], notice: 'Mengenermittlung. Statische Nachweise, Bewehrungsplanung und Treppen nach Bauordnung sind Fachplanung und werden hier nicht ersetzt.' },
   { id: 'maler', label: 'Maler', calcs: [...pick('farbe', 'wandflaeche'), ...MALER_CALCS] },
-  { id: 'fliesen', label: 'Fliesen & Boden', calcs: [...pick('fliesen'), ...FLIESEN_CALCS], more: { path: '/boden', label: 'Boden & Terrasse planen', text: 'Raum zeichnen, Verlegeplan und komplette Materialliste – genauer als die Schnellrechner hier.' } },
+  { id: 'fliesen', label: 'Fliesen & Boden', calcs: [...pick('fliesen'), ...FLIESEN_CALCS], more: { path: '/boden?muster=fliesen', label: 'Boden & Terrasse planen', text: 'Raum zeichnen, Verlegeplan und komplette Materialliste – genauer als die Schnellrechner hier.' } },
   { id: 'dach', label: 'Dach & Fassade', calcs: DACH_CALCS },
   { id: 'fenster', label: 'Türen & Fenster', calcs: FENSTER_CALCS },
   { id: 'garten', label: 'Garten', calcs: GARTEN_CALCS },

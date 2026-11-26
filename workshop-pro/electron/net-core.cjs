@@ -174,7 +174,14 @@ function lineFrom(common = {}, dsl = null, stats = null) {
     crc: stats ? num(stats.NewCRCErrors) : null, fec: stats ? num(stats.NewFECErrors) : null,
   };
 }
-const eventKey = (e) => `${e.stamp}|${e.text}`;
+/**
+ * Zusammengefasste Meldungen tragen einen mitlaufenden Zähler am Ende („… [3 Meldungen seit 12.11.26 10:00:01]“,
+ * englische Oberfläche „… [3 messages since …]“). Der Zähler ändert sich bei jedem Lesen – für den Abgleich wird er
+ * abgeschnitten, damit derselbe Eintrag nicht erneut als „neu“ erscheint.
+ */
+const COUNTER_SUFFIX = /\s*\[\s*\d+\s+(?:Meldungen|messages)\s+(?:seit|since)\b[^\]]*\]\s*$/i;
+const eventText = (text) => String(text || '').replace(COUNTER_SUFFIX, '').trim();
+const eventKey = (e) => `${e.stamp}|${eventText(e.text)}`;
 
 /* ---------- Dienst ---------- */
 const CHECK_URLS = ['https://api.github.com/zen', 'https://www.cloudflare.com/cdn-cgi/trace'];
@@ -236,9 +243,20 @@ function createNet({ file, fetchFn = fetch, crypt, now = () => new Date() }) {
     const r = await tr064(fetchFn, c, '/upnp/control/deviceinfo', 'urn:dslforum-org:service:DeviceInfo:1', 'GetDeviceLog', 10_000);
     if (r.NewDeviceLog === undefined) throw new Tr064Error('Die FRITZ!Box hat kein Ereignisprotokoll geliefert. Hat der Benutzer das Recht „FRITZ!Box Einstellungen“?');
     const fresh = parseDeviceLog(r.NewDeviceLog);
-    const known = store.get().boxEvents || [];
-    const keys = new Set(known.map(eventKey)), t = now().toISOString();
-    const added = fresh.filter((e) => !keys.has(eventKey(e))).map((e) => ({ ...e, seenAt: t }));
+    const t = now().toISOString();
+    // gleicher Eintrag (Zähler „[N Meldungen seit …]“ ignoriert): gespeicherten behalten, Text aber auf den neuesten Stand bringen
+    const latest = new Map();
+    for (const e of fresh) if (!latest.has(eventKey(e))) latest.set(eventKey(e), e);
+    const keys = new Set(), known = [];
+    for (const e of store.get().boxEvents || []) {
+      const k = eventKey(e);
+      if (keys.has(k)) continue; // früher doppelt gespeicherte Zählerstände zusammenfassen
+      keys.add(k);
+      const f = latest.get(k);
+      known.push(f && f.text !== e.text ? { ...e, text: f.text, kind: f.kind } : e);
+    }
+    const added = [];
+    for (const [k, e] of latest) if (!keys.has(k)) added.push({ ...e, seenAt: t });
     const first = known.length === 0; // beim ersten Lesen ist nichts „neu“
     const all = [...added.map((e) => (first ? { ...e, seenAt: '' } : e)), ...known]
       .sort((a, b) => (b.at || '').localeCompare(a.at || ''))
@@ -398,4 +416,4 @@ function createNet({ file, fetchFn = fetch, crypt, now = () => new Date() }) {
   };
 }
 
-module.exports = { createNet, parseDeviceLog, classifyEvent, lineFrom, decodeXml, parseNeighbors, parseGateway, digestHeader, isPrivateIp, normMac, Tr064Error, tr064 };
+module.exports = { createNet, parseDeviceLog, classifyEvent, eventKey, lineFrom, decodeXml, parseNeighbors, parseGateway, digestHeader, isPrivateIp, normMac, Tr064Error, tr064 };

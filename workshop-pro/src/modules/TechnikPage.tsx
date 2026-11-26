@@ -1,4 +1,4 @@
-import { AUSBAU_CALCS, ELECTRO_CALCS, ELECTRO_EXTRA, SHK_CALCS, TORQUE_CALCS } from '../calc/technik';
+import { AUSBAU_CALCS, ELECTRO_CALCS, ELECTRO_EXTRA, renameCalcIds, SHK_CALCS, TORQUE_CALCS } from '../calc/technik';
 import { useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { writeDraft } from '../store/projects';
@@ -80,7 +80,8 @@ function ElectroInfo() {
 }
 
 export default function TechnikPage() {
-  const { state, patch } = useModuleState<TechState>(TECH_MODULE, DEFAULTS);
+  // umbenannte Rechner-IDs („hebel“ → „drehmoment-hebel“) in älteren Arbeitsständen und gespeicherten Berechnungen übernehmen
+  const { state, patch } = useModuleState<TechState>(TECH_MODULE, DEFAULTS, (raw, d) => ({ ...d, ...renameCalcIds(raw as Partial<TechState>) }));
   // gespeicherte Berechnungen enthalten nur calcId: passenden Reiter ableiten
   const tabOfCalc = (Object.keys(SETS) as CalcTab[]).find((t) => SETS[t].some((c) => c.id === state.calcId));
   const [params, setParams] = useSearchParams();

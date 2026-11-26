@@ -133,9 +133,9 @@ describe('Mechanik', () => {
     expect(run(MECHANIK_CALCS, 'hebel')).toEqual([1600, 8, 160]);
   });
 
-  it('Erklärtexte passen zum Rechner (gleiche id „hebel“ in Drehmoment und Mechanik)', () => {
+  it('Erklärtexte passen zum Rechner (Hebelgesetz in Mechanik, Drehmoment-Hebel unter Haustechnik)', () => {
     const lever = MECHANIK_CALCS.find((c) => c.id === 'hebel')!;
-    const wrench = TORQUE_CALCS.find((c) => c.id === 'hebel')!;
+    const wrench = TORQUE_CALCS.find((c) => c.id === 'drehmoment-hebel')!;
     // Hebelgesetz rechnet die Kraft F2, nicht das Drehmoment am Schlüssel
     expect(calcHint(lever)).not.toBe(calcHint(wrench));
     expect(calcHint(lever)).toMatch(/Kraft/);

@@ -15,6 +15,7 @@
 import { CalcError, requireNonNegative, requirePositive } from '../core/num';
 import { boxesArea, clipToBox, polyArea, roomBoxes, type Box, type Pt, type Room } from './flooring';
 import { clipConvex, polyBox } from './polygeo';
+import { withWaste } from './tiles';
 
 export type PatternId =
   | 'fischgraet1' | 'fischgraet2' | 'fischgraet3'
@@ -309,10 +310,10 @@ export function layPattern(i: PatternInput): PatternResult {
       }
     }
   }
-  const f = 1 + i.wastePercent / 100;
+  // gleiche Zuschlagsregel wie in den Fliesen-Schnellrechnern (calc/tiles.ts): aufrunden(Stück · (1 + Zuschlag))
   const kinds: KindCount[] = geo.kinds.map((k) => {
     const c = counts.get(k.key)!;
-    return { ...k, ...c, need: Math.ceil((c.full + c.cut) * f - 1e-9) };
+    return { ...k, ...c, need: withWaste(c.full + c.cut, i.wastePercent) };
   });
   const full = kinds.reduce((s, k) => s + k.full, 0), cut = kinds.reduce((s, k) => s + k.cut, 0);
   const purchaseArea = kinds.reduce((s, k) => s + k.need * k.area, 0);

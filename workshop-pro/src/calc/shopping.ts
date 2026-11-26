@@ -5,6 +5,7 @@
  */
 import { CalcError } from '../core/num';
 import type { DeckInput, DeckResult } from './deck';
+import { skirtingTiles, tileAdhesive, tileGrout } from './tiles';
 
 export interface ShopItem { key: string; group: string; name: string; qty: number; unit: string; detail: string; /** Preis je Einheit in € (vom Nutzer eingetragen) */ price?: number }
 
@@ -79,32 +80,37 @@ export interface TileShopOptions {
   /** Kleberverbrauch kg/m² (Datenblatt, zur Zahnung passend) */
   adhesivePerM2: number;
   adhesiveBag: number; groutBag: number;
+  /** Zuschläge in % auf Kleber und Fugenmörtel (wie in den Schnellrechnern „Fliesenkleber“/„Fugenmörtel“); 0 = Verbrauch laut Datenblatt unverändert */
+  adhesiveWastePercent: number; groutWastePercent: number;
   perPack: number;
   /** Sockel aus Sockelfliesen dieser Länge; 0 = kein Sockel */
   skirtingTileLength: number;
+  /** Verschnittzuschlag Sockelfliesen in % */
+  skirtingWastePercent: number;
   doorWidth: number;
 }
-export const TILE_SHOP_DEFAULTS: TileShopOptions = { tileLength: 600, tileWidth: 300, jointWidth: 3, jointDepth: 8, groutDensity: 1.6, adhesivePerM2: 3.5, adhesiveBag: 25, groutBag: 5, perPack: 0, skirtingTileLength: 0, doorWidth: 900 };
+export const TILE_SHOP_DEFAULTS: TileShopOptions = { tileLength: 600, tileWidth: 300, jointWidth: 3, jointDepth: 8, groutDensity: 1.6, adhesivePerM2: 3.5, adhesiveBag: 25, groutBag: 5, adhesiveWastePercent: 0, groutWastePercent: 0, perPack: 0, skirtingTileLength: 0, skirtingWastePercent: 10, doorWidth: 900 };
 
 export function tileShopping(need: number, netArea: number, room: { length: number; width: number } | { perimeter: number }, o: TileShopOptions): ShopItem[] {
   for (const [v, n] of [[o.tileLength, 'Fliesenlänge'], [o.tileWidth, 'Fliesenbreite'], [o.jointDepth, 'Fugentiefe'], [o.groutDensity, 'Dichte Fugenmörtel'], [o.adhesivePerM2, 'Kleberverbrauch'], [o.adhesiveBag, 'Sackgröße Kleber'], [o.groutBag, 'Gebinde Fugenmörtel']] as const) if (!(v > 0)) throw new CalcError(`${n} muss größer als 0 sein.`);
   if (!(o.jointWidth >= 0)) throw new CalcError('Fugenbreite muss ≥ 0 sein.');
+  for (const [v, n] of [[o.adhesiveWastePercent, 'Zuschlag Kleber'], [o.groutWastePercent, 'Zuschlag Fugenmörtel'], [o.skirtingWastePercent, 'Zuschlag Sockelfliesen']] as const) if (!(v >= 0)) throw new CalcError(`${n} muss ≥ 0 sein.`);
   if (!Number.isInteger(o.perPack) || o.perPack < 0) throw new CalcError('Stück je Paket muss eine ganze Zahl ≥ 0 sein (0 = einzeln).');
   const a = netArea / 1e6;
   const items: ShopItem[] = [{ key: 'fliese', group: 'Fliesen', name: `Fliese ${fm(o.tileLength, 0)} × ${fm(o.tileWidth, 0)} mm`, qty: need, unit: 'Stück', detail: `${fm((need * o.tileLength * o.tileWidth) / 1e6, 2)} m² inkl. Verschnittzuschlag` }];
   if (o.perPack > 0) items.push({ key: 'paket', group: 'Fliesen', name: `Pakete zu ${o.perPack} Stück`, qty: up(need / o.perPack), unit: 'Pakete', detail: 'gleiche Charge / gleiches Brandzeichen kaufen' });
-  const glue = a * o.adhesivePerM2;
-  items.push({ key: 'kleber', group: 'Verlegematerial', name: `Fliesenkleber, ${fm(o.adhesiveBag, 0)}-kg-Sack`, qty: up(glue / o.adhesiveBag), unit: 'Säcke', detail: `${fm(glue, 1)} kg = ${fm(a, 2)} m² · ${fm(o.adhesivePerM2, 2)} kg/m² (Eingabe laut Datenblatt)` });
+  const zs = (p: number) => (p > 0 ? ` · (1 + ${fm(p)} %)` : '');
+  const glue = tileAdhesive({ area: a, perM2: o.adhesivePerM2, wastePercent: o.adhesiveWastePercent, bag: o.adhesiveBag });
+  items.push({ key: 'kleber', group: 'Verlegematerial', name: `Fliesenkleber, ${fm(o.adhesiveBag, 0)}-kg-Sack`, qty: glue.bags, unit: 'Säcke', detail: `${fm(glue.kg, 1)} kg = ${fm(a, 2)} m² · ${fm(o.adhesivePerM2, 2)} kg/m²${zs(o.adhesiveWastePercent)} (Eingabe laut Datenblatt)` });
   if (o.jointWidth > 0) {
-    const perM2 = ((o.tileLength + o.tileWidth) / (o.tileLength * o.tileWidth)) * o.jointWidth * o.jointDepth * o.groutDensity;
-    const grout = a * perM2;
-    items.push({ key: 'fuge', group: 'Verlegematerial', name: `Fugenmörtel, ${fm(o.groutBag, 0)}-kg-Gebinde`, qty: up(grout / o.groutBag), unit: 'Gebinde', detail: `${fm(grout, 2)} kg = ${fm(a, 2)} m² · ${fm(perM2, 3)} kg/m² (Fuge ${fm(o.jointWidth)} × ${fm(o.jointDepth)} mm, Dichte ${fm(o.groutDensity, 2)} kg/dm³)` });
+    const grout = tileGrout({ area: a, length: o.tileLength, width: o.tileWidth, joint: o.jointWidth, depth: o.jointDepth, density: o.groutDensity, wastePercent: o.groutWastePercent, bag: o.groutBag });
+    items.push({ key: 'fuge', group: 'Verlegematerial', name: `Fugenmörtel, ${fm(o.groutBag, 0)}-kg-Gebinde`, qty: grout.units, unit: 'Gebinde', detail: `${fm(grout.kg, 2)} kg = ${fm(a, 2)} m² · ${fm(grout.perM2, 3)} kg/m²${zs(o.groutWastePercent)} (Fuge ${fm(o.jointWidth)} × ${fm(o.jointDepth)} mm, Dichte ${fm(o.groutDensity, 2)} kg/dm³)` });
     items.push({ key: 'kreuz', group: 'Verlegematerial', name: `Fliesenkreuze ${fm(o.jointWidth)} mm`, qty: need * 2, unit: 'Stück', detail: 'etwa zwei je Fliese; bei Nivelliersystem entsprechend dessen Angabe' });
   }
   const run = ('perimeter' in room ? room.perimeter : 2 * (room.length + room.width)) - o.doorWidth;
   if (run <= 0) throw new CalcError('Die Türbreiten sind größer als der Raumumfang.');
   items.push({ key: 'silikon', group: 'Verlegematerial', name: 'Silikon für Anschluss- und Bewegungsfugen', qty: up1(run / 1000), unit: 'm', detail: 'umlaufende Randfuge; Kartuschen laut Ergiebigkeit auf dem Gebinde' });
-  if (o.skirtingTileLength > 0) items.push({ key: 'sockel', group: 'Fliesen', name: `Sockelfliese ${fm(o.skirtingTileLength, 0)} mm`, qty: up((run / o.skirtingTileLength) * 1.1), unit: 'Stück', detail: `${fm(run / 1000, 2)} m Umfang ohne Türen + 10 %` });
+  if (o.skirtingTileLength > 0) items.push({ key: 'sockel', group: 'Fliesen', name: `Sockelfliese ${fm(o.skirtingTileLength, 0)} mm`, qty: skirtingTiles(run, o.skirtingTileLength, o.skirtingWastePercent), unit: 'Stück', detail: `${fm(run / 1000, 2)} m Umfang ohne Türen + ${fm(o.skirtingWastePercent)} %` });
   return items;
 }
 

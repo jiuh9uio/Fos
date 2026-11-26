@@ -349,6 +349,8 @@ Object.assign(SCENES, {
 } satisfies Record<string, Scene>);
 const wrenchOrBeam: Scene = (c) => (c.v.f1 !== undefined ? leverBeam(c) : ok(c.v.f, c.v.l) ? (() => { const w = wrench(`${c.t('f', 'Kraft ')} · ${c.t('l', 'Hebel ')}`, 92); w.boxes.push({ key: 'kraft', x: 82, y: 12, z: -2, w: 4, h: 14, d: 4, c: 'hot' }); return w; })() : null);
 SCENES.hebel = wrenchOrBeam;
+// Drehmoment aus Kraft und Hebelarm (Haustechnik, früher ebenfalls „hebel“)
+SCENES['drehmoment-hebel'] = wrenchOrBeam;
 
 /**
  * Bohren: Werkstück mit Bohrloch (verdeckte Kontur an der Vorderseite), Späne, der gewählte Bohrertyp in seiner

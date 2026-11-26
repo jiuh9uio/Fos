@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import { ChevronRight } from 'lucide-react';
 import type { ShopItem } from '../calc/shopping';
 import { CalcError, fmt } from '../core/num';
 import { Card, Errors } from '../ui/components';
@@ -55,3 +57,16 @@ export function Slider({ label, value, min, max, onChange }: { label: string; va
   );
 }
 
+
+/** Pfad der Fliesen-Schnellrechner unter „Bau & Ausbau“ (Reiter „Fliesen & Boden“, Rechner „Fliesenbedarf“). */
+export const TILE_QUICK_CALC_PATH = '/bau?rechner=fliesen';
+
+/** Verweis auf die Fliesen-Schnellrechner (Gegenstück zum Verweis „Boden & Terrasse planen“ dort). */
+export function TileQuickCalcLink() {
+  return (
+    <Link to={TILE_QUICK_CALC_PATH} className="choice more-link no-print">
+      <span><strong>Schnellrechner Fliesen</strong><span className="muted small">Fliesenbedarf, Kleber, Fugenmörtel und Sockel nur aus der Fläche – unter „Bau & Ausbau“, gleiche Formeln wie hier.</span></span>
+      <ChevronRight size={20} aria-hidden />
+    </Link>
+  );
+}

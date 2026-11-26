@@ -6,6 +6,7 @@
 import type { CalcDef, InputDef } from '../core/calcdef';
 import { CalcError, fmt } from '../core/num';
 import { COARSE_THREADS } from '../data/threadData';
+import { tilesForArea } from './tiles';
 import { boltTorque, STRENGTH_CLASSES } from './torque';
 
 const num = (key: string, label: string, unit: string, def: number, extra: Partial<InputDef> = {}): InputDef => ({ key, label, kind: 'custom', unit, default: def, min: 0, minExclusive: true, ...extra });
@@ -133,7 +134,8 @@ export const TORQUE_CALCS: CalcDef[] = [
     },
   },
   {
-    id: 'hebel', title: 'Drehmoment aus Kraft und Hebelarm', group: 'Drehmoment',
+    id: 'drehmoment-hebel', title: 'Drehmoment aus Kraft und Hebelarm', group: 'Drehmoment',
+    description: 'Welches Drehmoment du mit Kraft und Schlüssellänge erreichst.',
     formula: ['M = F · l', 'F [N] = m [kg] · 9,81'],
     inputs: [num('f', 'Kraft am Schlüssel', 'N', 200), num('l', 'Hebelarm (Schlüssellänge)', 'mm', 250)],
     compute: (v) => ({
@@ -380,10 +382,10 @@ export const AUSBAU_CALCS: CalcDef[] = [
     formula: ['Fliesen = Fläche / ((Länge + Fuge) · (Breite + Fuge)) · (1 + Zuschlag)'],
     inputs: [num('a', 'Fläche', 'm²', 12), num('fl', 'Fliesenlänge', 'mm', 600), num('fb', 'Fliesenbreite', 'mm', 300), num('fu', 'Fugenbreite', 'mm', 3, { minExclusive: false }), { key: 'z', label: 'Verschnittzuschlag', kind: 'percent', default: 10, min: 0 }, num('pk', 'Fliesen je Paket', 'Stk.', 8)],
     compute: ({ a, fl, fb, fu, z, pk }) => {
-      const per = ((fl + fu) * (fb + fu)) / 1e6;
-      const nn = Math.ceil((a / per) * (1 + z / 100) - 1e-9);
+      const t = tilesForArea({ area: a, length: fl, width: fb, joint: fu, wastePercent: z });
+      const per = t.gridArea, nn = t.count;
       return {
-        outputs: [{ label: 'Fliesen', value: nn, kind: 'count', primary: true }, { label: 'Pakete', value: Math.ceil(nn / pk - 1e-9), kind: 'count' }, { label: 'Fliesenfläche Einkauf', value: (nn * fl * fb) / 1e6, kind: 'custom', unit: 'm²', decimals: 2 }],
+        outputs: [{ label: 'Fliesen', value: nn, kind: 'count', primary: true }, { label: 'Pakete', value: Math.ceil(nn / pk - 1e-9), kind: 'count' }, { label: 'Fliesenfläche Einkauf', value: t.purchaseArea, kind: 'custom', unit: 'm²', decimals: 2 }],
         steps: [`Fläche je Fliese inkl. Fuge = ${f(per, 4)} m²`, `${f(a)} / ${f(per, 4)} · (1 + ${f(z)} %) = ${nn} Fliesen`],
         notes: ['Üblich sind ca. 10 % Zuschlag bei gerader, 15 % bei diagonaler Verlegung (Erfahrungswerte).'],
       };
@@ -403,3 +405,25 @@ export const AUSBAU_CALCS: CalcDef[] = [
     },
   },
 ];
+
+/**
+ * Umbenannte Rechner-IDs unter Haustechnik (alt → neu). „hebel“ war doppelt vergeben (Drehmoment hier und
+ * Hebelgesetz unter Metall & Mechanik); der Drehmoment-Rechner heißt jetzt „drehmoment-hebel“.
+ */
+export const RENAMED_TECH_CALC_IDS: Record<string, string> = { hebel: 'drehmoment-hebel' };
+
+/** Ältere Arbeitsstände und gespeicherte Berechnungen ({ calcId, values }) auf die neuen IDs umschreiben. */
+export function renameCalcIds<T>(raw: T, map: Record<string, string> = RENAMED_TECH_CALC_IDS): T {
+  if (!raw || typeof raw !== 'object') return raw;
+  const r = raw as { calcId?: unknown; values?: unknown };
+  const out: Record<string, unknown> = { ...(raw as object) };
+  if (typeof r.calcId === 'string' && map[r.calcId]) out.calcId = map[r.calcId];
+  if (r.values && typeof r.values === 'object') {
+    const values: Record<string, unknown> = {};
+    // neue ID gewinnt, falls beide vorhanden sind
+    for (const [k, v] of Object.entries(r.values as Record<string, unknown>)) if (!map[k]) values[k] = v;
+    for (const [k, v] of Object.entries(r.values as Record<string, unknown>)) if (map[k] && !(map[k] in values)) values[map[k]] = v;
+    out.values = values;
+  }
+  return out as T;
+}

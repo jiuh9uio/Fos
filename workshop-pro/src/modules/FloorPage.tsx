@@ -10,7 +10,8 @@ import { fmtArea, fmtLength } from '../core/units';
 import { useSettings } from '../store/settings';
 import { useModuleState } from '../store/useModuleState';
 import { FloorPlanner } from './FloorPlanner';
-import { attempt, PlanFrame, ShopCard, Slider } from './FloorShared';
+import { attempt, PlanFrame, ShopCard, Slider, TileQuickCalcLink } from './FloorShared';
+import { tilesForArea } from '../calc/tiles';
 import { Card, Errors, Notice, NumField, PageHeader, SaveBar, SelectField, Stat, Steps, Tabs } from '../ui/components';
 import { Deck3D } from '../ui/Scenes3D';
 
@@ -344,6 +345,8 @@ function Tiles({ s, patch }: { s: FloorState; patch: (p: Partial<FloorState>) =>
   // Raster = Fliese + eine Fugenbreite; gezeichnet wird das Raster, die Fuge liegt auf den Linien
   const { value: r, error } = attempt(() => layPattern({ pattern: t.pattern, room: s.room, gap: s.gap, plankLength: o.tileLength + o.jointWidth, plankWidth: o.tileWidth + o.jointWidth, direction: t.direction, diagonal: t.diagonal, offsetX: t.offsetX, offsetY: t.offsetY, wastePercent: t.wastePercent }));
   const need = r ? r.kinds[0].need : 0;
+  // Gegenprobe mit der Flächenformel der Schnellrechner (calc/tiles.ts) – ohne Verlegeplan, ohne Zuschnitt-Zählung
+  const byArea = r ? attempt(() => tilesForArea({ area: r.netArea / 1e6, length: o.tileLength, width: o.tileWidth, joint: o.jointWidth, wastePercent: t.wastePercent })).value : undefined;
   const shop = r ? attempt(() => tileShopping(need, r.netArea, s.room, o)) : { value: undefined, error: undefined };
   const span = Math.max(50, Math.round(o.tileLength / 5) * 5);
   return (
@@ -380,20 +383,25 @@ function Tiles({ s, patch }: { s: FloorState; patch: (p: Partial<FloorState>) =>
             <PatternSvg r={r} room={s.room} flat />
           </PlanFrame>
           {r.warnings.map((w, i) => <Notice key={i} kind="warn">{w}</Notice>)}
+          {byArea && <p className="muted small" data-by-area>Nur aus der Fläche gerechnet (wie der Schnellrechner „Fliesenbedarf“): {byArea.count} Fliesen. Der Verlegeplan zählt jeden Zuschnitt als eigene Fliese und liegt deshalb meist darüber.</p>}
           <Steps steps={r.steps} formula={['Rastermaß = Fliesenmaß + Fugenbreite', 'Bedarf = aufrunden((ganze + angeschnittene) · (1 + Zuschlag))']} />
         </Card>
       )}
+      <TileQuickCalcLink />
       {r && (
         <ShopCard title={`Fliesen ${fmt(s.room.length / 1000, 2)} × ${fmt(s.room.width / 1000, 2)} m`} source="Fliesen" items={shop.value ?? null} error={shop.error}>
           <div className="form-grid no-print">
             <NumField label="Stück je Paket" value={o.perPack} onChange={(v) => setO({ perPack: v })} help="0 = Einzelstücke" />
             <NumField label="Kleberverbrauch" unit="kg/m²" value={o.adhesivePerM2} onChange={(v) => setO({ adhesivePerM2: v })} help="laut Datenblatt, zur Zahnung passend" />
             <NumField label="Sackgröße Kleber" unit="kg" value={o.adhesiveBag} onChange={(v) => setO({ adhesiveBag: v })} />
+            <NumField label="Zuschlag Kleber" unit="%" value={o.adhesiveWastePercent} onChange={(v) => setO({ adhesiveWastePercent: v })} help="0 = Verbrauch laut Datenblatt" />
             <NumField label="Fugentiefe" length value={o.jointDepth} onChange={(v) => setO({ jointDepth: v })} help="etwa Fliesendicke" />
             <NumField label="Dichte Fugenmörtel" unit="kg/dm³" value={o.groutDensity} onChange={(v) => setO({ groutDensity: v })} help="laut Datenblatt" />
             <NumField label="Gebinde Fugenmörtel" unit="kg" value={o.groutBag} onChange={(v) => setO({ groutBag: v })} />
+            <NumField label="Zuschlag Fugenmörtel" unit="%" value={o.groutWastePercent} onChange={(v) => setO({ groutWastePercent: v })} help="0 = Verbrauch laut Datenblatt" />
             <NumField label="Türbreiten zusammen" length value={o.doorWidth} onChange={(v) => setO({ doorWidth: v })} />
             <NumField label="Länge Sockelfliese" length value={o.skirtingTileLength} onChange={(v) => setO({ skirtingTileLength: v })} help="0 = kein Sockel" />
+            {o.skirtingTileLength > 0 && <NumField label="Zuschlag Sockelfliesen" unit="%" value={o.skirtingWastePercent} onChange={(v) => setO({ skirtingWastePercent: v })} />}
           </div>
           <p className="muted small no-print">Nicht enthalten: Grundierung, Abdichtung in Nassbereichen, Entkopplung, Ausgleichsmasse und Schienen – je nach Untergrund erforderlich.</p>
         </ShopCard>

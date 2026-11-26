@@ -189,7 +189,7 @@ describe('Anzugsmoment (VDI-2230-Ansatz)', () => {
     expect(run(TORQUE_CALCS, 'anzugsmoment')[0]).toBeCloseTo(24.6, 0);
   });
   it('Hebel, Verlängerung, Einheiten', () => {
-    expect(run(TORQUE_CALCS, 'hebel', { f: 200, l: 250 })[0]).toBe(50);
+    expect(run(TORQUE_CALCS, 'drehmoment-hebel', { f: 200, l: 250 })[0]).toBe(50);
     expect(run(TORQUE_CALCS, 'verlaengerung', { m: 40, l: 300, e: 100 })[0]).toBeCloseTo(30, 9);
     expect(run(TORQUE_CALCS, 'moment-einheiten', { nm: 100 })[0]).toBeCloseTo(73.756, 3);
   });

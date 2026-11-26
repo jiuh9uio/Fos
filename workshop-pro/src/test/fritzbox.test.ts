@@ -9,7 +9,7 @@ import type { BoxEvent, LineSample } from '../store/net';
 
 type Ev = { at: string | null; stamp: string; text: string; kind: string; seenAt?: string };
 type Net = {
-  parseDeviceLog: (t: string) => Ev[]; classifyEvent: (t: string) => string;
+  parseDeviceLog: (t: string) => Ev[]; classifyEvent: (t: string) => string; eventKey: (e: { stamp: string; text: string }) => string;
   createNet: (o: { file: string; fetchFn: (u: string, o?: unknown) => Promise<Response>; now?: () => Date }) => {
     fritzSave: (v: unknown) => unknown; fritzLog: () => Promise<{ events: Ev[]; added: number }>; boxTick: () => Promise<string>;
     fritzLine: (f?: boolean) => Promise<{ line: Record<string, unknown>; history: unknown[] }>; alert: () => { events: Ev[] };
@@ -57,6 +57,29 @@ describe('FRITZ!Box: Ereignisprotokoll und Leitung', () => {
     expect(n.alert().events.map((e) => e.text)).toEqual(['Internetverbindung wurde getrennt.']);
     t = new Date('2026-11-24T11:30:00Z');
     expect(n.alert().events).toHaveLength(0); // nach einer Stunde kein Hinweis mehr
+  });
+
+  it('zusammengefasste Meldungen mit wechselndem Zähler „[N Meldungen seit …]“ werden nicht doppelt und nicht als neu geführt', async () => {
+    const line = (n: number) => `24.11.26 08:00:00 WLAN-Anmeldung ist gescheitert. [${n} Meldungen seit 24.11.26 07:00:01]`;
+    expect(net.eventKey({ stamp: 'x', text: 'A [3 Meldungen seit 12.11.26 10:00:01]' })).toBe(net.eventKey({ stamp: 'x', text: 'A [4 Meldungen seit 12.11.26 10:00:01]' }));
+    expect(net.eventKey({ stamp: 'x', text: 'A [3 messages since 11/12/26 10:00:01]' })).toBe(net.eventKey({ stamp: 'x', text: 'A' }));
+    expect(net.eventKey({ stamp: 'x', text: 'A [Gast]' })).not.toBe(net.eventKey({ stamp: 'x', text: 'A' }));
+    const st = { log: `${line(3)}\n24.11.26 07:30:00 Internetverbindung wurde erfolgreich hergestellt.`, dsl: true };
+    let t = new Date('2026-11-24T10:00:00Z');
+    const n = net.createNet({ file: file(), fetchFn: fakeBox(st), now: () => t });
+    n.fritzSave({ enabled: true, host: '192.168.178.1', user: 'hm', password: 'x' });
+    expect((await n.fritzLog()).added).toBe(0);
+    st.log = `${line(5)}\n24.11.26 07:30:00 Internetverbindung wurde erfolgreich hergestellt.`;
+    t = new Date('2026-11-24T10:06:00Z');
+    const r = await n.fritzLog();
+    expect(r.added).toBe(0);
+    expect(r.events).toHaveLength(2);
+    expect(r.events[0].text).toBe(line(5).slice(18)); // gespeicherter Text ist der zuletzt gelesene
+    expect(r.events[0].seenAt).toBe('');
+    expect(n.alert().events).toHaveLength(0);
+    // englische Oberfläche
+    st.log = '24.11.26 08:00:00 WLAN-Anmeldung ist gescheitert. [6 messages since 24.11.26 07:00:01]';
+    expect((await n.fritzLog()).added).toBe(0);
   });
 
   it('DSL-Werte: Sync in kbit/s, Störabstand/Dämpfung aus Zehntel dB; Verlauf alle 15 Minuten', async () => {
