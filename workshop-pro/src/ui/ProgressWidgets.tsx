@@ -1,9 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Flame, Target, Trophy } from 'lucide-react';
+import { Award, BadgeCheck, CalendarCheck, CheckCheck, Crosshair, Flame, GraduationCap, Hammer, Link2, Lock, Medal, Moon, Rocket, ScrollText, Shield, Sunrise, Target, Trophy, Wrench, type LucideIcon } from 'lucide-react';
 import { BADGES, DAILY_GOAL, dayKey, lastDays, levelOf, liveStreak } from '../calc/progress';
 import { useProgress } from './reward';
 import { PageHeader } from './components';
+
+/** Sachliche Symbole statt Emojis. */
+const BADGE_ICON: Record<string, LucideIcon> = { erster: BadgeCheck, zehn: Wrench, fuenfzig: Hammer, hundert: Medal, fuenfhundert: Rocket, haken100: CheckCheck, gross: Award, gross10: Trophy, serie3: Flame, serie7: CalendarCheck, serie30: Link2, ziel: Target, ziel10: Crosshair, frueh: Sunrise, spaet: Moon, wochenende: Shield, geselle: ScrollText, meister: GraduationCap };
+export function BadgeIcon({ id, size = 18, locked }: { id: string; size?: number; locked?: boolean }) {
+  const I = locked ? Lock : BADGE_ICON[id] ?? Award;
+  return <span className="badge-ico" aria-hidden><I size={size} /></span>;
+}
 
 /** Ring mit Fortschritt 0–100 %. */
 export function Ring({ pct, size = 88, stroke = 9, children, gold }: { pct: number; size?: number; stroke?: number; children?: React.ReactNode; gold?: boolean }) {
@@ -57,7 +64,7 @@ export function ProgressCard() {
       <Ring pct={goalPct} size={70} stroke={8} gold={goalPct >= 100}><Target size={16} aria-hidden /><span className="pr-small">{Math.min(today, 999)}/{DAILY_GOAL}</span></Ring>
       <div className="pc-side">
         <span className={`pc-streak ${streak > 1 ? 'hot' : ''}`}><Flame size={18} aria-hidden /><b>{streak}</b> {streak === 1 ? 'Tag' : 'Tage'}</span>
-        {recent.length > 0 && <span className="pc-badges" aria-label="Letzte Abzeichen">{recent.map((b) => <span key={b.id} title={b.title}>{b.icon}</span>)}</span>}
+        {recent.length > 0 && <span className="pc-badges" aria-label="Letzte Abzeichen">{recent.map((b) => <span key={b.id} title={b.title}><BadgeIcon id={b.id} size={14} /></span>)}</span>}
       </div>
     </Link>
   );
@@ -100,7 +107,7 @@ export default function ErfolgePage() {
             const on = !!p.badges[b.id];
             return (
               <div key={b.id} className={`er-badge ${on ? 'on' : ''}`} data-badge={b.id}>
-                <span className="er-badge-ico" aria-hidden>{on ? b.icon : '🔒'}</span>
+                <BadgeIcon id={b.id} size={20} locked={!on} />
                 <strong>{b.title}</strong>
                 <span className="small muted">{b.text}</span>
                 {on && <span className="small er-date">seit {p.badges[b.id].split('-').reverse().join('.')}</span>}

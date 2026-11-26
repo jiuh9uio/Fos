@@ -68,9 +68,9 @@ export function reward(kind: RewardKind, text?: string) {
     const ev: RewardEvent = { id: ++seq, kind, text, xp: step.gained };
     listeners.forEach((fn) => fn(ev));
     const extra: RewardEvent[] = [
-      ...(step.goalReached ? [{ id: ++seq, kind: 'goal' as const, text: 'Tagesziel geschafft!', icon: '🎯' }] : []),
-      ...(step.levelUp ? [{ id: ++seq, kind: 'level' as const, text: `Stufe ${step.levelUp.level}: ${step.levelUp.title}`, icon: '⭐' }] : []),
-      ...step.newBadges.map((b) => ({ id: ++seq, kind: 'badge' as const, text: `Abzeichen: ${b.title}`, icon: b.icon })),
+      ...(step.goalReached ? [{ id: ++seq, kind: 'goal' as const, text: 'Tagesziel geschafft!' }] : []),
+      ...(step.levelUp ? [{ id: ++seq, kind: 'level' as const, text: `Stufe ${step.levelUp.level}: ${step.levelUp.title}` }] : []),
+      ...step.newBadges.map((b) => ({ id: ++seq, kind: 'badge' as const, text: `Abzeichen: ${b.title}` })),
     ];
     extra.forEach((x, i) => window.setTimeout(() => { if (s.sounds) tone([523, 784, 1047, 1319], 0.35, 0.06); listeners.forEach((fn) => fn(x)); }, 650 + i * 900));
   }

@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.68.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.69.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -284,3 +284,11 @@ Alle 39 Seiten im Browser (Handy hell, Tablet dunkel) geprüft; dazu zwei Code-P
 - Außerdem aus: bewegter, unscharfer Hintergrund, Unschärfe-Effekte, weiche Schatten, Animationen, Konfetti; die Raumansicht dreht ohne Animation.
 - Eigene Zeichnungen im Stil von Katalog-Strichzeichnungen – keine Herstellerbilder übernommen.
 - Tests `src/test/leistungsmodus.test.tsx`.
+
+## 0.69.0 – Erscheinungsbild 2.0 „Professionell“
+
+- Ruhigere, sachliche Gestaltung (Block am Ende von `src/ui/styles.css`): gedeckte Farben mit einem dunkleren Grün als Akzent, keine Farbverläufe auf Knöpfen und Flächen, kein Leuchten, kein bewegter Hintergrund; Rundungen 10 px (Karten) bzw. 7 px (Knöpfe, Felder), flache Schatten.
+- Reiter als klassische Registerleiste mit Unterstrich; Seitenleiste mit Markierungsbalken; Überschriften etwas kleiner und weniger fett.
+- Meldungen als sachliche Hinweiskarten mit Farbbalken; Abzeichen und Meldungen mit Linien-Symbolen statt Emojis; Fortschrittskarte und Erfolge-Seite dezent (Gold nur für erreichte Ziele); weniger Konfetti.
+- Schritt-Anzeige im Projekt-Konfigurator: Text über schlanker Leiste (vorher Text im Balken schlecht lesbar).
+- Farbige Bereichssymbole der Startseite bleiben zur Orientierung.

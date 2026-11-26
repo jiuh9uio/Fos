@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Check, PartyPopper } from 'lucide-react';
+import { Award, Check, PartyPopper, Star, Target } from 'lucide-react';
 import { onReward, type RewardEvent } from './reward';
 
 const COLORS = ['#39b54a', '#7ed957', '#ffffff', '#4ea8e8', '#f2c94c', '#ff8a3d'];
@@ -33,7 +33,7 @@ export function RewardLayer() {
       <div className="reward-toasts" role="status" aria-live="polite">
         {events.map((e) => (
           <div key={e.id} className={`reward-toast ${e.kind === 'done' ? 'done' : `big ${e.kind}`}`} data-reward={e.kind}>
-            <span className="reward-icon">{e.icon ? <span aria-hidden className="reward-emoji">{e.icon}</span> : e.kind === 'big' ? <PartyPopper size={20} aria-hidden /> : <Check size={20} aria-hidden />}</span>
+            <span className="reward-icon">{e.kind === 'badge' ? <Award size={20} aria-hidden /> : e.kind === 'level' ? <Star size={20} aria-hidden /> : e.kind === 'goal' ? <Target size={20} aria-hidden /> : e.kind === 'big' ? <PartyPopper size={20} aria-hidden /> : <Check size={20} aria-hidden />}</span>
             <span>{e.text ?? (e.kind === 'big' ? 'Geschafft!' : 'Erledigt')}</span>
             {e.xp ? <span className="reward-xp">+{e.xp} XP</span> : null}
           </div>
