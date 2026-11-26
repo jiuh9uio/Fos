@@ -10,9 +10,10 @@ import { CalcCollection, type CollectionState } from '../ui/CalcCollection';
 import { Card, Notice, PageHeader, Tabs } from '../ui/components';
 import { WebLookup } from '../ui/WebLookup';
 import { CablePanel } from './CablePanel';
+import { ConnectorAdvisor } from './ConnectorAdvisor';
 
 export const TECH_MODULE = 'haustechnik';
-type Tab = 'shk' | 'heizung' | 'lueftung' | 'moment' | 'elektro' | 'leitung' | 'energie';
+type Tab = 'shk' | 'heizung' | 'lueftung' | 'moment' | 'elektro' | 'leitung' | 'verbinden' | 'energie';
 interface TechState extends CollectionState { tab: Tab }
 export const TECH_SETS = {
   shk: [...SHK_CALCS, ...SANITAER_CALCS],
@@ -99,15 +100,15 @@ export default function TechnikPage() {
   }, [moved?.id]);
   useCalcParam(Object.values(SETS).flat(), (calcId) => patch({ calcId, tab: (Object.keys(SETS) as CalcTab[]).find((t) => SETS[t].some((c) => c.id === calcId)) }));
   // gespeicherte Leitungsberechnungen öffnen direkt den Reiter (…?reiter=leitung)
-  const tab: Tab = params.get('reiter') === 'leitung' || state.tab === 'leitung' ? 'leitung' : state.tab && SETS[state.tab].some((c) => c.id === state.calcId) ? state.tab : tabOfCalc ?? 'shk';
+  const tab: Tab = params.get('reiter') === 'verbinden' ? 'verbinden' : params.get('reiter') === 'leitung' || state.tab === 'leitung' ? 'leitung' : state.tab === 'verbinden' ? 'verbinden' : state.tab && SETS[state.tab].some((c) => c.id === state.calcId) ? state.tab : tabOfCalc ?? 'shk';
   return (
     <>
       <PageHeader moduleId={TECH_MODULE} title="Haustechnik" subtitle="Sanitär, Heizung, Lüftung, Drehmoment, Elektro und Energie" />
-      <Tabs value={tab} onChange={(t) => { if (params.has('reiter')) setParams({}, { replace: true }); patch(t === 'leitung' ? { tab: t } : { tab: t, calcId: SETS[t][0].id }); }} tabs={[{ id: 'shk', label: 'Sanitär' }, { id: 'heizung', label: 'Heizung' }, { id: 'lueftung', label: 'Lüftung & Klima' }, { id: 'moment', label: 'Drehmoment' }, { id: 'elektro', label: 'Elektro-Rechner' }, { id: 'leitung', label: 'Leitungsdimensionierung' }, { id: 'energie', label: 'Energie & Kosten' }]} />
+      <Tabs value={tab} onChange={(t) => { if (params.has('reiter')) setParams({}, { replace: true }); patch(t === 'leitung' || t === 'verbinden' ? { tab: t } : { tab: t, calcId: SETS[t][0].id }); }} tabs={[{ id: 'shk', label: 'Sanitär' }, { id: 'heizung', label: 'Heizung' }, { id: 'lueftung', label: 'Lüftung & Klima' }, { id: 'moment', label: 'Drehmoment' }, { id: 'elektro', label: 'Elektro-Rechner' }, { id: 'leitung', label: 'Leitungsdimensionierung' }, { id: 'verbinden', label: 'Klemmen & Crimpen' }, { id: 'energie', label: 'Energie & Kosten' }]} />
       {tab === 'heizung' && <Notice kind="warn">Überschlägige Berechnungen zur Orientierung. Heizlast, Heizflächen und hydraulischer Abgleich nach den Regelwerken (z. B. DIN EN 12831) sind Fachplanung.</Notice>}
       {tab === 'lueftung' && <Notice kind="warn">Physikalische Rechner und Vorabschätzungen. Luftmengen für Aufenthaltsräume und gewerbliche Küchen ergeben sich aus den einschlägigen Regelwerken; für Küchenabluft gelten zusätzlich Brandschutz- und Hygieneanforderungen – die App legt hier keine Sollwerte fest.</Notice>}
       {tab === 'shk' && <Notice>Physikalische Rechner. Für Trinkwasser-, Gas- und Abwasserinstallationen gelten die technischen Regelwerke; Arbeiten an Gas- und Trinkwasseranlagen sind Fachbetrieben vorbehalten.</Notice>}
-      {tab === 'leitung' ? <CablePanel /> : <CalcCollection moduleId={TECH_MODULE} calcs={SETS[tab]} state={state} patch={patch} />}
+      {tab === 'verbinden' ? <ConnectorAdvisor /> : tab === 'leitung' ? <CablePanel /> : <CalcCollection moduleId={TECH_MODULE} calcs={SETS[tab]} state={state} patch={patch} />}
       {(tab === 'elektro' || tab === 'leitung') && <ElectroInfo />}
       {tab === 'moment' && (
         <>

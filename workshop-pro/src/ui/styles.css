@@ -1354,3 +1354,5 @@ h1, h2, .diag-question { overflow-wrap: break-word; }
   .tabs { flex-wrap: wrap; overflow-x: visible; width: auto; }
   .tabs button { flex: 1 1 auto; padding: 0.5rem 0.7rem; }
 }
+/* viele Reiter (z. B. Haustechnik): auch auf Tablet/PC umbrechen statt abschneiden */
+.tabs { flex-wrap: wrap; overflow-x: visible; }

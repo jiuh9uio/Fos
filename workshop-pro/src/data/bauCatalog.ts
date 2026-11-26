@@ -621,7 +621,15 @@ Klingeldraht|Rolle|klingelleitung;fernmeldekabel;telefonkabel|2×2×0,6;4×2×0,
 Netzwerkkabel|Stück|lan kabel;patchkabel;ethernet;cat6|1 m;3 m;5 m;10 m
 Netzwerk-Verlegekabel|m|cat7;installationskabel lan;verlegekabel
 Koaxialkabel|m|antennenkabel;sat kabel;koax
-Aderendhülsen|Packung|aderendhülse;quetschhülsen;kabelhülsen|0,75 mm²;1,5 mm²;2,5 mm²
+Aderendhülsen|Packung|aderendhülse;quetschhülsen;kabelhülsen;aderendhuelsen|0,5 mm²;0,75 mm²;1 mm²;1,5 mm²;2,5 mm²;4 mm²;6 mm²;10 mm²;16 mm²
+Zwillings-Aderendhülsen|Packung|zwillingshülse;twin aderendhülse;doppel aderendhülse|2 × 0,75 mm²;2 × 1 mm²;2 × 1,5 mm²;2 × 2,5 mm²
+Ringkabelschuh isoliert|Packung|ringöse;quetschkabelschuh ring;kabelöse|rot;blau;gelb
+Gabelkabelschuh isoliert|Packung|gabelöse;quetschkabelschuh gabel|rot;blau;gelb
+Flachsteckhülse isoliert|Packung|flachstecker;kabelschuh flach;steckhülse|rot;blau;gelb
+Stoßverbinder isoliert|Packung|quetschverbinder;kabelverbinder crimp;stossverbinder|rot;blau;gelb
+Stiftkabelschuh isoliert|Packung|stiftkabelschuh;pinkabelschuh|rot;blau;gelb
+Crimpzange für Aderendhülsen|Stück|aderendhülsenzange;quetschzange aderendhülse;presszange aderendhülse
+Crimpzange für isolierte Kabelschuhe|Stück|kabelschuhzange;quetschzange kabelschuh;crimpzange rot blau gelb
 Elektro-Installationsrohr|m|leerrohr;flexrohr;wellrohr;panzerrohr|M16;M20;M25
 Kabelkanal|Stück|kabelleiste;kabelabdeckung;leitungskanal|15 × 10 mm;20 × 10 mm;40 × 20 mm
 Kabelbinder|Packung|kabelstrapse;strapse;cable tie;binder|100 mm;200 mm;300 mm

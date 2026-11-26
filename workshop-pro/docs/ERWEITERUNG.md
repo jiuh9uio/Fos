@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.64.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.65.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -237,3 +237,11 @@ Alle 39 Seiten im Browser (Handy hell, Tablet dunkel) geprüft; dazu zwei Code-P
 - **Geräte ↔ Inventar ↔ Räume:** Werkstatt-Maschinen lassen sich mit ihrem Inventar-Eintrag verknüpfen oder dort anlegen (Wartung, Seriennummer, Störungen). Inventar-Geräte haben einen Raum; die Raumansicht zeigt ihre Geräte und Störungen, die Mängelliste enthält Geräte-Störungen („Gerät: …“). Start: eine Zeile „N offene Mängel (x in Räumen, y an Geräten)“.
 - **Fliesen:** eine gemeinsame Rechnung (`src/calc/tiles.ts`) für Bau-Schnellrechner, Einzelraum, Grundriss-Planer und Einkaufsliste; Zuschläge für Kleber, Fugenmörtel und Sockel sind Eingaben. Links in beide Richtungen.
 - **Kleinigkeiten:** Rechner-Kennung `hebel` in Haustechnik heißt `drehmoment-hebel` (alte Entwürfe werden umgeschrieben). FRITZ!Box-Meldungen mit wechselndem Zähler „[N Meldungen seit …]“ werden nicht mehr doppelt gemeldet. Datum („05.03.2026“) und Geldbeträge überall gleich (`core/date.ts`, `money` in `core/num.ts`); gemeinsame Etiketten-Grundeinstellung.
+
+## 0.65.0 – Klemmen & Crimpen
+
+- Neuer Reiter **Haustechnik → Klemmen & Crimpen** (`/haustechnik?reiter=verbinden`, auch auf der Startseite unter „Reparieren & Tauschen“ und in der Suche): Querschnitt (0,5–16 mm²) → starr oder flexibel → „In eine Klemme stecken“, „Leitungen verbinden“ (Anzahl Adern) oder „Kabelschuh / Quetschverbinder“ (Ring, Gabel, Flachsteckhülse, Stoßverbinder, Stift).
+- Ergebnis mit Farbe und Skizze: Aderendhülse nach deutscher Farbreihe (DIN 46228-4) bzw. Zwillingshülse; WAGO 221 (4-/6-mm²-Reihe, 2/3/5 Leiter, mehrere Klemmen mit Brücke) und WAGO 2273 (nur starr 0,5–2,5 mm², Deckelfarbe je Polzahl); isolierte Kabelschuhe rot/blau/gelb (Grenzwert 1,5 mm² zeigt beide), über 6 mm² Rohrkabelschuh. Dazu passende Crimpzange.
+- Werte aus Herstellerangaben (WAGO-Datenblätter 221-412/221-612, 2273; Kabelschuh- und Aderendhülsen-Datenblätter), Recherche 11/2026; Hinweis, dass Packung/Datenblatt gilt und Farbreihen je Hersteller abweichen können.
+- „Auf den Zettel“ legt Teil und Zange auf die Liste „Elektro-Kleinteile (Klemmen & Crimpen)“. Katalog ergänzt: Aderendhülsen 0,5–16 mm², Zwillings-Aderendhülsen, isolierte Ring-/Gabel-/Stift-Kabelschuhe, Flachsteckhülsen, Stoßverbinder, Crimpzangen.
+- Rechnung `src/calc/connectors.ts`, Tests `src/test/klemmen.test.tsx`.
