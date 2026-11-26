@@ -1,7 +1,7 @@
 name: Workshop Pro
 
 # Testet die App und baut das Windows-Programm. Das Ergebnis steht nach dem Lauf
-# unter "Actions → Workshop Pro → Artifacts" zum Download bereit.
+# 3 Tage lang unter "Actions → Workshop Pro → Artifacts" zum Download bereit.
 on:
   push:
     paths: ['workshop-pro/**', '.github/workflows/workshop-pro.yml']
@@ -9,6 +9,11 @@ on:
 
 permissions:
   contents: read
+
+# bei mehreren Pushes kurz hintereinander nur den neuesten Lauf zu Ende bauen
+concurrency:
+  group: workshop-pro-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   windows:
@@ -31,7 +36,5 @@ jobs:
           name: WorkshopPro-Windows
           path: workshop-pro/release/*.exe
           if-no-files-found: error
-      - uses: actions/upload-artifact@v4
-        with:
-          name: WorkshopPro-Web
-          path: workshop-pro/dist
+          # nur kurz aufbewahren – sonst ist der Actions-Speicher (0,5 GB) schnell voll
+          retention-days: 3

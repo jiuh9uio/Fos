@@ -94,10 +94,6 @@ export default function SettingsPage() {
         </div>
         {msg && <Notice kind="error">{msg}</Notice>}
         <p className="muted small">Die Datensicherung enthält alle Einträge: Projekte, Räume und Mängel, Plan, Zähler, Ausleihe, Inventar mit Wartungshistorie, Lager, eigene Werte, Reststücke und Einstellungen. Fotos sind nicht enthalten – sie bleiben auf dem jeweiligen Gerät. Sie ist auch der Weg, den Datenstand auf ein anderes Gerät zu übertragen (z. B. vom PC aufs Handy).</p>
-        <Field label="Web-Adresse der App (für QR-Codes)" help="Nur nötig im Windows-Programm: die Adresse, unter der die Web-App erreichbar ist. Leer = aktuelle Adresse.">
-          <input type="text" value={s.appUrl} placeholder="https://…/werkstatt/" onChange={(e) => updateSettings({ appUrl: e.target.value })} />
-        </Field>
-        <p className="muted small">Nach dem ersten Laden funktioniert die App ohne Internetverbindung (Progressive Web App) und kann über das Browsermenü auf dem Startbildschirm installiert werden.</p>
         <button
           className="btn danger"
           onClick={() => {

@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.67.2 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.67.3 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -269,3 +269,10 @@ Alle 39 Seiten im Browser (Handy hell, Tablet dunkel) geprüft; dazu zwei Code-P
 ## 0.67.2 – Handwerkssymbol
 
 - Programmsymbol jetzt als Handwerkssymbol: Hammer und Schraubenschlüssel gekreuzt auf grünem Grund (statt Einkaufsbildschirm). Gleiche Dateien: `build/icon.svg` → `build/icon.ico`, `electron/icon.png`.
+
+## 0.67.3 – ohne Web-Version
+
+- Die Web-Version wird nicht mehr genutzt. Der Ordner `werkstatt/` bleibt, weil das Windows-Programm dort seine Updates holt (`update.json` und Dateien).
+- GitHub-Build: kein Web-Paket mehr; die .exe wird nur noch 3 Tage aufbewahrt; bei mehreren Pushes kurz hintereinander läuft nur der neueste Build zu Ende (spart Actions-Speicher).
+- Einstellung „Web-Adresse der App (für QR-Codes)“ und der Hinweis zur Browser-Installation entfernt. Update-Quelle ist nur noch die Update-Adresse.
+- Geräteetikett im Inventar: ohne Web-Adresse enthält der QR-Code Inventarnummer und Gerätename (das Handy zeigt den Text beim Scannen an); das Etikett ist damit auch im Windows-Programm druckbar.

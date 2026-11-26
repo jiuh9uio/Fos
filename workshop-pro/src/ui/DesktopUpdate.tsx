@@ -30,8 +30,8 @@ let lastCheck = 0;
  * Scheitert die Prüfung (z. B. privates Repository ohne Zugriffsschlüssel), sagt die App das einmal deutlich.
  */
 export function UpdateBanner() {
-  const { appUrl, updateUrl, autoUpdate } = useSettings();
-  const source = updateUrl.trim() || appUrl.trim();
+  const { updateUrl, autoUpdate } = useSettings();
+  const source = updateUrl.trim();
   const [ready, setReady] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   useEffect(() => {
@@ -82,7 +82,7 @@ export function UpdateCard() {
   const [token, setToken] = useState(readGithubToken);
   const last = readUpdateStatus();
   if (!a) return null;
-  const source = s.updateUrl.trim() || s.appUrl.trim();
+  const source = s.updateUrl.trim();
   const onGithub = source.startsWith('https://raw.githubusercontent.com/');
   const check = async () => {
     setBusy(true);

@@ -13,7 +13,6 @@ import { MACHINE_LABEL } from '../calc/cutting/machines';
 import { machinesOfAsset, unlinkAsset, useMachines } from '../store/machines';
 import { readDraft } from '../store/projects';
 import { useRooms } from '../store/rooms';
-import { useSettings } from '../store/settings';
 import { book, useStock } from '../store/stock';
 import { Card, Field, Notice, NumInput, PageHeader, Stat, Tabs } from '../ui/components';
 import { QrCode } from '../ui/QrCode';
@@ -24,8 +23,8 @@ type Tab = 'faellig' | AssetKind | 'objekte';
 const day = (iso: string) => (iso ? fmtDate(iso) : '–');
 const STATUS_CLASS: Record<DueStatus, string> = { ueberfaellig: 'bad', offen: 'warn', faellig: 'warn', ok: 'good' };
 
-/** Adresse, die der QR-Code eines Geräts öffnet. In der Desktop-App nur mit hinterlegter Web-Adresse sinnvoll. */
-export function assetUrl(id: string, appUrl: string): string {
+/** Adresse, die der QR-Code eines Geräts öffnet – nur, wenn die App über eine Web-Adresse läuft (im Windows-Programm leer). */
+export function assetUrl(id: string, appUrl = ''): string {
   const base = appUrl.trim() || (location.protocol.startsWith('http') ? location.origin + location.pathname : '');
   return base ? `${base.replace(/#.*$/, '').replace(/\/?$/, '/')}#/inventar?id=${id}` : '';
 }
@@ -86,11 +85,12 @@ function AssetDetail({ asset, onBack }: { asset: Asset; onBack: () => void }) {
   const db = useAssetDb();
   const rooms = useRooms();
   const machines = machinesOfAsset(useMachines(), asset.id);
-  const { appUrl } = useSettings();
   const [logFor, setLogFor] = useState<string | null | undefined>(undefined); // undefined = zu, null = freier Eintrag, string = Aufgabe
   const [newTask, setNewTask] = useState({ title: '', days: 365 });
   const set = (p: Partial<Asset>) => updateAsset(asset.id, p);
-  const url = assetUrl(asset.id, appUrl);
+  const url = assetUrl(asset.id);
+  // ohne Web-Adresse: QR-Code mit Inventarnummer und Name (Handy zeigt den Text an)
+  const qrText = url || [asset.code, asset.name].filter(Boolean).join(' · ');
   const t = today();
   const { w, h } = labelSize(readDraft(LABEL_MODULE, LABEL_DEFAULTS));
   useEffect(() => {
@@ -199,23 +199,21 @@ function AssetDetail({ asset, onBack }: { asset: Asset; onBack: () => void }) {
       </Card>
 
       <Card title="QR-Code und Geräteetikett">
-        {url ? (
+        {qrText && (
           <div className="qr-row">
-            <QrCode text={url} />
+            <QrCode text={qrText} />
             <div>
-              <p className="small">Scannen öffnet diese Geräteseite in der App. Die Daten liegen lokal: Auf einem anderen Handy erscheint das Gerät nur, wenn dort derselbe Datenstand eingespielt wurde (Einstellungen → Datensicherung).</p>
-              <p className="small muted" style={{ overflowWrap: 'anywhere' }}>{url}</p>
+              <p className="small">{url ? 'Scannen öffnet diese Geräteseite in der App.' : 'Der Code enthält Inventarnummer und Gerätename – das Handy zeigt sie beim Scannen an; in der App über die Suche nach der Nummer finden.'}</p>
+              <p className="small muted" style={{ overflowWrap: 'anywhere' }}>{qrText}</p>
               <button className="btn no-print" onClick={() => { setPrintMode(true, w, h); setTimeout(() => window.print(), 50); }}><Printer size={16} /> Etikett drucken ({w} × {h} mm)</button>
             </div>
           </div>
-        ) : (
-          <Notice kind="warn">Für QR-Codes aus dem Windows-Programm bitte unter Einstellungen die Web-Adresse der App eintragen – sonst gibt es nichts, wohin der Code führen kann.</Notice>
         )}
       </Card>
-      {url && createPortal(
+      {qrText && createPortal(
         <div className="label-sheet" aria-hidden>
           <div className="label label-qr" style={{ width: `${w}mm`, height: `${h}mm` }}>
-            <QrCode text={url} sizeMm={Math.min(h - 3, w * 0.45)} />
+            <QrCode text={qrText} sizeMm={Math.min(h - 3, w * 0.45)} />
             <div><div className="label-size" style={{ fontSize: `${Math.min(h * 0.26, 7)}mm` }}>{asset.code}</div><div className="label-title" style={{ fontSize: `${Math.min(h * 0.13, 3.6)}mm`, whiteSpace: 'normal' }}>{asset.name}</div></div>
           </div>
         </div>, document.body)}
