@@ -1,15 +1,18 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Plus, Trash2 } from 'lucide-react';
 import { MACHINE_FIELDS, MACHINE_GROUPS, MACHINE_LABEL, MACHINE_TEMPLATES, machineErrors, type Machine, type MachineType, type Recommendation } from '../../calc/cutting/machines';
 import { uid } from '../../core/num';
-import { machineStore, useMachines } from '../../store/machines';
+import { machineStore, useMachines, type WorkshopMachine } from '../../store/machines';
 import { Card, NumField } from '../../ui/components';
 
 const blank = (type: MachineType, name: string): Machine => ({ id: uid('ma'), type, name, cutHeight: NaN, ripWidth: NaN, maxCutLength: NaN, crossWidth: NaN, maxPiece: NaN, maxDepth: NaN, maxDia: NaN, throat: NaN, stroke: NaN, note: '' });
 
-/** Liste und Eingabe der eigenen Geräte; `types` beschränkt auf die für die Seite relevanten Arten. */
-export function MachineEditor({ types, templates = false }: { types?: MachineType[]; templates?: boolean }) {
+/**
+ * Liste und Eingabe der eigenen Geräte; `types` beschränkt auf die für die Seite relevanten Arten.
+ * `extra` hängt je Maschine zusätzliche Bedienelemente an (z. B. die Verknüpfung zum Inventar auf „Meine Geräte“).
+ */
+export function MachineEditor({ types, templates = false, extra }: { types?: MachineType[]; templates?: boolean; extra?: (m: WorkshopMachine) => ReactNode }) {
   const all = useMachines();
   const machines = types ? all.filter((m) => types.includes(m.type)) : all;
   const set = (id: string, p: Partial<Machine>) => machineStore.set((l) => l.map((m) => (m.id === id ? { ...m, ...p } : m)));
@@ -39,6 +42,7 @@ export function MachineEditor({ types, templates = false }: { types?: MachineTyp
               {MACHINE_FIELDS[m.type].map((f) => <NumField key={f.key} label={f.label} length value={m[f.key] ?? NaN} onChange={(v) => set(m.id, { [f.key]: v })} help={f.help} />)}
               <label className="field"><span className="field-label">Notiz</span><input type="text" value={m.note ?? ''} placeholder="Zubehör, Standort, Besonderheiten" onChange={(e) => set(m.id, { note: e.target.value })} /></label>
             </div>
+            {extra?.(m)}
           </div>
         );
       })}

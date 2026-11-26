@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, BookOpen, FolderPlus, Footprints, Plus, Trash2 } from 'lucide-react';
+import { ArrowLeft, BookOpen, FolderPlus, Footprints, Plus, Trash2, Wrench } from 'lucide-react';
 import { listTotal } from '../calc/shopping';
+import { allOpenIssues, assetsInRoom, openIssues, setAssetRoom, useAssetDb, type Asset, type AssetIssue } from '../store/assets';
 import { removePhotosOf } from '../store/files';
 import { addRoom, addRoomRange, addRoomTask, openTasks, removeRoom, removeRoomTask, ROOM_KINDS, ROOM_STATUS, toggleRoomTask, updateRoom, useRooms, openDefects, type HotelRoom, type Priority, type RoomStatus } from '../store/rooms';
 import { useShopping } from '../store/shopping';
@@ -9,12 +10,69 @@ import { Card, Notice, NumField, PageHeader, SelectField, Stat } from '../ui/com
 import { Photos } from '../ui/Photos';
 import { guideForDefect } from '../data/defects';
 import { createProject, updateProject } from '../store/projects';
-import { uid } from '../core/num';
+import { money, uid } from '../core/num';
 import { reward } from '../ui/reward';
+import { fmtDate } from '../core/date';
 
 export const ROOMS_MODULE = 'raeume';
-const money = (v: number) => v.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
 const STATUS_BADGE: Record<RoomStatus, string> = { ok: 'good', mangel: 'bad', arbeit: 'warn', gesperrt: 'bad' };
+const day = (iso: string) => (/^\d{4}-\d{2}-\d{2}$/.test(iso) ? fmtDate(iso) : iso || '–');
+
+/** Offene Störung an einem Gerät, wie sie in den Mängellisten erscheint (Bearbeiten im Inventar). */
+function AssetIssueRow({ issue, room }: { issue: AssetIssue; room?: HotelRoom }) {
+  const { asset: a, log: l } = issue;
+  return (
+    <li data-asset-issue={l.id}>
+      <Wrench size={16} aria-hidden />
+      <span className="grow"><strong>Gerät: {a.name}</strong> – {l.text}<span className="muted small">{room && <><Link to={`/raeume?id=${room.id}`}>{room.name}</Link>{room.area ? ` · ${room.area}` : ''} · </>}{a.code} · seit {day(l.date)}</span></span>
+      <Link className="btn small no-print" to={`/inventar?id=${a.id}`}>Im Inventar öffnen</Link>
+    </li>
+  );
+}
+
+/** Geräte aus „Inventar & Wartung“, die diesem Raum zugeordnet sind, samt offener Störungen. */
+function RoomAssets({ room }: { room: HotelRoom }) {
+  const all = useAssetDb().assets;
+  const own = assetsInRoom(all, room.id);
+  const free = all.filter((a) => !a.roomId);
+  const issues = allOpenIssues(own);
+  return (
+    <Card title={`Geräte in diesem Raum (${own.length})`} className="room-assets">
+      {own.length === 0 ? <p className="muted">Noch kein Gerät aus dem Inventar zugeordnet (z. B. Klimagerät, Minibar, Heizkörper-Thermostat).</p> : (
+        <ul className="plain-list">
+          {own.map((a: Asset) => {
+            const n = openIssues(a).length;
+            return (
+              <li key={a.id} data-room-asset={a.id}>
+                <Link className="grow" to={`/inventar?id=${a.id}`}><strong>{a.code} · {a.name}</strong><br /><span className="small muted">{[a.category, a.manufacturer, a.model].filter(Boolean).join(' · ')}</span></Link>
+                {n > 0 && <span className="badge bad">{n} offene Störung{n === 1 ? '' : 'en'}</span>}
+                <button className="btn small ghost no-print" onClick={() => setAssetRoom(a.id, null)}>Aus Raum entfernen</button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {issues.length > 0 && (
+        <>
+          <h3>Offene Störungen an diesen Geräten</h3>
+          <ul className="shop-list defect-list">{issues.map((i) => <AssetIssueRow key={i.log.id} issue={i} />)}</ul>
+          <p className="muted small">Behoben? Im Inventar beim Gerät auf „Behoben“ tippen.</p>
+        </>
+      )}
+      {free.length > 0 && (
+        <label className="field no-print">
+          <span className="field-label">Gerät aus dem Inventar zuordnen</span>
+          <select value="" aria-label="Gerät diesem Raum zuordnen" onChange={(e) => { if (e.target.value) setAssetRoom(e.target.value, room.id); }}>
+            <option value="">– Gerät wählen –</option>
+            {free.map((a) => <option key={a.id} value={a.id}>{a.code} · {a.name}</option>)}
+          </select>
+        </label>
+      )}
+      <p className="muted small">Neue Geräte legst du in <Link to="/inventar">Inventar & Wartung</Link> an und wählst dort den Raum.</p>
+    </Card>
+  );
+}
+
 const PLAN_LINKS = [{ to: '/boden', label: 'Boden planen' }, { to: '/trockenbau', label: 'Trockenbau' }, { to: '/moebelbau', label: 'Möbel / Einbauten' }, { to: '/anleitungen', label: 'Arbeitsanleitungen' }, { to: '/diagnose', label: 'Störung eingrenzen' }];
 
 function RoomDetail({ room }: { room: HotelRoom }) {
@@ -52,7 +110,7 @@ function RoomDetail({ room }: { room: HotelRoom }) {
             {[...room.tasks].sort((a, b) => Number(a.done) - Number(b.done)).map((t) => (
               <li key={t.id} data-task={t.id} className={t.done ? 'got' : ''} onClick={() => toggleRoomTask(room.id, t.id)}>
                 <input type="checkbox" checked={t.done} aria-label={`${t.title} erledigt`} onChange={() => toggleRoomTask(room.id, t.id)} onClick={(e) => e.stopPropagation()} />
-                <span className="grow"><strong>{t.title}</strong>{t.priority === 'dringend' && !t.done && <span className="badge bad">dringend</span>}<span className="muted small">{t.done && t.doneAt ? `erledigt am ${new Date(t.doneAt).toLocaleDateString('de-DE')}` : `seit ${new Date(t.createdAt).toLocaleDateString('de-DE')}`}</span></span>
+                <span className="grow"><strong>{t.title}</strong>{t.priority === 'dringend' && !t.done && <span className="badge bad">dringend</span>}<span className="muted small">{t.done && t.doneAt ? `erledigt am ${fmtDate(t.doneAt)}` : `seit ${fmtDate(t.createdAt)}`}</span></span>
                 {!t.done && guideForDefect(t.title) && <Link className="btn small no-print" to={`/anleitungen?id=${guideForDefect(t.title)}`} onClick={(e) => e.stopPropagation()}><BookOpen size={14} /> Anleitung</Link>}
                 <button className="btn icon ghost no-print" aria-label={`${t.title} löschen`} onClick={(e) => { e.stopPropagation(); removeRoomTask(room.id, t.id); }}><Trash2 size={16} /></button>
               </li>
@@ -61,6 +119,8 @@ function RoomDetail({ room }: { room: HotelRoom }) {
         )}
         <div className="variants no-print"><span className="muted small">Direkt planen:</span>{PLAN_LINKS.map((l) => <Link key={l.to} className="btn small" to={l.to}>{l.label}</Link>)}</div>
       </Card>
+
+      <RoomAssets room={room} />
 
       <Card title="Material und Kosten" actions={<Link className="btn small no-print" to="/einkauf">Einkaufszettel öffnen</Link>}>
         {lists.length === 0 ? <p className="muted">Noch keine Einkaufsliste zugeordnet. Eine Liste aus Boden, Trockenbau oder Möbelbau auf den Einkaufszettel legen und dort diesem Raum zuordnen.</p> : (
@@ -94,6 +154,12 @@ export default function RoomsPage() {
   const [msg, setMsg] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const areas = useMemo(() => [...new Set(rooms.map((r) => r.area).filter(Boolean))].sort(), [rooms]);
   const defects = openDefects(rooms);
+  // Störungen an Geräten: mit Raum direkt in der Mängelliste, ohne Raum als Hinweis aufs Inventar
+  const deviceIssues = allOpenIssues(useAssetDb().assets);
+  const roomOf = (i: AssetIssue) => rooms.find((r) => r.id === i.asset.roomId);
+  const inRooms = deviceIssues.filter((i) => roomOf(i));
+  const noRoom = deviceIssues.filter((i) => !roomOf(i));
+  const total = defects.length + inRooms.length;
   const navigate = useNavigate();
   const shown = rooms.filter((r) => (filter === 'alle' || r.status === filter) && (areaFilter === 'alle' || r.area === areaFilter));
   const count = (s: RoomStatus) => rooms.filter((r) => r.status === s).length;
@@ -115,20 +181,29 @@ export default function RoomsPage() {
             </Card>
           )}
           {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
-          {rooms.length > 0 && (
-            <Card className="maengel-card" title={`Offene Mängel (${defects.length})`} actions={<Link className="btn primary no-print" to="/rundgang"><Footprints size={16} /> Rundgang</Link>}>
-              {defects.length === 0 ? <p className="muted">Alles erledigt.</p> : (
+          {(rooms.length > 0 || deviceIssues.length > 0) && (
+            <Card className="maengel-card" title={`Offene Mängel (${total})`} actions={rooms.length > 0 ? <Link className="btn primary no-print" to="/rundgang"><Footprints size={16} /> Rundgang</Link> : undefined}>
+              {inRooms.length > 0 && <p className="muted small">{defects.length} in Räumen, {inRooms.length} an Geräten in Räumen (mit „Gerät:“ gekennzeichnet, abhaken im Inventar).</p>}
+              {total === 0 ? <p className="muted">Alles erledigt.</p> : (
                 <ul className="shop-list defect-list">
                   {defects.map(({ room: r, task: t }) => (
                     <li key={t.id} data-defect-row={t.id} className={t.priority === 'dringend' ? 'urgent' : ''}>
                       <input type="checkbox" checked={false} aria-label={`${t.title} in ${r.name} erledigt`} onChange={() => { toggleRoomTask(r.id, t.id); reward('done', 'Erledigt'); }} />
-                      <span className="grow"><strong>{t.title}</strong><span className="muted small"><Link to={`/raeume?id=${r.id}`}>{r.name}</Link>{r.area ? ` · ${r.area}` : ''} · seit {new Date(t.createdAt).toLocaleDateString('de-DE')}</span></span>
+                      <span className="grow"><strong>{t.title}</strong><span className="muted small"><Link to={`/raeume?id=${r.id}`}>{r.name}</Link>{r.area ? ` · ${r.area}` : ''} · seit {fmtDate(t.createdAt)}</span></span>
                       {t.priority === 'dringend' && <span className="badge bad">dringend</span>}
                       {guideForDefect(t.title) && <Link className="btn small no-print" to={`/anleitungen?id=${guideForDefect(t.title)}`}><BookOpen size={14} /> Anleitung</Link>}
                       <button className="btn small no-print" onClick={() => { const p = createProject(`${r.name}: ${t.title}`); updateProject(p.id, { status: 'auftrag', notes: `Aus der Mängelliste – ${r.name}${r.area ? `, ${r.area}` : ''}.`, tasks: [{ id: uid('auf'), title: t.title, status: 'offen', due: '', who: '' }] }); navigate(`/projekte?id=${p.id}`); }}><FolderPlus size={14} /> Als Projekt</button>
                     </li>
                   ))}
+                  {inRooms.map((i) => <AssetIssueRow key={i.log.id} issue={i} room={roomOf(i)} />)}
                 </ul>
+              )}
+              {noRoom.length > 0 && (
+                <p className="small" data-no-room-issues>
+                  Außerdem {noRoom.length === 1 ? '1 offene Störung an einem Gerät' : `${noRoom.length} offene Störungen an Geräten`} ohne Raum:{' '}
+                  {noRoom.slice(0, 5).map((i, k) => <span key={i.log.id}>{k > 0 && ', '}<Link to={`/inventar?id=${i.asset.id}`}>Gerät: {i.asset.name}</Link></span>)}{noRoom.length > 5 ? ' …' : ''}
+                  <span className="muted"> – im Inventar beim Gerät einen Raum wählen, dann steht die Störung hier in der Liste.</span>
+                </p>
               )}
             </Card>
           )}

@@ -133,10 +133,10 @@ export const TASKS: TaskDef[] = [
     { module: 'raeume', label: 'Offene Mängel', text: 'Alle Mängel aller Räume, dringende zuerst, mit passender Anleitung.' },
     { module: 'internet', label: 'Internet & WLAN', text: 'Ist das Internet da? Ausfälle, FRITZ!Box-Meldungen, Geräte im Netz, WLAN-Aushang.' },
   ] },
-  { id: 'verwalten', title: 'Verwalten', hint: 'Zähler, Schlüssel, Geräte & Wartung', icon: KeyRound, tone: 'betrieb', goals: [
+  { id: 'verwalten', title: 'Verwalten', hint: 'Zähler, Schlüssel, Inventar & Wartung', icon: KeyRound, tone: 'betrieb', goals: [
     { module: 'zaehler', path: '/zaehler?ansicht=runde', label: 'Zähler ablesen', text: 'Strom, Wasser, Gas: Zähler für Zähler den Stand eintippen – Verbrauch und Auffälliges sofort sehen.' },
     { module: 'ausleihe', label: 'Schlüssel ausgeben', text: 'Wer hat welchen Schlüssel oder welches Werkzeug? Ausgeben, zurücknehmen, Überfälliges sehen.' },
-    { module: 'inventar', label: 'Geräte und Wartung', text: 'Was ist fällig, Prüfprotokolle, QR-Etiketten.' },
+    { module: 'inventar', label: 'Geräte und Wartung', text: 'Inventar aller Anlagen, Werkzeuge und Maschinen: was ist fällig, Störungen, Seriennummern, Prüfprotokolle, QR-Etiketten.' },
   ] },
   { id: 'zuschneiden', title: 'Zuschneiden', hint: 'Platten, Leisten, Sägen', icon: Grid2x2, tone: 'holz', goals: [
     { module: 'zuschnitt', label: 'Platten aufteilen', text: 'Teile eingeben – die App zeigt, wie sie auf die Platte passen und führt Schnitt für Schnitt.' },
@@ -148,7 +148,7 @@ export const TASKS: TaskDef[] = [
     { module: 'bohren', label: 'Bohren', text: 'Welche Drehzahl für welchen Bohrer und welches Material.' },
     { module: 'fraesen', label: 'Fräsen', text: 'Drehzahl und Vorschub für Oberfräse und Tischfräse.' },
     { module: 'programme', label: 'Werkstück mit Löchern und Nuten', text: 'Einmal anlegen, dann Schritt für Schritt abarbeiten.' },
-    { module: 'geraete', label: 'Meine Geräte', text: 'Eigene Maschinen eintragen – die App schlägt die passende vor.' },
+    { module: 'geraete', label: 'Meine Geräte', text: 'Werkstatt-Maschinen für Zuschnitt und Fräsen mit ihren Grenzwerten – die App schlägt die passende vor. Wartung und Störungen stehen im Inventar.' },
   ] },
   { id: 'moebel', title: 'Möbel bauen', hint: 'Schrank, Schubkasten, Verbindungen', icon: Boxes, tone: 'holz', goals: [
     { module: 'moebelbau', label: 'Schrank / Korpus', text: 'Außenmaße eingeben – Zuschnittliste und Einkaufsliste kommen automatisch.' },

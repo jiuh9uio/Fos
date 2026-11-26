@@ -1,24 +1,27 @@
 import { DeviceLookup } from '../ui/DeviceLookup';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Check, Plus, Printer, Trash2 } from 'lucide-react';
 import { DUE_LABEL, dueInfo, dueList, INTERVAL_PRESETS, today, type DueStatus } from '../calc/maintenance';
-import { fmt } from '../core/num';
+import { fmt, money } from '../core/num';
 import {
   addAsset, addLog, addSite, addTask, ASSET_CATEGORIES, assetCost, KIND_LABEL, LOG_LABEL, openIssues, removeAsset, removeLog, removeSite, removeTask,
-  updateAsset, updateLog, updateSite, updateTask, useAssetDb, type Asset, type AssetKind, type LogType,
+  setAssetRoom, updateAsset, updateLog, updateSite, updateTask, useAssetDb, type Asset, type AssetKind, type LogType,
 } from '../store/assets';
+import { MACHINE_LABEL } from '../calc/cutting/machines';
+import { machinesOfAsset, unlinkAsset, useMachines } from '../store/machines';
 import { readDraft } from '../store/projects';
+import { useRooms } from '../store/rooms';
 import { useSettings } from '../store/settings';
 import { book, useStock } from '../store/stock';
 import { Card, Field, Notice, NumInput, PageHeader, Stat, Tabs } from '../ui/components';
 import { QrCode } from '../ui/QrCode';
-import { labelSize, setPrintMode } from './LabelsTab';
+import { labelSize, setPrintMode, LABEL_DEFAULTS, LABEL_MODULE } from './LabelsTab';
+import { fmtDate } from '../core/date';
 
 type Tab = 'faellig' | AssetKind | 'objekte';
-const money = (v: number) => v.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
-const day = (iso: string) => (iso ? new Date(iso + 'T00:00:00').toLocaleDateString('de-DE') : '–');
+const day = (iso: string) => (iso ? fmtDate(iso) : '–');
 const STATUS_CLASS: Record<DueStatus, string> = { ueberfaellig: 'bad', offen: 'warn', faellig: 'warn', ok: 'good' };
 
 /** Adresse, die der QR-Code eines Geräts öffnet. In der Desktop-App nur mit hinterlegter Web-Adresse sinnvoll. */
@@ -81,13 +84,15 @@ function LogForm({ asset, taskId, onDone }: { asset: Asset; taskId?: string; onD
 
 function AssetDetail({ asset, onBack }: { asset: Asset; onBack: () => void }) {
   const db = useAssetDb();
+  const rooms = useRooms();
+  const machines = machinesOfAsset(useMachines(), asset.id);
   const { appUrl } = useSettings();
   const [logFor, setLogFor] = useState<string | null | undefined>(undefined); // undefined = zu, null = freier Eintrag, string = Aufgabe
   const [newTask, setNewTask] = useState({ title: '', days: 365 });
   const set = (p: Partial<Asset>) => updateAsset(asset.id, p);
   const url = assetUrl(asset.id, appUrl);
   const t = today();
-  const { w, h } = labelSize(readDraft('etiketten', { format: '62x29', customW: 60, customH: 30 }));
+  const { w, h } = labelSize(readDraft(LABEL_MODULE, LABEL_DEFAULTS));
   useEffect(() => {
     const off = () => setPrintMode(false);
     window.addEventListener('afterprint', off);
@@ -97,7 +102,7 @@ function AssetDetail({ asset, onBack }: { asset: Asset; onBack: () => void }) {
   return (
     <>
       <p className="no-print"><button className="btn ghost" onClick={onBack}><ArrowLeft size={16} /> Zur Liste</button></p>
-      <Card title={`${asset.code} · ${asset.name}`} actions={<button className="btn icon" aria-label="Gerät löschen" title="Löschen" onClick={() => { if (confirm(`„${asset.name}“ mit Aufgaben und Historie löschen?`)) { removeAsset(asset.id); onBack(); } }}><Trash2 size={16} /></button>}>
+      <Card title={`${asset.code} · ${asset.name}`} actions={<button className="btn icon" aria-label="Gerät löschen" title="Löschen" onClick={() => { if (confirm(`„${asset.name}“ mit Aufgaben und Historie löschen?`)) { removeAsset(asset.id); unlinkAsset(asset.id); onBack(); } }}><Trash2 size={16} /></button>}>
         <div className="stats">
           <Stat primary label="Kennung" value={asset.code} sub={KIND_LABEL[asset.kind]} />
           <Stat label="Offene Mängel" value={openIssues(asset).length} />
@@ -108,6 +113,12 @@ function AssetDetail({ asset, onBack }: { asset: Asset; onBack: () => void }) {
           <Field label="Bezeichnung"><input type="text" value={asset.name} onChange={(e) => set({ name: e.target.value })} /></Field>
           <Field label="Kategorie"><select value={asset.category} onChange={(e) => set({ category: e.target.value })}>{ASSET_CATEGORIES[asset.kind].map((c) => <option key={c}>{c}</option>)}</select></Field>
           <Field label="Objekt"><select value={asset.siteId ?? ''} onChange={(e) => set({ siteId: e.target.value || null })}><option value="">– ohne –</option>{db.sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Field>
+          <Field label="Raum (aus Räume & Mängel)" help={rooms.length === 0 ? 'Noch keine Räume angelegt – unter „Räume & Mängel“ anlegen.' : 'Offene Störungen erscheinen dann auch bei den Mängeln dieses Raums.'}>
+            <select value={rooms.some((r) => r.id === asset.roomId) ? asset.roomId : ''} aria-label="Raum" onChange={(e) => setAssetRoom(asset.id, e.target.value || null)}>
+              <option value="">– keinem Raum zugeordnet –</option>
+              {rooms.map((r) => <option key={r.id} value={r.id}>{r.name}{r.area ? ` (${r.area})` : ''}</option>)}
+            </select>
+          </Field>
           <Field label="Standort (Etage, Raum, Lagerplatz)"><input type="text" value={asset.location} onChange={(e) => set({ location: e.target.value })} /></Field>
           <Field label="Hersteller"><input type="text" value={asset.manufacturer} onChange={(e) => set({ manufacturer: e.target.value })} /></Field>
           <Field label="Modell / Typ"><input type="text" value={asset.model} onChange={(e) => set({ model: e.target.value })} /></Field>
@@ -116,6 +127,16 @@ function AssetDetail({ asset, onBack }: { asset: Asset; onBack: () => void }) {
           <Field label="Kaufpreis netto"><NumInput value={asset.price ?? NaN} allowEmpty unit="€" onChange={(v) => set({ price: Number.isNaN(v) ? null : v })} ariaLabel="Kaufpreis" /></Field>
           <Field label="Garantie bis"><input type="date" value={asset.warrantyUntil} onChange={(e) => set({ warrantyUntil: e.target.value })} /></Field>
         </div>
+        {(() => {
+          const room = rooms.find((r) => r.id === asset.roomId);
+          return room ? <p className="small" data-asset-room={room.id}>Steht in: <Link to={`/raeume?id=${room.id}`}>{room.name}</Link></p> : null;
+        })()}
+        {machines.length > 0 && (
+          <p className="small" data-asset-machines>
+            Werkstatt-Maschine in „Meine Geräte“: {machines.map((m, i) => <span key={m.id}>{i > 0 && ', '}<Link to="/geraete">{m.name || MACHINE_LABEL[m.type]}</Link></span>)}
+            <span className="muted"> – dort stehen die Grenzwerte für Zuschnitt und Fräsen.</span>
+          </p>
+        )}
         <Field label="Technische Daten, Zubehör, Ersatzteile, Notizen"><textarea rows={3} value={asset.notes} onChange={(e) => set({ notes: e.target.value })} /></Field>
         <Field label="Links zu Anleitung, Datenblatt, Fotos (eine Adresse je Zeile)"><textarea rows={2} value={asset.links} onChange={(e) => set({ links: e.target.value })} /></Field>
         {links.length > 0 && <p className="small">{links.map((l) => (/^https?:\/\//i.test(l) ? <a key={l} href={l} target="_blank" rel="noopener noreferrer" style={{ marginRight: '1rem' }}>{l.replace(/^https?:\/\//, '').slice(0, 50)}</a> : <span key={l} className="muted" style={{ marginRight: '1rem' }}>{l}</span>))}</p>}
@@ -204,6 +225,7 @@ function AssetDetail({ asset, onBack }: { asset: Asset; onBack: () => void }) {
 
 export default function InventoryPage() {
   const db = useAssetDb();
+  const rooms = useRooms();
   const [params, setParams] = useSearchParams();
   const [tab, setTab] = useState<Tab>('faellig');
   const [q, setQ] = useState('');
@@ -257,7 +279,7 @@ export default function InventoryPage() {
           <ul className="plain-list">
             {list.map((a) => {
               const worst = dueList([a], t)[0];
-              return <li key={a.id}><button className="linklike grow" onClick={() => open(a.id)}><strong>{a.code} · {a.name}</strong><br /><span className="small muted">{[a.category, db.sites.find((s) => s.id === a.siteId)?.name, a.location, a.manufacturer, a.model].filter(Boolean).join(' · ')}</span></button>{worst && <StatusBadge status={worst.info.status} days={worst.info.daysLeft} />}{openIssues(a).length > 0 && <span className="badge bad">{openIssues(a).length} Mangel</span>}</li>;
+              return <li key={a.id}><button className="linklike grow" onClick={() => open(a.id)}><strong>{a.code} · {a.name}</strong><br /><span className="small muted">{[a.category, db.sites.find((s) => s.id === a.siteId)?.name, rooms.find((r) => r.id === a.roomId)?.name, a.location, a.manufacturer, a.model].filter(Boolean).join(' · ')}</span></button>{worst && <StatusBadge status={worst.info.status} days={worst.info.daysLeft} />}{openIssues(a).length > 0 && <span className="badge bad">{openIssues(a).length} Mangel</span>}</li>;
             })}
           </ul>
           {list.length === 0 && <p className="muted">{needle ? 'Kein Treffer.' : 'Noch nichts angelegt.'}</p>}

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCheck, ChevronRight, Flame, Search, Trophy } from 'lucide-react';
 import { addDays, dueList, today } from '../calc/maintenance';
-import { openIssues, useAssetDb } from '../store/assets';
+import { allOpenIssues, useAssetDb } from '../store/assets';
 import { orderList, useStock } from '../store/stock';
 import { search } from './searchIndex';
 import { useProjects } from '../store/projects';
@@ -24,7 +24,8 @@ export default function DashboardPage() {
   const hits = search(q);
   const assets = useAssetDb().assets;
   const due = dueList(assets, today()).filter((d) => d.info.status === 'ueberfaellig' || d.info.status === 'faellig');
-  const issues = assets.reduce((a, x) => a + openIssues(x).length, 0);
+  const deviceIssues = allOpenIssues(assets);
+  const issues = deviceIssues.length;
   const orders = orderList(useStock().articles);
   const soon = addDays(today(), 7); // lokaler Kalendertag, nicht UTC
   const projectTasks = projects.flatMap((p) => (p.tasks ?? []).filter((t) => t.status !== 'erledigt' && t.due && t.due <= soon).map((t) => ({ p, t })));
@@ -90,13 +91,17 @@ export default function DashboardPage() {
       {(roomDefects.length > 0 || dueReadings.length > 0 || lateLoans.length > 0 || due.length > 0 || issues > 0 || orders.length > 0 || projectTasks.length > 0 || timers.length > 0) && (
         <Card title="Zu erledigen">
           <ul className="plain-list">
-            {roomDefects.length > 0 && <li><Link to="/raeume"><strong>{roomDefects.length} offene Mängel in Räumen{urgent > 0 ? ` – ${urgent} dringend` : ''}</strong></Link><span className="muted small">{roomDefects.slice(0, 2).map((d) => `${d.task.title} (${d.room.name})`).join(', ')}{roomDefects.length > 2 ? ' …' : ''}</span></li>}
+            {roomDefects.length + issues > 0 && (() => {
+              // Mängel in Räumen und Störungen an Geräten als eine Zeile – Details auf der Mängelliste
+              const total = roomDefects.length + issues;
+              const sample = [...roomDefects.map((d) => `${d.task.title} (${d.room.name})`), ...deviceIssues.map((i) => `Gerät: ${i.asset.name} – ${i.log.text}`)];
+              return <li data-dash-defects><Link to="/raeume?ansicht=maengel"><strong>{total === 1 ? '1 offener Mangel' : `${total} offene Mängel`} ({roomDefects.length} in Räumen, {issues} an Geräten){urgent > 0 ? ` – ${urgent} dringend` : ''}</strong></Link><span className="muted small">{sample.slice(0, 2).join(', ')}{sample.length > 2 ? ' …' : ''}</span></li>;
+            })()}
             {lateLoans.length > 0 && <li><Link to="/ausleihe?ansicht=jetzt"><strong>{lateLoans.length === 1 ? '1 Ausleihe überfällig' : `${lateLoans.length} Ausleihen überfällig`}</strong></Link><span className="muted small">{lateLoans.slice(0, 2).map((a) => `${a.item.name} bei ${a.loan.to}`).join(', ')}{lateLoans.length > 2 ? ' …' : ''}</span></li>}
             {dueReadings.length > 0 && <li><Link to="/zaehler?ansicht=runde"><strong>{dueReadings.length === 1 ? '1 Zähler zum Ablesen fällig' : `${dueReadings.length} Zähler zum Ablesen fällig`}</strong></Link><span className="muted small">{dueReadings.slice(0, 2).map((d) => d.meter.name).join(', ')}{dueReadings.length > 2 ? ' …' : ''}</span></li>}
             {timers.map((p) => <li key={p.id}><Link to={`/projekte?id=${p.id}`}><strong>Stoppuhr läuft: {p.name}</strong></Link></li>)}
             {projectTasks.length > 0 && <li><Link to={`/projekte?id=${projectTasks[0].p.id}`}><strong>{projectTasks.length} Projektaufgabe(n) fällig in den nächsten 7 Tagen</strong></Link><span className="muted small">{projectTasks.slice(0, 2).map((x) => `${x.t.title} (${x.p.name})`).join(', ')}{projectTasks.length > 2 ? ' …' : ''}</span></li>}
             {due.length > 0 && <li><Link to="/inventar"><strong>{due.length} Wartung(en) fällig oder überfällig</strong></Link><span className="muted small">{due.slice(0, 2).map((d) => `${d.task.title} (${d.asset.code})`).join(', ')}{due.length > 2 ? ' …' : ''}</span></li>}
-            {issues > 0 && <li><Link to="/inventar"><strong>{issues} offene(r) Mangel / Störung</strong></Link></li>}
             {orders.length > 0 && <li><Link to="/lager?tab=bestellen"><strong>{orders.length} Artikel unter Mindestbestand</strong></Link><span className="muted small">{orders.slice(0, 3).map((o) => o.article.name).join(', ')}{orders.length > 3 ? ' …' : ''}</span></li>}
           </ul>
         </Card>
