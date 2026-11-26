@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { plugMounting, suitableAnchors } from '../calc/anchors';
+import { pickScrew, plugMounting, screwChoices, suitableAnchors } from '../calc/anchors';
 import { DEFAULT_LIMITS, evaluateCircuit, summary, type CircuitRow } from '../calc/inspection';
-import { ANCHOR_TYPES, PLUG_SCREW, SUBSTRATES } from '../data/anchorData';
+import { ANCHOR_TYPES, PLUG_SCREW } from '../data/anchorData';
+import { WALLS } from '../data/fischerAnchors';
 
 describe('Dübel', () => {
   it('Montagegeometrie: Dübel 8 × 40, Schraube 5 mm, 19 mm Anbauteil → Bohrtiefe 50, Schraube ≥ 64 → 70', () => {
@@ -19,18 +20,31 @@ describe('Dübel', () => {
     expect(() => plugMounting({ plug: 6, plugLength: 30, screw: 6, fixture: 0, nonBearing: 0 })).toThrow();
     expect(() => plugMounting({ plug: 0, plugLength: 30, screw: 4, fixture: 0, nonBearing: 0 })).toThrow();
   });
-  it('Auswahl nach Untergrund und Last', () => {
+  it('Schraubendicke wird gewählt, nicht unterstellt: 8 × 40 mit 5 mm → 64, mit 6 mm → 65', () => {
+    expect(screwChoices(8)).toEqual([4.5, 5, 6]);
+    expect(screwChoices(5)).toEqual([3, 3.5, 4]);
+    expect(pickScrew(8, 5)).toBe(5);
+    expect(pickScrew(8, NaN)).toBe(6); // nichts gewählt → dickste passende (längste Mindestlänge)
+    expect(pickScrew(8, 10)).toBe(6); // passt nicht zum Dübel → dickste passende
+    const base = { plug: 8, plugLength: 40, fixture: 19, nonBearing: 0 };
+    expect(plugMounting({ ...base, screw: pickScrew(8, 5) }).minScrew).toBe(64);
+    expect(plugMounting({ ...base, screw: pickScrew(8, NaN) }).minScrew).toBe(65);
+  });
+  it('Auswahl nach Wandart (dieselben Ids wie im Dübel-Berater) und Last', () => {
     const ids = (s: Parameters<typeof suitableAnchors>[0], l: Parameters<typeof suitableAnchors>[1]) => suitableAnchors(s, l).map((a) => a.id);
     expect(ids('beton', 'schwer')).toEqual(['bolzen', 'betonschraube', 'injektion', 'hinterschnitt']);
     expect(ids('lochstein', 'schwer')).toEqual(['injektion']);
-    expect(ids('platte', 'schwer')).toEqual([]);
+    expect(ids('gipskarton', 'schwer')).toEqual([]);
     expect(ids('lochstein', 'leicht')).toEqual(['universal']);
-    expect(ids('platte', 'mittel')).toContain('metallhohlraum');
+    expect(ids('gipskarton', 'mittel')).toContain('metallhohlraum');
     expect(ids('beton', 'leicht')).not.toContain('bolzen');
   });
   it('Katalog ist vollständig, eindeutig und enthält keine Lastwerte', () => {
     expect(new Set(ANCHOR_TYPES.map((a) => a.id)).size).toBe(ANCHOR_TYPES.length);
-    for (const s of SUBSTRATES) expect(ANCHOR_TYPES.some((a) => a.substrates.includes(s.id)), s.id).toBe(true);
+    const wallIds = WALLS.map((w) => w.id) as string[];
+    for (const a of ANCHOR_TYPES) for (const w of a.substrates) expect(wallIds, `${a.id}: ${w}`).toContain(w);
+    // jede Wand außer Holz (dort: Schraube direkt) hat mindestens eine Dübelart
+    for (const w of WALLS.filter((x) => x.id !== 'holz')) expect(ANCHOR_TYPES.some((a) => a.substrates.includes(w.id)), w.id).toBe(true);
     for (const a of ANCHOR_TYPES) {
       expect(a.mounting.length && a.products.length && a.loads.length, a.id).toBeTruthy();
       expect(JSON.stringify(a)).not.toMatch(/\d\s?(kN|kg\b|N\b)/);

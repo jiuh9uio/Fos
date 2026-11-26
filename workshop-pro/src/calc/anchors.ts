@@ -5,7 +5,8 @@
  *   Schraubenlänge ≥ Dübellänge + Dicke des Anbauteils (inkl. Putz, Fliesen, Dämmung) + 1 × Schraubendurchmesser
  */
 import { CalcError, requireNonNegative, requirePositive } from '../core/num';
-import { ANCHOR_TYPES, PLUG_SCREW, type AnchorType, type LoadClass, type Substrate } from '../data/anchorData';
+import { ANCHOR_TYPES, PLUG_SCREW, type AnchorType, type LoadClass } from '../data/anchorData';
+import type { WallId } from '../data/fischerAnchors';
 import { COMMON_WOOD_SCREW_L } from '../data/screwData';
 
 export interface PlugInput { plug: number; plugLength: number; screw: number; fixture: number; nonBearing: number }
@@ -29,7 +30,21 @@ export function plugMounting(i: PlugInput): PlugResult {
   return { drill: plug, drillDepth: len + 10 + nb, minScrew, screwLength, screwRange: row ? { min: row.screwMin, max: row.screwMax } : null, screwFits, warnings };
 }
 
-/** Geeignete Dübelarten für Untergrund und Lastklasse; „schwer“ nur zugelassene Systeme für tragfähige Untergründe. */
-export function suitableAnchors(substrate: Substrate, load: LoadClass): AnchorType[] {
-  return ANCHOR_TYPES.filter((a) => a.substrates.includes(substrate) && a.loads.includes(load));
+/** Gängige Schraubendurchmesser in mm (Holz- und Spanplattenschrauben). */
+export const SCREW_DIAMETERS = [3, 3.5, 4, 4.5, 5, 6, 8, 10, 12];
+/** Schraubendurchmesser, die üblicherweise zu diesem Kunststoffdübel passen (Packungsangabe maßgeblich). */
+export function screwChoices(plug: number): number[] {
+  const row = PLUG_SCREW.find((p) => p.plug === plug);
+  return row ? SCREW_DIAMETERS.filter((d) => d >= row.screwMin - 1e-9 && d <= row.screwMax + 1e-9) : [];
+}
+/** Gewählte Schraube, wenn sie zum Dübel passt – sonst die dickste passende (ergibt die längste, also sichere Mindestlänge). */
+export function pickScrew(plug: number, wanted: number): number {
+  const c = screwChoices(plug);
+  if (c.length === 0) return Number.isFinite(wanted) && wanted > 0 && wanted < plug ? wanted : Math.max(plug - 2, 1);
+  return c.includes(wanted) ? wanted : c[c.length - 1];
+}
+
+/** Geeignete Dübelarten (herstellerneutral) für Wandart und Lastklasse; „schwer“ nur zugelassene Systeme für tragfähige Untergründe. */
+export function suitableAnchors(wall: WallId, load: LoadClass): AnchorType[] {
+  return ANCHOR_TYPES.filter((a) => a.substrates.includes(wall) && a.loads.includes(load));
 }

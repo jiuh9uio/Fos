@@ -103,3 +103,49 @@ export function planFixings(i: PlanInput): FixingPlan {
 }
 
 export const perPointKg = (n: number) => n / G;
+
+/** Das Teil, das befestigt wird – gemeinsamer Zustand von Dübel-Berater und Befestigungsberater. */
+export interface FixObject {
+  /** gewähltes Beispiel (FIX_PRESETS) oder null = eigenes Teil */
+  preset: string | null;
+  kind: ObjKind; mount: Mount; front: boolean;
+  B: number; H: number; T: number;
+  /** true = Gewicht aus den Maßen schätzen (nur Platte, Spiegel, Korpus, Regal) */
+  estimate: boolean;
+  weight: number; material: Material; thickness: number; shelves: number; content: number; doors: boolean;
+  /** eigene Anzahl Dübel je Reihe statt Vorschlag */
+  custom: number | null;
+}
+export const FIX_OBJECT_DEFAULT: FixObject = { preset: null, kind: 'frei', mount: 'flach', front: false, B: 800, H: 600, T: 0, estimate: false, weight: 20, material: 'span', thickness: 16, shelves: 1, content: 0, doors: false, custom: null };
+
+/** Beispiel übernehmen: Maße, Gewicht und Art; die Dübelanzahl wird wieder vorgeschlagen. */
+export function objectFromPreset(p: { id: string; mount: Mount; front: boolean; kind: ObjKind; B: number; H: number; T: number; weight: number; material?: Material; thickness?: number; shelves?: number; content?: number; doors?: boolean }): FixObject {
+  return { preset: p.id, kind: p.kind, mount: p.mount, front: p.front, B: p.B, H: p.H, T: p.T, estimate: p.kind !== 'frei', weight: p.weight, material: p.material ?? 'span', thickness: p.thickness ?? 16, shelves: p.shelves ?? 1, content: p.content ?? 0, doors: !!p.doors, custom: null };
+}
+
+export interface ObjectWeight { estimate: WeightResult | null; kg: number; error: string | null }
+/** Gewicht des Teils: direkt eingegeben oder aus den Maßen geschätzt (Richtwert). */
+export function objectWeight(o: FixObject): ObjectWeight {
+  if (!(o.estimate && o.kind !== 'frei')) return { estimate: null, kg: o.weight, error: null };
+  try {
+    const estimate = estimateWeight({ kind: o.kind, B: o.B, H: o.H, T: o.T, material: o.material, thickness: o.thickness, shelves: o.shelves, content: o.content, doors: o.doors });
+    return { estimate, kg: estimate.total, error: null };
+  } catch (e) {
+    if (e instanceof CalcError) return { estimate: null, kg: NaN, error: e.message };
+    throw e;
+  }
+}
+
+export interface ObjectPlan extends ObjectWeight { plan: FixingPlan | null; /** Fehler beim Gewicht oder beim Plan */ planError: string | null }
+/** Gewicht und Befestigungsplan für ein Teil an einer Wand. Fehler als Text, nie als Ausnahme. */
+export function planObject(o: FixObject, wall: WallId): ObjectPlan {
+  const w = objectWeight(o);
+  if (w.error) return { ...w, plan: null, planError: null };
+  try {
+    const plan = planFixings({ mount: o.mount, B: o.B, H: o.H, T: o.mount === 'ragt' ? o.T : 0, weight: w.kg, wall, front: o.mount === 'ragt' && o.front, top: o.custom ?? undefined });
+    return { ...w, plan, planError: null };
+  } catch (e) {
+    if (e instanceof CalcError) return { ...w, plan: null, planError: e.message };
+    throw e;
+  }
+}
