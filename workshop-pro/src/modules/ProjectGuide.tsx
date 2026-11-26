@@ -12,6 +12,7 @@ import { useRooms } from '../store/rooms';
 import { Card, Notice } from '../ui/components';
 import { reward } from '../ui/reward';
 import './projectwizard.css';
+import { ProjectPic } from './projectPics';
 
 /** Bereitet die Rechner mit den Projektdaten vor (Entwürfe schreiben) und liefert das Ziel. */
 export function startStep(p: Project, t: ProjectTask): string | null {
@@ -58,6 +59,7 @@ export function ProjectGuide({ p, room: rs }: { p: Project; room?: RoomSelection
   return (
     <>
       <Card title={`So geht es weiter${kind ? ` – ${kind.label}` : ''}`}>
+        <span className="pg-pic"><ProjectPic kind={p.kind} sub={p.sub} size={96} /></span>
         {next ? (
           <div className="pw-nav" style={{ justifyContent: 'flex-start', margin: '0 0 0.8rem' }}>
             <button className="btn primary big-btn" data-next={next.title} onClick={() => (next.path ? go(next) : toggle(next))}>

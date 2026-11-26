@@ -130,3 +130,11 @@
 .r3-ctrl { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: 0.4rem; }
 @media (prefers-reduced-motion: reduce) { .glow, .r3-pin.on .r3-head, .r3-ring, .r3-pin.on .r3-spot { animation: none; } }
 .rtm-view { margin-bottom: 0.5rem; }
+/* kleine Bilder auf den Kacheln */
+.pp { --pp-line: color-mix(in srgb, var(--text) 75%, transparent); --pp-paper: color-mix(in srgb, var(--surface) 70%, #ffffff); display: block; overflow: visible; }
+.pw-pic { display: grid; place-items: center; height: 72px; margin: -0.2rem -0.2rem 0.3rem; border-radius: 14px; background: color-mix(in srgb, var(--accent) 7%, var(--surface)); transition: transform 0.2s; }
+.pw-tile:hover .pw-pic, .pw-tile.on .pw-pic { transform: scale(1.04); }
+.pw-tile.on .pw-pic { background: color-mix(in srgb, var(--accent) 16%, var(--surface)); }
+.pg-pic { float: right; margin: -0.3rem 0 0.4rem 0.8rem; }
+@media (max-width: 700px) { .pg-pic { display: none; } }
+@media (max-width: 600px) { .pw-pic { height: 60px; } .pw-pic .pp { width: 70px; height: auto; } }

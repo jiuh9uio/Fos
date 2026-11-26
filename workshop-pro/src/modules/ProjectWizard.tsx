@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react';
-import { AppWindow, Archive, ArrowLeft, ArrowRight, Armchair, BrickWall, Check, DoorOpen, Droplets, Fence, Flame, Grid2x2, House, Layers, PaintRoller, Plus, Rows3, Search, Sparkles, Trash2, Trees, Wrench, Zap, type LucideIcon } from 'lucide-react';
+import { AppWindow, ArrowLeft, ArrowRight, Armchair, BrickWall, Check, DoorOpen, Fence, Flame, Grid2x2, House, Layers, PaintRoller, Plus, Rows3, Search, Sparkles, Trash2, Trees, Wrench, Zap, type LucideIcon } from 'lucide-react';
 import { attempt } from './FloorShared';
 import { PlanSvg, type PlanEdit } from './FloorPlanner';
 import { planGeometry, PLAN_TEMPLATES, type FloorPlan, type PlanRect } from '../calc/floorplan';
-import { guidedSteps, PROJECT_KINDS, roomFigures, ROOM_WORKS, type Opening, type ProjectKind, type RoomSpec, type RoomWork, type WizardChoice } from '../calc/projectWizard';
+import { ELEKTRO_GUIDE, guidedSteps, KIND_SUBS, kindHasRoom, paintWorks, PROJECT_KINDS, roomFigures, ROOM_WORKS, type Opening, type ProjectKind, type RoomSpec, type RoomWork, type WizardChoice } from '../calc/projectWizard';
+import { ProjectPic } from './projectPics';
+import type { ReactNode } from 'react';
 import { fmt, uid } from '../core/num';
 import { GUIDES, GUIDE_TRADES } from '../data/guides';
 import { createGuidedProject, type Project } from '../store/projects';
@@ -14,19 +16,19 @@ import { RoomSurvey, surveyPlan } from './RoomSurvey';
 import { defaultSurvey, surveyPolygon } from '../calc/roomSurvey';
 import './projectwizard.css';
 
-const KIND_ICON: Record<ProjectKind, LucideIcon> = { raum: House, moebel: Armchair, reparatur: Wrench, trockenbau: BrickWall, aussen: Trees, technik: Zap, sonstiges: Sparkles };
+const KIND_ICON: Record<ProjectKind, LucideIcon> = { raum: House, streichen: PaintRoller, moebel: Armchair, reparatur: Wrench, elektro: Zap, trockenbau: BrickWall, aussen: Trees, technik: Flame, sonstiges: Sparkles };
 const WORK_ICON: Record<RoomWork, LucideIcon> = { boden: Grid2x2, waende: PaintRoller, decke: Layers, tapete: Rows3, sockel: Fence, abhaengen: Layers, trennwand: BrickWall };
-const MOEBEL = [{ id: 'korpus', label: 'Schrank / Kommode', text: 'Korpus mit Böden und Türen', icon: Archive }, { id: 'regal', label: 'Regal', text: 'Offener Korpus mit Böden', icon: Rows3 }, { id: 'schubkasten', label: 'Schubkasten', text: 'Für einen vorhandenen Korpus', icon: Archive }, { id: 'verbindung', label: 'Holzverbindung', text: 'Zinken, Dübel, Lamellen', icon: Grid2x2 }];
-const TECHNIK = [{ id: 'heizung', label: 'Heizung', text: 'Heizlast, Heizkörper', icon: Flame }, { id: 'wasser', label: 'Wasser', text: 'Leitungen, Druckverlust', icon: Droplets }, { id: 'elektro', label: 'Elektro', text: 'Leitung, Absicherung, Prüfung', icon: Zap }];
-const AUSSEN = [{ id: 'terrasse', label: 'Holzterrasse', text: 'Dielen auf Unterkonstruktion', icon: Fence }, { id: 'platten', label: 'Platten auf Stelzlagern', text: 'Grundriss zeichnen, Platten zählen', icon: Grid2x2 }];
 const SKETCH_TEMPLATES = PLAN_TEMPLATES.filter((t) => ['rechteck', 'l', 'bad', 'schraeg'].includes(t.key));
 const clonePlan = (p: FloorPlan): FloorPlan => ({ rooms: p.rooms.map((r) => ({ ...r, id: uid('r'), pts: r.pts?.map((q) => ({ ...q })) })), cutouts: p.cutouts.map((r) => ({ ...r, id: uid('c'), pts: r.pts?.map((q) => ({ ...q })) })) });
 
+const HOTEL_KINDS: ProjectKind[] = ['raum', 'streichen', 'reparatur', 'elektro'];
+const GENAUER_TITLE: Partial<Record<ProjectKind, string>> = { streichen: 'Was wird gestrichen?', trockenbau: 'Was wird gebaut?', moebel: 'Welches Möbel?', reparatur: 'Was ist kaputt?', elektro: 'Was ist zu tun?', technik: 'Welcher Bereich?', aussen: 'Was für eine Fläche?' };
 type StepId = 'art' | 'skizze' | 'masse' | 'arbeiten' | 'genauer' | 'fertig';
 const STEP_LABEL: Record<StepId, string> = { art: 'Was ist es?', skizze: 'Raum skizzieren', masse: 'Höhe, Türen, Fenster', arbeiten: 'Was wird gemacht?', genauer: 'Genauer', fertig: 'Fertig' };
 export function wizardSteps(kind: ProjectKind | null): StepId[] {
   if (kind === 'raum') return ['art', 'skizze', 'masse', 'arbeiten', 'fertig'];
-  if (kind === 'trockenbau' || kind === 'sonstiges') return ['art', 'fertig'];
+  if (kind === 'streichen') return ['art', 'genauer', 'skizze', 'masse', 'fertig'];
+  if (kind === 'sonstiges') return ['art', 'fertig'];
   return ['art', 'genauer', 'fertig'];
 }
 
@@ -96,14 +98,14 @@ function QuickSketch({ plan, onChange }: { plan: FloorPlan; onChange: (p: FloorP
   );
 }
 
-function Tiles<T extends string>({ items, value, onPick, multi }: { items: { id: T; label: string; text?: string; icon: LucideIcon; extra?: string }[]; value: T[]; onPick: (id: T) => void; multi?: boolean }) {
+function Tiles<T extends string>({ items, value, onPick, multi }: { items: { id: T; label: string; text?: string; icon: LucideIcon; pic?: ReactNode; extra?: string }[]; value: T[]; onPick: (id: T) => void; multi?: boolean }) {
   return (
     <div className="pw-tiles" role="group">
       {items.map((it) => {
         const on = value.includes(it.id), Icon = it.icon;
         return (
           <button key={it.id} type="button" className={`pw-tile ${on ? 'on' : ''}`} aria-pressed={on} data-tile={it.id} onClick={() => onPick(it.id)}>
-            <span className="pw-ico"><Icon size={26} /></span>
+            {it.pic ? <span className="pw-pic">{it.pic}</span> : <span className="pw-ico"><Icon size={26} /></span>}
             <strong>{it.label}</strong>
             {it.text && <span className="small muted">{it.text}</span>}
             {it.extra && <span className="pw-extra">{it.extra}</span>}
@@ -130,23 +132,26 @@ export function ProjectWizard({ onDone, onCancel }: { onDone: (p: Project) => vo
   const step = steps[at];
   const figs = useMemo(() => attempt(() => roomFigures(room)), [room]);
   const guide = GUIDES.find((g) => g.id === guideId) ?? null;
-  const choice: WizardChoice = { kind: kind ?? 'sonstiges', works, sub: sub || undefined, guide: guide && kind === 'reparatur' ? { id: guide.id, title: guide.title, steps: guide.steps.map((s) => s.title) } : null };
+  const elGuide = kind === 'elektro' ? GUIDES.find((g) => g.id === ELEKTRO_GUIDE[sub]) ?? null : null;
+  const useGuide = kind === 'reparatur' && sub === 'anleitung' ? guide : elGuide;
+  const choice: WizardChoice = { kind: kind ?? 'sonstiges', works: kind === 'streichen' ? paintWorks(sub) : works, sub: sub || undefined, guide: useGuide ? { id: useGuide.id, title: useGuide.title, steps: useGuide.steps.map((s) => s.title) } : null };
+  const subLabel = KIND_SUBS[kind ?? 'sonstiges']?.find((x) => x.id === sub)?.label;
   const hotelRoom = rooms.find((r) => r.id === hotelRoomId);
   const suggested = (() => {
     const k = PROJECT_KINDS.find((x) => x.id === kind);
     if (kind === 'raum') return `${hotelRoom?.name ?? 'Raum'}: ${works.map((w) => ROOM_WORKS.find((x) => x.id === w)!.label).join(', ') || 'Renovierung'}`;
-    if (kind === 'reparatur') return `${guide?.title ?? 'Reparatur'}${hotelRoom ? ` – ${hotelRoom.name}` : ''}`;
-    if (kind === 'moebel') return MOEBEL.find((m) => m.id === sub)?.label ?? 'Möbelstück';
-    if (kind === 'technik') return TECHNIK.find((m) => m.id === sub)?.label ?? 'Haustechnik';
-    if (kind === 'aussen') return AUSSEN.find((m) => m.id === sub)?.label ?? 'Außenbereich';
+    if (kind === 'streichen') return `${hotelRoom?.name ?? 'Raum'}: ${subLabel === 'Nur die Decke' ? 'Decke' : subLabel === 'Wände und Decke' ? 'Wände und Decke' : 'Wände'} streichen`;
+    if (kind === 'reparatur') return `${sub === 'geraet' ? 'Elektrogerät reparieren' : guide?.title ?? 'Reparatur'}${hotelRoom ? ` – ${hotelRoom.name}` : ''}`;
+    if (kind === 'elektro') return `${subLabel ?? 'Elektroarbeiten'}${hotelRoom ? ` – ${hotelRoom.name}` : ''}`;
+    if (subLabel) return subLabel;
     return k?.label ?? 'Projekt';
   })();
 
-  const canNext = step === 'art' ? !!kind : step === 'skizze' ? (room.survey ? !attempt(() => surveyPolygon(room.survey!)).error : !!attempt(() => planGeometry(room.plan, 0)).value) : step === 'masse' ? !!figs.value : step === 'arbeiten' ? works.length > 0 : step === 'genauer' ? (kind === 'reparatur' ? true : !!sub) : true;
+  const canNext = step === 'art' ? !!kind : step === 'skizze' ? (room.survey ? !attempt(() => surveyPolygon(room.survey!)).error : !!attempt(() => planGeometry(room.plan, 0)).value) : step === 'masse' ? !!figs.value : step === 'arbeiten' ? works.length > 0 : step === 'genauer' ? !!sub : true;
   const next = () => { if (canNext && at < steps.length - 1) { setAt(at + 1); reward('tick'); window.scrollTo({ top: 0 }); } };
   const back = () => { if (at > 0) setAt(at - 1); else onCancel(); };
   const create = () => {
-    const p = createGuidedProject(name.trim() || suggested, choice, { room: kind === 'raum' ? room : undefined, hotelRoomId: (kind === 'raum' || kind === 'reparatur') && hotelRoomId ? hotelRoomId : undefined });
+    const p = createGuidedProject(name.trim() || suggested, choice, { room: kindHasRoom(kind) ? room : undefined, hotelRoomId: HOTEL_KINDS.includes(kind!) && hotelRoomId ? hotelRoomId : undefined });
     reward('big', 'Projekt angelegt – los geht’s!');
     onDone(p);
   };
@@ -162,7 +167,7 @@ export function ProjectWizard({ onDone, onCancel }: { onDone: (p: Project) => vo
 
       {step === 'art' && (
         <Card title="Was möchtest du machen?">
-          <Tiles items={PROJECT_KINDS.map((k) => ({ ...k, icon: KIND_ICON[k.id] }))} value={kind ? [kind] : []} onPick={(id) => { setKind(id); setSub(''); setWorks([]); setGuideId(''); }} />
+          <Tiles items={PROJECT_KINDS.map((k) => ({ ...k, icon: KIND_ICON[k.id], pic: <ProjectPic kind={k.id} size={88} /> }))} value={kind ? [kind] : []} onPick={(id) => { setKind(id); setSub(''); setWorks([]); setGuideId(''); }} />
         </Card>
       )}
 
@@ -204,11 +209,14 @@ export function ProjectWizard({ onDone, onCancel }: { onDone: (p: Project) => vo
         </Card>
       )}
 
-      {step === 'genauer' && kind === 'moebel' && <Card title="Welches Möbel?"><Tiles items={MOEBEL} value={sub ? [sub] : []} onPick={setSub} /></Card>}
-      {step === 'genauer' && kind === 'technik' && <Card title="Welcher Bereich?"><Tiles items={TECHNIK} value={sub ? [sub] : []} onPick={setSub} /></Card>}
-      {step === 'genauer' && kind === 'aussen' && <Card title="Was für eine Fläche?"><Tiles items={AUSSEN} value={sub ? [sub] : []} onPick={setSub} /></Card>}
-      {step === 'genauer' && kind === 'reparatur' && (
-        <Card title="Was ist zu tun?">
+      {step === 'genauer' && kind && KIND_SUBS[kind] && (
+        <Card title={GENAUER_TITLE[kind] ?? 'Genauer'}>
+          <Tiles items={KIND_SUBS[kind]!.map((x) => ({ ...x, icon: KIND_ICON[kind], pic: <ProjectPic kind={kind} sub={x.id} size={80} /> }))} value={sub ? [sub] : []} onPick={(id) => { setSub(id); if (id !== 'anleitung') setGuideId(''); }} />
+          {kind === 'elektro' && <p className="muted small">Arbeiten an elektrischen Anlagen nur als Elektrofachkraft bzw. unter deren Leitung.</p>}
+        </Card>
+      )}
+      {step === 'genauer' && kind === 'reparatur' && sub === 'anleitung' && (
+        <Card title="Welche Anleitung?">
           <form className="quick-add" onSubmit={(e) => e.preventDefault()}><Search size={20} aria-hidden /><input type="search" value={q} placeholder="z. B. Armatur, Steckdose, Silikon" aria-label="Anleitung suchen" onChange={(e) => setQ(e.target.value)} /></form>
           {GUIDE_TRADES.map((t) => {
             const list = guideHits.filter((g) => g.trade === t);
@@ -228,13 +236,13 @@ export function ProjectWizard({ onDone, onCancel }: { onDone: (p: Project) => vo
         <Card title="Fast fertig">
           <div className="form-grid">
             <Field label="Name des Projekts"><input type="text" value={name} placeholder={suggested} onChange={(e) => setName(e.target.value)} /></Field>
-            {(kind === 'raum' || kind === 'reparatur') && rooms.length > 0 && (
+            {HOTEL_KINDS.includes(kind!) && rooms.length > 0 && (
               <Field label="Zu welchem Raum im Haus?" help="optional – verknüpft das Projekt mit „Räume & Mängel“">
                 <select value={hotelRoomId} onChange={(e) => setHotelRoomId(e.target.value)}><option value="">– keiner –</option>{rooms.map((r) => <option key={r.id} value={r.id}>{r.name}{r.area ? ` · ${r.area}` : ''}</option>)}</select>
               </Field>
             )}
           </div>
-          {kind === 'raum' && figs.value && <FigureStats f={figs.value} />}
+          {kindHasRoom(kind) && figs.value && <FigureStats f={figs.value} />}
           <h3 className="sub-h">So geht es weiter</h3>
           <ol className="pw-preview">{guidedSteps(choice).map((s, i) => <li key={i} className={s.action === 'skizze' ? 'done' : ''}><strong>{s.title}</strong>{s.hint && <span className="muted small"> – {s.hint}</span>}</li>)}</ol>
           {kind === 'sonstiges' && <p className="muted small">Aufgaben legst du im Projekt selbst an.</p>}

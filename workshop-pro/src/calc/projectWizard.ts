@@ -10,17 +10,65 @@ import { CalcError } from '../core/num';
 import { planGeometry, type FloorPlan } from './floorplan';
 import { wallAreaByHeights, type Survey } from './roomSurvey';
 
-export type ProjectKind = 'raum' | 'moebel' | 'reparatur' | 'trockenbau' | 'aussen' | 'technik' | 'sonstiges';
+export type ProjectKind = 'raum' | 'streichen' | 'trockenbau' | 'moebel' | 'reparatur' | 'elektro' | 'technik' | 'aussen' | 'sonstiges';
 
 export const PROJECT_KINDS: { id: ProjectKind; label: string; text: string }[] = [
-  { id: 'raum', label: 'Ein Raum', text: 'Renovieren oder ausbauen: Boden, Wände, Decke – erst skizzieren, dann rechnet die App alle Flächen.' },
-  { id: 'moebel', label: 'Ein Möbelstück', text: 'Schrank, Regal, Kommode, Schubkasten – Maße, Zuschnitt, Material.' },
-  { id: 'reparatur', label: 'Eine Reparatur', text: 'Etwas tauschen oder instand setzen – Schritt für Schritt nach Anleitung.' },
-  { id: 'trockenbau', label: 'Wand oder Decke einziehen', text: 'Trockenbau: Ständerwand, Vorsatzschale, abgehängte Decke.' },
+  { id: 'raum', label: 'Raum sanieren', text: 'Renovieren oder ausbauen: Boden, Wände, Decke – erst den Raum einzeichnen, dann rechnet die App alle Flächen.' },
+  { id: 'streichen', label: 'Wand oder Decke streichen', text: 'Raum einzeichnen, Farbe für Wände und Decke berechnen, vorbereiten, streichen.' },
+  { id: 'trockenbau', label: 'Trockenbau', text: 'Ständerwand, Vorsatzschale oder abgehängte Decke – Profile, Platten, Schrauben.' },
+  { id: 'moebel', label: 'Möbel bauen', text: 'Schrank, Regal, Schubkasten – Korpus berechnen, Platten zuschneiden, bohren.' },
+  { id: 'reparatur', label: 'Etwas reparieren', text: 'Elektrogerät, Armatur, Tür … – Fehler finden, Anleitung, Teile.' },
+  { id: 'elektro', label: 'Elektroarbeiten', text: 'Steckdose, Schalter, Leuchte, neue Leitung – Klemmen, Aderendhülsen, Prüfung.' },
+  { id: 'technik', label: 'Heizung & Wasser', text: 'Heizung oder Wasserleitungen berechnen und ausführen.' },
   { id: 'aussen', label: 'Außenbereich', text: 'Terrasse, Wege, Platten auf Stelzlagern.' },
-  { id: 'technik', label: 'Haustechnik', text: 'Heizung, Wasser, Elektro – berechnen, ausführen, prüfen.' },
   { id: 'sonstiges', label: 'Etwas anderes', text: 'Freies Projekt – Aufgaben selbst anlegen.' },
 ];
+/** Unterarten je Projektart (für die Auswahl „Genauer“). */
+export const KIND_SUBS: Partial<Record<ProjectKind, { id: string; label: string; text: string }[]>> = {
+  streichen: [
+    { id: 'waende', label: 'Nur die Wände', text: 'Wandfläche ohne Türen und Fenster' },
+    { id: 'decke', label: 'Nur die Decke', text: 'Deckenfläche' },
+    { id: 'beides', label: 'Wände und Decke', text: 'Der ganze Raum' },
+  ],
+  trockenbau: [
+    { id: 'staender', label: 'Ständerwand', text: 'Neue Wand aus CW/UW-Profilen, beidseitig beplankt' },
+    { id: 'vorsatz', label: 'Vorsatzschale', text: 'Vor eine bestehende Wand, z. B. für Leitungen' },
+    { id: 'decke', label: 'Abgehängte Decke', text: 'Unterkonstruktion mit Abhängern und Deckenprofilen' },
+  ],
+  moebel: [
+    { id: 'korpus', label: 'Schrank / Kommode', text: 'Korpus mit Böden und Türen' },
+    { id: 'regal', label: 'Regal', text: 'Offener Korpus mit Böden' },
+    { id: 'schubkasten', label: 'Schubkasten', text: 'Für einen vorhandenen Korpus' },
+    { id: 'verbindung', label: 'Holzverbindung', text: 'Zinken, Dübel, Lamellen' },
+  ],
+  reparatur: [
+    { id: 'geraet', label: 'Elektrogerät', text: 'Kabel, Stecker, Schalter, Anschluss – mit Klemmen & Aderendhülsen' },
+    { id: 'anleitung', label: 'Nach Anleitung', text: 'Armatur, Silikon, Tür, Heizkörper …' },
+    { id: 'unklar', label: 'Weiß noch nicht, was kaputt ist', text: 'Erst Fehler suchen' },
+  ],
+  elektro: [
+    { id: 'steckdose', label: 'Steckdose tauschen', text: 'Unterputz-Steckdose' },
+    { id: 'schalter', label: 'Lichtschalter tauschen', text: 'Aus-, Wechsel-, Serienschalter' },
+    { id: 'leuchte', label: 'Leuchte anschließen', text: 'Decken- oder Wandleuchte' },
+    { id: 'leitung', label: 'Neue Leitung verlegen', text: 'Querschnitt und Absicherung berechnen' },
+    { id: 'anschluss', label: 'Gerät fest anschließen', text: 'z. B. Durchlauferhitzer' },
+  ],
+  technik: [
+    { id: 'heizung', label: 'Heizung', text: 'Heizlast, Heizkörper' },
+    { id: 'wasser', label: 'Wasser', text: 'Leitungen, Druckverlust' },
+  ],
+  aussen: [
+    { id: 'terrasse', label: 'Holzterrasse', text: 'Dielen auf Unterkonstruktion' },
+    { id: 'platten', label: 'Platten auf Stelzlagern', text: 'Grundriss zeichnen, Platten zählen' },
+  ],
+};
+/** Anleitung zur Elektro-Unterart (falls vorhanden). */
+export const ELEKTRO_GUIDE: Record<string, string> = { steckdose: 'steckdose', schalter: 'lichtschalter', leuchte: 'leuchte', anschluss: 'durchlauferhitzer' };
+/** Werke eines Streich-Projekts. */
+export const paintWorks = (sub?: string): RoomWork[] => (sub === 'decke' ? ['decke'] : sub === 'beides' ? ['waende', 'decke'] : ['waende']);
+/** Projektarten, bei denen der Raum eingezeichnet wird. */
+export const kindHasRoom = (k?: ProjectKind | null) => k === 'raum' || k === 'streichen';
+
 
 /* ---------- Raum ---------- */
 export interface Opening { id: string; kind: 'tuer' | 'fenster'; w: number; h: number; count: number }
@@ -119,6 +167,19 @@ function rawSteps(c: WizardChoice): GuidedStep[] {
       out.push({ title: 'Ausführen und abnehmen', hint: 'Arbeiten erledigen, Fotos machen, Projekt abschließen.' });
       return out;
     }
+    case 'streichen': {
+      const works = paintWorks(c.sub);
+      return [
+        { title: 'Raum skizziert', hint: 'Grundriss, Höhe, Türen und Fenster sind erfasst.', action: 'skizze' },
+        ...(works.includes('waende') ? [{ title: 'Wandfarbe berechnen', hint: 'Wandfläche ohne Türen und Fenster ist eingetragen – Ergiebigkeit vom Eimer übernehmen.', path: '/bau', action: 'waende' as const }] : []),
+        ...(works.includes('decke') ? [{ title: 'Deckenfarbe berechnen', hint: 'Deckenfläche ist eingetragen.', path: '/bau', action: 'decke' as const }] : []),
+        { title: 'Material einkaufen', hint: 'Farbe, Abdeckfolie, Klebeband, Rolle, Pinsel, ggf. Tiefgrund und Spachtel.', path: '/einkauf' },
+        { title: 'Löcher und Risse ausbessern', hint: 'Vor dem Streichen spachteln und schleifen.', path: '/anleitungen?id=loch-spachteln' },
+        { title: 'Raum vorbereiten', hint: 'Abdecken, abkleben, Untergrund prüfen.', path: '/anleitungen?id=wand-streichen' },
+        { title: 'Streichen', hint: works.includes('decke') ? 'Erst die Decke, dann die Wände.' : 'Ecken und Kanten vorstreichen, dann die Fläche rollen.' },
+        { title: 'Ausführen und abnehmen', hint: 'Klebeband abziehen, solange die Farbe noch feucht ist; Fotos machen, Projekt abschließen.' },
+      ];
+    }
     case 'moebel': {
       const start: Record<string, GuidedStep> = {
         korpus: { title: 'Maße festlegen', hint: 'Außenmaße, Plattenstärke, Böden und Türen – die Teileliste entsteht automatisch.', path: '/moebelbau' },
@@ -128,6 +189,7 @@ function rawSteps(c: WizardChoice): GuidedStep[] {
       };
       return [
         start[c.sub ?? 'korpus'] ?? start.korpus,
+        ...(c.sub === 'korpus' || !c.sub ? [{ title: 'Lochreihe und Scharniere festlegen', hint: 'Topfbänder, Bohrabstände und Lochreihe für die Böden.', path: '/moebelbau?teil=beschlaege' }] : []),
         { title: 'Zuschnitt planen', hint: 'Teileliste auf die Platten verteilen, Reststücke nutzen.', path: '/zuschnitt' },
         { title: 'Material einkaufen', hint: 'Platten, Kanten, Beschläge, Schrauben.', path: '/einkauf' },
         { title: 'Bohren und vorbereiten', hint: 'Lochreihen, Topfbänder, Dübel – richtige Drehzahl.', path: '/bohren' },
@@ -135,6 +197,15 @@ function rawSteps(c: WizardChoice): GuidedStep[] {
       ];
     }
     case 'reparatur': {
+      if (c.sub === 'geraet') return [
+        { title: 'Sicher machen', hint: 'Netzstecker ziehen bzw. freischalten; Gerät auf sichtbare Schäden prüfen.' },
+        { title: 'Fehler eingrenzen', hint: 'Fragen beantworten, bis die Ursache klar ist.', path: '/diagnose' },
+        { title: 'Gerät nachschlagen', hint: 'Typenschild: Hersteller, Modell – Anleitung, Ersatzteile, Fehlercodes.', path: '/nachschlagen' },
+        { title: 'Klemmen und Aderendhülsen wählen', hint: 'Querschnitt der Leitung eingeben – Aderendhülse, Klemme oder Kabelschuh in der richtigen Farbe.', path: '/haustechnik?reiter=verbinden' },
+        { title: 'Teile einkaufen', hint: 'Ersatzteile, Hülsen, Klemmen, Zugentlastung.', path: '/einkauf' },
+        { title: 'Reparieren', hint: 'Zugentlastung und Schutzleiter wieder richtig anschließen.' },
+        { title: 'Prüfen und dokumentieren', hint: 'Prüfung nach der Instandsetzung: Messwerte eintragen, Protokoll drucken.', path: '/pruefung' },
+      ];
       const g = c.guide;
       if (!g) return [{ title: 'Ursache finden', hint: 'Fragen beantworten, bis die Ursache eingegrenzt ist.', path: '/diagnose' }, { title: 'Material besorgen', hint: '', path: '/einkauf' }, { title: 'Reparieren und prüfen', hint: '' }];
       return [
@@ -143,14 +214,20 @@ function rawSteps(c: WizardChoice): GuidedStep[] {
         ...g.steps.map((s) => ({ title: s, hint: '' })),
       ];
     }
-    case 'trockenbau':
-      return [
-        { title: 'Wände und Decken eingeben', hint: 'Maße eintragen – Profile, Platten, Schrauben und Spachtel werden gerechnet.', path: '/trockenbau' },
-        { title: 'Material einkaufen', hint: '', path: '/einkauf' },
-        { title: 'Profile stellen', hint: 'UW-Anschluss, CW-Ständer im Raster ausrichten.' },
-        { title: 'Beplanken und dämmen', hint: '' },
-        { title: 'Spachteln und schleifen', hint: '' },
-      ];
+    case 'trockenbau': {
+      const first: Record<string, GuidedStep> = {
+        staender: { title: 'Ständerwand eingeben', hint: 'Länge, Höhe, Beplankung – Profile, Platten, Schrauben und Spachtel werden gerechnet.', path: '/trockenbau' },
+        vorsatz: { title: 'Vorsatzschale eingeben', hint: 'Länge, Höhe, Abstand zur Wand – Material wird gerechnet.', path: '/trockenbau' },
+        decke: { title: 'Decke eingeben', hint: 'Raummaße und Beplankung – Abhänger, Profile, Platten werden gerechnet.', path: '/trockenbau' },
+      };
+      const build: Record<string, GuidedStep[]> = {
+        staender: [{ title: 'Profile stellen', hint: 'UW-Profile an Boden und Decke, CW-Ständer im Raster ausrichten.' }, { title: 'Erste Seite beplanken, dann dämmen', hint: 'Leitungen vorher einziehen.' }, { title: 'Zweite Seite beplanken', hint: '' }],
+        vorsatz: [{ title: 'Unterkonstruktion stellen', hint: 'Profile ausrichten, ggf. mit Direktabhängern an der Wand halten.' }, { title: 'Leitungen einziehen und dämmen', hint: '' }, { title: 'Beplanken', hint: '' }],
+        decke: [{ title: 'Abhänger und Tragprofile setzen', hint: 'Befestigungsmittel passend zum Deckenuntergrund (siehe Dübel-Berater).', path: '/gewinde?teil=duebel' }, { title: 'Grund- und Tragprofile ausrichten', hint: 'Höhe mit Laser oder Schlauchwaage.' }, { title: 'Beplanken', hint: '' }],
+      };
+      const k = c.sub && first[c.sub] ? c.sub : 'staender';
+      return [first[k], { title: 'Material einkaufen', hint: '', path: '/einkauf' }, ...build[k], { title: 'Spachteln und schleifen', hint: '' }];
+    }
     case 'aussen':
       return [
         { title: c.sub === 'platten' ? 'Fläche und Platten planen' : 'Terrasse planen', hint: c.sub === 'platten' ? 'Grundriss zeichnen, Platten und Stelzlager zählen.' : 'Maße, Dielen und Unterkonstruktion.', path: '/boden', action: 'terrasse' },
@@ -158,6 +235,20 @@ function rawSteps(c: WizardChoice): GuidedStep[] {
         { title: 'Untergrund vorbereiten', hint: 'Gefälle und Tragfähigkeit vorher klären.' },
         { title: 'Verlegen', hint: '' },
       ];
+    case 'elektro': {
+      const g = c.guide;
+      // enthält die Anleitung schon das Freischalten, nicht doppelt aufführen
+      const ownSafety = !g?.steps.some((s) => /freischalt/i.test(s));
+      return [
+        ...(ownSafety ? [{ title: 'Freischalten und sichern', hint: 'Freischalten, gegen Wiedereinschalten sichern, Spannungsfreiheit feststellen – nur als Elektrofachkraft.', category: 'Vorbereitung' }] : []),
+        ...(c.sub === 'leitung' ? [{ title: 'Leitung und Absicherung berechnen', hint: 'Länge, Strom, Verlegeart – Querschnitt und Spannungsfall.', path: '/haustechnik?reiter=leitung' }] : []),
+        ...(g ? [{ title: 'Anleitung ansehen', hint: g.title, path: `/anleitungen?id=${g.id}` }] : []),
+        { title: 'Klemmen und Aderendhülsen wählen', hint: 'Querschnitt eingeben – WAGO-Klemme, Aderendhülse oder Kabelschuh in der richtigen Farbe.', path: '/haustechnik?reiter=verbinden' },
+        { title: 'Material einkaufen', hint: '', path: '/einkauf' },
+        ...(g ? g.steps.map((s) => ({ title: s, hint: '', category: 'Ausführung' })) : [{ title: 'Ausführen', hint: 'Anschließen, Schutzleiter prüfen, Abdeckungen montieren.' }]),
+        { title: 'Prüfen und dokumentieren', hint: 'Messwerte erfassen, Protokoll drucken.', path: '/pruefung' },
+      ];
+    }
     case 'technik': {
       const where: Record<string, { label: string; path: string }> = {
         heizung: { label: 'Heizung berechnen', path: '/haustechnik' },

@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.65.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.66.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -245,3 +245,10 @@ Alle 39 Seiten im Browser (Handy hell, Tablet dunkel) geprüft; dazu zwei Code-P
 - Werte aus Herstellerangaben (WAGO-Datenblätter 221-412/221-612, 2273; Kabelschuh- und Aderendhülsen-Datenblätter), Recherche 11/2026; Hinweis, dass Packung/Datenblatt gilt und Farbreihen je Hersteller abweichen können.
 - „Auf den Zettel“ legt Teil und Zange auf die Liste „Elektro-Kleinteile (Klemmen & Crimpen)“. Katalog ergänzt: Aderendhülsen 0,5–16 mm², Zwillings-Aderendhülsen, isolierte Ring-/Gabel-/Stift-Kabelschuhe, Flachsteckhülsen, Stoßverbinder, Crimpzangen.
 - Rechnung `src/calc/connectors.ts`, Tests `src/test/klemmen.test.tsx`.
+
+## 0.66.0 – Projektarten mit Bildern
+
+- Konfigurator „Neues Projekt“ mit neun Arten, jede mit kleinem gezeichnetem Bild (`src/modules/projectPics.tsx`, hell/dunkel): Raum sanieren, **Wand oder Decke streichen** (neu), Trockenbau, Möbel bauen, Etwas reparieren, **Elektroarbeiten** (neu), Heizung & Wasser, Außenbereich, Etwas anderes.
+- Unterarten mit Bildern (`KIND_SUBS`): Streichen (Wände / Decke / beides → Raum einzeichnen → Farbe für Wände und Decke, Spachteln, Vorbereiten); Trockenbau (Ständerwand / Vorsatzschale / abgehängte Decke, eigene Arbeitsschritte, Decke mit Dübel-Berater); Möbel (Schrank mit Schritt „Lochreihe und Scharniere“ vor dem Zuschnitt); Reparatur (**Elektrogerät** → Fehlersuche, Gerät nachschlagen, Klemmen & Aderendhülsen, Prüfung nach Instandsetzung / Nach Anleitung / Fehler noch unklar); Elektro (Steckdose, Lichtschalter, Leuchte, Durchlauferhitzer mit passender Anleitung; neue Leitung mit Leitungsberechnung; immer Freischalten → Klemmen & Crimpen → Prüfen und dokumentieren).
+- Projektansicht zeigt das Bild der Art. Bestehende Projekte (auch alte Haustechnik-Projekte „Elektro“) bleiben unverändert nutzbar.
+- Tests `src/test/projektarten.test.tsx`.
