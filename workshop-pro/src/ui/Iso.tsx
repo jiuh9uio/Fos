@@ -4,6 +4,11 @@
  * Die Skizzen dienen der Orientierung – Proportionen können zur Lesbarkeit angepasst sein.
  */
 import { sortFacets, type Facet } from './Mesh3D';
+import { isLite } from './renderMode';
+
+/** Umriss eines Körpers (Lehrbuch-Modus): konvexe Hülle der sichtbaren Flächen. */
+const outline = (f: Facet[]) => flatQ(hull(f.flatMap((x) => x.pts.map(P))));
+const flatQ = (q: [number, number][]) => q.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
 
 export type P3 = [number, number, number];
 /** cyl: Zylinder in der Hülle des Quaders mit Achse x, y oder z; bore: Innenradius als Anteil (Rohr); spin: drehend dargestellt */
@@ -107,7 +112,7 @@ export function Iso({ boxes, polys = [], dims = [], marks = [], facets = [], lab
   return (
     <svg className={`d3 iso ${thumb ? 'd3-thumb' : ''}`} viewBox={`${minX} ${minY} ${maxX - minX} ${maxY - minY}`} role="img" aria-label={label} strokeWidth={lw}>
       {sorted.map((b, i) => b.mesh ? (
-        <g key={b.key ?? i} className="iso-b iso-mesh" data-box={b.key}>{sortFacets(b.mesh).map((f, k) => <polygon key={k} data-mesh={f.key} points={str(f.pts)} style={{ fill: f.fill, stroke: f.fill }} />)}</g>
+        <g key={b.key ?? i} className="iso-b iso-mesh" data-box={b.key}>{sortFacets(b.mesh).map((f, k) => <polygon key={k} data-mesh={f.key} points={str(f.pts)} style={{ fill: f.fill, stroke: f.fill }} />)}{isLite() && <polygon className="iso-outline" points={outline(b.mesh)} />}</g>
       ) : b.cyl ? (
         <g key={b.key ?? i} className={`iso-b iso-cyl c-${b.c ?? 'metal'}`} data-box={b.key} data-cyl={b.cyl}>
           <polygon className="iso-l" points={flat(hull([...ring(b, true), ...ring(b, false)].map(P)))} />
@@ -125,7 +130,7 @@ export function Iso({ boxes, polys = [], dims = [], marks = [], facets = [], lab
           <polygon className="iso-t" points={str([[b.x, b.y + b.h, b.z], [b.x + b.w, b.y + b.h, b.z], [b.x + b.w, b.y + b.h, b.z + b.d], [b.x, b.y + b.h, b.z + b.d]])} />
         </g>
       ))}
-      {facets.length > 0 && <g className="iso-mesh">{sortFacets(facets).map((f, i) => <polygon key={i} data-mesh={f.key} points={str(f.pts)} style={{ fill: f.fill, stroke: f.fill }} />)}</g>}
+      {facets.length > 0 && <g className="iso-mesh">{sortFacets(facets).map((f, i) => <polygon key={i} data-mesh={f.key} points={str(f.pts)} style={{ fill: f.fill, stroke: f.fill }} />)}{isLite() && [...new Set(facets.map((f) => f.key ?? ''))].map((k) => <polygon key={`o${k}`} className="iso-outline" points={outline(facets.filter((f) => (f.key ?? '') === k))} />)}</g>}
       {polys.map((p, i) => <polygon key={p.key ?? `p${i}`} data-poly={p.key} className={p.hidden ? 'iso-hidden' : `c-${p.c ?? 'wood'} iso-${p.shade ?? 'l'}`} points={str(p.pts)} />)}
       {!thumb && dims.map((d, i) => {
         const a = P(d.a), b = P(d.b), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;

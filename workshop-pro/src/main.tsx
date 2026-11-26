@@ -4,8 +4,10 @@ import { registerSW } from 'virtual:pwa-register';
 import App from './App';
 import { applyTheme, settingsStore } from './store/settings';
 import './ui/styles.css';
+import { applyPerformance } from './ui/renderMode';
 
 applyTheme(settingsStore.get().theme);
+applyPerformance(settingsStore.get().performance);
 // Service Worker nur über http(s); in der Desktop-App (file://) sind alle Dateien ohnehin lokal.
 if (location.protocol.startsWith('http')) registerSW({ immediate: true });
 

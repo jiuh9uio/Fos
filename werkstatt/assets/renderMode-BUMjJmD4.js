@@ -1,0 +1,1 @@
+var e=!1,t=()=>e;function n(e=typeof navigator<`u`?navigator:{}){let t=e.hardwareConcurrency??8,n=e.deviceMemory??8;return t<=4||n<=4}var r=(e,t=n())=>e===`lehrbuch`||e!==`schoen`&&t;function i(t){e=r(t),typeof document<`u`&&(e?document.documentElement.setAttribute(`data-lite`,``):document.documentElement.removeAttribute(`data-lite`))}export{t as n,n as r,i as t};

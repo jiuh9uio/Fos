@@ -4,6 +4,8 @@
  * beleuchtet und von hinten nach vorn gezeichnet. Damit entstehen z. B. Spiralbohrer mit echten Spannuten.
  * Blickrichtung und Projektion sind dieselben wie in Iso.tsx.
  */
+import { isLite } from './renderMode';
+
 export type V3 = [number, number, number];
 export type RGB = [number, number, number];
 
@@ -52,6 +54,7 @@ export const VIEW: V3 = ISO_CAM.view;
 export const FRONT_CAM = makeCam([0.22, 0.2, 1], [-0.55, 0.55, 0.75], true);
 
 export function shade(color: RGB, n: V3, shine = 0, cam: Cam = ISO_CAM): string {
+  if (isLite()) return bookShade(color, n, cam);
   const diff = Math.max(0, dot(n, cam.light)), spec = shine > 0 ? Math.pow(Math.max(0, dot(n, cam.half)), cam.chrome ? 38 : 26) * shine : 0;
   let k = 0.3 + 0.7 * diff, add = 255 * spec;
   if (cam.chrome && shine > 0) {
@@ -69,11 +72,22 @@ export function shade(color: RGB, n: V3, shine = 0, cam: Cam = ISO_CAM): string 
   return `rgb(${c[0]},${c[1]},${c[2]})`;
 }
 
+/** Lehrbuch: drei Stufen von Weiß bis Grau, Farbe nur als leichter Hauch (wie Strichzeichnungen in Werkzeugkatalogen). */
+function bookShade(color: RGB, n: V3, cam: Cam): string {
+  const d = dot(n, cam.light);
+  const k = d > 0.55 ? 1 : d > 0.15 ? 0.86 : 0.7;
+  const lum = (color[0] * 0.3 + color[1] * 0.59 + color[2] * 0.11) / 255;
+  const base = 0.78 + 0.22 * lum; // auch dunkle Teile bleiben hell – Konturen kommen aus den Linien
+  const c = color.map((v) => Math.round(255 * k * (base * 0.85 + (v / 255) * 0.15)));
+  return `rgb(${c[0]},${c[1]},${c[2]})`;
+}
+
 export const smooth = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 /** Sichtbare, beleuchtete Flächen eines Körpers für die gewählte Blickrichtung. */
 export function sweepFacets(s: Sweep, cam: Cam = ISO_CAM): Facet[] {
-  const { rings, seg } = s, out: Facet[] = [];
+  // Lehrbuch-Modus: halb so viele Ringe und Segmente – deutlich weniger Flächen zum Zeichnen
+  const rings = isLite() ? Math.max(2, Math.ceil(s.rings / 2)) : s.rings, seg = isLite() ? Math.max(8, Math.ceil(s.seg / 2)) : s.seg, out: Facet[] = [];
   const v: V3[][] = [];
   for (let i = 0; i <= rings; i++) {
     const t = i / rings, y = s.y0 + (s.y1 - s.y0) * t, R = s.radius(t), tw = s.twist ? s.twist(t) : 0, row: V3[] = [];

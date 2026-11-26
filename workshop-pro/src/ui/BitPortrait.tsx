@@ -1,6 +1,8 @@
 import { useMemo } from 'react';
 import { buildBit } from './bits';
 import { FRONT_CAM, sortFacets, sweepFacets, type Cam, type Sweep, type V3 } from './Mesh3D';
+import { hull } from './Iso';
+import { isLite } from './renderMode';
 
 const flip = (v: V3): V3 => [-v[0], -v[1], v[2]];
 /** Frontansicht, um 180° gedreht: der Bohrer steht mit der Spitze nach oben – wie auf einer Bohrertafel. */
@@ -13,16 +15,22 @@ export function MeshPortrait({ sweeps, tipUp, label, thumb, kind }: { sweeps: Sw
     const cam = tipUp ? TIP_UP : FRONT_CAM;
     const facets = sortFacets(sweeps.flatMap((s) => sweepFacets(s, cam)));
     let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    const groups = new Map<string, [number, number][]>();
     const polys = facets.map((f) => {
-      const pts = f.pts.map((p) => { const x = dot(p, cam.right), y = -dot(p, cam.up); if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y; return `${x.toFixed(2)},${y.toFixed(2)}`; }).join(' ');
+      const g = groups.get(f.key ?? '') ?? [];
+      const pts = f.pts.map((p) => { const x = dot(p, cam.right), y = -dot(p, cam.up); if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y; g.push([x, y]); return `${x.toFixed(2)},${y.toFixed(2)}`; }).join(' ');
+      groups.set(f.key ?? '', g);
       return { pts, fill: f.fill, key: f.key };
     });
+    // Lehrbuch-Modus: Umriss je Bauteil als schwarze Linie
+    const outlines = isLite() ? [...groups.values()].map((g) => hull(g).map((q) => `${q[0].toFixed(2)},${q[1].toFixed(2)}`).join(' ')) : [];
     const pad = Math.max(maxX - minX, maxY - minY) * 0.06;
-    return { polys, box: `${minX - pad} ${minY - pad} ${maxX - minX + 2 * pad} ${maxY - minY + 2 * pad}` };
+    return { polys, outlines, box: `${minX - pad} ${minY - pad} ${maxX - minX + 2 * pad} ${maxY - minY + 2 * pad}` };
   }, [sweeps, tipUp]);
   return (
     <svg className={`bit-portrait ${thumb ? 'thumb' : ''}`} viewBox={view.box} role="img" aria-label={label} data-bit={kind}>
       {view.polys.map((p, i) => <polygon key={i} data-mesh={p.key} points={p.pts} style={{ fill: p.fill, stroke: p.fill }} />)}
+      {view.outlines.map((o, i) => <polygon key={`o${i}`} className="bp-outline" points={o} />)}
     </svg>
   );
 }

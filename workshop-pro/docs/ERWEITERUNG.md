@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.67.3 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.68.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -276,3 +276,11 @@ Alle 39 Seiten im Browser (Handy hell, Tablet dunkel) geprüft; dazu zwei Code-P
 - GitHub-Build: kein Web-Paket mehr; die .exe wird nur noch 3 Tage aufbewahrt; bei mehreren Pushes kurz hintereinander läuft nur der neueste Build zu Ende (spart Actions-Speicher).
 - Einstellung „Web-Adresse der App (für QR-Codes)“ und der Hinweis zur Browser-Installation entfernt. Update-Quelle ist nur noch die Update-Adresse.
 - Geräteetikett im Inventar: ohne Web-Adresse enthält der QR-Code Inventarnummer und Gerätename (das Handy zeigt den Text beim Scannen an); das Etikett ist damit auch im Windows-Programm druckbar.
+
+## 0.68.0 – Leistungsmodus „Lehrbuch“
+
+- Einstellungen → Darstellung → **Darstellung der Skizzen (Leistung)**: Automatisch (Standard) · Schöne 3D-Bilder · Lehrbuch-Zeichnungen (schnell). „Automatisch“ wählt Lehrbuch auf schwachen Geräten (≤ 4 Prozessorkerne oder ≤ 4 GB Arbeitsspeicher laut Browser). Umschalten lädt die App neu.
+- Lehrbuch-Modus (`html[data-lite]`, `src/ui/renderMode.ts`): Skizzen als Strichzeichnung auf hellem „Papier“ – schwarze Umrisse, Weiß/Grau statt Farben, Verläufe und Licht abgeschaltet; beleuchtete Körper (Bohrer, Dübel, Schrauben) mit halb so vielen Ringen/Segmenten (≈ ¼ bis ⅓ der Flächen, z. B. Bohren 17 513 → 4 829) und Umrisslinie; dunkle Werkzeugtafeln werden hell.
+- Außerdem aus: bewegter, unscharfer Hintergrund, Unschärfe-Effekte, weiche Schatten, Animationen, Konfetti; die Raumansicht dreht ohne Animation.
+- Eigene Zeichnungen im Stil von Katalog-Strichzeichnungen – keine Herstellerbilder übernommen.
+- Tests `src/test/leistungsmodus.test.tsx`.

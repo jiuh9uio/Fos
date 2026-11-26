@@ -1427,3 +1427,49 @@ h1, h2, .diag-question { overflow-wrap: break-word; }
 .level-chip .lc-lv { flex: 0 0 30px; }
 .sidebar-foot .level-chip { display: flex; gap: 0.6rem; padding: 0.4rem 0.7rem 0.4rem 0.4rem; }
 .sidebar a.level-chip span.lc-lv { flex: 0 0 30px; }
+
+/* ===== Leistungsmodus „Lehrbuch“ (html[data-lite]) ===== */
+/* keine Bewegung, keine Unschärfe, keine weichen Schatten – das kostet auf schwachen Geräten am meisten */
+[data-lite] *, [data-lite] *::before, [data-lite] *::after { animation-duration: 0s !important; animation-delay: 0s !important; transition: none !important; }
+[data-lite] * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+[data-lite] .card, [data-lite] .task, [data-lite] .pw-tile, [data-lite] .btn, [data-lite] .progress-card, [data-lite] .reward-toast, [data-lite] .tabs { box-shadow: none !important; }
+[data-lite] body, [data-lite] .main, [data-lite] .start-head, [data-lite] .page-head { background-image: none !important; }
+[data-lite] .confetti, [data-lite] .reward-pop { display: none !important; }
+[data-lite] .reward-toast { animation: none !important; }
+/* Skizzen wie im Lehrbuch: weißes Blatt, schwarze Linien, Grautöne */
+[data-lite] .d3-stage { background: #fbfaf6 !important; border-color: #cfc9bb; }
+[data-lite] svg.d3, [data-lite] .r3-svg, [data-lite] .pb-3d, [data-lite] .bit-portrait, [data-lite] .calc-art { background: #fbfaf6; border-radius: 12px; }
+[data-lite] svg * { filter: none !important; }
+[data-lite] .d3 polygon, [data-lite] .d3 polyline, [data-lite] .d3 path, [data-lite] .d3 rect, [data-lite] .d3 line { stroke: #1d1d1d; }
+[data-lite] .iso .iso-b polygon, [data-lite] .iso > polygon { stroke: #1d1d1d !important; stroke-width: 1.3px; vector-effect: non-scaling-stroke; }
+[data-lite] .iso .iso-t { fill: #ffffff; }
+[data-lite] .iso .iso-l { fill: #ebebeb; }
+[data-lite] .iso .iso-r { fill: #cdcdcd; }
+[data-lite] .iso .iso-shade { display: none; }
+[data-lite] .iso .iso-hole { fill: #3a3a3a; }
+[data-lite] .iso .iso-flute, [data-lite] .iso .iso-band { stroke: #1d1d1d; }
+[data-lite] .iso .iso-mesh polygon { stroke-width: 0.6px; vector-effect: non-scaling-stroke; }
+[data-lite] .iso .iso-outline { fill: none !important; stroke: #111 !important; stroke-width: 1.6px; vector-effect: non-scaling-stroke; }
+[data-lite] .iso .iso-hidden { fill: rgba(0, 0, 0, 0.08); stroke: #555; }
+[data-lite] .d3 .d3-t, [data-lite] .d3 .iso-mark-n { fill: #111 !important; }
+[data-lite] .d3 .d3-t2 { fill: #555 !important; }
+[data-lite] .d3 .d3-dim, [data-lite] .d3 .d3-main { stroke: #0b6b2a; }
+[data-lite] .d3 .d3-dot { fill: #0b6b2a; }
+[data-lite] .d3 .iso-mark-dot { fill: #111; }
+[data-lite] .d3 .iso-mark-halo { fill: #fbfaf6; }
+[data-lite] .d3 .iso-mark-n { fill: #fff !important; }
+[data-lite] .d3 .d3-board, [data-lite] .d3 .d3-board2, [data-lite] .d3 .d3-rail-top { fill: #ffffff; }
+[data-lite] .d3 .d3-board-edge, [data-lite] .d3 .d3-stud, [data-lite] .d3 .d3-rail, [data-lite] .d3 .d3-back { fill: #e3e3e3; }
+[data-lite] .d3 .d3-stud-side, [data-lite] .d3 .d3-rail-side { fill: #c4c4c4; }
+[data-lite] .d3 .d3-mass { fill: #d8d8d8; }
+/* globale Verläufe (Metall, Holz, Licht) werden zu flachen Grautönen */
+[data-lite] .art-defs stop { stop-color: #e9e9e9 !important; }
+[data-lite] .art-defs [id^="isoShade"] stop { stop-opacity: 0 !important; }
+/* bewegter, unscharfer Hintergrund ist der größte Leistungsfresser */
+[data-lite] .aurora { display: none !important; }
+[data-lite] .hero::after, [data-lite] .tile::after, [data-lite] .pattern-card::after { display: none !important; }
+/* Werkzeug- und Teilebilder: weißes Blatt statt dunkler Tafel */
+[data-lite] .bit-figure, [data-lite] .choice-btn.bit-btn, [data-lite] .part-pic { background: #fbfaf6 !important; border-color: #cfc9bb !important; }
+[data-lite] .bit-figure figcaption, [data-lite] .choice-btn.bit-btn { color: #1d1d1d !important; }
+[data-lite] .bit-portrait polygon, [data-lite] .part-pic polygon { stroke-width: 0.5px; }
+[data-lite] .bit-portrait .bp-outline { fill: none; stroke: #111; stroke-width: 1.5px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }

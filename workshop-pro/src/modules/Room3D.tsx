@@ -5,6 +5,7 @@ import type { Pt } from '../calc/flooring';
 import { inConvex } from '../calc/polygeo';
 import type { ProjectTask } from '../calc/project';
 import { taskZone, type RoomZone } from '../calc/projectWizard';
+import { isLite } from '../ui/renderMode';
 
 /**
  * Raum als 3D-Puppenhaus (eigene Projektion, keine Bibliothek): Boden, Wände in Raumhöhe, die dem Betrachter
@@ -59,7 +60,7 @@ export function Room3D({ plan, height, heights, tasks, selected, onSelect, placi
   const svg = useRef<SVGSVGElement>(null);
   const sel = tasks.find((t) => t.id === selected) ?? null;
   const zone: RoomZone | null = sel ? taskZone(sel.action) : null;
-  const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const reduce = isLite() || (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
   const animateTo = (target: number) => {
     if (anim.current) cancelAnimationFrame(anim.current);

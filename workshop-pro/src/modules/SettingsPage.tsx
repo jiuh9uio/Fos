@@ -6,6 +6,7 @@ import { useRef } from 'react';
 import { createBackup, restoreBackup } from '../store/backup';
 import { Card, Field, Notice, PageHeader, SelectField } from '../ui/components';
 import { UpdateCard } from '../ui/DesktopUpdate';
+import { applyPerformance, weakDevice, type Performance } from '../ui/renderMode';
 
 interface InstallEvent extends Event { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> }
 
@@ -53,6 +54,7 @@ export default function SettingsPage() {
         <label className="check"><input type="checkbox" checked={s.showSteps} onChange={(e) => updateSettings({ showSteps: e.target.checked })} /> Formeln und Rechenweg standardmäßig aufklappen</label>
         <label className="check"><input type="checkbox" checked={s.effects} onChange={(e) => updateSettings({ effects: e.target.checked })} /> Erfolgsmeldungen, Konfetti und Vibration</label>
         <label className="check"><input type="checkbox" checked={s.sounds} onChange={(e) => updateSettings({ sounds: e.target.checked })} /> Leise Töne beim Abhaken und Fertigwerden</label>
+        <PerformancePicker />
         <p className="muted small">Gewinde-, Schnittgeschwindigkeits- und Drehzahlangaben bleiben unabhängig von dieser Einstellung metrisch. Zeichnungsbeschriftungen der Zuschnittpläne sind immer in mm.</p>
       </Card>
       <Card title="Firmenangaben für Angebote">
@@ -111,3 +113,32 @@ export default function SettingsPage() {
     </>
   );
 }
+
+const PERF: { id: Performance; title: string; text: string }[] = [
+  { id: 'auto', title: 'Automatisch', text: '' },
+  { id: 'schoen', title: 'Schöne 3D-Bilder', text: 'Beleuchtete Körper, Verläufe, Animationen.' },
+  { id: 'lehrbuch', title: 'Lehrbuch-Zeichnungen (schnell)', text: 'Strichzeichnungen in Schwarz-Weiß wie im Fachbuch, keine Animationen – für ältere oder schwache Geräte.' },
+];
+/** Leistungsmodus: Darstellung der Skizzen. Wechsel lädt die App neu, damit alle Skizzen neu gezeichnet werden. */
+function PerformancePicker() {
+  const s = useSettings();
+  const weak = weakDevice();
+  return (
+    <div className="field" data-performance style={{ marginTop: "0.8rem" }}>
+      <span className="field-label">Darstellung der Skizzen (Leistung)</span>
+      <div className="choice-row" role="group" aria-label="Darstellung der Skizzen">
+        {PERF.map((p) => (
+          <button key={p.id} type="button" className={`choice-btn ${s.performance === p.id ? 'on' : ''}`} aria-pressed={s.performance === p.id} data-perf={p.id}
+            onClick={() => { if (s.performance === p.id) return; updateSettings({ performance: p.id }); applyPerformance(p.id); window.setTimeout(() => location.reload(), 150); }}>
+            {p.title}
+          </button>
+        ))}
+      </div>
+      <span className="small muted">
+        {s.performance === 'auto' ? `Dieses Gerät wirkt ${weak ? 'eher schwach – es werden Lehrbuch-Zeichnungen verwendet' : 'leistungsstark – es werden 3D-Bilder verwendet'}.` : PERF.find((p) => p.id === s.performance)!.text}
+        {' '}Beim Umschalten lädt die App kurz neu.
+      </span>
+    </div>
+  );
+}
+
