@@ -33,6 +33,7 @@ function createWindow() {
     minHeight: 560,
     backgroundColor: '#14171c',
     title: 'Workshop Pro',
+    icon: path.join(__dirname, 'icon.png'),
     autoHideMenuBar: true,
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, preload: path.join(__dirname, 'preload.cjs') },
   });

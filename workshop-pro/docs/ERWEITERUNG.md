@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.67.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.67.1 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -261,3 +261,7 @@ Alle 39 Seiten im Browser (Handy hell, Tablet dunkel) geprüft; dazu zwei Code-P
 - 18 Abzeichen (z. B. Erster Haken, Hundertschaft, Wochen-Serie, Frühaufsteher, Nachtschicht, Wochenend-Held, Gesellen- und Meisterbrief) – neu freigeschaltete erscheinen nacheinander als goldene Meldung.
 - Startseite: Fortschrittskarte (Stufe, 7-Tage-Balken, Tagesziel, Serie, letzte Abzeichen). Neue Seite **Erfolge** (`/erfolge`) mit 14-Tage-Verlauf und allen Abzeichen. Stufen-Anzeige oben (Handy) bzw. in der Seitenleiste, die bei jedem Punkt aufleuchtet; „+2 XP“ steigt beim Abhaken auf, Meldungen zeigen „+10 XP“.
 - Konfetti, Töne und Vibration weiterhin in den Einstellungen abschaltbar; „Bewegung reduzieren“ wird beachtet.
+
+## 0.67.1 – Programmsymbol
+
+- Eigenes Symbol für die Windows-Datei und das Programmfenster: Bildschirm mit Einkaufsliste (abgehakt) und Einkaufswagen. Quelle `build/icon.svg`, daraus `build/icon.ico` (16–256 px) für die .exe und `electron/icon.png` für Fenster und Taskleiste.
