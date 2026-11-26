@@ -1,37 +1,26 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1f8f3a"/><stop offset="1" stop-color="#0c3d1d"/></linearGradient>
-    <linearGradient id="scr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e6efe8"/></linearGradient>
-    <linearGradient id="cart" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb347"/><stop offset="1" stop-color="#f07c00"/></linearGradient>
-    <filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000" flood-opacity="0.35"/></filter>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22a043"/><stop offset="1" stop-color="#0b3a1b"/></linearGradient>
+    <linearGradient id="steel" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8d98a5"/><stop offset="0.45" stop-color="#f4f7fa"/><stop offset="1" stop-color="#9aa5b1"/></linearGradient>
+    <linearGradient id="head" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a6470"/><stop offset="0.5" stop-color="#2b323a"/><stop offset="1" stop-color="#1a1f25"/></linearGradient>
+    <linearGradient id="wood" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b8682a"/><stop offset="0.5" stop-color="#f0a95b"/><stop offset="1" stop-color="#a95c22"/></linearGradient>
+    <mask id="jaw"><rect width="512" height="512" fill="#fff"/><rect x="232" y="40" width="48" height="96" rx="6" fill="#000"/><circle cx="256" cy="404" r="20" fill="#000"/></mask>
+    <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="12" stdDeviation="12" flood-color="#000" flood-opacity="0.4"/></filter>
   </defs>
   <rect width="512" height="512" rx="108" fill="url(#bg)"/>
-  <!-- Bildschirm / Tablet -->
-  <g filter="url(#sh)">
-    <rect x="64" y="78" width="330" height="300" rx="34" fill="#13261a"/>
-    <rect x="84" y="98" width="290" height="260" rx="20" fill="url(#scr)"/>
+  <circle cx="256" cy="256" r="196" fill="#ffffff" opacity="0.07"/>
+  <!-- Schraubenschlüssel -->
+  <g transform="rotate(-45 256 256)" filter="url(#sh)">
+    <g mask="url(#jaw)" fill="url(#steel)" stroke="#5c6670" stroke-width="5">
+      <path d="M190 128 a66 66 0 0 1 132 0 c0 26 -14 44 -34 56 v168 h-64 v-168 c-20 -12 -34 -30 -34 -56 z"/>
+      <circle cx="256" cy="404" r="50"/>
+    </g>
   </g>
-  <!-- Kopfzeile -->
-  <rect x="84" y="98" width="290" height="46" rx="20" fill="#39b54a"/>
-  <rect x="84" y="124" width="290" height="20" fill="#39b54a"/>
-  <rect x="106" y="114" width="120" height="14" rx="7" fill="#ffffff" opacity="0.9"/>
-  <!-- Liste mit Haken -->
-  <g stroke-linecap="round" stroke-linejoin="round">
-    <rect x="106" y="168" width="34" height="34" rx="9" fill="#39b54a"/>
-    <path d="M114 186 l8 8 l13 -16" fill="none" stroke="#fff" stroke-width="7"/>
-    <rect x="156" y="178" width="150" height="14" rx="7" fill="#9fb3a5"/>
-    <rect x="106" y="222" width="34" height="34" rx="9" fill="#39b54a"/>
-    <path d="M114 240 l8 8 l13 -16" fill="none" stroke="#fff" stroke-width="7"/>
-    <rect x="156" y="232" width="120" height="14" rx="7" fill="#9fb3a5"/>
-    <rect x="106" y="276" width="34" height="34" rx="9" fill="none" stroke="#9fb3a5" stroke-width="6"/>
-    <rect x="156" y="286" width="140" height="14" rx="7" fill="#c9d6cc"/>
-  </g>
-  <!-- Einkaufswagen -->
-  <g filter="url(#sh)" stroke-linecap="round" stroke-linejoin="round">
-    <circle cx="368" cy="360" r="118" fill="#fff"/>
-    <circle cx="368" cy="360" r="104" fill="url(#cart)"/>
-    <path d="M300 312 h22 l22 86 h76 l18 -64 h-108" fill="none" stroke="#fff" stroke-width="16"/>
-    <circle cx="352" cy="428" r="12" fill="#fff"/>
-    <circle cx="408" cy="428" r="12" fill="#fff"/>
+  <!-- Hammer -->
+  <g transform="rotate(45 256 256)" filter="url(#sh)">
+    <rect x="234" y="170" width="44" height="262" rx="18" fill="url(#wood)" stroke="#7a3f12" stroke-width="5"/>
+    <rect x="234" y="380" width="44" height="52" rx="16" fill="#1f2a22" opacity="0.85"/>
+    <path d="M148 96 h150 l70 18 a10 10 0 0 1 8 10 v44 a10 10 0 0 1 -8 10 l-70 18 h-150 a14 14 0 0 1 -14 -14 v-72 a14 14 0 0 1 14 -14 z" fill="url(#head)" stroke="#11151a" stroke-width="5"/>
+    <rect x="140" y="104" width="22" height="88" rx="6" fill="#7b8794"/>
   </g>
 </svg>
