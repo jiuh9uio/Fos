@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CheckCheck, ChevronRight, Flame, Search, Trophy } from 'lucide-react';
+import { ChevronRight, Search } from 'lucide-react';
 import { addDays, dueList, today } from '../calc/maintenance';
 import { allOpenIssues, useAssetDb } from '../store/assets';
 import { orderList, useStock } from '../store/stock';
@@ -9,11 +9,11 @@ import { useProjects } from '../store/projects';
 import { useSettings } from '../store/settings';
 import { Card, SECTION_CLASS } from '../ui/components';
 import { CALC_MODULES, MODULES, SAVED_ROUTES, SECTIONS, STATUS_LABEL, TASKS } from './registry';
-import { erfolgeHeute, useErfolge } from '../ui/reward';
 import { openDefects, useRooms } from '../store/rooms';
 import { useDueMeters } from '../store/meters';
 import { useOverdueLoans } from '../store/loans';
 import { PlanToday } from './PlanToday';
+import { ProgressCard } from '../ui/ProgressWidgets';
 
 export default function DashboardPage() {
   const projects = useProjects();
@@ -34,7 +34,6 @@ export default function DashboardPage() {
   const dueReadings = useDueMeters();
   const lateLoans = useOverdueLoans();
   const urgent = roomDefects.filter((d) => d.task.priority === 'dringend').length;
-  const heute = erfolgeHeute(useErfolge());
   const [task, setTask] = useState<string | null>(null);
   const current = TASKS.find((t) => t.id === task);
   const panel = useRef<HTMLDivElement>(null);
@@ -45,13 +44,7 @@ export default function DashboardPage() {
       <div className="start-head">
         <h1>Was möchtest du machen?</h1>
         <p className="muted">Tippe auf eine Aufgabe – oder suche einfach danach.</p>
-        {(heute.today > 0 || heute.ticks > 0 || heute.streak > 1) && (
-          <div className="erfolge" aria-label="Heute geschafft">
-            {heute.today > 0 && <span className="erfolg"><Trophy size={18} aria-hidden /><b>{heute.today}</b> heute erledigt</span>}
-            {heute.ticks > 0 && <span className="erfolg"><CheckCheck size={18} aria-hidden /><b>{heute.ticks}</b> abgehakt</span>}
-            {heute.streak > 1 && <span className="erfolg hot"><Flame size={18} aria-hidden /><b>{heute.streak}</b> Tage in Folge</span>}
-          </div>
-        )}
+        <ProgressCard />
       </div>
       <Card>
         <label className="search big-search"><Search size={20} aria-hidden /><input type="search" value={q} placeholder="Suchen, z. B. Fliesen, Drehzahl, Heizkörper …" aria-label="Globale Suche" onChange={(e) => setQ(e.target.value)} /></label>

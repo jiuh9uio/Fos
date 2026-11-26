@@ -1356,3 +1356,74 @@ h1, h2, .diag-question { overflow-wrap: break-word; }
 }
 /* viele Reiter (z. B. Haustechnik): auch auf Tablet/PC umbrechen statt abschneiden */
 .tabs { flex-wrap: wrap; overflow-x: visible; }
+
+/* Fortschritt: XP, Stufen, Abzeichen */
+.reward-xp { margin-left: 0.3rem; padding: 0.15rem 0.55rem; border-radius: 999px; font-size: 0.82rem; font-weight: 800; color: var(--accent-text, #fff); background: var(--grad, var(--accent)); animation: xp-pop 0.6s cubic-bezier(0.3, 1.8, 0.5, 1) 0.15s both; }
+.reward-emoji { font-size: 1.15rem; line-height: 1; }
+.reward-toast.level, .reward-toast.badge, .reward-toast.goal { border-width: 2px; border-color: #f2c94c; box-shadow: 0 0 0 6px color-mix(in srgb, #f2c94c 25%, transparent), 0 18px 46px -12px #f2c94c; }
+.reward-toast.level .reward-icon, .reward-toast.badge .reward-icon, .reward-toast.goal .reward-icon { background: linear-gradient(135deg, #f2c94c, #ff8a3d); animation: badge-spin 0.9s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
+.reward-pop { position: absolute; left: 50%; bottom: calc(var(--i, 0) * 0.4rem); transform: translateX(-50%); font-weight: 800; font-size: 0.9rem; color: var(--accent); text-shadow: 0 1px 0 var(--surface); animation: xp-rise 1s ease-out forwards; }
+@keyframes xp-pop { from { transform: scale(0.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes xp-rise { from { opacity: 0; transform: translate(-50%, 0.6rem) scale(0.8); } 25% { opacity: 1; } to { opacity: 0; transform: translate(-50%, -2.4rem) scale(1.1); } }
+@keyframes badge-spin { from { transform: rotate(-200deg) scale(0.2); } to { transform: rotate(0) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .reward-xp, .reward-pop, .reward-toast .reward-icon { animation: none; } .reward-pop { display: none; } }
+
+/* Ringe, Fortschrittskarte, Stufen-Anzeige, Erfolge-Seite */
+.pr-ring { position: relative; flex: none; display: grid; place-items: center; }
+.pr-ring > svg { position: absolute; inset: 0; }
+.pr-track { stroke: color-mix(in srgb, var(--text) 12%, transparent); }
+.pr-fill { stroke: var(--accent); transition: stroke-dashoffset 0.9s cubic-bezier(0.3, 1.2, 0.4, 1); filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 60%, transparent)); }
+.pr-ring.gold .pr-fill { stroke: #f2c94c; filter: drop-shadow(0 0 8px #f2c94c); }
+.pr-ring-in { position: relative; display: grid; place-items: center; line-height: 1.05; text-align: center; color: var(--text); }
+.pr-big { font-size: 1.7rem; font-weight: 800; }
+.pr-big.xl { font-size: 2.8rem; }
+.pr-small { font-size: 0.72rem; color: var(--muted); font-weight: 600; }
+.progress-card { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin-top: 0.9rem; padding: 0.9rem 1.1rem; border-radius: 20px; text-decoration: none; color: var(--text); background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 14%, var(--surface)), var(--surface)); border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border)); box-shadow: 0 14px 34px -22px var(--glow, var(--accent)); transition: transform 0.15s, box-shadow 0.15s; }
+.progress-card:hover { transform: translateY(-2px); box-shadow: 0 18px 40px -20px var(--glow, var(--accent)); }
+.pc-main { flex: 1 1 180px; display: grid; gap: 0.2rem; min-width: 0; }
+.pc-title { font-size: 1.15rem; }
+.pc-week { display: flex; align-items: flex-end; gap: 4px; height: 34px; margin-top: 0.3rem; }
+.pc-day { flex: 1; max-width: 22px; height: 100%; display: flex; align-items: flex-end; border-radius: 5px; background: color-mix(in srgb, var(--text) 7%, transparent); }
+.pc-day i { display: block; width: 100%; border-radius: 5px; background: var(--accent); opacity: 0.75; transition: height 0.6s; }
+.pc-day.hit i { background: #f2c94c; opacity: 1; }
+.pc-side { display: grid; gap: 0.4rem; justify-items: start; }
+.pc-streak { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.3rem 0.7rem; border-radius: 999px; background: color-mix(in srgb, var(--text) 8%, transparent); font-weight: 600; }
+.pc-streak.hot { color: #ff8a3d; background: color-mix(in srgb, #ff8a3d 16%, transparent); }
+.pc-streak.hot svg { animation: flame 1.4s ease-in-out infinite; }
+.pc-badges { display: flex; gap: 0.2rem; font-size: 1.3rem; }
+@keyframes flame { 0%, 100% { transform: scale(1) rotate(0); } 50% { transform: scale(1.15) rotate(-6deg); } }
+.level-chip { display: inline-flex; align-items: center; gap: 0.55rem; padding: 0.35rem 0.6rem 0.35rem 0.35rem; border-radius: 999px; text-decoration: none; color: var(--text); background: color-mix(in srgb, var(--accent) 10%, var(--surface-2)); border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border)); min-height: 40px; }
+.level-chip.compact { padding: 0.25rem; min-height: 36px; }
+.lc-lv { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; font-weight: 800; color: #fff; background: var(--grad, var(--accent)); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent); }
+.lc-text { display: grid; gap: 0.25rem; min-width: 0; flex: 1; }
+.lc-title { font-size: 0.85rem; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lc-bar { display: block; height: 6px; border-radius: 99px; background: color-mix(in srgb, var(--text) 12%, transparent); overflow: hidden; }
+.lc-bar i { display: block; height: 100%; border-radius: 99px; background: var(--grad, var(--accent)); transition: width 0.8s cubic-bezier(0.3, 1.2, 0.4, 1); }
+.lc-bar.big { height: 12px; margin: 0.5rem 0; }
+.level-chip.bump .lc-lv { animation: lv-bump 0.7s cubic-bezier(0.3, 1.8, 0.5, 1); }
+@keyframes lv-bump { 0% { transform: scale(1); } 35% { transform: scale(1.35); box-shadow: 0 0 0 8px color-mix(in srgb, var(--accent) 35%, transparent); } 100% { transform: scale(1); } }
+.sidebar-foot .level-chip { width: 100%; margin-bottom: 0.5rem; }
+.er-hero { display: flex; align-items: center; gap: 1.4rem; flex-wrap: wrap; background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 16%, var(--surface)), var(--surface)); }
+.er-hero > div:last-child { flex: 1 1 240px; }
+.er-title { margin: 0 0 0.2rem; font-size: 1.6rem; }
+.er-stats { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 1rem 0; }
+.er-stat { display: flex; align-items: center; gap: 0.9rem; margin: 0; }
+.er-stat > div { display: grid; }
+.er-flame { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--muted); }
+.er-flame.hot { color: #ff8a3d; background: color-mix(in srgb, #ff8a3d 16%, transparent); }
+.er-flame.hot svg { animation: flame 1.4s ease-in-out infinite; }
+.er-chart { position: relative; display: flex; align-items: flex-end; gap: 6px; height: 140px; padding-top: 8px; }
+.er-col { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; }
+.er-col i { display: block; width: 100%; max-width: 30px; border-radius: 6px 6px 3px 3px; background: var(--grad, var(--accent)); }
+.er-col.hit i { background: linear-gradient(180deg, #f2c94c, #ff8a3d); }
+.er-col span { font-size: 0.7rem; color: var(--muted); }
+.er-badges { display: grid; gap: 0.7rem; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+.er-badge { display: grid; gap: 0.2rem; justify-items: center; text-align: center; padding: 0.9rem 0.7rem; border-radius: 16px; border: 1px dashed var(--border); background: var(--surface-2); opacity: 0.6; filter: grayscale(1); }
+.er-badge.on { opacity: 1; filter: none; border: 1px solid color-mix(in srgb, #f2c94c 60%, var(--border)); background: linear-gradient(180deg, color-mix(in srgb, #f2c94c 14%, var(--surface-2)), var(--surface-2)); box-shadow: 0 10px 26px -18px #f2c94c; }
+.er-badge-ico { font-size: 2rem; }
+.er-date { color: var(--accent); }
+@media (max-width: 600px) { .progress-card { gap: 0.7rem; } .pc-side { grid-auto-flow: column; align-items: center; } }
+@media (prefers-reduced-motion: reduce) { .pc-streak.hot svg, .er-flame.hot svg, .level-chip.bump .lc-lv { animation: none; } }
+.level-chip .lc-lv { flex: 0 0 30px; }
+.sidebar-foot .level-chip { display: flex; gap: 0.6rem; padding: 0.4rem 0.7rem 0.4rem 0.4rem; }
+.sidebar a.level-chip span.lc-lv { flex: 0 0 30px; }

@@ -5,9 +5,15 @@
  */
 import { settingsStore } from '../store/settings';
 import { createStore, useStore } from '../store/storage';
+import { addProgress, EMPTY_PROGRESS, sanitizeProgress, type Progress } from '../calc/progress';
+
+/** Punkte, Stufe, Abzeichen (im Backup enthalten). */
+export const progressStore = createStore<Progress>('wp.fortschritt', EMPTY_PROGRESS, sanitizeProgress);
+export const useProgress = () => useStore(progressStore);
 
 export type RewardKind = 'tick' | 'done' | 'big';
-export interface RewardEvent { id: number; kind: RewardKind; text?: string }
+/** level/badge/goal: Zusatzmeldungen aus dem Fortschritt (Stufe aufgestiegen, Abzeichen, Tagesziel). */
+export interface RewardEvent { id: number; kind: RewardKind | 'level' | 'badge' | 'goal'; text?: string; xp?: number; icon?: string }
 export interface Erfolge { day: string; today: number; ticks: number; total: number; streak: number }
 
 const dayOf = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -53,11 +59,19 @@ function tone(freqs: number[], dur: number, gain: number) {
 let seq = 0;
 export function reward(kind: RewardKind, text?: string) {
   erfolgeStore.set((e) => countReward(e, kind));
+  const step = addProgress(progressStore.get(), kind);
+  progressStore.set(step.next);
   const s = settingsStore.get();
   if (s.sounds) { if (kind === 'tick') tone([880], 0.07, 0.035); else if (kind === 'done') tone([660, 990], 0.16, 0.05); else tone([523, 659, 784, 1047], 0.3, 0.06); }
   if (s.effects) {
     try { navigator.vibrate?.(kind === 'tick' ? 8 : kind === 'done' ? [12, 40, 12] : [14, 50, 14, 50, 30]); } catch { /* nicht unterstützt */ }
-    const ev: RewardEvent = { id: ++seq, kind, text };
+    const ev: RewardEvent = { id: ++seq, kind, text, xp: step.gained };
     listeners.forEach((fn) => fn(ev));
+    const extra: RewardEvent[] = [
+      ...(step.goalReached ? [{ id: ++seq, kind: 'goal' as const, text: 'Tagesziel geschafft!', icon: '🎯' }] : []),
+      ...(step.levelUp ? [{ id: ++seq, kind: 'level' as const, text: `Stufe ${step.levelUp.level}: ${step.levelUp.title}`, icon: '⭐' }] : []),
+      ...step.newBadges.map((b) => ({ id: ++seq, kind: 'badge' as const, text: `Abzeichen: ${b.title}`, icon: b.icon })),
+    ];
+    extra.forEach((x, i) => window.setTimeout(() => { if (s.sounds) tone([523, 784, 1047, 1319], 0.35, 0.06); listeners.forEach((fn) => fn(x)); }, 650 + i * 900));
   }
 }

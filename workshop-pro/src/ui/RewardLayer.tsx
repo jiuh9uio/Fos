@@ -7,13 +7,19 @@ const COLORS = ['#39b54a', '#7ed957', '#ffffff', '#4ea8e8', '#f2c94c', '#ff8a3d'
 /** Erfolgsmeldungen und Konfetti über der ganzen App (nur Dekoration, für Screenreader steht der Text im Status). */
 export function RewardLayer() {
   const [events, setEvents] = useState<RewardEvent[]>([]);
+  const [pops, setPops] = useState<RewardEvent[]>([]);
   useEffect(() => onReward((e) => {
-    if (e.kind === 'tick') return;
+    if (e.kind === 'tick') {
+      // kleines „+2“, das aufsteigt und verblasst
+      setPops((list) => [...list.slice(-4), e]);
+      window.setTimeout(() => setPops((list) => list.filter((x) => x.id !== e.id)), 1000);
+      return;
+    }
     setEvents((list) => [...list.slice(-2), e]);
-    window.setTimeout(() => setEvents((list) => list.filter((x) => x.id !== e.id)), e.kind === 'big' ? 3200 : 2200);
+    window.setTimeout(() => setEvents((list) => list.filter((x) => x.id !== e.id)), e.kind === 'done' ? 2200 : 3400);
   }), []);
-  if (events.length === 0) return null;
-  const big = events.find((e) => e.kind === 'big');
+  if (events.length === 0 && pops.length === 0) return null;
+  const big = events.find((e) => e.kind !== 'done');
   return (
     <div className="reward-layer no-print">
       {big && (
@@ -26,11 +32,13 @@ export function RewardLayer() {
       )}
       <div className="reward-toasts" role="status" aria-live="polite">
         {events.map((e) => (
-          <div key={e.id} className={`reward-toast ${e.kind}`}>
-            <span className="reward-icon">{e.kind === 'big' ? <PartyPopper size={20} aria-hidden /> : <Check size={20} aria-hidden />}</span>
+          <div key={e.id} className={`reward-toast ${e.kind === 'done' ? 'done' : `big ${e.kind}`}`} data-reward={e.kind}>
+            <span className="reward-icon">{e.icon ? <span aria-hidden className="reward-emoji">{e.icon}</span> : e.kind === 'big' ? <PartyPopper size={20} aria-hidden /> : <Check size={20} aria-hidden />}</span>
             <span>{e.text ?? (e.kind === 'big' ? 'Geschafft!' : 'Erledigt')}</span>
+            {e.xp ? <span className="reward-xp">+{e.xp} XP</span> : null}
           </div>
         ))}
+        {pops.map((e, i) => <span key={e.id} className="reward-pop" style={{ '--i': i } as React.CSSProperties} aria-hidden>+{e.xp} XP</span>)}
       </div>
     </div>
   );

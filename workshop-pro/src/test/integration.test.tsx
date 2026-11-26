@@ -299,7 +299,7 @@ describe('Oberfläche', () => {
     const { findByRole, container, getByRole } = render(<App />);
     expect(await findByRole('heading', { level: 1, name: 'Was möchtest du machen?' })).toBeTruthy();
     // alle Module bleiben erreichbar, die Bereiche sind aber zunächst eingeklappt
-    expect(container.querySelectorAll('nav.sidebar a')).toHaveLength(MODULES.length);
+    expect(container.querySelectorAll('nav.sidebar ul a')).toHaveLength(MODULES.length);
     expect(container.querySelectorAll('nav.sidebar ul:not([hidden]) a')).toHaveLength(1);
     expect(container.querySelectorAll('.task')).toHaveLength(TASKS.length);
     fireEvent.click(getByRole('button', { name: /Boden, Wand & Decke/ }));

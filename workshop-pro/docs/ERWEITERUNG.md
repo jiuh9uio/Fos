@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.66.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.67.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -252,3 +252,12 @@ Alle 39 Seiten im Browser (Handy hell, Tablet dunkel) geprüft; dazu zwei Code-P
 - Unterarten mit Bildern (`KIND_SUBS`): Streichen (Wände / Decke / beides → Raum einzeichnen → Farbe für Wände und Decke, Spachteln, Vorbereiten); Trockenbau (Ständerwand / Vorsatzschale / abgehängte Decke, eigene Arbeitsschritte, Decke mit Dübel-Berater); Möbel (Schrank mit Schritt „Lochreihe und Scharniere“ vor dem Zuschnitt); Reparatur (**Elektrogerät** → Fehlersuche, Gerät nachschlagen, Klemmen & Aderendhülsen, Prüfung nach Instandsetzung / Nach Anleitung / Fehler noch unklar); Elektro (Steckdose, Lichtschalter, Leuchte, Durchlauferhitzer mit passender Anleitung; neue Leitung mit Leitungsberechnung; immer Freischalten → Klemmen & Crimpen → Prüfen und dokumentieren).
 - Projektansicht zeigt das Bild der Art. Bestehende Projekte (auch alte Haustechnik-Projekte „Elektro“) bleiben unverändert nutzbar.
 - Tests `src/test/projektarten.test.tsx`.
+
+## 0.67.0 – Punkte, Stufen, Abzeichen
+
+- Jede Belohnung zählt: Abhaken +2, Erledigt +10, Ganz fertig +30 XP (`src/calc/progress.ts`, Speicher `wp.fortschritt`, im Backup).
+- Stufen vom „Lehrling“ über „Geselle“ und „Meister“ bis „Haus-Legende“; Aufstieg wird mit eigener Meldung, Fanfare und Konfetti gefeiert.
+- Tagesziel 40 XP mit Ring, einmal je Tag „Tagesziel geschafft!“; Serie (Tage in Folge) mit Rekord.
+- 18 Abzeichen (z. B. Erster Haken, Hundertschaft, Wochen-Serie, Frühaufsteher, Nachtschicht, Wochenend-Held, Gesellen- und Meisterbrief) – neu freigeschaltete erscheinen nacheinander als goldene Meldung.
+- Startseite: Fortschrittskarte (Stufe, 7-Tage-Balken, Tagesziel, Serie, letzte Abzeichen). Neue Seite **Erfolge** (`/erfolge`) mit 14-Tage-Verlauf und allen Abzeichen. Stufen-Anzeige oben (Handy) bzw. in der Seitenleiste, die bei jedem Punkt aufleuchtet; „+2 XP“ steigt beim Abhaken auf, Meldungen zeigen „+10 XP“.
+- Konfetti, Töne und Vibration weiterhin in den Einstellungen abschaltbar; „Bewegung reduzieren“ wird beachtet.
