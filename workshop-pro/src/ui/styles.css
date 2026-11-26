@@ -1348,3 +1348,9 @@ h1, h2, .diag-question { overflow-wrap: break-word; }
   .head-icon { box-shadow: none; }
   input[type='text'], input[type='search'], select, textarea, .num { border-color: #999; }
 }
+
+/* Audit 0.63: Reiter auf dem Handy umbrechen statt abschneiden (sonst ist z. B. „Neue Aufgabe" nicht zu sehen) */
+@media (max-width: 640px) {
+  .tabs { flex-wrap: wrap; overflow-x: visible; width: auto; }
+  .tabs button { flex: 1 1 auto; padding: 0.5rem 0.7rem; }
+}

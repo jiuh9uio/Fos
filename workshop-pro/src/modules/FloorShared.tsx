@@ -50,7 +50,7 @@ export function Slider({ label, value, min, max, onChange }: { label: string; va
   return (
     <label className="field slider">
       <span className="field-label">{label} <output>{fmt(value, 0)} mm</output></span>
-      <input type="range" min={min} max={max} step={5} value={value} onChange={(e) => onChange(Number(e.target.value))} />
+      <input type="range" aria-label={label} min={min} max={max} step={5} value={value} onChange={(e) => onChange(Number(e.target.value))} />
     </label>
   );
 }
