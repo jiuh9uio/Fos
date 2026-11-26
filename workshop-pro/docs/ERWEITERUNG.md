@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.63.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.64.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -230,3 +230,10 @@ Alle 39 Seiten im Browser (Handy hell, Tablet dunkel) geprüft; dazu zwei Code-P
 - **Befestigung:** Fehler in der Gewichtsschätzung rechnet nicht mehr mit dem Beispielgewicht weiter; „Auf der Liste“ erst, wenn wirklich etwas draufsteht; DuoPower lang, DuoHM, FID, PD, FPX-I, FNA II, EA II, FZA, Blindniet und Blindnietmutter als eigene Artikel; Beispielwerte der beiden Berater angeglichen; großer Dübel-Berater verlinkt auf den Befestigungsberater im Einkaufszettel (`/einkauf?befestigung=1`).
 - **Doppeltes / Wege:** doppelter Suchtreffer „Hausmeister-Plan“ entfernt; gespeicherte „Lochreihe und Scharniere“ öffnet den richtigen Reiter; `/raeume?ansicht=maengel` springt zu den Mängeln; Hinweis „unter Mindestbestand“ öffnet den Bestellvorschlag; Querverweise Räume/Geräte → Inventar als Links; Lager-Bestellvorschlag verweist auf den Einkaufszettel; eigene Symbole für „Meine Geräte“ und „Arbeitsanleitungen“; Auswahllisten mit gleicher Dichte bzw. gleichem k-Wert zusammengefasst; Siebdruckplatte im Gewichtsrechner; Suche findet „Duebel“ wie „Dübel“.
 - **Design:** Reiter brechen auf dem Handy um statt abgeschnitten zu werden; Schieberegler beschriftet.
+
+## 0.64.0 – Doppeltes zusammengeführt
+
+- **Ein Dübel-Berater:** Der ausführliche Berater (Gewinde → Dübel & Anker) und der Befestigungsberater im Einkaufszettel nutzen dieselben Vorlagen (`src/data/fixPresets.ts`), dieselben Bausteine (`src/modules/fixingParts.tsx`) und dieselbe Rechnung (`planObject` → `planFixings`). Die Dübelanzahl wird überall aus den Maßen vorgeschlagen (−/+ zum Ändern). Der ausführliche Berater legt Dübel und passende Schrauben direkt auf den Einkaufszettel. Nur noch eine Bohrloch-/Schraubenlängen-Rechnung, Schraubendurchmesser wählbar. Die zweite Dübel-Karte ist eine aufklappbare Nachschlage-Tabelle nach denselben Wandarten.
+- **Geräte ↔ Inventar ↔ Räume:** Werkstatt-Maschinen lassen sich mit ihrem Inventar-Eintrag verknüpfen oder dort anlegen (Wartung, Seriennummer, Störungen). Inventar-Geräte haben einen Raum; die Raumansicht zeigt ihre Geräte und Störungen, die Mängelliste enthält Geräte-Störungen („Gerät: …“). Start: eine Zeile „N offene Mängel (x in Räumen, y an Geräten)“.
+- **Fliesen:** eine gemeinsame Rechnung (`src/calc/tiles.ts`) für Bau-Schnellrechner, Einzelraum, Grundriss-Planer und Einkaufsliste; Zuschläge für Kleber, Fugenmörtel und Sockel sind Eingaben. Links in beide Richtungen.
+- **Kleinigkeiten:** Rechner-Kennung `hebel` in Haustechnik heißt `drehmoment-hebel` (alte Entwürfe werden umgeschrieben). FRITZ!Box-Meldungen mit wechselndem Zähler „[N Meldungen seit …]“ werden nicht mehr doppelt gemeldet. Datum („05.03.2026“) und Geldbeträge überall gleich (`core/date.ts`, `money` in `core/num.ts`); gemeinsame Etiketten-Grundeinstellung.
