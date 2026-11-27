@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.71.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.72.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -304,3 +304,9 @@ Alle 39 Seiten im Browser (Handy hell, Tablet dunkel) geprüft; dazu zwei Code-P
 - Neue Datei `scripts/windows/Update einrichten.bat` (liegt jeder Version bei): neben die Exe legen und doppelklicken. Geführt in drei Schritten – Link (Enter = Standard-Ordner auf GitHub; auch der normale Browser-Link …/tree/Zweig/werkstatt geht), privates Repository ja/nein mit Anleitung und verdeckter Eingabe des Zugriffsschlüssels, automatisch aktualisieren ja/nein. Danach prüft sie den Link (zeigt die gefundene Version oder einen verständlichen Fehler), speichert `update-setup.json` neben der Exe und im Benutzerprofil und bietet an, Workshop Pro zu starten.
 - Das Programm übernimmt die Datei beim nächsten Start (Update-Quelle, Zugriffsschlüssel, Automatik), meldet „Update-Einrichtung übernommen“ und löscht alle Kopien (der Schlüssel liegt nur bis dahin in der Datei).
 - Update-Quelle: GitHub-Links aus dem Browser werden automatisch in die Rohdaten-Adresse umgewandelt (`githubPageToRaw` in `electron/update-core.cjs`), auch bei Zweignamen mit Schrägstrich.
+
+## 0.72.0 – Aktuelle Projekte, Bereiche, Unterkonstruktion
+
+- **Startseite:** „Aktuelle Projekte“ ganz oben (bis zu 4 offene, zuletzt bearbeitete zuerst) mit Bild, Name, Fortschritt und „Als Nächstes“; Kachel „Neues Projekt“.
+- **Projekt-Assistent:** neuer Schritt „Welcher Bereich?“ – ganzer Raum oder nur ein Bereich mit Namen (z. B. „Eingang“), der Name steht vorn im Projektnamen; Feld „Was hast du vor?“ wird als Projektnotiz gespeichert. Neue Projektart **Wand verkleiden** (Bereich mit groben Maßen → Schritte: vermessen und Unterkonstruktion berechnen, einkaufen, Dübel prüfen, Latten zuschneiden und befestigen, Paneele, Abschlussleisten). „Los“ übergibt die Maße an den Rechner. Raum-Projekte haben die Arbeit „Wand verkleiden (Paneele)“ (längste Wand und Raumhöhe werden übergeben).
+- **Neues Modul Unterkonstruktion & Wandverkleidung** (`/unterkonstruktion`, Bau & Technik; `src/calc/battens.ts`, `src/modules/BattenPage.tsx`): Fläche mit Türen, Fenstern, Aussparungen vermessen (Skizze maßstäblich) → Paneele (Richtung, Deckbreite, Länge, Paket, Zuschlag) → Latten (24×48, 30×50, 40×60 oder eigen, Achsabstand als Beispielwert, Randlatten, Latten an Öffnungen, Wechsel, optional Konterlattung) → Befestigung (Wandart, Abstand, Randabstand, Paneelgewicht, Verankerungstiefe, Reserve; Dübel-Vorschläge über den Dübel-Berater, bei Holz keine Dübel) → Ergebnis mit großer Skizze (Latten, Wechsel, Dübelpunkte, Bemaßung), Zuschnittliste, Einkauf in Standardlängen mit Schnittplan je Latte (1D-Optimierung aus dem Zuschnitt), Dübel/Schrauben, Paneele, „Auf den Einkaufszettel“, „Im Projekt speichern“. Alle App-Vorgaben als Beispiel- bzw. Richtwert gekennzeichnet.

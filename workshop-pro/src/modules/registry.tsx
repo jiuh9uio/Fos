@@ -1,5 +1,5 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
-import { Spline, Trophy, Cpu, BookMarked, CalendarCheck, Gauge, KeyRound, DoorOpen, Footprints, Wifi, Axe, BookOpen, Bot, ShieldCheck, Calculator, ClipboardList, Globe, Hammer, Package, Stethoscope, Anvil, Boxes, Cog, Drill, LayoutGrid, Wrench, FolderKanban, Grid2x2, LayoutDashboard, Puzzle, Ruler, Settings, Shapes, Star, Table2, type LucideIcon, ListChecks, PanelsTopLeft, ShoppingCart } from 'lucide-react';
+import { Spline, Rows3, Trophy, Cpu, BookMarked, CalendarCheck, Gauge, KeyRound, DoorOpen, Footprints, Wifi, Axe, BookOpen, Bot, ShieldCheck, Calculator, ClipboardList, Globe, Hammer, Package, Stethoscope, Anvil, Boxes, Cog, Drill, LayoutGrid, Wrench, FolderKanban, Grid2x2, LayoutDashboard, Puzzle, Ruler, Settings, Shapes, Star, Table2, type LucideIcon, ListChecks, PanelsTopLeft, ShoppingCart } from 'lucide-react';
 
 /**
  * Zentrale Modulregistrierung. Ein neues Modul benötigt nur einen Eintrag hier
@@ -59,6 +59,7 @@ export const MODULES: ModuleDef[] = [
   },
   { id: 'boden', section: 'Bau & Technik', path: '/boden', title: 'Boden & Terrasse', icon: LayoutGrid, status: 'fertig', description: 'Grundriss-Planer für Fliesen, Parkett, Laminat und Terrassenplatten mit Materialliste', component: lazy(() => import('./FloorPage')) },
   { id: 'trockenbau', section: 'Bau & Technik', path: '/trockenbau', title: 'Trockenbau', icon: PanelsTopLeft, status: 'fertig', description: 'Wände und Decken: Einkaufsliste mit Platten, Profilen, Schrauben, Dübeln, Spachtel', component: lazy(() => import('./DrywallPage')) },
+  { id: 'unterkonstruktion', section: 'Bau & Technik', path: '/unterkonstruktion', title: 'Unterkonstruktion', icon: Rows3, status: 'fertig', description: 'Wand verkleiden: vermessen, Latten-Raster mit Skizze, Zuschnitt, Holz in Standardlängen, Dübel und Paneele', component: lazy(() => import('./BattenPage')) },
   { id: 'haustechnik', section: 'Bau & Technik', path: '/haustechnik', title: 'Haustechnik', icon: Wrench, status: 'fertig', description: 'Sanitär, Heizung, Lüftung, Anzugsmomente, Elektro-Rechner, Leitungsdimensionierung, Energie', component: lazy(() => import('./TechnikPage')) },
   { id: 'bau', section: 'Bau & Technik', path: '/bau', title: 'Bau & Ausbau', icon: Hammer, status: 'fertig', description: 'Rohbau, Maler, Fliesen, Dach, Türen und Fenster, Garten', component: lazy(() => import('./BauPage')) },
   { id: 'metall', section: 'Bau & Technik', path: '/metall', title: 'Metall & Mechanik', icon: Anvil, status: 'fertig', description: 'Profilgewichte, Zerspanung, Schweißen, Mechanik, Hydraulik, Druckluft', component: lazy(() => import('./MetallPage')) },
@@ -160,6 +161,7 @@ export const TASKS: TaskDef[] = [
   { id: 'ausbau', title: 'Boden, Wand & Decke', hint: 'Fliesen, Parkett, Trockenbau, Farbe', icon: LayoutGrid, tone: 'bau', goals: [
     { module: 'boden', label: 'Boden oder Terrasse verlegen', text: 'Raum zeichnen, Belag wählen – Verlegeplan und Materialliste.' },
     { module: 'trockenbau', label: 'Trockenbau-Wand oder -Decke', text: 'Maße eingeben – fertige Einkaufsliste für den Baumarkt.' },
+    { module: 'unterkonstruktion', label: 'Wand verkleiden (Paneele)', text: 'Fläche vermessen – Latten, Zuschnitt, Holz in Standardlängen, Dübel.' },
     { module: 'bau', label: 'Streichen, Mauern, Beton, Dach', text: 'Wie viel Farbe, Putz, Beton oder Steine gebraucht werden.' },
     { module: 'gewinde', path: '/gewinde?teil=duebel', label: 'Etwas an der Wand befestigen', text: 'Welcher Dübel für welche Wand – Beton, Ziegel, Gipskarton, Porenbeton.' },
   ] },
