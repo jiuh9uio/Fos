@@ -16,7 +16,7 @@ import { ProjectPic } from './projectPics';
 
 /** Bereitet die Rechner mit den Projektdaten vor (Entwürfe schreiben) und liefert das Ziel. */
 export function startStep(p: Project, t: ProjectTask): string | null {
-  if (t.action && t.action !== 'skizze') for (const [moduleId, draft] of draftsFor(t.action as StepAction, p.room, (m) => readDraft(m, null))) writeDraft(moduleId, draft);
+  if (t.action && t.action !== 'skizze') for (const [moduleId, draft] of draftsFor(t.action as StepAction, p.room, (m) => readDraft(m, null), p.zone)) writeDraft(moduleId, draft);
   updateSettings({ activeProjectId: p.id });
   return t.path ?? null;
 }

@@ -10,11 +10,12 @@ import { CalcError } from '../core/num';
 import { planGeometry, type FloorPlan } from './floorplan';
 import { wallAreaByHeights, type Survey } from './roomSurvey';
 
-export type ProjectKind = 'raum' | 'streichen' | 'trockenbau' | 'moebel' | 'reparatur' | 'elektro' | 'technik' | 'aussen' | 'sonstiges';
+export type ProjectKind = 'raum' | 'streichen' | 'verkleiden' | 'trockenbau' | 'moebel' | 'reparatur' | 'elektro' | 'technik' | 'aussen' | 'sonstiges';
 
 export const PROJECT_KINDS: { id: ProjectKind; label: string; text: string }[] = [
   { id: 'raum', label: 'Raum sanieren', text: 'Renovieren oder ausbauen: Boden, Wände, Decke – erst den Raum einzeichnen, dann rechnet die App alle Flächen.' },
   { id: 'streichen', label: 'Wand oder Decke streichen', text: 'Raum einzeichnen, Farbe für Wände und Decke berechnen, vorbereiten, streichen.' },
+  { id: 'verkleiden', label: 'Wand verkleiden', text: 'Paneele auf Unterkonstruktion – Fläche vermessen, Latten, Dübel und Holz in Standardlängen berechnen.' },
   { id: 'trockenbau', label: 'Trockenbau', text: 'Ständerwand, Vorsatzschale oder abgehängte Decke – Profile, Platten, Schrauben.' },
   { id: 'moebel', label: 'Möbel bauen', text: 'Schrank, Regal, Schubkasten – Korpus berechnen, Platten zuschneiden, bohren.' },
   { id: 'reparatur', label: 'Etwas reparieren', text: 'Elektrogerät, Armatur, Tür … – Fehler finden, Anleitung, Teile.' },
@@ -108,13 +109,14 @@ export function roomFigures(r: RoomSpec): RoomFigures {
 }
 
 /** Was im Raum gemacht werden soll. */
-export type RoomWork = 'boden' | 'waende' | 'decke' | 'tapete' | 'sockel' | 'abhaengen' | 'trennwand';
+export type RoomWork = 'boden' | 'waende' | 'decke' | 'tapete' | 'sockel' | 'verkleiden' | 'abhaengen' | 'trennwand';
 export const ROOM_WORKS: { id: RoomWork; label: string; uses: (f: RoomFigures) => string }[] = [
   { id: 'boden', label: 'Boden verlegen', uses: (f) => `${round(f.floor)} m² Boden` },
   { id: 'waende', label: 'Wände streichen', uses: (f) => `${round(f.wall)} m² Wand` },
   { id: 'decke', label: 'Decke streichen', uses: (f) => `${round(f.ceiling)} m² Decke` },
   { id: 'tapete', label: 'Tapezieren', uses: (f) => `${round(Math.max(f.perimeter - f.openingWidth, 0))} m Wandlänge` },
   { id: 'sockel', label: 'Sockelfliesen', uses: (f) => `${round(f.perimeter - f.doorWidth)} m Sockel` },
+  { id: 'verkleiden', label: 'Wand verkleiden (Paneele)', uses: (f) => `${round(f.length)} m längste Wand` },
   { id: 'abhaengen', label: 'Decke abhängen', uses: (f) => `${round(f.length)} × ${round(f.width)} m` },
   { id: 'trennwand', label: 'Trennwand einziehen', uses: () => 'Trockenbau' },
 ];
@@ -124,6 +126,8 @@ const round = (v: number) => (Math.round(v * 100) / 100).toLocaleString('de-DE')
 /** action: was beim „Los“ vorbereitet wird (Eingaben in den Rechner übernehmen), path: wohin es geht. */
 export interface GuidedStep { title: string; hint: string; path?: string; action?: StepAction; category?: string }
 export type StepAction = RoomWork | 'skizze' | 'terrasse';
+/** Bereich eines Projekts (z. B. „Eingang“), bei Wandverkleidung mit Maßen in mm. */
+export interface ProjectZone { name: string; width?: number; height?: number }
 
 export interface WizardChoice {
   kind: ProjectKind;
@@ -131,6 +135,7 @@ export interface WizardChoice {
   /** Möbel: korpus | regal | schubkasten | verbindung; Technik: heizung | wasser | elektro; Außen: terrasse | platten */
   sub?: string;
   guide?: { id: string; title: string; steps: string[] } | null;
+  zone?: ProjectZone;
 }
 
 /** Bereich eines geführten Schritts (für die Gruppierung im Projekt). */
@@ -158,6 +163,7 @@ function rawSteps(c: WizardChoice): GuidedStep[] {
         decke: { title: 'Deckenfarbe berechnen', hint: 'Deckenfläche ist eingetragen.', path: '/bau', action: 'decke' },
         tapete: { title: 'Tapete berechnen', hint: 'Wandlänge ohne Türen und Fenster und Raumhöhe sind eingetragen – Rollenmaß vom Etikett.', path: '/bau', action: 'tapete' },
         sockel: { title: 'Sockelfliesen berechnen', hint: 'Umfang und Türbreiten sind eingetragen.', path: '/bau', action: 'sockel' },
+        verkleiden: { title: 'Wandverkleidung berechnen', hint: 'Längste Wand und Raumhöhe sind eingetragen – Fläche, Türen und Latten-Abstand anpassen.', path: '/unterkonstruktion', action: 'verkleiden' },
         abhaengen: { title: 'Abgehängte Decke planen', hint: 'Raummaße sind als Decke im Trockenbau eingetragen.', path: '/trockenbau', action: 'abhaengen' },
         trennwand: { title: 'Trennwand planen', hint: 'Länge und Höhe der neuen Wand eingeben.', path: '/trockenbau', action: 'trennwand' },
       };
@@ -178,6 +184,18 @@ function rawSteps(c: WizardChoice): GuidedStep[] {
         { title: 'Raum vorbereiten', hint: 'Abdecken, abkleben, Untergrund prüfen.', path: '/anleitungen?id=wand-streichen' },
         { title: 'Streichen', hint: works.includes('decke') ? 'Erst die Decke, dann die Wände.' : 'Ecken und Kanten vorstreichen, dann die Fläche rollen.' },
         { title: 'Ausführen und abnehmen', hint: 'Klebeband abziehen, solange die Farbe noch feucht ist; Fotos machen, Projekt abschließen.' },
+      ];
+    }
+    case 'verkleiden': {
+      const z = c.zone?.name ? ` (${c.zone.name})` : '';
+      return [
+        { title: `Fläche vermessen und Unterkonstruktion berechnen${z}`, hint: 'Breite, Höhe, Türen und Fenster eintragen – Latten, Zuschnitt, Dübel und Holz in Standardlängen werden gerechnet.', path: '/unterkonstruktion', action: 'verkleiden' },
+        { title: 'Material einkaufen', hint: 'Latten, Paneele, Dübel, Schrauben, Abschlussleisten – die Liste kommt aus dem Rechner.', path: '/einkauf' },
+        { title: 'Dübel prüfen', hint: 'Passender Dübel für die Wand und Schraubenlänge.', path: '/gewinde?teil=duebel' },
+        { title: 'Latten zuschneiden', hint: 'Nach der Zuschnittliste aus dem Rechner.' },
+        { title: 'Latten ausrichten und befestigen', hint: 'Mit Wasserwaage oder Laser; Unebenheiten unterfüttern.' },
+        { title: 'Paneele montieren', hint: 'Laut Verlegeanleitung des Herstellers.' },
+        { title: 'Abschlussleisten und Kanten', hint: '' },
       ];
     }
     case 'moebel': {
@@ -280,8 +298,15 @@ export function collectionDraft(prev: unknown, calcId: string, values: Record<st
 const r2 = (v: number) => Math.round(v * 100) / 100;
 
 /** Welche Entwürfe für einen Schritt geschrieben werden: [Modul-ID, neuer Entwurf]. */
-export function draftsFor(action: StepAction, room: RoomSpec | undefined, read: (moduleId: string) => unknown): [string, unknown][] {
+export function draftsFor(action: StepAction, room: RoomSpec | undefined, read: (moduleId: string) => unknown, zone?: ProjectZone): [string, unknown][] {
   if (action === 'terrasse') return [['boden', { ...((read('boden') as Draft) ?? {}), tab: 'terrasse' }]];
+  // Wandverkleidung: Maße des Bereichs (oder längste Wand und Raumhöhe) an das Modul Unterkonstruktion übergeben
+  if (action === 'verkleiden') {
+    const prev = (read('unterkonstruktion') as Draft) ?? {};
+    if (zone?.width && zone?.height) return [['unterkonstruktion', { ...prev, width: Math.round(zone.width), height: Math.round(zone.height) }]];
+    if (room) { const f = roomFigures(room); return [['unterkonstruktion', { ...prev, width: Math.round(f.length * 1000), height: Math.round(room.height) }]]; }
+    return [];
+  }
   if (!room) return [];
   const f = roomFigures(room);
   switch (action) {
@@ -310,7 +335,7 @@ export type RoomZone = 'boden' | 'waende' | 'decke' | 'sockel';
 export function taskZone(action?: string): RoomZone | null {
   switch (action) {
     case 'boden': return 'boden';
-    case 'waende': case 'tapete': return 'waende';
+    case 'waende': case 'tapete': case 'verkleiden': return 'waende';
     case 'decke': case 'abhaengen': return 'decke';
     case 'sockel': return 'sockel';
     default: return null;

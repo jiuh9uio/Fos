@@ -62,6 +62,8 @@ describe('Projekt-Konfigurator: Ablauf', () => {
     );
     fireEvent.click(container.querySelector('[data-tile="raum"]')!);
     fireEvent.click(getByRole('button', { name: /Weiter/ }));
+    expect(container.querySelector('[data-step="bereich"]')).not.toBeNull(); // ganzer Raum ist vorgewählt
+    fireEvent.click(getByRole('button', { name: /Weiter/ }));
     expect(container.querySelector('[data-step="skizze"]')).not.toBeNull();
     fireEvent.click(getByRole('button', { name: /Weiter/ }));
     expect(container.querySelector('[data-figs]')!.textContent).toContain('16,2 m²');

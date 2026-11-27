@@ -16,18 +16,19 @@ import { RoomSurvey, surveyPlan } from './RoomSurvey';
 import { defaultSurvey, surveyPolygon } from '../calc/roomSurvey';
 import './projectwizard.css';
 
-const KIND_ICON: Record<ProjectKind, LucideIcon> = { raum: House, streichen: PaintRoller, moebel: Armchair, reparatur: Wrench, elektro: Zap, trockenbau: BrickWall, aussen: Trees, technik: Flame, sonstiges: Sparkles };
-const WORK_ICON: Record<RoomWork, LucideIcon> = { boden: Grid2x2, waende: PaintRoller, decke: Layers, tapete: Rows3, sockel: Fence, abhaengen: Layers, trennwand: BrickWall };
+const KIND_ICON: Record<ProjectKind, LucideIcon> = { raum: House, streichen: PaintRoller, verkleiden: Rows3, moebel: Armchair, reparatur: Wrench, elektro: Zap, trockenbau: BrickWall, aussen: Trees, technik: Flame, sonstiges: Sparkles };
+const WORK_ICON: Record<RoomWork, LucideIcon> = { boden: Grid2x2, waende: PaintRoller, decke: Layers, tapete: Rows3, sockel: Fence, verkleiden: Rows3, abhaengen: Layers, trennwand: BrickWall };
 const SKETCH_TEMPLATES = PLAN_TEMPLATES.filter((t) => ['rechteck', 'l', 'bad', 'schraeg'].includes(t.key));
 const clonePlan = (p: FloorPlan): FloorPlan => ({ rooms: p.rooms.map((r) => ({ ...r, id: uid('r'), pts: r.pts?.map((q) => ({ ...q })) })), cutouts: p.cutouts.map((r) => ({ ...r, id: uid('c'), pts: r.pts?.map((q) => ({ ...q })) })) });
 
-const HOTEL_KINDS: ProjectKind[] = ['raum', 'streichen', 'reparatur', 'elektro'];
+const HOTEL_KINDS: ProjectKind[] = ['raum', 'streichen', 'verkleiden', 'reparatur', 'elektro'];
 const GENAUER_TITLE: Partial<Record<ProjectKind, string>> = { streichen: 'Was wird gestrichen?', trockenbau: 'Was wird gebaut?', moebel: 'Welches Möbel?', reparatur: 'Was ist kaputt?', elektro: 'Was ist zu tun?', technik: 'Welcher Bereich?', aussen: 'Was für eine Fläche?' };
-type StepId = 'art' | 'skizze' | 'masse' | 'arbeiten' | 'genauer' | 'fertig';
-const STEP_LABEL: Record<StepId, string> = { art: 'Was ist es?', skizze: 'Raum skizzieren', masse: 'Höhe, Türen, Fenster', arbeiten: 'Was wird gemacht?', genauer: 'Genauer', fertig: 'Fertig' };
+type StepId = 'art' | 'bereich' | 'skizze' | 'masse' | 'arbeiten' | 'genauer' | 'fertig';
+const STEP_LABEL: Record<StepId, string> = { art: 'Was ist es?', bereich: 'Welcher Bereich?', skizze: 'Raum skizzieren', masse: 'Höhe, Türen, Fenster', arbeiten: 'Was wird gemacht?', genauer: 'Genauer', fertig: 'Fertig' };
 export function wizardSteps(kind: ProjectKind | null): StepId[] {
-  if (kind === 'raum') return ['art', 'skizze', 'masse', 'arbeiten', 'fertig'];
-  if (kind === 'streichen') return ['art', 'genauer', 'skizze', 'masse', 'fertig'];
+  if (kind === 'raum') return ['art', 'bereich', 'skizze', 'masse', 'arbeiten', 'fertig'];
+  if (kind === 'streichen') return ['art', 'genauer', 'bereich', 'skizze', 'masse', 'fertig'];
+  if (kind === 'verkleiden') return ['art', 'bereich', 'fertig'];
   if (kind === 'sonstiges') return ['art', 'fertig'];
   return ['art', 'genauer', 'fertig'];
 }
@@ -128,30 +129,40 @@ export function ProjectWizard({ onDone, onCancel }: { onDone: (p: Project) => vo
   const [hotelRoomId, setHotelRoomId] = useState('');
   const [guideId, setGuideId] = useState('');
   const [q, setQ] = useState('');
+  // Umfang: ganzer Raum oder nur ein Bereich (Zone); bei Wandverkleidung mit groben Maßen
+  const [scope, setScope] = useState<'ganz' | 'zone'>('ganz');
+  const [zoneName, setZoneName] = useState('');
+  const [zoneW, setZoneW] = useState(3000);
+  const [zoneH, setZoneH] = useState(2500);
+  const [notes, setNotes] = useState('');
+  const isZone = kind === 'verkleiden' || scope === 'zone';
   const steps = wizardSteps(kind);
   const step = steps[at];
   const figs = useMemo(() => attempt(() => roomFigures(room)), [room]);
   const guide = GUIDES.find((g) => g.id === guideId) ?? null;
   const elGuide = kind === 'elektro' ? GUIDES.find((g) => g.id === ELEKTRO_GUIDE[sub]) ?? null : null;
   const useGuide = kind === 'reparatur' && sub === 'anleitung' ? guide : elGuide;
-  const choice: WizardChoice = { kind: kind ?? 'sonstiges', works: kind === 'streichen' ? paintWorks(sub) : works, sub: sub || undefined, guide: useGuide ? { id: useGuide.id, title: useGuide.title, steps: useGuide.steps.map((s) => s.title) } : null };
+  const choice: WizardChoice = { kind: kind ?? 'sonstiges', works: kind === 'streichen' ? paintWorks(sub) : works, sub: sub || undefined, guide: useGuide ? { id: useGuide.id, title: useGuide.title, steps: useGuide.steps.map((s) => s.title) } : null, zone: isZone ? { name: zoneName.trim() || (kind === 'verkleiden' ? 'Wand' : 'Bereich'), ...(kind === 'verkleiden' ? { width: zoneW, height: zoneH } : {}) } : undefined };
   const subLabel = KIND_SUBS[kind ?? 'sonstiges']?.find((x) => x.id === sub)?.label;
   const hotelRoom = rooms.find((r) => r.id === hotelRoomId);
-  const suggested = (() => {
+  const zonePrefix = scope === 'zone' && zoneName.trim() && (kind === 'raum' || kind === 'streichen') ? `${zoneName.trim()} – ` : '';
+  const suggestedBase = (() => {
     const k = PROJECT_KINDS.find((x) => x.id === kind);
     if (kind === 'raum') return `${hotelRoom?.name ?? 'Raum'}: ${works.map((w) => ROOM_WORKS.find((x) => x.id === w)!.label).join(', ') || 'Renovierung'}`;
+    if (kind === 'verkleiden') return `${hotelRoom ? `${hotelRoom.name} – ` : ''}${zoneName.trim() || 'Wand'} verkleiden`;
     if (kind === 'streichen') return `${hotelRoom?.name ?? 'Raum'}: ${subLabel === 'Nur die Decke' ? 'Decke' : subLabel === 'Wände und Decke' ? 'Wände und Decke' : 'Wände'} streichen`;
     if (kind === 'reparatur') return `${sub === 'geraet' ? 'Elektrogerät reparieren' : guide?.title ?? 'Reparatur'}${hotelRoom ? ` – ${hotelRoom.name}` : ''}`;
     if (kind === 'elektro') return `${subLabel ?? 'Elektroarbeiten'}${hotelRoom ? ` – ${hotelRoom.name}` : ''}`;
     if (subLabel) return subLabel;
     return k?.label ?? 'Projekt';
   })();
+  const suggested = zonePrefix + suggestedBase;
 
-  const canNext = step === 'art' ? !!kind : step === 'skizze' ? (room.survey ? !attempt(() => surveyPolygon(room.survey!)).error : !!attempt(() => planGeometry(room.plan, 0)).value) : step === 'masse' ? !!figs.value : step === 'arbeiten' ? works.length > 0 : step === 'genauer' ? !!sub : true;
+  const canNext = step === 'bereich' ? (kind === 'verkleiden' ? zoneW > 0 && zoneH > 0 : scope === 'ganz' || !!zoneName.trim()) : step === 'art' ? !!kind : step === 'skizze' ? (room.survey ? !attempt(() => surveyPolygon(room.survey!)).error : !!attempt(() => planGeometry(room.plan, 0)).value) : step === 'masse' ? !!figs.value : step === 'arbeiten' ? works.length > 0 : step === 'genauer' ? !!sub : true;
   const next = () => { if (canNext && at < steps.length - 1) { setAt(at + 1); reward('tick'); window.scrollTo({ top: 0 }); } };
   const back = () => { if (at > 0) setAt(at - 1); else onCancel(); };
   const create = () => {
-    const p = createGuidedProject(name.trim() || suggested, choice, { room: kindHasRoom(kind) ? room : undefined, hotelRoomId: HOTEL_KINDS.includes(kind!) && hotelRoomId ? hotelRoomId : undefined });
+    const p = createGuidedProject(name.trim() || suggested, choice, { room: kindHasRoom(kind) ? room : undefined, hotelRoomId: HOTEL_KINDS.includes(kind!) && hotelRoomId ? hotelRoomId : undefined, notes: notes.trim() });
     reward('big', 'Projekt angelegt – los geht’s!');
     onDone(p);
   };
@@ -167,7 +178,7 @@ export function ProjectWizard({ onDone, onCancel }: { onDone: (p: Project) => vo
 
       {step === 'art' && (
         <Card title="Was möchtest du machen?">
-          <Tiles items={PROJECT_KINDS.map((k) => ({ ...k, icon: KIND_ICON[k.id], pic: <ProjectPic kind={k.id} size={88} /> }))} value={kind ? [kind] : []} onPick={(id) => { setKind(id); setSub(''); setWorks([]); setGuideId(''); }} />
+          <Tiles items={PROJECT_KINDS.map((k) => ({ ...k, icon: KIND_ICON[k.id], pic: <ProjectPic kind={k.id} size={88} /> }))} value={kind ? [kind] : []} onPick={(id) => { setKind(id); setSub(''); setWorks([]); setGuideId(''); setScope('ganz'); }} />
         </Card>
       )}
 
@@ -209,6 +220,27 @@ export function ProjectWizard({ onDone, onCancel }: { onDone: (p: Project) => vo
         </Card>
       )}
 
+      {step === 'bereich' && (
+        <Card title={kind === 'verkleiden' ? 'Welche Fläche wird verkleidet?' : 'Ganzer Raum oder nur ein Bereich?'}>
+          {kind !== 'verkleiden' && (
+            <div className="cn-tiles" role="group" aria-label="Umfang">
+              <button type="button" className={`cn-tile ${scope === 'ganz' ? 'on' : ''}`} aria-pressed={scope === 'ganz'} data-scope="ganz" onClick={() => setScope('ganz')}><strong>Ganzer Raum</strong><span className="small muted">Alle Wände, Boden oder Decke des Raums</span></button>
+              <button type="button" className={`cn-tile ${scope === 'zone' ? 'on' : ''}`} aria-pressed={scope === 'zone'} data-scope="zone" onClick={() => setScope('zone')}><strong>Nur ein Bereich</strong><span className="small muted">z. B. Eingang, eine Wand, die Nische hinter dem Tresen</span></button>
+            </div>
+          )}
+          {isZone && (
+            <div className="form-grid" style={{ marginTop: '0.8rem' }}>
+              <Field label="Welcher Bereich?" help="Kurzer Name – er erscheint im Projektnamen."><input type="text" value={zoneName} placeholder={kind === 'verkleiden' ? 'z. B. Eingang, Wand hinter der Rezeption' : 'z. B. Eingang, Fensterwand'} aria-label="Bereich" onChange={(e) => setZoneName(e.target.value)} /></Field>
+              {kind === 'verkleiden' && <>
+                <Field label="Breite (ungefähr)"><NumInput length value={zoneW} ariaLabel="Breite der Fläche" onChange={setZoneW} /></Field>
+                <Field label="Höhe (ungefähr)"><NumInput length value={zoneH} ariaLabel="Höhe der Fläche" onChange={setZoneH} /></Field>
+              </>}
+            </div>
+          )}
+          {kind === 'verkleiden' && <p className="muted small">Grob reicht hier – genau vermessen, Türen und Fenster eintragen und die Latten berechnen geht im nächsten Schritt im Rechner „Unterkonstruktion“.</p>}
+        </Card>
+      )}
+
       {step === 'genauer' && kind && KIND_SUBS[kind] && (
         <Card title={GENAUER_TITLE[kind] ?? 'Genauer'}>
           <Tiles items={KIND_SUBS[kind]!.map((x) => ({ ...x, icon: KIND_ICON[kind], pic: <ProjectPic kind={kind} sub={x.id} size={80} /> }))} value={sub ? [sub] : []} onPick={(id) => { setSub(id); if (id !== 'anleitung') setGuideId(''); }} />
@@ -235,13 +267,16 @@ export function ProjectWizard({ onDone, onCancel }: { onDone: (p: Project) => vo
       {step === 'fertig' && (
         <Card title="Fast fertig">
           <div className="form-grid">
-            <Field label="Name des Projekts"><input type="text" value={name} placeholder={suggested} onChange={(e) => setName(e.target.value)} /></Field>
+            <Field label="Name des Projekts" help="Kurz und eindeutig – so steht es auf der Startseite."><input type="text" value={name} placeholder={suggested} onChange={(e) => setName(e.target.value)} /></Field>
             {HOTEL_KINDS.includes(kind!) && rooms.length > 0 && (
               <Field label="Zu welchem Raum im Haus?" help="optional – verknüpft das Projekt mit „Räume & Mängel“">
                 <select value={hotelRoomId} onChange={(e) => setHotelRoomId(e.target.value)}><option value="">– keiner –</option>{rooms.map((r) => <option key={r.id} value={r.id}>{r.name}{r.area ? ` · ${r.area}` : ''}</option>)}</select>
               </Field>
             )}
           </div>
+          <Field label="Was hast du vor?" help="Ein, zwei Sätze für später: Material, Farbe, Besonderheiten.">
+            <textarea rows={3} value={notes} aria-label="Beschreibung" placeholder={kind === 'verkleiden' ? 'z. B. Eingang mit Holzpaneelen Eiche hell beplanken, Lichtschalter neben der Tür versetzen' : 'z. B. Wände weiß, Decke abgehängt, Steckdosen erneuern'} onChange={(e) => setNotes(e.target.value)} />
+          </Field>
           {kindHasRoom(kind) && figs.value && <FigureStats f={figs.value} />}
           <h3 className="sub-h">So geht es weiter</h3>
           <ol className="pw-preview">{guidedSteps(choice).map((s, i) => <li key={i} className={s.action === 'skizze' ? 'done' : ''}><strong>{s.title}</strong>{s.hint && <span className="muted small"> – {s.hint}</span>}</li>)}</ol>

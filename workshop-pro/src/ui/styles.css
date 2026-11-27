@@ -1593,3 +1593,19 @@ h2 { font-weight: 650; letter-spacing: -0.01em; }
   .task .task-icon svg { width: 22px; height: 22px; }
   .task strong { font-size: 1rem; line-height: 1.2; }
 }
+
+/* Aktuelle Projekte ganz oben auf der Startseite */
+.recent-projects { margin-bottom: 1.2rem; }
+.rp-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+.rp-head .start-h2 { margin-top: 0.4rem; }
+.rp-grid { display: grid; gap: 0.7rem; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.rp-card { display: flex; gap: 0.8rem; align-items: center; padding: 0.75rem 0.9rem; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); text-decoration: none; min-height: 84px; }
+.rp-card:hover { border-color: var(--accent); }
+.rp-pic { flex: none; display: grid; place-items: center; width: 64px; height: 52px; border-radius: 8px; background: var(--surface-2); --pp-line: color-mix(in srgb, var(--text) 75%, transparent); --pp-paper: var(--surface); }
+.rp-body { display: grid; gap: 0.2rem; min-width: 0; flex: 1; }
+.rp-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rp-bar { display: block; height: 5px; border-radius: 3px; background: var(--border); overflow: hidden; }
+.rp-bar i { display: block; height: 100%; background: var(--accent); }
+.rp-next { color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rp-new { border-style: dashed; background: transparent; }
+.rp-plus { flex: none; display: grid; place-items: center; width: 64px; height: 52px; border-radius: 8px; background: var(--accent-bg); color: var(--accent); }

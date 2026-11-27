@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CheckCircle2, ChevronRight, Search } from 'lucide-react';
+import { CheckCircle2, ChevronRight, Plus, Search } from 'lucide-react';
 import { addDays, dueList, today } from '../calc/maintenance';
 import { allOpenIssues, useAssetDb } from '../store/assets';
 import { orderList, useStock } from '../store/stock';
@@ -15,6 +15,9 @@ import { useOverdueLoans } from '../store/loans';
 import { PlanToday } from './PlanToday';
 import { ProgressCard } from '../ui/ProgressWidgets';
 import { usePlan } from '../store/plan';
+import { nextTask, progress } from '../calc/project';
+import { PROJECT_KINDS } from '../calc/projectWizard';
+import { ProjectPic } from './projectPics';
 
 export default function DashboardPage() {
   const projects = useProjects();
@@ -53,6 +56,7 @@ export default function DashboardPage() {
         )}
         <ProgressCard />
       </div>
+      <RecentProjects />
       <section className="today-grid" aria-label="Heute">
         <PlanToday />
         {planCount === 0 && !(roomDefects.length > 0 || dueReadings.length > 0 || lateLoans.length > 0 || due.length > 0 || issues > 0 || orders.length > 0 || projectTasks.length > 0 || timers.length > 0) && (
@@ -132,3 +136,38 @@ export default function DashboardPage() {
     </>
   );
 }
+
+/** Ganz oben: die laufenden Projekte mit Fortschritt und nächstem Schritt – ein Tipp führt direkt hinein. */
+function RecentProjects() {
+  const projects = useProjects();
+  const open = projects.filter((p) => p.status !== 'abgeschlossen').sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? '')).slice(0, 4);
+  return (
+    <section className="recent-projects" aria-label="Aktuelle Projekte" data-recent-projects>
+      <div className="rp-head">
+        <h2 className="start-h2">Aktuelle Projekte</h2>
+        {projects.length > 0 && <Link to="/projekte" className="small">Alle Projekte ({projects.length})</Link>}
+      </div>
+      <div className="rp-grid">
+        {open.map((p) => {
+          const tasks = p.tasks ?? [], pct = progress(tasks), nx = nextTask(tasks);
+          return (
+            <Link key={p.id} to={`/projekte?id=${p.id}`} className="rp-card" data-project={p.name}>
+              <span className="rp-pic"><ProjectPic kind={p.kind} sub={p.sub} size={56} /></span>
+              <span className="rp-body">
+                <strong className="rp-name">{p.name}</strong>
+                <span className="small muted">{p.kind ? PROJECT_KINDS.find((k) => k.id === p.kind)?.label : 'Projekt'}{tasks.length ? ` · ${Math.round(pct)} %` : ''}</span>
+                {tasks.length > 0 && <span className="rp-bar"><i style={{ width: `${pct}%` }} /></span>}
+                {nx && <span className="small rp-next">Als Nächstes: {nx.title}</span>}
+              </span>
+            </Link>
+          );
+        })}
+        <Link to="/projekte?neu=1" className="rp-card rp-new" data-new-project>
+          <span className="rp-plus"><Plus size={24} aria-hidden /></span>
+          <span className="rp-body"><strong>Neues Projekt</strong><span className="small muted">Raum, Wand verkleiden, Möbel, Reparatur …</span></span>
+        </Link>
+      </div>
+    </section>
+  );
+}
+

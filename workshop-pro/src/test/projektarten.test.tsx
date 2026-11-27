@@ -45,6 +45,7 @@ describe('Konfigurator: Wand streichen', () => {
     fireEvent.click(getByRole('button', { name: /Weiter/ }));
     expect((getByRole('button', { name: /Weiter/ }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(container.querySelector('[data-tile="beides"]')!);
+    fireEvent.click(getByRole('button', { name: /Weiter/ })); // Bereich
     fireEvent.click(getByRole('button', { name: /Weiter/ })); // Skizze
     fireEvent.click(getByRole('button', { name: /Weiter/ })); // Maße
     fireEvent.click(getByRole('button', { name: /Weiter/ })); // Fertig
@@ -80,5 +81,34 @@ describe('Konfigurator: Trockenbau', () => {
     const p = projectStore.get()[0];
     expect(p.name).toBe('Vorsatzschale');
     expect(p.tasks![0].title).toBe('Vorsatzschale eingeben');
+  });
+});
+
+describe('Konfigurator: Wand verkleiden (nur ein Bereich)', () => {
+  it('Bereich mit Maßen, Beschreibung als Notiz, „Los“ übergibt die Maße an die Unterkonstruktion', () => {
+    const { container, getByRole, getByLabelText } = render(<MemoryRouter initialEntries={['/projekte?neu=1']}><ProjectsPage /></MemoryRouter>);
+    fireEvent.click(container.querySelector('[data-tile="verkleiden"]')!);
+    fireEvent.click(getByRole('button', { name: /Weiter/ }));
+    fireEvent.change(getByLabelText('Bereich'), { target: { value: 'Eingang' } });
+    fireEvent.click(getByRole('button', { name: /Weiter/ }));
+    fireEvent.change(getByLabelText('Beschreibung'), { target: { value: 'Eingang mit Paneelen beplanken' } });
+    fireEvent.click(getByRole('button', { name: /Projekt anlegen/ }));
+    const p = projectStore.get()[0];
+    expect(p.kind).toBe('verkleiden');
+    expect(p.name).toBe('Eingang verkleiden');
+    expect(p.notes).toBe('Eingang mit Paneelen beplanken');
+    expect(p.zone).toMatchObject({ name: 'Eingang', width: 3000, height: 2500 });
+    expect(p.tasks![0].path).toBe('/unterkonstruktion');
+    fireEvent.click(container.querySelector('[data-next]')!);
+    expect(readDraft<{ width?: number; height?: number }>('unterkonstruktion', {})).toMatchObject({ width: 3000, height: 2500 });
+  });
+  it('Raum: „nur ein Bereich“ verlangt einen Namen und setzt ihn vor den Projektnamen', () => {
+    const { container, getByRole, getByLabelText } = render(<MemoryRouter initialEntries={['/projekte?neu=1']}><ProjectsPage /></MemoryRouter>);
+    fireEvent.click(container.querySelector('[data-tile="raum"]')!);
+    fireEvent.click(getByRole('button', { name: /Weiter/ }));
+    fireEvent.click(container.querySelector('[data-scope="zone"]')!);
+    expect((getByRole('button', { name: /Weiter/ }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(getByLabelText('Bereich'), { target: { value: 'Fensterwand' } });
+    expect((getByRole('button', { name: /Weiter/ }) as HTMLButtonElement).disabled).toBe(false);
   });
 });

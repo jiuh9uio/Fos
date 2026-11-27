@@ -4,7 +4,7 @@
  * und bleiben damit immer konsistent zur aktuellen Berechnungslogik.
  */
 import type { Expense, OfferLine, ProjectTask, TimeEntry } from '../calc/project';
-import { guidedSteps, type ProjectKind, type RoomSpec, type RoomWork, type WizardChoice } from '../calc/projectWizard';
+import { guidedSteps, type ProjectKind, type ProjectZone, type RoomSpec, type RoomWork, type WizardChoice } from '../calc/projectWizard';
 import { uid } from '../core/num';
 import { settingsStore } from './settings';
 import { shoppingStore } from './shopping';
@@ -48,6 +48,8 @@ export interface Project {
   /** Verknüpfung mit einem Raum aus „Räume & Mängel“ */
   hotelRoomId?: string;
   guideId?: string;
+  /** nur ein Bereich (z. B. „Eingang“), ggf. mit Maßen */
+  zone?: ProjectZone;
 }
 
 export type ProjectStatus = 'anfrage' | 'angebot' | 'auftrag' | 'abgeschlossen';
@@ -119,12 +121,12 @@ export function duplicateProject(id: string): Project | null {
 }
 
 /** Projekt aus dem Konfigurator: Art, Raumskizze und geführter Ablauf als Aufgaben. Der erste Schritt (Skizze) ist erledigt. */
-export function createGuidedProject(name: string, choice: WizardChoice, extra: { room?: RoomSpec; hotelRoomId?: string } = {}): Project {
+export function createGuidedProject(name: string, choice: WizardChoice, extra: { room?: RoomSpec; hotelRoomId?: string; notes?: string } = {}): Project {
   const steps = guidedSteps(choice);
   const tasks: ProjectTask[] = steps.map((st) => ({ id: uid('auf'), title: st.title, status: st.action === 'skizze' ? 'erledigt' : 'offen', due: '', who: '', hint: st.hint || undefined, guided: true, path: st.path, action: st.action, category: st.category }));
   const p: Project = {
-    id: uid('prj'), name: name.trim() || 'Neues Projekt', notes: '', createdAt: now(), updatedAt: now(), items: [], status: 'auftrag',
-    kind: choice.kind, sub: choice.sub, works: choice.works, guideId: choice.guide?.id, room: extra.room ? structuredClone(extra.room) : undefined, hotelRoomId: extra.hotelRoomId || undefined, tasks,
+    id: uid('prj'), name: name.trim() || 'Neues Projekt', createdAt: now(), updatedAt: now(), items: [], status: 'auftrag',
+    kind: choice.kind, sub: choice.sub, works: choice.works, guideId: choice.guide?.id, zone: choice.zone?.name ? { ...choice.zone } : undefined, notes: extra.notes ?? '', room: extra.room ? structuredClone(extra.room) : undefined, hotelRoomId: extra.hotelRoomId || undefined, tasks,
   };
   projectStore.set((list) => [p, ...list]);
   settingsStore.set((s) => ({ ...s, activeProjectId: p.id }));
@@ -185,6 +187,7 @@ export function importProject(json: string): Project {
     room: src.room && src.room.plan && Array.isArray(src.room.plan.rooms) ? src.room : undefined,
     guideId: typeof src.guideId === 'string' ? src.guideId : undefined,
     hotelRoomId: typeof src.hotelRoomId === 'string' ? src.hotelRoomId : undefined,
+    zone: src.zone && typeof src.zone.name === 'string' ? { name: src.zone.name, width: Number.isFinite(src.zone.width) ? src.zone.width : undefined, height: Number.isFinite(src.zone.height) ? src.zone.height : undefined } : undefined,
   };
   projectStore.set((list) => [p, ...list]);
   return p;
