@@ -81,11 +81,25 @@ export function NumInput({ value, onChange, length, unit, placeholder, ariaLabel
     setText(toDisplay(last.current));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lu]);
+  // Laser-Entfernungsmesser: Messwert (mm) kommt als Ereignis „wp-laser“ am Längenfeld an
+  const ref = useRef<HTMLInputElement>(null);
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !length) return;
+    const h = (e: Event) => { const mm = (e as CustomEvent<number>).detail; if (!Number.isFinite(mm)) return; last.current = mm; setText(toDisplay(mm)); onChangeRef.current(mm); };
+    el.addEventListener('wp-laser', h);
+    return () => el.removeEventListener('wp-laser', h);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [length, lu]);
   const invalid = !Number.isFinite(value) && !(allowEmpty && text.trim() === '');
   const suffix = length ? lu : unit;
   return (
     <span className={`num ${invalid ? 'invalid' : ''}`}>
       <input
+        ref={ref}
+        data-length={length ? '' : undefined}
         id={id}
         type="text"
         inputMode="decimal"

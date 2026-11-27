@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.72.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.73.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -310,3 +310,10 @@ Alle 39 Seiten im Browser (Handy hell, Tablet dunkel) geprüft; dazu zwei Code-P
 - **Startseite:** „Aktuelle Projekte“ ganz oben (bis zu 4 offene, zuletzt bearbeitete zuerst) mit Bild, Name, Fortschritt und „Als Nächstes“; Kachel „Neues Projekt“.
 - **Projekt-Assistent:** neuer Schritt „Welcher Bereich?“ – ganzer Raum oder nur ein Bereich mit Namen (z. B. „Eingang“), der Name steht vorn im Projektnamen; Feld „Was hast du vor?“ wird als Projektnotiz gespeichert. Neue Projektart **Wand verkleiden** (Bereich mit groben Maßen → Schritte: vermessen und Unterkonstruktion berechnen, einkaufen, Dübel prüfen, Latten zuschneiden und befestigen, Paneele, Abschlussleisten). „Los“ übergibt die Maße an den Rechner. Raum-Projekte haben die Arbeit „Wand verkleiden (Paneele)“ (längste Wand und Raumhöhe werden übergeben).
 - **Neues Modul Unterkonstruktion & Wandverkleidung** (`/unterkonstruktion`, Bau & Technik; `src/calc/battens.ts`, `src/modules/BattenPage.tsx`): Fläche mit Türen, Fenstern, Aussparungen vermessen (Skizze maßstäblich) → Paneele (Richtung, Deckbreite, Länge, Paket, Zuschlag) → Latten (24×48, 30×50, 40×60 oder eigen, Achsabstand als Beispielwert, Randlatten, Latten an Öffnungen, Wechsel, optional Konterlattung) → Befestigung (Wandart, Abstand, Randabstand, Paneelgewicht, Verankerungstiefe, Reserve; Dübel-Vorschläge über den Dübel-Berater, bei Holz keine Dübel) → Ergebnis mit großer Skizze (Latten, Wechsel, Dübelpunkte, Bemaßung), Zuschnittliste, Einkauf in Standardlängen mit Schnittplan je Latte (1D-Optimierung aus dem Zuschnitt), Dübel/Schrauben, Paneele, „Auf den Einkaufszettel“, „Im Projekt speichern“. Alle App-Vorgaben als Beispiel- bzw. Richtwert gekennzeichnet.
+
+## 0.73.0 – Bosch-Laser über Bluetooth
+
+- Knopf **„Laser verbinden“** (Seitenleiste bzw. Kopfzeile auf dem Handy, nur im Windows-Programm): verbindet einen Bosch-Laser-Entfernungsmesser (GLM … C/CG, auch PLR … C) per Bluetooth Low Energy. Das Programm wählt das Bosch-Gerät automatisch (`select-bluetooth-device` in `electron/main.cjs`, Abbruch nach 20 s).
+- Messen am Gerät → der Wert landet im aktiven Längenfeld (bzw. im zuletzt benutzten, bis 5 Minuten), in der eingestellten Einheit; danach springt der Cursor ins nächste Längenfeld (z. B. Breite → Höhe). Ohne gewähltes Feld kommt der Wert in den Verlauf (letzte 12 Messungen, kopierbar).
+- Protokoll (`src/ui/laser.ts`) nach öffentlichen Nachbauten, nicht von Bosch dokumentiert: Dienst 02a6c0d0-…, Merkmal 02a6c0d1-…, Startbefehl C0 55 02 01 00 1A, Messpaket C0 55 10 06 mit float32 (Meter) ab Byte 7. Belegt für GLM 50 C / 50-27 C(G); andere Modelle können abweichen.
+- Längenfelder (`NumInput` mit `length`) nehmen Messwerte über das Ereignis `wp-laser` an. Tests `src/test/laser.test.tsx`.

@@ -12,6 +12,8 @@ const BUNDLED = path.join(__dirname, '..', 'dist');
 // Nachgeladene App-Stände liegen im Benutzerprofil; aktiv ist der neueste vollständige Stand.
 const contentDir = () => path.join(app.getPath('userData'), 'content');
 const active = () => core.activeContent(contentDir(), BUNDLED, app.getVersion());
+// Bluetooth (Laser-Entfernungsmesser) sicher einschalten – unter Windows meist schon aktiv, unter Linux sonst abgeschaltet
+app.commandLine.appendSwitch('enable-features', 'WebBluetooth');
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 
 function serveDist(request) {
@@ -59,13 +61,27 @@ function createWindow() {
     if (/^https?:/.test(url)) shell.openExternal(url);
     return { action: 'deny' };
   });
+  // Bluetooth (Laser-Entfernungsmesser): Bosch-Gerät (GLM/PLR) automatisch wählen, sonst nach 20 s abbrechen
+  let btCallback = null, btTimer = null;
+  win.webContents.on('select-bluetooth-device', (event, devices, callback) => {
+    event.preventDefault();
+    if (btCallback !== callback) {
+      btCallback = callback;
+      clearTimeout(btTimer);
+      btTimer = setTimeout(() => { if (btCallback) { const cb = btCallback; btCallback = null; cb(''); } }, 20000);
+    }
+    const pick = devices.find((d) => /^(GLM|PLR|Bosch)/i.test(d.deviceName || '')) || devices[0];
+    if (pick && btCallback) { clearTimeout(btTimer); const cb = btCallback; btCallback = null; cb(pick.deviceId); }
+  });
+  // falls ein Gerät eine Kopplungsbestätigung verlangt: bestätigen (Bosch-Laser haben keinen PIN)
+  win.webContents.session.setBluetoothPairingHandler?.((details, callback) => callback({ confirmed: details.pairingKind === 'confirm' }));
   win.webContents.on('will-navigate', (e, url) => {
     if (!url.startsWith('app://workshop/')) e.preventDefault();
   });
   win.loadURL('app://workshop/index.html');
   if (process.env.WORKSHOP_PRO_SELFTEST) {
     win.webContents.once('did-finish-load', async () => {
-      const js = `new Promise((res) => setTimeout(async () => { localStorage.setItem('wp.selftest', 'ok'); res(JSON.stringify({ h1: document.querySelector('h1')?.textContent, nav: document.querySelectorAll('nav a').length, storage: localStorage.getItem('wp.selftest'), updateUrl: JSON.parse(localStorage.getItem('wp.settings') || '{}').updateUrl, origin: location.origin, desktopApi: typeof window.workshopDesktop?.listPrinters, printers: (await window.workshopDesktop.listPrinters()).length })); }, 1500))`;
+      const js = `new Promise((res) => setTimeout(async () => { localStorage.setItem('wp.selftest', 'ok'); res(JSON.stringify({ h1: document.querySelector('h1')?.textContent, nav: document.querySelectorAll('nav a').length, storage: localStorage.getItem('wp.selftest'), updateUrl: JSON.parse(localStorage.getItem('wp.settings') || '{}').updateUrl, bluetooth: typeof navigator.bluetooth?.requestDevice, laserButton: !!document.querySelector('[data-laser]'), origin: location.origin, desktopApi: typeof window.workshopDesktop?.listPrinters, printers: (await window.workshopDesktop.listPrinters()).length })); }, 1500))`;
       console.log('SELFTEST ' + (await win.webContents.executeJavaScript(js)));
       if (process.env.WORKSHOP_PRO_NETTEST) {
         const st = await netApi().status();

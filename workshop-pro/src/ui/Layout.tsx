@@ -10,6 +10,7 @@ import { UpdateBanner } from './DesktopUpdate';
 import { NetAlertBanner } from './NetAlert';
 import { RewardLayer } from './RewardLayer';
 import { LevelChip } from './ProgressWidgets';
+import { LaserControl } from './LaserControl';
 
 /** Schnellsuche (Strg/⌘ + K): durchsucht Module, Rechner und Nachschlagedaten und springt direkt hin. */
 function CommandPalette({ onClose }: { onClose: () => void }) {
@@ -132,6 +133,7 @@ export function Layout() {
         <span className="brand">Workshop <b>Pro</b></span>
         {active && <span className="muted small ellipsis">{active.name}</span>}
         <span className="topbar-space" />
+        <LaserControl compact />
         <LevelChip compact />
         <button className="btn icon ghost" aria-label="Schnellsuche öffnen" onClick={() => setPalette(true)}><Search size={20} /></button>
       </header>
@@ -164,6 +166,7 @@ export function Layout() {
           );
         })}
         <div className="sidebar-foot">
+          <LaserControl />
           <LevelChip />
           {active && <div className="active-project"><span className="muted small">Aktives Projekt</span><span className="ellipsis">{active.name}</span></div>}
           <button type="button" className="theme-toggle" onClick={toggleTheme} aria-label={dark ? 'Helles Design einschalten' : 'Dunkles Design einschalten'}>
