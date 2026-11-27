@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { anchorAdvice, battenPositions, cutList, fixingPositions, layoutBattens, panelCount, purchaseBattens, screwLength, validateBattens, withReserve, type BattenInput } from './battens';
+import {
+  anchorAdvice, battenPositions, cutList, cutListByWall, fixingPositions, layoutBattens, layoutWalls, panelCount, panelCountWalls, purchaseBattens, screwLength,
+  validateBattens, validateWalls, wallPlan, withReserve, type BattenCommon, type BattenInput, type Wall,
+} from './battens';
 import { CalcError } from '../core/num';
 
 const base: BattenInput = {
@@ -179,5 +182,76 @@ describe('Prüfung der Eingaben', () => {
     expect(validateBattens({ ...base, spacing: 40 }).join(' ')).toMatch(/Lattenbreite/);
     expect(validateBattens(base)).toEqual([]);
     expect(() => layoutBattens({ ...base, height: NaN })).toThrow(CalcError);
+  });
+});
+
+describe('Mehrere Wände', () => {
+  const { width: _w, height: _h, openings: _o, ...common } = base;
+  const c: BattenCommon = common;
+  const w1: Wall = { id: 'a', name: 'Wand 1', width: 3000, height: 2500, openings: [door] };
+  const w2: Wall = { id: 'b', name: 'Wand 2', width: 2000, height: 2500, openings: [], join: 'innen' };
+  const w3: Wall = { id: 'c', name: '', width: 3600, height: 2400, openings: [{ id: 'f', kind: 'fenster', width: 1200, height: 1000, x: 1000, y: 900 }], join: 'aussen' };
+
+  it('Summen über alle Wände: Stücke, Befestigungen, Längen; Zuschnitt je Wand', () => {
+    const l = layoutWalls([w1, w2, w3], c);
+    const single = [w1, w2, w3].map((w) => layoutBattens({ ...c, width: w.width, height: w.height, openings: w.openings }));
+    expect(l.walls).toHaveLength(3);
+    expect(l.pieces).toHaveLength(single.reduce((a, x) => a + x.pieces.length, 0));
+    expect(l.wallFixings).toBe(single.reduce((a, x) => a + x.wallFixings, 0));
+    expect(l.lengthByLayer.trag).toBe(single.reduce((a, x) => a + x.lengthByLayer.trag, 0));
+    expect(new Set(l.pieces.map((p) => p.id)).size).toBe(l.pieces.length);
+    expect(l.pieces.filter((p) => p.wall === 1)).toHaveLength(single[1].pieces.length);
+    // jede Wand hat ihre eigenen Randlatten
+    for (const k of [0, 1, 2]) expect(l.pieces.filter((p) => p.wall === k && p.role === 'rand').length).toBeGreaterThanOrEqual(2);
+    const rows = cutListByWall(l);
+    expect(rows.filter((r) => r.wall === 0).map((r) => [r.length, r.qty])).toEqual([[3000, 2], [2100, 2], [952, 10]]);
+    expect(rows.reduce((a, r) => a + r.qty, 0)).toBe(l.pieces.length);
+    const total = cutList(l.pieces);
+    expect(total.reduce((a, r) => a + r.qty, 0)).toBe(l.pieces.length);
+    expect(total.find((r) => r.length === 3000)!.qty).toBe(2 + 0); // nur Wand 1 hat 3000er
+    expect(total.find((r) => r.length === 2000)!.qty).toBe(6); // Wand 2: 6 Latten à 2000
+  });
+  it('ein Einkauf über alle Stücke aller Wände', () => {
+    const l = layoutWalls([w1, w2, w3], c);
+    const p = purchaseBattens(l.pieces, [2500, 3000, 4000], 3);
+    expect(p.errors).toEqual([]);
+    expect(p.best!.bars.flatMap((b) => b.cuts)).toHaveLength(l.pieces.length);
+    expect(p.cut).toBe(l.pieces.reduce((a, x) => a + x.length, 0));
+  });
+  it('Konterlattung: Dübel und Schrauben addiert', () => {
+    const cc = { ...c, counter: true };
+    const l = layoutWalls([w1, w2], cc);
+    const a = layoutBattens({ ...cc, width: 3000, height: 2500, openings: [door] }), b = layoutBattens({ ...cc, width: 2000, height: 2500, openings: [] });
+    expect(l.wallFixings).toBe(a.wallFixings + b.wallFixings);
+    expect(l.layerScrews).toBe(a.layerScrews + b.layerScrews);
+  });
+  it('Paneele: Flächen addiert, einmal gerundet', () => {
+    const p = panelCountWalls([w1, w2], { coverWidth: 125, panelLength: 2600, wastePercent: 10, perPack: 0 });
+    expect(p.net).toBeCloseTo(5.4 + 5, 9);
+    expect(p.count).toBe(Math.ceil((10.4 * 1.1) / 0.325 - 1e-9));
+    expect(p.perWall.map((r) => r.count)).toEqual([19, panelCount({ width: 2000, height: 2500, openings: [], coverWidth: 125, panelLength: 2600, wastePercent: 10, perPack: 0 }).count]);
+  });
+  it('Fehler nennen die Wand, gemeinsame Fehler nur einmal', () => {
+    const e = validateWalls([w1, { ...w2, openings: [{ ...door, x: 1500 }] }], c);
+    expect(e).toEqual(['Wand 2: Tür 1 liegt (teilweise) außerhalb der Fläche.']);
+    expect(validateWalls([w1, w2], { ...c, spacing: 40 })).toEqual(['Der Lattenabstand muss größer als die Lattenbreite sein.']);
+    expect(validateWalls([w1, { ...w3, width: 0 }], c)[0]).toMatch(/^Wand 2: Breite der Fläche/);
+    expect(validateWalls([], c)).toHaveLength(1);
+    expect(() => layoutWalls([w1, { ...w2, height: NaN }], c)).toThrow(CalcError);
+  });
+  it('Grundriss: Innenecke +90°, Außenecke −90°, gerade 0°, separat mit Abstand', () => {
+    const plan = wallPlan([{ width: 3000 }, { width: 2000, join: 'innen' }, { width: 1000, join: 'aussen' }, { width: 500, join: 'gerade' }, { width: 400, join: 'getrennt' }]);
+    expect(plan.map((p) => p.heading)).toEqual([0, 90, 0, 0, 0]);
+    expect(plan[0].b).toEqual({ x: 3000, y: 0 });
+    expect(plan[1].a).toEqual(plan[0].b);
+    expect(plan[1].b).toEqual({ x: 3000, y: 2000 });
+    expect(plan[0].n).toEqual({ x: 0, y: 1 }); // Raumseite
+    expect(plan[1].n).toEqual({ x: -1, y: 0 }); // Innenecke: Raumseite zeigt zurück unter Wand 1
+    expect(plan[3].a).toEqual({ x: 4000, y: 2000 });
+    expect(plan[4].a).toEqual({ x: 4500 + 800, y: 2000 });
+    // vier Innenecken schließen einen Raum
+    const room = wallPlan([{ width: 4000 }, { width: 3000, join: 'innen' }, { width: 4000, join: 'innen' }, { width: 3000, join: 'innen' }]);
+    expect(room[3].b.x).toBeCloseTo(0, 9);
+    expect(room[3].b.y).toBeCloseTo(0, 9);
   });
 });

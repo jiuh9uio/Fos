@@ -61,3 +61,60 @@
 [data-lite] .bt-dim line, [data-lite] .bt-arrow { stroke: #333; fill: #333; }
 [data-lite] .bt-dim text, [data-lite] .bt-lbl { fill: #111; stroke: #fbfaf6; }
 @media print { .bt-sketch { background: #fff; border-color: #999; } }
+
+/* Mehrere Wände */
+.bt-walls { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 0.7rem; }
+.bt-wall-tab { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 0.05rem; min-height: 44px; padding: 0.35rem 0.75rem; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; cursor: pointer; text-align: left; }
+.bt-wall-tab .small { font-variant-numeric: tabular-nums; }
+.bt-wall-tab.on { border-color: var(--accent); background: var(--accent-bg); box-shadow: inset 0 0 0 1px var(--accent); }
+.bt-wall-tools { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem; margin: 0 0 0.6rem; }
+.bt-wall-tools .field { margin: 0; min-width: 180px; max-width: 260px; }
+.bt-join { margin: 0 0 0.6rem; }
+.bt-join .choice-btn { display: inline-flex; align-items: center; gap: 0.45rem; }
+.bt-join-ico { flex: none; width: 26px; height: 26px; }
+.bt-join-ico .old { stroke: var(--muted); }
+.bt-join-ico .new { stroke: var(--accent); }
+.bt-join-ico .room { fill: color-mix(in srgb, var(--wood, #c8a16b) 35%, transparent); stroke: none; }
+.bt-wall-sketches { display: grid; gap: 0.8rem; }
+.bt-wall-sketches h4 { margin: 0.4rem 0 0; font-size: 0.95rem; }
+
+/* 3D-Skizze */
+.bt3 {
+  --bt3-floor: color-mix(in srgb, var(--muted) 12%, var(--surface-2));
+  --bt3-wall: var(--surface);
+  --bt3-wall-back: color-mix(in srgb, var(--muted) 22%, var(--surface));
+  --bt3-edge: color-mix(in srgb, var(--text) 70%, transparent);
+  --bt3-open: color-mix(in srgb, var(--text) 80%, transparent);
+  --bt3-wood: color-mix(in srgb, var(--wood, #c8a16b) 80%, var(--surface));
+  --bt3-wood-side: color-mix(in srgb, var(--wood-2, #a57d48) 85%, var(--text));
+  --bt3-frame: color-mix(in srgb, var(--accent) 50%, var(--surface));
+  --bt3-konter: color-mix(in srgb, var(--muted) 45%, var(--surface));
+  --bt3-panel: color-mix(in srgb, var(--wood, #c8a16b) 55%, var(--surface));
+  margin: 0.8rem 0 0.4rem;
+}
+.bt3-svg { display: block; width: 100%; max-width: 900px; max-height: 540px; margin: 0 auto; background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; touch-action: pan-y; user-select: none; cursor: grab; }
+.bt3-svg:active { cursor: grabbing; }
+.bt3.small .bt3-svg { max-width: 560px; max-height: 300px; }
+.bt3-floor { fill: var(--bt3-floor); stroke: none; }
+.bt3-wall, .bt3-open, .bt3-strip, .bt3-panel { vector-effect: non-scaling-stroke; }
+.bt3-wall { fill: var(--bt3-wall); stroke: var(--bt3-edge); stroke-width: 1.4px; stroke-linejoin: round; }
+.bt3-wall.back { fill: var(--bt3-wall-back); fill-opacity: 0.18; stroke-dasharray: 7 5; stroke-opacity: 0.7; }
+.bt3-open { fill: none; stroke: var(--bt3-open); stroke-width: 2.4px; stroke-linejoin: round; }
+.bt3-strip { fill: var(--bt3-wood); stroke: var(--bt3-edge); stroke-width: 0.6px; stroke-linejoin: round; }
+.bt3-strip.side { fill: var(--bt3-wood-side); }
+.bt3-strip.rahmen, .bt3-strip.wechsel { fill: var(--bt3-frame); }
+.bt3-strip.konter { fill: var(--bt3-konter); }
+.bt3-strip.konter.side { fill: color-mix(in srgb, var(--bt3-konter) 70%, var(--text)); }
+.bt3-panel { fill: var(--bt3-panel); fill-opacity: 0.38; stroke: var(--bt3-edge); stroke-width: 1px; stroke-opacity: 0.6; }
+.bt3-lbl { fill: var(--text); font-weight: 600; paint-order: stroke; stroke: var(--surface-2); stroke-width: 0.25em; stroke-linejoin: round; }
+.bt3-lbl .sub { font-weight: 400; fill: var(--muted); }
+.bt3-ctrl { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.5rem; margin-top: 0.45rem; }
+.bt3-ctrl .btn.on { border-color: var(--accent); background: var(--accent-bg); }
+.bt3 + p { text-align: center; }
+[data-lite] .bt3 {
+  --bt3-floor: #f1efe9; --bt3-wall: #ffffff; --bt3-wall-back: #e4e4e4; --bt3-edge: #1d1d1d; --bt3-open: #1d1d1d;
+  --bt3-wood: #e3d6c0; --bt3-wood-side: #b9ab94; --bt3-frame: #c9c9c9; --bt3-konter: #ededed; --bt3-panel: #d8d8d8;
+}
+[data-lite] .bt3-svg { background: #fbfaf6; border-color: #cfc9bb; }
+[data-lite] .bt3-lbl { fill: #111; stroke: #fbfaf6; }
+@media print { .bt3-svg { background: #fff; border-color: #999; } }

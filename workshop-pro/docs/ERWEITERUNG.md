@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.73.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.74.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -317,3 +317,9 @@ Alle 39 Seiten im Browser (Handy hell, Tablet dunkel) geprüft; dazu zwei Code-P
 - Messen am Gerät → der Wert landet im aktiven Längenfeld (bzw. im zuletzt benutzten, bis 5 Minuten), in der eingestellten Einheit; danach springt der Cursor ins nächste Längenfeld (z. B. Breite → Höhe). Ohne gewähltes Feld kommt der Wert in den Verlauf (letzte 12 Messungen, kopierbar).
 - Protokoll (`src/ui/laser.ts`) nach öffentlichen Nachbauten, nicht von Bosch dokumentiert: Dienst 02a6c0d0-…, Merkmal 02a6c0d1-…, Startbefehl C0 55 02 01 00 1A, Messpaket C0 55 10 06 mit float32 (Meter) ab Byte 7. Belegt für GLM 50 C / 50-27 C(G); andere Modelle können abweichen.
 - Längenfelder (`NumInput` mit `length`) nehmen Messwerte über das Ereignis `wp-laser` an. Tests `src/test/laser.test.tsx`.
+
+## 0.74.0 – Mehrere Wände mit 3D-Ansicht, Laser-Felder
+
+- **Unterkonstruktion:** beliebig viele Wände (Reiter „Wand 1 …“, + Wand / Duplizieren / Entfernen / Umbenennen). Anschluss an die vorherige Wand: Innenecke, Außenecke, gerade weiter, separat. Paneel-, Latten- und Befestigungseinstellungen gelten für alle Wände. Zuschnittliste je Wand und gesamt, **ein** gemeinsamer Einkauf in Standardlängen, Dübel und Paneele zusammengezählt. Jede Wand behält ihre eigenen Randlatten (Hinweis im Ergebnis). Alte Einzelwand-Stände werden zu Wand 1.
+- **3D-Ansicht** (`src/modules/Batten3D.tsx`): alle Wände maßstäblich im Grundriss nach den Anschlüssen, Öffnungen ausgespart, Latten/Wechsel/Konterlatten als Leisten, Paneele zuschaltbar; drehen mit ⟲ ⟳ oder Ziehen; Wände, auf deren Rückseite man schaut, durchsichtig mit gestricheltem Umriss (Blick in den Raum). Lehrbuch-Modus ohne Animation.
+- **Laser:** verbundener Laser → angewähltes Längenfeld zeigt „Laser bereit“, übernommener Wert leuchtet „✓ vom Laser“; nicht gewählte Längenfelder mit grünem Rand-Strich.

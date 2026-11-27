@@ -358,3 +358,133 @@ export function purchaseBattens(pieces: { length: number }[], stocks: number[], 
   const unplaced = sol.best.unplaced.map((u) => `${u.qty} × ${u.name}: ${u.reason}`);
   return { errors: unplaced, best: sol.best, rows, bought, cut, waste: bought - cut };
 }
+
+/* ---------- Mehrere Wände ---------- */
+/**
+ * Anschluss einer Wand an die VORHERIGE Wand (die erste Wand hat keinen):
+ *  - innen:    Innenecke 90° (die Wände umschließen den Raum, auf dessen Seite die Latten sitzen)
+ *  - aussen:   Außenecke 90° (z. B. um einen Mauervorsprung herum)
+ *  - gerade:   geht in gleicher Richtung weiter (180°)
+ *  - getrennt: eigene Wand an anderer Stelle (in der 3D-Skizze mit Abstand daneben)
+ */
+export type WallJoin = 'innen' | 'aussen' | 'gerade' | 'getrennt';
+export const JOINS: WallJoin[] = ['innen', 'aussen', 'gerade', 'getrennt'];
+export const JOIN_LABEL: Record<WallJoin, string> = { innen: 'Innenecke', aussen: 'Außenecke', gerade: 'Gerade weiter', getrennt: 'Separat' };
+
+export interface Wall {
+  id: string;
+  name: string;
+  width: number;
+  height: number;
+  openings: Opening[];
+  /** Anschluss an die vorherige Wand – bei der ersten Wand ohne Bedeutung */
+  join?: WallJoin;
+}
+/** Einstellungen, die für alle Wände gemeinsam gelten */
+export type BattenCommon = Omit<BattenInput, 'width' | 'height' | 'openings'>;
+export const wallInput = (w: Wall, c: BattenCommon): BattenInput => ({ ...c, width: w.width, height: w.height, openings: w.openings });
+export const wallName = (w: Wall, k: number) => (w.name.trim() ? w.name.trim() : `Wand ${k + 1}`);
+
+const SURVEY = /Fläche|Öffnung|Tür|Fenster|Aussparung/;
+/** Prüft jede Wand; Fehler der gemeinsamen Einstellungen erscheinen nur einmal, Wandfehler bei mehreren Wänden mit Wandnamen. */
+export function validateWalls(walls: Wall[], c: BattenCommon): string[] {
+  if (walls.length === 0) return ['Mindestens eine Wand anlegen.'];
+  const out = new Set<string>();
+  walls.forEach((w, k) => {
+    for (const e of validateBattens(wallInput(w, c))) out.add(walls.length > 1 && SURVEY.test(e) ? `${wallName(w, k)}: ${e}` : e);
+  });
+  return [...out];
+}
+
+export type WallPiece = BattenPiece & { /** Index der Wand */ wall: number };
+export interface WallLayout { wall: Wall; index: number; layout: BattenLayout }
+export interface WallsLayout {
+  walls: WallLayout[];
+  /** alle Stücke aller Wände (ids eindeutig: „Wand-id:Stück-id“) */
+  pieces: WallPiece[];
+  wallFixings: number;
+  layerScrews: number;
+  lengthByLayer: Record<LayerId, number>;
+  dropped: number;
+  warnings: string[];
+}
+
+/**
+ * Jede Wand wird für sich gerechnet (layoutBattens) und behält ihre eigenen Randlatten – auch in Ecken.
+ * Danach werden Stücke, Befestigungen und Längen addiert.
+ */
+export function layoutWalls(walls: Wall[], c: BattenCommon): WallsLayout {
+  const errs = validateWalls(walls, c);
+  if (errs.length) throw new CalcError(errs[0]);
+  const multi = walls.length > 1;
+  const per = walls.map((wall, index) => ({ wall, index, layout: layoutBattens(wallInput(wall, c)) }));
+  const pieces: WallPiece[] = per.flatMap((p) => p.layout.pieces.map((q) => ({ ...q, id: `${p.wall.id}:${q.id}`, wall: p.index })));
+  const lengthByLayer: Record<LayerId, number> = { trag: 0, konter: 0 };
+  for (const p of pieces) lengthByLayer[p.layer] += p.length;
+  const warnings = [...new Set(per.flatMap((p) => p.layout.warnings.map((w) => (multi ? `${wallName(p.wall, p.index)}: ${w}` : w))))];
+  return {
+    walls: per, pieces, lengthByLayer, warnings,
+    wallFixings: per.reduce((a, p) => a + p.layout.wallFixings, 0),
+    layerScrews: per.reduce((a, p) => a + p.layout.layerScrews, 0),
+    dropped: per.reduce((a, p) => a + p.layout.dropped, 0),
+  };
+}
+
+export type WallCutRow = CutRow & { wall: number };
+/** Zuschnittliste je Wand (Reihenfolge der Wände, darin wie cutList). Die Summe über alle Wände liefert cutList(pieces). */
+export function cutListByWall(l: WallsLayout): WallCutRow[] {
+  return l.walls.flatMap((w) => cutList(w.layout.pieces).map((r) => ({ ...r, wall: w.index })));
+}
+
+/**
+ * Paneele über alle Wände: Flächen werden addiert, gerundet wird einmal über die Summe
+ * (Reststücke einer Wand können an einer anderen verwendet werden).
+ */
+export function panelCountWalls(walls: Wall[], p: Omit<PanelInput, 'width' | 'height' | 'openings'>): PanelResult & { perWall: PanelResult[] } {
+  if (walls.length === 0) throw new CalcError('Mindestens eine Wand anlegen.');
+  const perWall = walls.map((w, k) => {
+    try { return panelCount({ ...p, width: w.width, height: w.height, openings: w.openings }); } catch (e) {
+      if (e instanceof CalcError && walls.length > 1) throw new CalcError(`${wallName(w, k)}: ${e.message}`);
+      throw e;
+    }
+  });
+  const sum = (f: (r: PanelResult) => number) => perWall.reduce((a, r) => a + f(r), 0);
+  const gross = sum((r) => r.gross), openingArea = sum((r) => r.openingArea), net = sum((r) => r.net);
+  const withWaste = net * (1 + p.wastePercent / 100);
+  const panelArea = perWall[0].panelArea;
+  const count = Math.ceil(withWaste / panelArea - 1e-9);
+  const packs = isNum(p.perPack) && p.perPack > 0 ? Math.ceil(count / p.perPack - 1e-9) : null;
+  return { gross, openingArea, net, withWaste, panelArea, count, packs, perWall };
+}
+
+/* ---------- Grundriss der Wände (für die 3D-Skizze) ---------- */
+/**
+ * Lage der Wände im Grundriss, x nach rechts, y zum Betrachter hin (von oben gesehen „nach unten“), mm.
+ * Richtung (heading) in Grad, positiv = im Uhrzeigersinn von oben gesehen.
+ * Die Wände werden so aufgezählt, wie man sie im Raum stehend von links nach rechts sieht (im Uhrzeigersinn).
+ * Jede Wand läuft von ihrem linken Rand (a, x = 0 in der Wandskizze) zum rechten Rand (b); die Raumseite
+ * (wo Latten und Paneele sitzen) liegt rechts der Laufrichtung, Normale n.
+ *  - innen:  +90° (Wand kommt auf die Raumseite herum – die Wände umschließen den Raum)
+ *  - aussen: −90°
+ *  - gerade: 0°
+ *  - getrennt: gleiche Richtung, mit Abstand SEPARATE_GAP neben der vorherigen Wand
+ */
+export const JOIN_TURN: Record<WallJoin, number> = { innen: 90, aussen: -90, gerade: 0, getrennt: 0 };
+export const SEPARATE_GAP = 800;
+export interface PlanWall { a: Point; b: Point; heading: number; /** Einheitsvektor Laufrichtung */ d: Point; /** Normale zur Raumseite */ n: Point }
+export function wallPlan(walls: Pick<Wall, 'width' | 'join'>[]): PlanWall[] {
+  const out: PlanWall[] = [];
+  let heading = 0, at: Point = { x: 0, y: 0 };
+  walls.forEach((w, k) => {
+    const join = k > 0 ? w.join ?? 'innen' : null;
+    if (join) heading = (((heading + JOIN_TURN[join]) % 360) + 360) % 360;
+    const rad = (heading * Math.PI) / 180;
+    const d = { x: Math.round(Math.cos(rad) * 1e12) / 1e12, y: Math.round(Math.sin(rad) * 1e12) / 1e12 };
+    if (join === 'getrennt') at = { x: at.x + d.x * SEPARATE_GAP, y: at.y + d.y * SEPARATE_GAP };
+    const len = isNum(w.width) && w.width > 0 ? w.width : 0;
+    const b = { x: at.x + d.x * len, y: at.y + d.y * len };
+    out.push({ a: at, b, heading, d, n: { x: -d.y || 0, y: d.x } });
+    at = b;
+  });
+  return out;
+}

@@ -1,14 +1,16 @@
 /**
- * Unterkonstruktion & Wandverkleidung: Fläche vermessen → Paneele → Latten → Befestigung → Ergebnis
- * (Zuschnittliste, Einkauf in Standardlängen, Dübel, Skizze, Einkaufszettel).
+ * Unterkonstruktion & Wandverkleidung: Wände vermessen → Paneele → Latten → Befestigung → Ergebnis
+ * (Zuschnittliste, Einkauf in Standardlängen, Dübel, Skizze, 3D-Skizze, Einkaufszettel).
+ * Eine oder mehrere Wände; Paneele, Latten und Befestigung gelten für alle Wände gemeinsam.
  * Die Rechnung steckt vollständig in calc/battens.ts.
  */
 import { useId, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Minus, Plus, ShoppingCart, Trash2 } from 'lucide-react';
+import { Copy, Minus, Plus, ShoppingCart, Trash2 } from 'lucide-react';
 import {
-  anchorAdvice, cutList, layoutBattens, OPENING_LABEL, panelCount, purchaseBattens, ROLE_LABEL, screwLength, validateBattens, withReserve,
-  type BattenInput, type BattenLayout, type Opening, type OpeningKind, type PanelDir,
+  anchorAdvice, cutList, cutListByWall, JOIN_LABEL, JOINS, layoutWalls, OPENING_LABEL, panelCountWalls, purchaseBattens, ROLE_LABEL, screwLength,
+  validateWalls, wallName, withReserve,
+  type BattenCommon, type BattenLayout, type Opening, type OpeningKind, type PanelDir, type Wall, type WallJoin,
 } from '../calc/battens';
 import type { ShopItem } from '../calc/shopping';
 import { CalcError, fmt, isNum, uid } from '../core/num';
@@ -20,6 +22,7 @@ import { useModuleState } from '../store/useModuleState';
 import { Card, Errors, Field, Notice, NumInput, PageHeader, SaveBar, Stat, Steps } from '../ui/components';
 import { stepTitle } from '../ui/CalcPicker';
 import { reward } from '../ui/reward';
+import { Batten3D } from './Batten3D';
 import './battens.css';
 
 export const BATTEN_MODULE = 'unterkonstruktion';
@@ -28,12 +31,16 @@ export const BATTEN_MODULE = 'unterkonstruktion';
  * Entwurf, den z. B. der Projekt-Assistent vorab unter dem Modul `unterkonstruktion` ablegen kann.
  * Alle Felder sind optional; fehlende Werte nimmt die Seite aus ihren Standardwerten. Maße in mm,
  * x = Abstand der linken Öffnungskante vom linken Rand, y = Abstand der Unterkante vom Boden (Brüstungshöhe).
+ * `width`, `height`, `openings` füllen Wand 1 (auch wenn schon mehrere Wände gespeichert sind);
+ * `walls` legt mehrere Wände an.
  */
 export interface BattenDraft {
   width?: number;
   height?: number;
-  openings?: { kind?: OpeningKind; width: number; height: number; x: number; y: number }[];
+  openings?: DraftOpening[];
+  walls?: { name?: string; width: number; height: number; openings?: DraftOpening[]; join?: WallJoin }[];
 }
+type DraftOpening = { kind?: OpeningKind; width: number; height: number; x: number; y: number };
 
 type SectionId = 'd24x48' | 'd30x50' | 'd40x60' | 'eigen';
 const SECTIONS: { id: SectionId; label: string; t: number; b: number }[] = [
@@ -44,7 +51,8 @@ const SECTIONS: { id: SectionId; label: string; t: number; b: number }[] = [
 ];
 
 export interface BattenState {
-  width: number; height: number; openings: Opening[];
+  /** mindestens eine Wand; walls[k].join = Anschluss an Wand k − 1 */
+  walls: Wall[];
   panelDir: PanelDir; coverWidth: number; panelLength: number; perPack: number; panelWaste: number;
   section: SectionId; customT: number; customB: number;
   spacing: number; endGap: number; minPiece: number; counter: boolean; counterSpacing: number;
@@ -53,8 +61,7 @@ export interface BattenState {
 }
 
 export const BATTEN_DEFAULTS: BattenState = {
-  width: 3000, height: 2500,
-  openings: [{ id: 'op-1', kind: 'tuer', width: 1000, height: 2100, x: 1000, y: 0 }],
+  walls: [{ id: 'wand-1', name: 'Wand 1', width: 3000, height: 2500, openings: [{ id: 'op-1', kind: 'tuer', width: 1000, height: 2100, x: 1000, y: 0 }] }],
   panelDir: 'senkrecht', coverWidth: 125, panelLength: 2600, perPack: 0, panelWaste: 10,
   section: 'd24x48', customT: 30, customB: 50,
   spacing: 500, endGap: 0, minPiece: 100, counter: false, counterSpacing: 600,
@@ -65,19 +72,43 @@ export const BATTEN_DEFAULTS: BattenState = {
 const num = (v: unknown, d: number) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
 const KINDS: OpeningKind[] = ['tuer', 'fenster', 'sonstiges'];
 
-/** Nimmt gespeicherte Stände und Teil-Entwürfe ({ width, height, openings }) an, Rest aus den Standardwerten. */
+const isObj = (o: unknown): o is Record<string, unknown> => !!o && typeof o === 'object';
+const sanitizeOpenings = (raw: unknown[]): Opening[] => raw.filter(isObj).map((o, k) => ({
+  id: typeof o.id === 'string' ? o.id : `op-${k + 1}`,
+  kind: KINDS.includes(o.kind as OpeningKind) ? (o.kind as OpeningKind) : 'sonstiges',
+  width: num(o.width, NaN), height: num(o.height, NaN), x: num(o.x, 0), y: num(o.y, 0),
+}));
+const copyWall = (w: Wall): Wall => ({ ...w, openings: w.openings.map((o) => ({ ...o })) });
+
+/**
+ * Nimmt gespeicherte Stände und Teil-Entwürfe an, Rest aus den Standardwerten.
+ * Alte Stände / Entwürfe mit { width, height, openings } auf oberster Ebene werden zu Wand 1
+ * (liegen zusätzlich `walls` vor, überschreiben sie Wand 1 – so trägt der Projekt-Assistent Maße nach).
+ */
 export function sanitizeBattens(raw: unknown, d: BattenState): BattenState {
-  const r = (raw ?? {}) as Partial<Record<keyof BattenState, unknown>>;
-  const openings = Array.isArray(r.openings)
-    ? r.openings.filter((o): o is Record<string, unknown> => !!o && typeof o === 'object').map((o, k) => ({
-      id: typeof o.id === 'string' ? o.id : `op-${k + 1}`,
-      kind: KINDS.includes(o.kind as OpeningKind) ? (o.kind as OpeningKind) : 'sonstiges',
-      width: num(o.width, NaN), height: num(o.height, NaN), x: num(o.x, 0), y: num(o.y, 0),
-    }))
-    : d.openings;
+  const r = (raw ?? {}) as Partial<Record<keyof BattenState | 'width' | 'height' | 'openings', unknown>>;
+  const d0 = d.walls[0];
+  const seen = new Set<string>();
+  let walls: Wall[] = Array.isArray(r.walls) ? r.walls.filter(isObj).map((o, k) => {
+    let id = typeof o.id === 'string' && o.id ? o.id : `wand-${k + 1}`;
+    if (seen.has(id)) id = uid('wand');
+    seen.add(id);
+    const w: Wall = {
+      id, name: typeof o.name === 'string' ? o.name : `Wand ${k + 1}`,
+      width: num(o.width, d0.width), height: num(o.height, d0.height),
+      openings: Array.isArray(o.openings) ? sanitizeOpenings(o.openings) : [],
+    };
+    if (k > 0) w.join = JOINS.includes(o.join as WallJoin) ? (o.join as WallJoin) : 'innen';
+    return w;
+  }) : [];
+  if (!walls.length) walls = d.walls.map(copyWall);
+  const w0 = walls[0];
+  if (r.width !== undefined) w0.width = num(r.width, w0.width);
+  if (r.height !== undefined) w0.height = num(r.height, w0.height);
+  if (Array.isArray(r.openings)) w0.openings = sanitizeOpenings(r.openings);
   const stocks = Array.isArray(r.stocks) ? r.stocks.filter((x): x is number => typeof x === 'number' && Number.isFinite(x) && x > 0) : d.stocks;
   return {
-    width: num(r.width, d.width), height: num(r.height, d.height), openings,
+    walls,
     panelDir: r.panelDir === 'waagerecht' ? 'waagerecht' : r.panelDir === 'senkrecht' ? 'senkrecht' : d.panelDir,
     coverWidth: num(r.coverWidth, d.coverWidth), panelLength: num(r.panelLength, d.panelLength), perPack: num(r.perPack, d.perPack), panelWaste: num(r.panelWaste, d.panelWaste),
     section: SECTIONS.some((s) => s.id === r.section) ? (r.section as SectionId) : d.section,
@@ -167,29 +198,65 @@ function Legend({ counter }: { counter: boolean }) {
   );
 }
 
+/* ---------- Wände: Anschluss-Symbole (Grundriss von oben, Raumseite getönt) ---------- */
+function JoinIcon({ join }: { join: WallJoin }) {
+  const shape = {
+    innen: { room: 'M3 9H15V23H3Z', old: 'M3 9H15', nw: 'M15 9V23' },
+    aussen: { room: 'M3 15H15V3H24V23H3Z', old: 'M3 15H15', nw: 'M15 15V3' },
+    gerade: { room: 'M2 11H24V22H2Z', old: 'M2 11H13', nw: 'M13 11H24' },
+    getrennt: { room: 'M2 11H24V22H2Z', old: 'M2 11H10', nw: 'M15 11H24' },
+  }[join];
+  return (
+    <svg className="bt-join-ico" viewBox="0 0 26 26" aria-hidden="true">
+      <path d={shape.room} className="room" />
+      <path d={shape.old} className="old" strokeWidth={3} strokeLinecap="round" fill="none" />
+      <path d={shape.nw} className="new" strokeWidth={3} strokeLinecap="round" fill="none" />
+    </svg>
+  );
+}
+const JOIN_HELP: Record<WallJoin, string> = {
+  innen: 'Die Wände stoßen im Raum zusammen – wie zwei Wände eines Zimmers.',
+  aussen: 'Um eine vorspringende Ecke herum (z. B. Pfeiler, Kaminvorsprung).',
+  gerade: 'Die Wand geht in gleicher Richtung weiter, z. B. nach einem Versatz in den Maßen.',
+  getrennt: 'Eine eigene Wand an anderer Stelle – wird gleich mitgerechnet.',
+};
+
+const nextWallName = (walls: Wall[]) => {
+  let n = walls.length + 1;
+  const used = new Set(walls.map((w) => w.name.trim()));
+  while (used.has(`Wand ${n}`)) n++;
+  return `Wand ${n}`;
+};
+
 /* ---------- Seite ---------- */
 export default function BattenPage() {
   const { lengthUnit: lu } = useSettings();
   const { state: s, patch } = useModuleState<BattenState>(BATTEN_MODULE, BATTEN_DEFAULTS, sanitizeBattens);
   const [shopped, setShopped] = useState<string | null>(null);
+  const [selId, setSelId] = useState<string>(() => s.walls[0]?.id ?? '');
   const sec = SECTIONS.find((x) => x.id === s.section)!;
   const t = s.section === 'eigen' ? s.customT : sec.t;
   const b = s.section === 'eigen' ? s.customB : sec.b;
   const stocks = s.stocks.filter((x) => isNum(x) && x > 0);
   const maxStock = stocks.length ? Math.max(...stocks) : NaN;
+  const walls = s.walls;
+  const multi = walls.length > 1;
+  const selIdx = Math.max(0, walls.findIndex((w) => w.id === selId));
+  const cur = walls[selIdx];
 
-  const input: BattenInput = {
-    width: s.width, height: s.height, openings: s.openings, panelDir: s.panelDir, battenT: t, battenB: b,
+  const common: BattenCommon = {
+    panelDir: s.panelDir, battenT: t, battenB: b,
     spacing: s.spacing, endGap: s.endGap, minPiece: s.minPiece, counter: s.counter, counterSpacing: s.counterSpacing,
     fixSpacing: s.fixSpacing, fixEnd: s.fixEnd, maxLength: maxStock,
   };
-  const errors = validateBattens(input);
+  const errors = validateWalls(walls, common);
   const surveyErrors = errors.filter((e) => /Fläche|Öffnung|Tür|Fenster|Aussparung/.test(e));
-  const layout = useMemo(() => (errors.length ? null : attempt(() => layoutBattens(input)).value ?? null),
+  const layout = useMemo(() => (errors.length ? null : attempt(() => layoutWalls(walls, common)).value ?? null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [JSON.stringify(input), errors.length]);
-  const panels = attempt(() => panelCount({ width: s.width, height: s.height, openings: s.openings, coverWidth: s.coverWidth, panelLength: s.panelLength, wastePercent: s.panelWaste, perPack: s.perPack }));
+    [JSON.stringify(walls), JSON.stringify(common), errors.length]);
+  const panels = attempt(() => panelCountWalls(walls, { coverWidth: s.coverWidth, panelLength: s.panelLength, wastePercent: s.panelWaste, perPack: s.perPack }));
   const cuts = layout ? cutList(layout.pieces) : [];
+  const wallCuts = layout && multi ? cutListByWall(layout) : [];
   const purchase = useMemo(() => (layout ? purchaseBattens(layout.pieces, stocks, s.kerf) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [layout, stocks.join(','), s.kerf]);
@@ -200,18 +267,41 @@ export default function BattenPage() {
   const layerQty = layout ? withReserve(layout.layerScrews, s.reserve) : 0;
   const screwL = isNum(t) && isNum(s.anchorDepth) ? screwLength(t, s.anchorDepth) : NaN;
   const products = advice.value ? advice.value.products : [];
+  const title = multi ? `Wandverkleidung, ${walls.length} Wände` : `Wandverkleidung ${fmt(cur.width, 0)} × ${fmt(cur.height, 0)}`;
 
-  const setOpening = (id: string, p: Partial<Opening>) => patch({ openings: s.openings.map((o) => (o.id === id ? { ...o, ...p } : o)) });
+  /* Wände bearbeiten */
+  const setWalls = (ws: Wall[]) => patch({ walls: ws });
+  const patchWall = (id: string, p: Partial<Wall>) => setWalls(walls.map((w) => (w.id === id ? { ...w, ...p } : w)));
+  const addWall = () => {
+    const last = walls[walls.length - 1];
+    const w: Wall = { id: uid('wand'), name: nextWallName(walls), width: 3000, height: last?.height ?? 2500, openings: [], join: 'innen' };
+    setWalls([...walls, w]);
+    setSelId(w.id);
+  };
+  const duplicateWall = () => {
+    const w: Wall = { ...cur, id: uid('wand'), name: `${wallName(cur, selIdx)} (Kopie)`, openings: cur.openings.map((o) => ({ ...o, id: uid('op') })), join: selIdx > 0 ? cur.join ?? 'innen' : 'innen' };
+    setWalls([...walls.slice(0, selIdx + 1), w, ...walls.slice(selIdx + 1)]);
+    setSelId(w.id);
+  };
+  const removeWall = () => {
+    if (walls.length <= 1) return;
+    const rest = walls.filter((w) => w.id !== cur.id);
+    setWalls(rest);
+    setSelId(rest[Math.min(selIdx, rest.length - 1)].id);
+  };
+
+  const setOpening = (id: string, p: Partial<Opening>) => patchWall(cur.id, { openings: cur.openings.map((o) => (o.id === id ? { ...o, ...p } : o)) });
   const addOpening = (kind: OpeningKind) => {
     const o: Opening = kind === 'tuer' ? { id: uid('op'), kind, width: 1000, height: 2100, x: 0, y: 0 } : kind === 'fenster' ? { id: uid('op'), kind, width: 1000, height: 1200, x: 0, y: 900 } : { id: uid('op'), kind, width: 300, height: 300, x: 0, y: 0 };
-    patch({ openings: [...s.openings, o] });
+    patchWall(cur.id, { openings: [...cur.openings, o] });
   };
 
   const toShop = () => {
     if (!layout || !purchase?.best) return;
     const items: ShopItem[] = [];
     const dims = `${fmt(t, 0)} × ${fmt(b, 0)} mm`;
-    for (const r of purchase.rows) items.push({ key: `bt-latte-${r.length}`, group: 'Platten & Holz', name: `Latte ${dims}, ${fmtLength(r.length, 'mm')} lang`, qty: r.count, unit: 'Stück', detail: 'Unterkonstruktion, laut Zuschnittplan' });
+    const where = multi ? `, ${walls.length} Wände` : '';
+    for (const r of purchase.rows) items.push({ key: `bt-latte-${r.length}`, group: 'Platten & Holz', name: `Latte ${dims}, ${fmtLength(r.length, 'mm')} lang`, qty: r.count, unit: 'Stück', detail: `Unterkonstruktion, laut Zuschnittplan${where}` });
     if (panels.value) {
       const pn = `Paneele, Deckbreite ${fmt(s.coverWidth, 0)} mm, Länge ${fmt(s.panelLength, 0)} mm`;
       if (panels.value.packs) items.push({ key: 'bt-paneel', group: 'Platten & Holz', name: pn, qty: panels.value.packs, unit: 'Paket', detail: `${panels.value.count} Stück inkl. ${fmt(s.panelWaste, 0)} % Zuschlag, ${fmt(s.perPack, 0)} je Paket` });
@@ -220,54 +310,99 @@ export default function BattenPage() {
     if (wood) items.push({ key: 'bt-holzschraube', group: 'Schrauben, Dübel & Beschläge', name: `Holzschrauben, mind. ${fmt(screwL, 0)} mm lang`, qty: fixQty, unit: 'Stück', detail: `Latten direkt auf die Holzwand, inkl. ${fmt(s.reserve, 0)} % Reserve` });
     else items.push({ key: 'bt-duebel', group: 'Schrauben, Dübel & Beschläge', name: products[0] ? `${products[0].name} (für Latten)` : 'Dübel mit Schraube für Latten', qty: fixQty, unit: 'Stück', detail: `je Punkt 1 Dübel + Schraube, Schraube mind. ${fmt(screwL, 0)} mm, inkl. ${fmt(s.reserve, 0)} % Reserve` });
     if (layout.layerScrews > 0) items.push({ key: 'bt-lattenschraube', group: 'Schrauben, Dübel & Beschläge', name: `Holzschrauben kürzer als ${fmt(2 * t, 0)} mm (Latte auf Konterlatte)`, qty: layerQty, unit: 'Stück', detail: `inkl. ${fmt(s.reserve, 0)} % Reserve` });
-    putOnShoppingList(`Wandverkleidung ${fmt(s.width, 0)} × ${fmt(s.height, 0)} mm`, 'Unterkonstruktion', items);
+    putOnShoppingList(multi ? title : `Wandverkleidung ${fmt(cur.width, 0)} × ${fmt(cur.height, 0)} mm`, 'Unterkonstruktion', items);
     setShopped(`${items.length} Positionen`);
     reward('done', 'Auf dem Einkaufszettel');
   };
 
+  const prev = selIdx > 0 ? walls[selIdx - 1] : null;
+  const curJoin: WallJoin = cur.join ?? 'innen';
+
   return (
     <div className="bt">
-      <PageHeader moduleId={BATTEN_MODULE} title="Unterkonstruktion & Wandverkleidung" subtitle="Fläche vermessen, Latten planen, Dübel zählen, Holz in Standardlängen einkaufen" />
+      <PageHeader moduleId={BATTEN_MODULE} title="Unterkonstruktion & Wandverkleidung" subtitle="Wände vermessen, Latten planen, Dübel zählen, Holz in Standardlängen einkaufen" />
 
       <Card title={stepTitle(1, 'Vermessen: Was soll verkleidet werden?')}>
-        <div className="form-grid">
-          <Field label="Breite der Fläche"><NumInput length ariaLabel="Breite der Fläche" value={s.width} onChange={(v) => patch({ width: v })} /></Field>
-          <Field label="Höhe der Fläche"><NumInput length ariaLabel="Höhe der Fläche" value={s.height} onChange={(v) => patch({ height: v })} /></Field>
+        <div className="bt-walls" role="group" aria-label="Wände">
+          {walls.map((w, k) => (
+            <button key={w.id} type="button" data-wall-tab={k} className={`bt-wall-tab ${k === selIdx ? 'on' : ''}`} aria-pressed={k === selIdx} onClick={() => setSelId(w.id)}>
+              <strong>{wallName(w, k)}</strong>
+              <span className="small muted">{isNum(w.width) && isNum(w.height) ? `${fmt(w.width / 1000, 2)} × ${fmt(w.height / 1000, 2)} m` : 'Maße fehlen'}{k > 0 ? ` · ${JOIN_LABEL[w.join ?? 'innen']}` : ''}</span>
+            </button>
+          ))}
+          <button type="button" className="btn small" onClick={addWall}><Plus size={15} /> Wand</button>
         </div>
-        <h3 className="sub-h">Öffnungen (bleiben frei)</h3>
-        <p className="small muted">Türen, Fenster, Durchbrüche. Links = Abstand vom linken Rand, unten = Abstand vom Boden (beim Fenster die Brüstungshöhe). Steckdosen nicht eintragen – die werden später ausgeschnitten.</p>
-        {s.openings.length > 0 && (
-          <div className="table-wrap">
-            <table className="grid bt-ops">
-              <thead><tr><th>Art</th><th>Breite</th><th>Höhe</th><th>von links</th><th>vom Boden</th><th /></tr></thead>
-              <tbody>
-                {s.openings.map((o, k) => (
-                  <tr key={o.id} data-opening={k}>
-                    <td><select aria-label={`Art der Öffnung ${k + 1}`} value={o.kind} onChange={(e) => setOpening(o.id, { kind: e.target.value as OpeningKind })}>{KINDS.map((x) => <option key={x} value={x}>{OPENING_LABEL[x]}</option>)}</select></td>
-                    <td><NumInput length ariaLabel={`Breite Öffnung ${k + 1}`} value={o.width} onChange={(v) => setOpening(o.id, { width: v })} /></td>
-                    <td><NumInput length ariaLabel={`Höhe Öffnung ${k + 1}`} value={o.height} onChange={(v) => setOpening(o.id, { height: v })} /></td>
-                    <td><NumInput length ariaLabel={`Abstand links Öffnung ${k + 1}`} value={o.x} onChange={(v) => setOpening(o.id, { x: v })} /></td>
-                    <td><NumInput length ariaLabel={`Abstand Boden Öffnung ${k + 1}`} value={o.y} onChange={(v) => setOpening(o.id, { y: v })} /></td>
-                    <td><button type="button" className="btn icon small" aria-label={`Öffnung ${k + 1} entfernen`} onClick={() => patch({ openings: s.openings.filter((x) => x.id !== o.id) })}><Trash2 size={16} /></button></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        {walls.length === 1 && <p className="small muted">Mehrere Wände? Mit „+ Wand“ weitere Wände anlegen – von links nach rechts, so wie man sie im Raum stehend sieht. Paneele, Latten und Befestigung gelten dann für alle Wände.</p>}
+
+        <div key={cur.id} data-wall-editor={selIdx}>
+          <div className="bt-wall-tools">
+            <label className="field">
+              <span className="field-label">Name der Wand</span>
+              <input type="text" aria-label="Name der Wand" value={cur.name} placeholder={`Wand ${selIdx + 1}`} onChange={(e) => patchWall(cur.id, { name: e.target.value })} />
+            </label>
+            <button type="button" className="btn small" onClick={duplicateWall}><Copy size={15} /> Duplizieren</button>
+            <button type="button" className="btn small" disabled={walls.length <= 1} onClick={removeWall}><Trash2 size={15} /> Entfernen</button>
           </div>
-        )}
-        <div className="bt-add">
-          <button type="button" className="btn small" onClick={() => addOpening('tuer')}><Plus size={15} /> Tür</button>
-          <button type="button" className="btn small" onClick={() => addOpening('fenster')}><Plus size={15} /> Fenster</button>
-          <button type="button" className="btn small" onClick={() => addOpening('sonstiges')}><Plus size={15} /> Aussparung</button>
-          <span className="small muted">Neue Öffnungen kommen mit Beispielmaßen – bitte nachmessen und eintragen.</span>
+
+          {prev && (
+            <div className="field bt-join">
+              <span className="field-label">Wie schließt „{wallName(cur, selIdx)}“ an „{wallName(prev, selIdx - 1)}“ an?</span>
+              <div className="choice-row" role="group" aria-label="Anschluss an die vorherige Wand">
+                {JOINS.map((j) => (
+                  <button key={j} type="button" data-join={j} className={`choice-btn ${curJoin === j ? 'on' : ''}`} aria-pressed={curJoin === j} onClick={() => patchWall(cur.id, { join: j })}>
+                    <JoinIcon join={j} /> {JOIN_LABEL[j]}
+                  </button>
+                ))}
+              </div>
+              <p className="small muted">{JOIN_HELP[curJoin]} Der Anschluss bestimmt nur die 3D-Skizze – gerechnet wird jede Wand für sich.</p>
+            </div>
+          )}
+
+          <div className="form-grid">
+            <Field label="Breite der Fläche"><NumInput length ariaLabel="Breite der Fläche" value={cur.width} onChange={(v) => patchWall(cur.id, { width: v })} /></Field>
+            <Field label="Höhe der Fläche"><NumInput length ariaLabel="Höhe der Fläche" value={cur.height} onChange={(v) => patchWall(cur.id, { height: v })} /></Field>
+          </div>
+          <h3 className="sub-h">Öffnungen (bleiben frei){multi ? ` – ${wallName(cur, selIdx)}` : ''}</h3>
+          <p className="small muted">Türen, Fenster, Durchbrüche. Links = Abstand vom linken Rand, unten = Abstand vom Boden (beim Fenster die Brüstungshöhe). Steckdosen nicht eintragen – die werden später ausgeschnitten.</p>
+          {cur.openings.length > 0 && (
+            <div className="table-wrap">
+              <table className="grid bt-ops">
+                <thead><tr><th>Art</th><th>Breite</th><th>Höhe</th><th>von links</th><th>vom Boden</th><th /></tr></thead>
+                <tbody>
+                  {cur.openings.map((o, k) => (
+                    <tr key={o.id} data-opening={k}>
+                      <td><select aria-label={`Art der Öffnung ${k + 1}`} value={o.kind} onChange={(e) => setOpening(o.id, { kind: e.target.value as OpeningKind })}>{KINDS.map((x) => <option key={x} value={x}>{OPENING_LABEL[x]}</option>)}</select></td>
+                      <td><NumInput length ariaLabel={`Breite Öffnung ${k + 1}`} value={o.width} onChange={(v) => setOpening(o.id, { width: v })} /></td>
+                      <td><NumInput length ariaLabel={`Höhe Öffnung ${k + 1}`} value={o.height} onChange={(v) => setOpening(o.id, { height: v })} /></td>
+                      <td><NumInput length ariaLabel={`Abstand links Öffnung ${k + 1}`} value={o.x} onChange={(v) => setOpening(o.id, { x: v })} /></td>
+                      <td><NumInput length ariaLabel={`Abstand Boden Öffnung ${k + 1}`} value={o.y} onChange={(v) => setOpening(o.id, { y: v })} /></td>
+                      <td><button type="button" className="btn icon small" aria-label={`Öffnung ${k + 1} entfernen`} onClick={() => patchWall(cur.id, { openings: cur.openings.filter((x) => x.id !== o.id) })}><Trash2 size={16} /></button></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <div className="bt-add">
+            <button type="button" className="btn small" onClick={() => addOpening('tuer')}><Plus size={15} /> Tür</button>
+            <button type="button" className="btn small" onClick={() => addOpening('fenster')}><Plus size={15} /> Fenster</button>
+            <button type="button" className="btn small" onClick={() => addOpening('sonstiges')}><Plus size={15} /> Aussparung</button>
+            <span className="small muted">Neue Wände und Öffnungen kommen mit Beispielmaßen – bitte nachmessen und eintragen.</span>
+          </div>
+          <Errors errors={surveyErrors} />
+          <BattenSketch width={cur.width} height={cur.height} openings={cur.openings} />
         </div>
-        <Errors errors={surveyErrors} />
-        <BattenSketch width={s.width} height={s.height} openings={s.openings} />
+        {multi && (
+          <>
+            <Batten3D small walls={walls} battenT={t} />
+            <p className="small muted">Alle Wände von schräg oben, maßstäblich. Mit den Pfeilen oder durch Ziehen drehen.</p>
+          </>
+        )}
       </Card>
 
       <Card title={stepTitle(2, 'Paneele')}>
         <div className="field">
-          <span className="field-label">Wie laufen die Paneele?</span>
+          <span className="field-label">Wie laufen die Paneele?{multi ? ' (gilt für alle Wände)' : ''}</span>
           <div className="choice-row" role="group" aria-label="Richtung der Paneele">
             {(['senkrecht', 'waagerecht'] as PanelDir[]).map((d) => (
               <button key={d} type="button" data-dir={d} className={`choice-btn ${s.panelDir === d ? 'on' : ''}`} aria-pressed={s.panelDir === d} onClick={() => patch({ panelDir: d })}>
@@ -284,13 +419,13 @@ export default function BattenPage() {
         </div>
         {panels.error ? <Errors errors={[panels.error]} /> : panels.value && (
           <div className="stats">
-            <Stat primary label="Paneele" value={`${panels.value.count} Stück`} sub={panels.value.packs ? `${panels.value.packs} Paket(e)` : `inkl. ${fmt(s.panelWaste, 0)} % Zuschlag`} />
+            <Stat primary label="Paneele" value={`${panels.value.count} Stück`} sub={panels.value.packs ? `${panels.value.packs} Paket(e)` : `inkl. ${fmt(s.panelWaste, 0)} % Zuschlag${multi ? `, alle ${walls.length} Wände` : ''}`} />
             <Stat label="Zu verkleiden (netto)" value={`${fmt(panels.value.net, 2)} m²`} sub={`${fmt(panels.value.gross, 2)} m² minus ${fmt(panels.value.openingArea, 2)} m² Öffnungen`} />
             <Stat label="Mit Zuschlag" value={`${fmt(panels.value.withWaste, 2)} m²`} sub={`1 Paneel = ${fmt(panels.value.panelArea, 3)} m²`} />
           </div>
         )}
+        {multi && panels.value && <p className="small muted">Flächen aller Wände zusammengezählt ({panels.value.perWall.map((r, k) => `${wallName(walls[k], k)} ${fmt(r.net, 2)} m²`).join(', ')}), dann einmal aufgerundet.</p>}
       </Card>
-
       <Card title={stepTitle(3, 'Latten')}>
         <div className="form-grid">
           <Field label="Lattenquerschnitt">
@@ -335,6 +470,7 @@ export default function BattenPage() {
       {layout && (
         <Card title={stepTitle(5, 'Ergebnis')}>
           <div className="stats">
+            {multi && <Stat label="Wände" value={`${walls.length} Wände`} sub={panels.value ? `${fmt(panels.value.gross, 2)} m² Wandfläche` : undefined} />}
             <Stat primary label={wood ? 'Schrauben in die Wand' : 'Dübel mit Schraube'} value={`${fixQty} Stück`} sub={`${layout.wallFixings} Punkte + ${fmt(s.reserve, 0)} % Reserve`} />
             {layout.layerScrews > 0 && <Stat label="Schrauben Latte → Konterlatte" value={`${layerQty} Stück`} sub={`${layout.layerScrews} + Reserve`} />}
             <Stat primary label="Zuzuschneidende Lattenstücke" value={`${layout.pieces.length} Stück`} sub={`${fmt((layout.lengthByLayer.trag + layout.lengthByLayer.konter) / 1000, 2)} m Latte`} />
@@ -342,27 +478,57 @@ export default function BattenPage() {
             {panels.value && <Stat label="Paneele" value={`${panels.value.count} Stück`} sub={panels.value.packs ? `${panels.value.packs} Paket(e)` : undefined} />}
           </div>
 
-          <div className="bt-figure">
-            <BattenSketch width={s.width} height={s.height} openings={s.openings} layout={layout} big />
+          <h3 className="sub-h">3D-Skizze</h3>
+          <Batten3D walls={walls} layouts={layout.walls.map((w) => w.layout)} battenT={t} />
+          <p className="small muted">Schräg von oben, maßstäblich (Parallelprojektion, keine Verzerrung). Latten auf der Raumseite{s.counter ? ', Konterlatten darunter' : ''}. Von hinten gesehen verdeckt die Wand ihre Latten.</p>
+          {multi && <Notice kind="info">Ecken: Jede Wand wird für sich gerechnet und behält ihre eigenen Randlatten – auch dort, wo zwei Wände zusammenstoßen. Wie die Paneele in der Ecke abgeschlossen werden (Eckleiste, Profil), steht in der Verlegeanleitung.</Notice>}
+
+          <div className="bt-figure bt-wall-sketches">
+            {layout.walls.map((w) => (
+              <div key={w.wall.id} data-wall-sketch={w.index}>
+                {multi && <h4>{wallName(w.wall, w.index)} – {fmt(w.wall.width, 0)} × {fmt(w.wall.height, 0)} mm</h4>}
+                <BattenSketch width={w.wall.width} height={w.wall.height} openings={w.wall.openings} layout={w.layout} big />
+              </div>
+            ))}
             <Legend counter={s.counter} />
-            <p className="small muted">Ansicht von vorn, maßstäblich. Rechts bzw. oben: Achsabstände der Traglatten in mm.</p>
+            <p className="small muted">Ansicht von vorn (von der Raumseite), maßstäblich. Rechts bzw. oben: Achsabstände der Traglatten in mm.</p>
           </div>
           {layout.warnings.map((w) => <Notice key={w} kind="warn">{w}</Notice>)}
 
-          <h3 className="sub-h">Zuschnittliste</h3>
+          <h3 className="sub-h">Zuschnittliste{multi ? ' je Wand' : ''}</h3>
           <div className="table-wrap">
             <table className="list" data-cutlist>
-              <thead><tr><th>Lage</th><th>Anzahl</th><th>Länge</th><th>Wofür</th></tr></thead>
+              <thead><tr>{multi && <th>Wand</th>}<th>Lage</th><th>Anzahl</th><th>Länge</th><th>Wofür</th></tr></thead>
               <tbody>
-                {cuts.map((c) => (
-                  <tr key={`${c.layer}-${c.length}`}><td>{c.layer === 'trag' ? 'Traglattung' : 'Konterlattung'}</td><td><strong>{c.qty} ×</strong></td><td>{fmtLength(c.length, lu)}</td><td className="small">{c.roles.map((r) => ROLE_LABEL[r]).join(', ')}</td></tr>
-                ))}
+                {multi
+                  ? wallCuts.map((c) => (
+                    <tr key={`${c.wall}-${c.layer}-${c.length}`} data-cut-wall={c.wall}><td>{wallName(walls[c.wall], c.wall)}</td><td>{c.layer === 'trag' ? 'Traglattung' : 'Konterlattung'}</td><td><strong>{c.qty} ×</strong></td><td>{fmtLength(c.length, lu)}</td><td className="small">{c.roles.map((r) => ROLE_LABEL[r]).join(', ')}</td></tr>
+                  ))
+                  : cuts.map((c) => (
+                    <tr key={`${c.layer}-${c.length}`}><td>{c.layer === 'trag' ? 'Traglattung' : 'Konterlattung'}</td><td><strong>{c.qty} ×</strong></td><td>{fmtLength(c.length, lu)}</td><td className="small">{c.roles.map((r) => ROLE_LABEL[r]).join(', ')}</td></tr>
+                  ))}
               </tbody>
             </table>
           </div>
+          {multi && (
+            <>
+              <h3 className="sub-h">Zuschnitt gesamt (alle Wände)</h3>
+              <div className="table-wrap">
+                <table className="list" data-cutlist-total>
+                  <thead><tr><th>Lage</th><th>Anzahl</th><th>Länge</th><th>Wofür</th></tr></thead>
+                  <tbody>
+                    {cuts.map((c) => (
+                      <tr key={`${c.layer}-${c.length}`}><td>{c.layer === 'trag' ? 'Traglattung' : 'Konterlattung'}</td><td><strong>{c.qty} ×</strong></td><td>{fmtLength(c.length, lu)}</td><td className="small">{c.roles.map((r) => ROLE_LABEL[r]).join(', ')}</td></tr>
+                    ))}
+                  </tbody>
+                  <tfoot><tr><td>Summe</td><td><strong>{layout.pieces.length} Stück</strong></td><td>{fmt((layout.lengthByLayer.trag + layout.lengthByLayer.konter) / 1000, 2)} m</td><td /></tr></tfoot>
+                </table>
+              </div>
+            </>
+          )}
 
-          <h3 className="sub-h">Einkauf in Standardlängen</h3>
-          <p className="small muted">Übliche Baumarktlängen – an den Markt anpassen.</p>
+          <h3 className="sub-h">Einkauf in Standardlängen{multi ? ' (alle Wände zusammen)' : ''}</h3>
+          <p className="small muted">Übliche Baumarktlängen – an den Markt anpassen.{multi ? ' Die Stücke aller Wände werden gemeinsam aufgeteilt, damit Reste einer Wand an einer anderen genutzt werden.' : ''}</p>
           <div className="bt-stocks">
             {s.stocks.map((l, k) => (
               <span key={k} className="bt-stock">
@@ -413,9 +579,12 @@ export default function BattenPage() {
               'Menge mit Reserve = ⌈Anzahl · (1 + Reserve)⌉',
             ]}
             steps={[
-              `Traglatten: ${layout.layers.find((l) => l.id === 'trag')!.positions.length} Reihen, größter Achsabstand ≤ ${fmt(s.spacing, 0)} mm`,
-              ...(s.counter ? [`Konterlatten: ${layout.layers.find((l) => l.id === 'konter')!.positions.length} Reihen, Abstand ≤ ${fmt(s.counterSpacing, 0)} mm`] : []),
-              `Befestigungen in der Wand: ${layout.wallFixings} → mit ${fmt(s.reserve, 0)} % Reserve ${fixQty}`,
+              ...layout.walls.map((w) => {
+                const rows = (id: 'trag' | 'konter') => w.layout.layers.find((l) => l.id === id)?.positions.length ?? 0;
+                const pre = multi ? `${wallName(w.wall, w.index)}: ` : '';
+                return `${pre}Traglatten ${rows('trag')} Reihen, größter Achsabstand ≤ ${fmt(s.spacing, 0)} mm${s.counter ? `; Konterlatten ${rows('konter')} Reihen, Abstand ≤ ${fmt(s.counterSpacing, 0)} mm` : ''}${multi ? `; ${w.layout.pieces.length} Stücke, ${w.layout.wallFixings} Befestigungen` : ''}`;
+              }),
+              `Befestigungen in der Wand${multi ? ' (alle Wände)' : ''}: ${layout.wallFixings} → mit ${fmt(s.reserve, 0)} % Reserve ${fixQty}`,
               ...(panels.value ? [`Paneele: ${fmt(panels.value.net, 3)} m² · ${fmt(1 + s.panelWaste / 100, 2)} / ${fmt(panels.value.panelArea, 4)} m² = ${fmt(panels.value.withWaste / panels.value.panelArea, 2)} → ${panels.value.count}`] : []),
             ]}
             source="Abstände, Gewichte und Zuschläge sind Beispiel- bzw. Richtwerte der App. Maßgeblich sind die Verlegeanleitung der Paneele und die Angaben des Dübelherstellers."
@@ -427,7 +596,7 @@ export default function BattenPage() {
           </div>
         </Card>
       )}
-      <SaveBar moduleId={BATTEN_MODULE} defaultTitle={`Wandverkleidung ${fmt(s.width, 0)} × ${fmt(s.height, 0)}`} input={s} />
+      <SaveBar moduleId={BATTEN_MODULE} defaultTitle={title} input={s} />
     </div>
   );
 }
