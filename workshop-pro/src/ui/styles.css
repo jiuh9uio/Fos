@@ -1625,3 +1625,14 @@ h2 { font-weight: 650; letter-spacing: -0.01em; }
 .laser-panel-head { display: flex; justify-content: space-between; align-items: center; }
 .laser-hist { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; max-height: 240px; overflow: auto; }
 .laser-hist li { display: grid; grid-template-columns: auto 1fr auto; gap: 0.5rem; align-items: center; }
+
+/* Laser verbunden: Längenfelder zeigen, dass sie Messwerte annehmen */
+[data-laser='on'] .num:has(input[data-length]) { position: relative; }
+[data-laser='on'] .num:has(input[data-length]:focus) input { border-color: var(--accent) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent) !important; }
+[data-laser='on'] .num:has(input[data-length]:focus)::after { content: 'Laser bereit'; position: absolute; right: 0.4rem; top: -0.75rem; padding: 0 0.35rem; font-size: 0.7rem; font-weight: 700; color: var(--accent-text, #fff); background: var(--accent); border-radius: 4px; pointer-events: none; white-space: nowrap; z-index: 2; animation: laser-ready 1.6s ease-in-out infinite; }
+[data-laser='on'] .num:has(input[data-length]):not(:has(input:focus)) input { background-image: linear-gradient(90deg, transparent calc(100% - 3px), color-mix(in srgb, var(--accent) 45%, transparent) 0); }
+.num.laser-got input { border-color: var(--ok, #1e8a4a) !important; background: color-mix(in srgb, var(--ok, #1e8a4a) 14%, var(--surface)) !important; transition: background 0.2s; }
+.num.laser-got { position: relative; }
+.num.laser-got::after { content: '✓ vom Laser' !important; position: absolute; right: 0.4rem; top: -0.75rem; padding: 0 0.35rem; font-size: 0.7rem; font-weight: 700; color: #fff; background: var(--ok, #1e8a4a) !important; border-radius: 4px; pointer-events: none; white-space: nowrap; z-index: 2; animation: none !important; }
+@keyframes laser-ready { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) { [data-laser='on'] .num::after { animation: none; } }

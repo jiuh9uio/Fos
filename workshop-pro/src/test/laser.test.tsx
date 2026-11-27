@@ -62,3 +62,17 @@ describe('Bosch-Laser: Messwert ins Feld', () => {
     expect(container.querySelector('[data-out]')!.textContent).toBe('1000|2000');
   });
 });
+
+describe('Bosch-Laser: Felder reagieren', () => {
+  it('verbunden: Kennzeichen am Dokument; übernommenes Feld leuchtet kurz', async () => {
+    const { setLaserConnectedForTest } = await import('../ui/laser');
+    act(() => { setLaserConnectedForTest(); });
+    expect(document.documentElement.dataset.laser).toBe('on');
+    const { getByLabelText } = render(<Form />);
+    act(() => { (getByLabelText('Breite') as HTMLInputElement).focus(); });
+    act(() => { applyMeasurement(1500); });
+    expect(getByLabelText('Breite').parentElement!.classList.contains('laser-got')).toBe(true);
+    act(() => { resetLaser(); });
+    expect(document.documentElement.dataset.laser).toBeUndefined();
+  });
+});

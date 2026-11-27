@@ -24,7 +24,12 @@ export type LaserStatus = 'aus' | 'suche' | 'verbunden' | 'fehler';
 export interface LaserState { status: LaserStatus; device?: string; message?: string; history: { mm: number; at: number; target?: string }[] }
 let state: LaserState = { status: 'aus', history: [] };
 const subs = new Set<() => void>();
-const set = (p: Partial<LaserState>) => { state = { ...state, ...p }; subs.forEach((f) => f()); };
+const set = (p: Partial<LaserState>) => {
+  state = { ...state, ...p };
+  // Längenfelder zeigen „Laser bereit“, solange ein Laser verbunden ist
+  if (typeof document !== 'undefined') { if (state.status === 'verbunden') document.documentElement.dataset.laser = 'on'; else delete document.documentElement.dataset.laser; }
+  subs.forEach((f) => f());
+};
 export const laserState = () => state;
 export const onLaser = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
 
@@ -96,4 +101,6 @@ export function disconnectLaser() {
   set({ status: 'aus', message: undefined });
 }
 /** Nur für Tests */
-export const resetLaser = () => { state = { status: 'aus', history: [] }; lastLength = null; };
+export const resetLaser = () => { state = { status: 'aus', history: [] }; lastLength = null; if (typeof document !== 'undefined') delete document.documentElement.dataset.laser; };
+/** Nur für Tests/Vorschau: verbundenen Zustand setzen */
+export const setLaserConnectedForTest = (name = 'GLM 50 C') => set({ status: 'verbunden', device: name });

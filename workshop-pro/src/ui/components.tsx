@@ -88,7 +88,12 @@ export function NumInput({ value, onChange, length, unit, placeholder, ariaLabel
   useEffect(() => {
     const el = ref.current;
     if (!el || !length) return;
-    const h = (e: Event) => { const mm = (e as CustomEvent<number>).detail; if (!Number.isFinite(mm)) return; last.current = mm; setText(toDisplay(mm)); onChangeRef.current(mm); };
+    const h = (e: Event) => {
+      const mm = (e as CustomEvent<number>).detail; if (!Number.isFinite(mm)) return;
+      last.current = mm; setText(toDisplay(mm)); onChangeRef.current(mm);
+      // kurz grün aufleuchten: Wert vom Laser übernommen
+      const box = el.parentElement; box?.classList.add('laser-got'); window.setTimeout(() => box?.classList.remove('laser-got'), 1400);
+    };
     el.addEventListener('wp-laser', h);
     return () => el.removeEventListener('wp-laser', h);
     // eslint-disable-next-line react-hooks/exhaustive-deps
