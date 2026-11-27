@@ -9,6 +9,8 @@ on:
 
 permissions:
   contents: read
+  # zum Löschen alter Build-Dateien (Artefakte)
+  actions: write
 
 # bei mehreren Pushes kurz hintereinander nur den neuesten Lauf zu Ende bauen
 concurrency:
@@ -31,6 +33,18 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run dist:win
+      # Speicher freihalten: ältere Build-Dateien löschen – danach liegt nur der neueste Build bereit
+      - name: Alte Build-Dateien löschen
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const arts = await github.paginate(github.rest.actions.listArtifactsForRepo, { owner, repo, per_page: 100 });
+            for (const a of arts) {
+              await github.rest.actions.deleteArtifact({ owner, repo, artifact_id: a.id });
+              core.info(`gelöscht: ${a.name} vom ${a.created_at}`);
+            }
+            core.info(`${arts.length} alte Build-Dateien gelöscht.`);
       - uses: actions/upload-artifact@v4
         with:
           name: WorkshopPro-Windows
