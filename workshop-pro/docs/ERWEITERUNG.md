@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.75.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.76.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -329,3 +329,10 @@ Alle 39 Seiten im Browser (Handy hell, Tablet dunkel) geprüft; dazu zwei Code-P
 - Laser-Suche: alle Bluetooth-Geräte werden gesehen, das Programm wählt das Gerät mit „GLM“, „PLR“ oder „Bosch“ im Namen (vorher nur Geräte, die den Bosch-Dienst in der Werbung melden – das kann beim GLM 50-27 CG fehlen). Kein anderes Gerät wird mehr versehentlich gewählt.
 - Startbefehl wird je nach Merkmal mit oder ohne Antwort gesendet (mit Rückfall auf die andere Art); Messpakete werden auch erkannt, wenn sie versetzt in längeren Daten stehen.
 - **Einstellungen → Laser-Entfernungsmesser:** „Verbinden und protokollieren“, „Startbefehl erneut senden“, Protokoll mit jedem Schritt (sichtbare Geräte, Dienst/Merkmal gefunden, Fähigkeiten, gesendeter Befehl, empfangene Rohdaten in Hex) und „Protokoll kopieren“. Fehlermeldung am Laser-Knopf mit Link zur Diagnose.
+
+## 0.76.0 – Programm-Update wie beim PMS
+
+- Neu: **die Exe selbst aktualisieren** (`electron/shell-update.cjs`, nach dem Muster des Schützenhaus-PMS): neueste GitHub-Veröffentlichung abfragen (mit dem eingetragenen Zugriffsschlüssel, da das Repository privat ist) → `WorkshopPro-x.y.z.exe` als Datenstrom herunterladen (Fortschritt, bis 5 Versuche, Fortsetzen per Range, Abbruch erst nach 90 s ohne Daten; Schlüssel nur an api.github.com, nicht an den Download-Server nach der Weiterleitung) → SHA-256 mit `…exe.sha256` aus der Veröffentlichung vergleichen → Hilfsskript wartet, bis Workshop Pro beendet ist, sichert die bisherige Exe als „….vorher“, kopiert die neue darüber (bei Fehler zurück) und startet neu. Protokoll in `%APPDATA%\Workshop Pro\update\update.log`.
+- Einstellungen → Programm-Update → „Programm (Exe) aktualisieren“ mit Prüfen, Installieren, Fortschritt und „Was ist neu“. Einmal täglich (bei aktivem Auto-Update) Hinweis oben, wenn eine neue Programmversion veröffentlicht ist.
+- Der automatische Build legt zu jeder Veröffentlichung die Prüfsummen-Datei bei.
+- Die schnellen Inhalts-Updates (App-Dateien) bleiben wie bisher.

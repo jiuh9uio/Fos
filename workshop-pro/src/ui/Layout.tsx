@@ -6,7 +6,7 @@ import { search } from '../modules/searchIndex';
 import { useProjects } from '../store/projects';
 import { applyTheme, updateSettings, useSettings } from '../store/settings';
 import { SECTION_CLASS } from './components';
-import { UpdateBanner } from './DesktopUpdate';
+import { ShellUpdateBanner, UpdateBanner } from './DesktopUpdate';
 import { NetAlertBanner } from './NetAlert';
 import { RewardLayer } from './RewardLayer';
 import { LevelChip } from './ProgressWidgets';
@@ -177,6 +177,7 @@ export function Layout() {
       {open && <div className="scrim no-print" onClick={() => setOpen(false)} />}
       <main>
         <UpdateBanner />
+        <ShellUpdateBanner />
         <NetAlertBanner />
         <Suspense fallback={<div className="skeleton" aria-label="Lädt" />}>
           <div key={location.pathname} className="page">

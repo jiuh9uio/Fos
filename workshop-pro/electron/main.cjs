@@ -5,6 +5,7 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const fs = require('node:fs');
 const core = require('./update-core.cjs');
+const shellUp = require('./shell-update.cjs');
 const { createNet } = require('./net-core.cjs');
 
 // Eigenes Schema statt file://: ES-Module und localStorage verhalten sich damit wie auf einem Webserver.
@@ -82,7 +83,7 @@ function createWindow() {
   win.loadURL('app://workshop/index.html');
   if (process.env.WORKSHOP_PRO_SELFTEST) {
     win.webContents.once('did-finish-load', async () => {
-      const js = `new Promise((res) => setTimeout(async () => { localStorage.setItem('wp.selftest', 'ok'); res(JSON.stringify({ h1: document.querySelector('h1')?.textContent, nav: document.querySelectorAll('nav a').length, storage: localStorage.getItem('wp.selftest'), updateUrl: JSON.parse(localStorage.getItem('wp.settings') || '{}').updateUrl, bluetooth: typeof navigator.bluetooth?.requestDevice, laserButton: !!document.querySelector('[data-laser]'), origin: location.origin, desktopApi: typeof window.workshopDesktop?.listPrinters, printers: (await window.workshopDesktop.listPrinters()).length })); }, 1500))`;
+      const js = `new Promise((res) => setTimeout(async () => { localStorage.setItem('wp.selftest', 'ok'); res(JSON.stringify({ h1: document.querySelector('h1')?.textContent, nav: document.querySelectorAll('nav a').length, storage: localStorage.getItem('wp.selftest'), updateUrl: JSON.parse(localStorage.getItem('wp.settings') || '{}').updateUrl, bluetooth: typeof navigator.bluetooth?.requestDevice, shellUpdate: typeof window.workshopDesktop?.shellUpdateCheck, laserButton: !!document.querySelector('[data-laser]'), origin: location.origin, desktopApi: typeof window.workshopDesktop?.listPrinters, printers: (await window.workshopDesktop.listPrinters()).length })); }, 1500))`;
       console.log('SELFTEST ' + (await win.webContents.executeJavaScript(js)));
       if (process.env.WORKSHOP_PRO_NETTEST) {
         const st = await netApi().status();
@@ -168,6 +169,68 @@ ipcMain.handle('update-setup-take', (event) => {
     return { url, token, auto: raw.auto !== false };
   }
   return null;
+});
+// Programm-Update (neue Exe aus der neuesten GitHub-Veröffentlichung) – nur in der gepackten Windows-Version
+const exeTarget = () => process.env.PORTABLE_EXECUTABLE_FILE || '';
+let shellStatus = { installing: false, step: null, received: 0, total: null, attempt: 1, error: null };
+const pushShell = (sender) => { try { sender.send('shell-update-progress', shellStatus); } catch { /* Fenster zu */ } };
+async function shellRelease(token) {
+  const res = await net.fetch(shellUp.RELEASES_API, { headers: shellUp.apiHeaders(token), cache: 'no-store' });
+  if (!res.ok) throw new Error(`Antwort ${res.status} von api.github.com`);
+  return shellUp.pickRelease(await res.json());
+}
+ipcMain.handle('shell-update-check', async (event, token) => {
+  if (!fromApp(event)) return { error: 'Ungültige Anfrage' };
+  const current = app.getVersion(), supported = !!exeTarget();
+  try {
+    const r = await shellRelease(String(token || ''));
+    return { supported, current, latest: r.version, available: shellUp.isNewer(r.version, current), notes: r.notes, url: r.url, size: r.exe.size, checkedAt: new Date().toISOString() };
+  } catch (e) { return { supported, current, error: shellUp.errorText(e), checkedAt: new Date().toISOString() }; }
+});
+ipcMain.handle('shell-update-status', (event) => (fromApp(event) ? shellStatus : null));
+ipcMain.handle('shell-update-install', async (event, token) => {
+  if (!fromApp(event)) return { ok: false, error: 'Ungültige Anfrage' };
+  if (!exeTarget()) return { ok: false, error: 'Das Programm-Update gibt es nur in der Windows-Exe.' };
+  if (shellStatus.installing) return { ok: false, error: 'Das Update läuft bereits.' };
+  const sender = event.sender, tok = String(token || '');
+  shellStatus = { installing: true, step: 'check', received: 0, total: null, attempt: 1, error: null };
+  pushShell(sender);
+  (async () => {
+    const dir = path.join(app.getPath('userData'), 'update');
+    fs.mkdirSync(dir, { recursive: true });
+    const log = (m) => { try { fs.appendFileSync(path.join(dir, 'update.log'), `${new Date().toISOString()} ${m}\n`); } catch { /* egal */ } };
+    try {
+      const r = await shellRelease(tok);
+      if (!shellUp.isNewer(r.version, app.getVersion())) throw new Error(`Es gibt keine neuere Programmversion (installiert ${app.getVersion()}).`);
+      if (!r.sha) throw new Error('Zur Veröffentlichung fehlt die Prüfsumme – Update abgebrochen.');
+      log(`Programm-Update von ${app.getVersion()} auf ${r.version}`);
+      const file = path.join(dir, r.exe.name), marker = path.join(dir, 'download.version');
+      if (!fs.existsSync(marker) || fs.readFileSync(marker, 'utf8') !== r.version) { fs.rmSync(file, { force: true }); fs.writeFileSync(marker, r.version); }
+      let last = 0;
+      await shellUp.downloadFile(r.exe.api, file, { headers: shellUp.apiHeaders(tok, 'application/octet-stream'), onProgress: (received, total, attempt) => {
+        shellStatus = { ...shellStatus, step: 'download', received, total: total || r.exe.size, attempt };
+        if (Date.now() - last > 400) { last = Date.now(); pushShell(sender); }
+      } });
+      shellStatus = { ...shellStatus, step: 'verify' }; pushShell(sender);
+      const shaRes = await net.fetch(r.sha.api, { headers: shellUp.apiHeaders(tok, 'application/octet-stream') });
+      if (!shaRes.ok) throw new Error(`Antwort ${shaRes.status} beim Laden der Prüfsumme`);
+      const expected = shellUp.parseSha(await shaRes.text());
+      const got = await shellUp.sha256File(file);
+      if (got !== expected) { fs.rmSync(file, { force: true }); throw new Error('Die Prüfsumme der heruntergeladenen Datei stimmt nicht – Update abgebrochen. Bitte erneut versuchen.'); }
+      fs.rmSync(marker, { force: true });
+      shellStatus = { ...shellStatus, step: 'restart' }; pushShell(sender);
+      const bat = path.join(dir, 'apply.bat');
+      fs.writeFileSync(bat, shellUp.applyScript({ target: exeTarget(), source: file, log: path.join(dir, 'update.log') }));
+      require('node:child_process').spawn('cmd', ['/c', bat], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+      log('Hilfsskript gestartet, Workshop Pro wird beendet');
+      setTimeout(() => app.quit(), 1500);
+    } catch (e) {
+      shellStatus = { installing: false, step: null, received: 0, total: null, attempt: 1, error: shellUp.errorText(e) };
+      log(`FEHLER: ${e instanceof Error ? e.message : String(e)}`);
+      pushShell(sender);
+    }
+  })();
+  return { ok: true };
 });
 ipcMain.handle('update-info', (event) => (fromApp(event) ? { shell: app.getVersion(), ...active(), dir: undefined } : null));
 ipcMain.handle('update-check', async (event, url, token) => {

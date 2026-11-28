@@ -1638,3 +1638,9 @@ h2 { font-weight: 650; letter-spacing: -0.01em; }
 @media (prefers-reduced-motion: reduce) { [data-laser='on'] .num::after { animation: none; } }
 .laser-log { margin: 0.6rem 0; padding: 0.6rem 0.7rem; max-height: 260px; overflow: auto; font: 0.78rem/1.45 var(--mono, ui-monospace, Consolas, monospace); background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; white-space: pre-wrap; word-break: break-word; }
 .laser-flash a { color: var(--accent); font-weight: 600; }
+/* Programm-Update (Exe) */
+.shell-update { margin-top: 1rem; padding-top: 0.8rem; border-top: 1px solid var(--border); }
+.shell-progress { display: grid; gap: 0.35rem; width: 100%; font-size: 0.9rem; }
+.shell-bar { display: block; height: 8px; border-radius: 4px; background: var(--border); overflow: hidden; }
+.shell-bar i { display: block; height: 100%; background: var(--accent); transition: width 0.3s; }
+.shell-notes { white-space: pre-wrap; font: inherit; margin: 0.4rem 0; max-height: 240px; overflow: auto; }

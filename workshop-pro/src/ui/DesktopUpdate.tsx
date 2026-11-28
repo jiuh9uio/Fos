@@ -7,7 +7,9 @@ import { Card, Field, Notice } from './components';
 interface UpdateInfo { shell: string; version: string; source: 'programm' | 'update' }
 interface UpdateResult { status: 'aktuell' | 'bereit' | 'fehler'; version?: string; message?: string }
 interface UpdateSetup { url?: string; token?: string; auto?: boolean; error?: string }
-interface UpdateApi { takeUpdateSetup?: () => Promise<UpdateSetup | null>; updateInfo: () => Promise<UpdateInfo | null>; checkUpdate: (url: string, token?: string) => Promise<UpdateResult>; applyUpdate: () => Promise<boolean>; resetUpdate: () => Promise<boolean> }
+export interface ShellCheck { supported?: boolean; current?: string; latest?: string; available?: boolean; notes?: string; url?: string; size?: number | null; error?: string; checkedAt?: string }
+export interface ShellStatus { installing: boolean; step: 'check' | 'download' | 'verify' | 'restart' | null; received: number; total: number | null; attempt: number; error: string | null }
+interface UpdateApi { shellUpdateCheck?: (t: string) => Promise<ShellCheck>; shellUpdateInstall?: (t: string) => Promise<{ ok: boolean; error?: string }>; shellUpdateStatus?: () => Promise<ShellStatus | null>; onShellUpdateProgress?: (f: (s: ShellStatus) => void) => void; takeUpdateSetup?: () => Promise<UpdateSetup | null>; updateInfo: () => Promise<UpdateInfo | null>; checkUpdate: (url: string, token?: string) => Promise<UpdateResult>; applyUpdate: () => Promise<boolean>; resetUpdate: () => Promise<boolean> }
 const api = (): UpdateApi | undefined => {
   const d = (window as unknown as { workshopDesktop?: Partial<UpdateApi> }).workshopDesktop;
   return d && typeof d.checkUpdate === 'function' ? (d as UpdateApi) : undefined;
@@ -144,6 +146,7 @@ export function UpdateCard() {
       {res?.status === 'aktuell' && <Notice kind="ok">Das Programm ist aktuell (Version {res.version}).</Notice>}
       {res?.status === 'bereit' && <Notice kind="ok">Version {res.version} wurde vollständig geladen und geprüft. Sie wird nach dem Neuladen verwendet.</Notice>}
       {res?.status === 'fehler' && <Notice kind="error">Update nicht möglich: {res.message}</Notice>}
+      <ShellUpdatePanel />
       <p className="muted small">
         Bequemer einrichten: die Datei „Update einrichten.bat“ neben das Programm legen und doppelklicken – sie fragt Link und Zugriffsschlüssel ab, prüft die Verbindung und trägt alles beim nächsten Start ein. Hier kannst du auch den normalen GitHub-Link aus dem Browser einfügen (…/tree/Zweig/werkstatt).
         <br />Das Update lädt nur die App-Dateien (rund 1 MB) von der angegebenen Adresse, prüft jede Datei per Prüfsumme und schaltet erst danach um; deine Daten bleiben unberührt. Schlägt etwas fehl, bleibt die bisherige Version aktiv.
@@ -152,3 +155,91 @@ export function UpdateCard() {
     </Card>
   );
 }
+
+const STEP_TEXT: Record<NonNullable<ShellStatus['step']>, string> = { check: 'Prüfe Veröffentlichung …', download: 'Lade neue Programmversion …', verify: 'Prüfe die Datei (Prüfsumme) …', restart: 'Fertig – Workshop Pro startet neu …' };
+const mb = (n: number) => `${(n / 1e6).toLocaleString('de-DE', { maximumFractionDigits: 0 })} MB`;
+let progressHooked = false;
+const progressSubs = new Set<(s: ShellStatus) => void>();
+function useShellProgress() {
+  const [st, setSt] = useState<ShellStatus | null>(null);
+  useEffect(() => {
+    const a = api();
+    if (!a?.onShellUpdateProgress) return;
+    if (!progressHooked) { progressHooked = true; a.onShellUpdateProgress((x) => progressSubs.forEach((f) => f(x))); }
+    progressSubs.add(setSt);
+    a.shellUpdateStatus?.().then((x) => { if (x) setSt(x); }).catch(() => undefined);
+    return () => { progressSubs.delete(setSt); };
+  }, []);
+  return st;
+}
+
+/** Fortschritt eines laufenden Programm-Updates (Download, Prüfung, Neustart). */
+export function ShellProgress({ st }: { st: ShellStatus | null }) {
+  if (!st) return null;
+  if (st.error) return <Notice kind="error">Programm-Update nicht möglich: {st.error}</Notice>;
+  if (!st.installing || !st.step) return null;
+  const pct = st.total ? Math.min(100, (st.received / st.total) * 100) : null;
+  return (
+    <div className="shell-progress" role="status" data-shell-progress>
+      <span>{STEP_TEXT[st.step]}{st.step === 'download' ? ` ${mb(st.received)}${st.total ? ` von ${mb(st.total)}` : ''}${st.attempt > 1 ? ` (Versuch ${st.attempt})` : ''}` : ''}</span>
+      <span className="shell-bar"><i style={{ width: `${pct ?? (st.step === 'download' ? 5 : 100)}%` }} /></span>
+    </div>
+  );
+}
+
+/** Einstellungen: Programm (Exe) aus der neuesten GitHub-Veröffentlichung aktualisieren – wie beim PMS. */
+export function ShellUpdatePanel() {
+  const a = api();
+  const st = useShellProgress();
+  const [res, setRes] = useState<ShellCheck | null>(null);
+  const [busy, setBusy] = useState(false);
+  if (!a?.shellUpdateCheck) return null;
+  const check = async () => { setBusy(true); try { setRes(await a.shellUpdateCheck!(readGithubToken())); } finally { setBusy(false); } };
+  const install = async () => { const r = await a.shellUpdateInstall!(readGithubToken()); if (!r.ok) setRes((x) => ({ ...(x ?? {}), error: r.error })); };
+  return (
+    <div className="shell-update" data-shell-update>
+      <h3 className="sub-h">Programm (Exe) aktualisieren</h3>
+      <p className="small muted">Lädt die neueste Veröffentlichung von GitHub, prüft sie per Prüfsumme, ersetzt die Exe und startet neu. Die bisherige Exe bleibt als „….vorher“ daneben liegen; deine Daten bleiben unberührt. Nötig, wenn sich das Programmgerüst ändert (z. B. Bluetooth, Drucken).</p>
+      <div className="row-actions">
+        <button type="button" className="btn" disabled={busy || !!st?.installing} onClick={() => { void check(); }}><RefreshCw size={16} /> {busy ? 'Prüfe …' : 'Nach neuer Programmversion suchen'}</button>
+        {res?.available && res.supported && <button type="button" className="btn primary" disabled={!!st?.installing} onClick={() => { void install(); }}>Version {res.latest} installieren und neu starten</button>}
+      </div>
+      {res?.error && <Notice kind="error">{res.error}</Notice>}
+      {res && !res.error && !res.available && <Notice kind="ok">Das Programm ist aktuell (Exe {res.current}, neueste Veröffentlichung {res.latest}).</Notice>}
+      {res?.available && !res.supported && <Notice>Version {res.latest} ist verfügbar – das automatische Ersetzen geht nur in der Windows-Exe. {res.url && <a href={res.url} target="_blank" rel="noreferrer noopener">Zur Veröffentlichung</a>}</Notice>}
+      {res?.available && res.notes && <details className="small"><summary>Was ist neu in {res.latest}?</summary><pre className="shell-notes">{res.notes}</pre></details>}
+      <ShellProgress st={st} />
+    </div>
+  );
+}
+
+const SHELL_KEY = 'wp.shellUpdateSeen';
+/** Hinweis oben, wenn eine neue Programmversion veröffentlicht ist (einmal je Tag geprüft). */
+export function ShellUpdateBanner() {
+  const { autoUpdate } = useSettings();
+  const st = useShellProgress();
+  const [avail, setAvail] = useState<ShellCheck | null>(null);
+  useEffect(() => {
+    const a = api();
+    if (!a?.shellUpdateCheck || !autoUpdate) return;
+    let last = 0; try { last = Number(localStorage.getItem(SHELL_KEY)) || 0; } catch { /* egal */ }
+    if (Date.now() - last < 20 * 3600_000) return;
+    const t = window.setTimeout(() => {
+      a.shellUpdateCheck!(readGithubToken()).then((r) => {
+        try { localStorage.setItem(SHELL_KEY, String(Date.now())); } catch { /* egal */ }
+        if (r.available && r.supported) setAvail(r);
+      }).catch(() => undefined);
+    }, 15000);
+    return () => window.clearTimeout(t);
+  }, [autoUpdate]);
+  if (st?.installing || st?.error) return <div className="update-banner no-print"><ShellProgress st={st} /></div>;
+  if (!avail) return null;
+  return (
+    <div className="update-banner no-print" role="status" data-shell-banner>
+      <span>Neue Programmversion {avail.latest} ist verfügbar (installiert: {avail.current}).</span>
+      <button className="btn small primary" onClick={() => { void api()?.shellUpdateInstall?.(readGithubToken()); }}>Jetzt installieren und neu starten</button>
+      <button className="btn small ghost" onClick={() => setAvail(null)}>Später</button>
+    </div>
+  );
+}
+

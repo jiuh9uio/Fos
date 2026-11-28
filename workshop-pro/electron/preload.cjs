@@ -8,6 +8,10 @@ contextBridge.exposeInMainWorld('workshopDesktop', {
   applyUpdate: () => ipcRenderer.invoke('update-apply'),
   resetUpdate: () => ipcRenderer.invoke('update-reset'),
   takeUpdateSetup: () => ipcRenderer.invoke('update-setup-take'),
+  shellUpdateCheck: (token) => ipcRenderer.invoke('shell-update-check', String(token || '')),
+  shellUpdateInstall: (token) => ipcRenderer.invoke('shell-update-install', String(token || '')),
+  shellUpdateStatus: () => ipcRenderer.invoke('shell-update-status'),
+  onShellUpdateProgress: (fn) => { ipcRenderer.on('shell-update-progress', (_e, st) => fn(st)); },
   onBluetoothDevices: (fn) => { ipcRenderer.on('bt-devices', (_e, names) => fn(Array.isArray(names) ? names.map(String) : [])); },
   net: {
     status: () => ipcRenderer.invoke('net-status'),
