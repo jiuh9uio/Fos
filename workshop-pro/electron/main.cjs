@@ -6,6 +6,7 @@ const { pathToFileURL } = require('node:url');
 const fs = require('node:fs');
 const core = require('./update-core.cjs');
 const shellUp = require('./shell-update.cjs');
+const btPick = require('./bt-pick.cjs');
 const { createNet } = require('./net-core.cjs');
 
 // Eigenes Schema statt file://: ES-Module und localStorage verhalten sich damit wie auf einem Webserver.
@@ -62,19 +63,23 @@ function createWindow() {
     if (/^https?:/.test(url)) shell.openExternal(url);
     return { action: 'deny' };
   });
-  // Bluetooth (Laser-Entfernungsmesser): Bosch-Gerät (GLM/PLR) automatisch wählen, sonst nach 20 s abbrechen
-  let btCallback = null, btTimer = null;
+  // Bluetooth (Laser-Entfernungsmesser): Geräteliste geht an die App (eigene Auswahl im Programm). Automatisch gewählt wird
+  // der gemerkte Laser oder ein Gerät mit Bosch-Namen; der GLM 50-27 C meldet keinen Namen – dann wählt der Nutzer in der Liste.
+  let btCallback = null, btTimer = null, btStart = 0, btSeen = new Map();
+  const btFinish = (id) => { clearTimeout(btTimer); const cb = btCallback; btCallback = null; if (cb) { btLastPicked = id || btLastPicked; cb(id || ''); } };
   win.webContents.on('select-bluetooth-device', (event, devices, callback) => {
     event.preventDefault();
     if (btCallback !== callback) {
-      btCallback = callback;
+      btCallback = callback; btStart = Date.now(); btSeen = new Map();
       clearTimeout(btTimer);
-      btTimer = setTimeout(() => { if (btCallback) { const cb = btCallback; btCallback = null; cb(''); } }, 20000);
+      btTimer = setTimeout(() => btFinish(''), 90000);
     }
-    try { win.webContents.send('bt-devices', devices.map((d) => d.deviceName || '(ohne Namen)').slice(0, 20)); } catch { /* nur Diagnose */ }
-    const pick = devices.find((d) => /(GLM|PLR|Bosch)/i.test(d.deviceName || ''));
-    if (pick && btCallback) { clearTimeout(btTimer); const cb = btCallback; btCallback = null; cb(pick.deviceId); }
+    const list = btPick.describeDevices(devices, btSeen, btStart, Date.now());
+    try { win.webContents.send('bt-devices', list); } catch { /* Fenster zu */ }
+    const pick = btPick.autoPick(devices, btPreferred().id, btExcluded);
+    if (pick && btCallback) btFinish(pick);
   });
+  btChooseFn = (id) => { if (btCallback) btFinish(String(id || '')); };
   // falls ein Gerät eine Kopplungsbestätigung verlangt: bestätigen (Bosch-Laser haben keinen PIN)
   win.webContents.session.setBluetoothPairingHandler?.((details, callback) => callback({ confirmed: details.pairingKind === 'confirm' }));
   win.webContents.on('will-navigate', (e, url) => {
@@ -153,6 +158,20 @@ async function checkUpdate(url, token) {
   return { status: 'bereit', version: manifest.version };
 }
 // Einrichtung aus „Update einrichten.bat“: Datei im Benutzerprofil (oder neben der Exe) einmalig übernehmen und löschen.
+// Laser: Auswahl aus der App, gemerktes Gerät (Bluetooth-Kennung) in laser.json
+let btChooseFn = () => {}, btLastPicked = '', btExcluded = [];
+const btFile = () => path.join(app.getPath('userData'), 'laser.json');
+const btPreferred = () => { try { const j = JSON.parse(fs.readFileSync(btFile(), 'utf8')); return { id: typeof j.id === 'string' ? j.id : '', name: typeof j.name === 'string' ? j.name : '' }; } catch { return { id: '', name: '' }; } };
+ipcMain.handle('bt-choose', (_e, id) => { btChooseFn(String(id || '')); return true; });
+ipcMain.handle('bt-result', (_e, ok, name) => {
+  if (!btLastPicked) return false;
+  if (ok) { btExcluded = []; try { fs.writeFileSync(btFile(), JSON.stringify({ id: btLastPicked, name: String(name || '').slice(0, 60) })); } catch { /* nicht schlimm */ } }
+  // kein Bosch-Laser: bei der nächsten Suche nicht wieder automatisch wählen
+  else { btExcluded = [...new Set([...btExcluded, btLastPicked])].slice(-40); if (btPreferred().id === btLastPicked) { try { fs.rmSync(btFile(), { force: true }); } catch { /* egal */ } } }
+  return true;
+});
+ipcMain.handle('bt-forget', () => { btExcluded = []; try { fs.rmSync(btFile(), { force: true }); } catch { /* egal */ } return true; });
+ipcMain.handle('bt-remembered', () => btPreferred().name || (btPreferred().id ? 'gemerkter Laser' : ''));
 const setupFiles = () => [path.join(app.getPath('userData'), 'update-setup.json'), process.env.PORTABLE_EXECUTABLE_DIR && path.join(process.env.PORTABLE_EXECUTABLE_DIR, 'update-setup.json')].filter(Boolean);
 ipcMain.handle('update-setup-take', (event) => {
   if (!fromApp(event)) return null;

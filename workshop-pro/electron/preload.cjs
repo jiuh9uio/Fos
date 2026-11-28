@@ -12,7 +12,11 @@ contextBridge.exposeInMainWorld('workshopDesktop', {
   shellUpdateInstall: (token) => ipcRenderer.invoke('shell-update-install', String(token || '')),
   shellUpdateStatus: () => ipcRenderer.invoke('shell-update-status'),
   onShellUpdateProgress: (fn) => { ipcRenderer.on('shell-update-progress', (_e, st) => fn(st)); },
-  onBluetoothDevices: (fn) => { ipcRenderer.on('bt-devices', (_e, names) => fn(Array.isArray(names) ? names.map(String) : [])); },
+  onBluetoothDevices: (fn) => { ipcRenderer.on('bt-devices', (_e, list) => fn(Array.isArray(list) ? list.map((d) => ({ id: String(d.id), name: String(d.name || ''), bosch: !!d.bosch, fresh: !!d.fresh })) : [])); },
+  btChoose: (id) => ipcRenderer.invoke('bt-choose', String(id || '')),
+  btResult: (ok, name) => ipcRenderer.invoke('bt-result', !!ok, String(name || '')),
+  btForget: () => ipcRenderer.invoke('bt-forget'),
+  btRemembered: () => ipcRenderer.invoke('bt-remembered'),
   net: {
     status: () => ipcRenderer.invoke('net-status'),
     outages: () => ipcRenderer.invoke('net-outages'),

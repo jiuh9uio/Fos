@@ -1644,3 +1644,15 @@ h2 { font-weight: 650; letter-spacing: -0.01em; }
 .shell-bar { display: block; height: 8px; border-radius: 4px; background: var(--border); overflow: hidden; }
 .shell-bar i { display: block; height: 100%; background: var(--accent); transition: width 0.3s; }
 .shell-notes { white-space: pre-wrap; font: inherit; margin: 0.4rem 0; max-height: 240px; overflow: auto; }
+
+/* Laser: Geräteauswahl im Programm und Messen-Knopf */
+.laser-pick { display: grid; gap: 0.45rem; }
+.laser-devs { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; max-height: 260px; overflow: auto; }
+.laser-dev { width: 100%; display: flex; align-items: center; gap: 0.5rem; text-align: left; padding: 0.45rem 0.6rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); color: var(--text); font: inherit; font-size: 0.88rem; cursor: pointer; }
+.laser-dev:hover:not(:disabled) { border-color: var(--accent); }
+.laser-dev.bosch { border-color: var(--accent); background: var(--accent-bg); }
+.laser-dev:disabled { opacity: 0.5; cursor: default; }
+.laser-trigger { display: inline-flex; align-items: center; gap: 0.4rem; }
+.laser-trigger.floating { position: fixed; right: 18px; bottom: 18px; z-index: 70; min-height: 48px; padding: 0.6rem 1.1rem; border-radius: 999px; box-shadow: 0 8px 24px rgb(16 24 40 / 0.25); font-weight: 600; }
+.laser-overlay { position: fixed; right: 18px; bottom: 18px; z-index: 80; width: 340px; max-width: calc(100vw - 32px); padding: 0.8rem; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 12px 32px rgb(16 24 40 / 0.25); display: grid; gap: 0.5rem; }
+@media print { .laser-trigger.floating { display: none; } }

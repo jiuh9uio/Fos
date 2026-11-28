@@ -10,7 +10,7 @@ import { ShellUpdateBanner, UpdateBanner } from './DesktopUpdate';
 import { NetAlertBanner } from './NetAlert';
 import { RewardLayer } from './RewardLayer';
 import { LevelChip } from './ProgressWidgets';
-import { LaserControl } from './LaserControl';
+import { LaserControl, LaserOverlay } from './LaserControl';
 
 /** Schnellsuche (Strg/⌘ + K): durchsucht Module, Rechner und Nachschlagedaten und springt direkt hin. */
 function CommandPalette({ onClose }: { onClose: () => void }) {
@@ -137,6 +137,7 @@ export function Layout() {
         <LevelChip compact />
         <button className="btn icon ghost" aria-label="Schnellsuche öffnen" onClick={() => setPalette(true)}><Search size={20} /></button>
       </header>
+      <LaserOverlay />
       <nav className={`sidebar no-print ${open ? 'open' : ''}`} aria-label="Hauptnavigation">
         <div className="brand desktop">Workshop <b>Pro</b></div>
         <button type="button" className="quick-search" onClick={() => setPalette(true)}><Search size={16} aria-hidden /><span>Suchen</span><kbd>Strg K</kbd></button>

@@ -85,3 +85,77 @@ describe('Bosch-Laser: robuster', () => {
     expect(parseGlm(v)).toBeCloseTo(1234, 0);
   });
 });
+
+describe('Bosch-Laser: weitere Messarten', () => {
+  it('erkennt Einzelmessung 05 und Min/Max 09, nicht Neigung (21/58) oder Laser-Status (01/02)', () => {
+    expect(parseGlm(packet(1.5, [0xc0, 0x55, 0x10, 0x05]))).toBeCloseTo(1500, 0);
+    expect(parseGlm(packet(2.25, [0xc0, 0x55, 0x10, 0x09]))).toBeCloseTo(2250, 0);
+    for (const t of [0x01, 0x02, 0x21, 0x58]) expect(parseGlm(packet(1.5, [0xc0, 0x55, 0x10, t]))).toBeNull();
+  });
+  it('Mitschnitt aus CaveSurvey #150: 6f 81 04 3f = 0,5176 m', () => {
+    const bytes = [0xc0, 0x55, 0x10, 0x06, 0x08, 0x54, 0x05, 0x6f, 0x81, 0x04, 0x3f, 0, 0, 0, 0, 0];
+    expect(parseGlm(new DataView(new Uint8Array(bytes).buffer))).toBeCloseTo(517.6, 0);
+  });
+});
+
+describe('Bosch-Laser: Messen aus dem Programm', () => {
+  it('sendet C0 56 01 00 1E: 1. Mal Laser an, 2. Mal messen', async () => {
+    const { GLM_TRIGGER, triggerLaser, setLaserCharForTest, setLaserConnectedForTest, laserState } = await import('../ui/laser');
+    const sent: number[][] = [];
+    setLaserCharForTest({ properties: { write: true }, writeValueWithResponse: async (b: Uint8Array) => { sent.push([...b]); }, writeValue: async () => {} });
+    act(() => { setLaserConnectedForTest(); });
+    expect(GLM_TRIGGER).toEqual([0xc0, 0x56, 0x01, 0x00, 0x1e]);
+    await act(async () => { await triggerLaser(); });
+    expect(laserState().armed).toBe(true);
+    await act(async () => { await triggerLaser(); });
+    expect(laserState().armed).toBe(false);
+    expect(sent).toEqual([GLM_TRIGGER, GLM_TRIGGER]);
+  });
+  it('ohne Verbindung: nichts gesendet', async () => {
+    const { triggerLaser } = await import('../ui/laser');
+    expect(await triggerLaser()).toBe(false);
+  });
+});
+
+describe('Bosch-Laser: Geräteauswahl im Programm', () => {
+  it('zeigt die Liste während der Suche und meldet die Wahl an die Desktop-Hülle', async () => {
+    const chosen: string[] = [];
+    (window as unknown as { workshopDesktop: unknown }).workshopDesktop = { btChoose: async (id: string) => { chosen.push(id); } };
+    (navigator as unknown as { bluetooth: unknown }).bluetooth = {};
+    try {
+      const { setLaserChoices, setLaserSearchingForTest } = await import('../ui/laser');
+      const { LaserDiagnose } = await import('../ui/LaserControl');
+      const { MemoryRouter } = await import('react-router-dom');
+      const { container } = render(<MemoryRouter><LaserDiagnose /></MemoryRouter>);
+      act(() => { setLaserSearchingForTest(); setLaserChoices([{ id: 'AA:BB', name: '', bosch: false, fresh: true }, { id: 'CC:DD', name: 'Kopfhörer', bosch: false, fresh: false }]); });
+      expect(container.querySelectorAll('.laser-dev').length).toBe(2);
+      expect(container.querySelector('.laser-dev')!.textContent).toContain('gerade aufgetaucht');
+      act(() => { (container.querySelector('.laser-dev') as HTMLButtonElement).click(); });
+      expect(chosen).toEqual(['AA:BB']);
+    } finally {
+      delete (window as unknown as { workshopDesktop?: unknown }).workshopDesktop;
+      delete (navigator as unknown as { bluetooth?: unknown }).bluetooth;
+    }
+  });
+});
+
+describe('Bosch-Laser: Auswahl-Logik der Desktop-Hülle', () => {
+  it('gemerkter Laser zuerst, dann Bosch-Name, sonst Nutzer fragen; Laser ohne Namen weit oben', async () => {
+    const { createRequire } = await import('node:module');
+    const { autoPick, describeDevices } = createRequire(import.meta.url)('../../electron/bt-pick.cjs') as {
+      autoPick: (d: { deviceId: string; deviceName: string }[], pref: string, ex: string[]) => string | null;
+      describeDevices: (d: { deviceId: string; deviceName: string }[], seen: Map<string, number>, start: number, now: number) => { id: string; fresh: boolean }[];
+    };
+    const devs = [{ deviceId: 'x1', deviceName: 'Fernseher' }, { deviceId: 'x2', deviceName: '' }, { deviceId: 'x3', deviceName: 'GLM 50-27 CG' }];
+    expect(autoPick(devs, 'x2', [])).toBe('x2');
+    expect(autoPick(devs, '', [])).toBe('x3');
+    expect(autoPick(devs, 'x2', ['x2'])).toBe('x3');
+    expect(autoPick(devs.slice(0, 2), '', [])).toBeNull();
+    const seen = new Map<string, number>();
+    describeDevices(devs.slice(0, 1), seen, 0, 100);
+    const list = describeDevices([...devs.slice(0, 2), { deviceId: 'x4', deviceName: '' }], seen, 0, 5000);
+    expect(list.map((d: { id: string }) => d.id)).toEqual(['x2', 'x4', 'x1']);
+    expect(list[0].fresh).toBe(true);
+    expect(list[2].fresh).toBe(false);
+  });
+});
