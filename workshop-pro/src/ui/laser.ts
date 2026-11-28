@@ -9,6 +9,7 @@
  *   Messen aus dem Programm: C0 56 01 00 1E – wie die Messtaste: 1. Mal Laser an (zielen), 2. Mal messen.
  *   Messung: Paket C0 55 10 xx (xx = Messart, Einzelmessung 05/06, Min/Max 09), Entfernung float32 LE in Metern ab Byte 7.
  *   Der GLM 50-27 C sendet bei der Suche keinen Namen – deshalb eigene Geräteliste im Programm.
+ *   Auf echter Hardware bestätigt: GLM 50-27 CG (Verbinden, Messwerte, Messen aus dem Programm).
  */
 export const GLM_SERVICE = '02a6c0d0-0451-4000-b000-fb3210111989';
 export const GLM_CHAR = '02a6c0d1-0451-4000-b000-fb3210111989';
