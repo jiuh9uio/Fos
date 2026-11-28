@@ -1653,6 +1653,21 @@ h2 { font-weight: 650; letter-spacing: -0.01em; }
 .laser-dev.bosch { border-color: var(--accent); background: var(--accent-bg); }
 .laser-dev:disabled { opacity: 0.5; cursor: default; }
 .laser-trigger { display: inline-flex; align-items: center; gap: 0.4rem; }
-.laser-trigger.floating { position: fixed; right: 18px; bottom: 18px; z-index: 70; min-height: 48px; padding: 0.6rem 1.1rem; border-radius: 999px; box-shadow: 0 8px 24px rgb(16 24 40 / 0.25); font-weight: 600; }
+.laser-float { position: fixed; right: 18px; bottom: 18px; z-index: 70; display: flex; flex-direction: column; align-items: flex-end; gap: 0.5rem; }
+.laser-float .laser-trigger { min-height: 48px; padding: 0.6rem 1.1rem; border-radius: 999px; box-shadow: 0 8px 24px rgb(16 24 40 / 0.25); font-weight: 600; }
+.laser-float .laser-angle { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 0.5rem 0.6rem; box-shadow: 0 8px 24px rgb(16 24 40 / 0.2); }
+.laser-angle { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.laser-mode { display: inline-flex; gap: 0.25rem; }
+.laser-mode .btn.active { border-color: var(--accent); color: var(--accent); background: var(--accent-bg); }
+.laser-deg { display: inline-flex; gap: 0.5rem; font-variant-numeric: tabular-nums; font-size: 1.05rem; }
+.laser-deg b { opacity: 0.55; }
+.laser-deg b.use { opacity: 1; }
+.laser-deg.stale { opacity: 0.6; }
+.laser-prefs { border: 1px solid var(--border); border-radius: 10px; padding: 0.6rem 0.8rem; margin: 0.8rem 0; display: grid; gap: 0.35rem; }
+.laser-prefs legend { font-weight: 600; padding: 0 0.3rem; }
 .laser-overlay { position: fixed; right: 18px; bottom: 18px; z-index: 80; width: 340px; max-width: calc(100vw - 32px); padding: 0.8rem; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 12px 32px rgb(16 24 40 / 0.25); display: grid; gap: 0.5rem; }
-@media print { .laser-trigger.floating { display: none; } }
+@media print { .laser-float { display: none; } }
+.laser-pref-help { display: block; }
+.laser-axis { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; }
+.laser-axis select { width: auto; }
+.laser-axis .muted { flex-basis: 100%; }

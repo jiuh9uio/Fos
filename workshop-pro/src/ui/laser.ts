@@ -1,3 +1,5 @@
+import { settingsStore } from '../store/settings';
+
 /**
  * Bosch-Laser-Entfernungsmesser (GLM … C/CG) über Bluetooth Low Energy.
  *
@@ -15,6 +17,9 @@ export const GLM_SERVICE = '02a6c0d0-0451-4000-b000-fb3210111989';
 export const GLM_CHAR = '02a6c0d1-0451-4000-b000-fb3210111989';
 export const GLM_AUTOSYNC = [0xc0, 0x55, 0x02, 0x01, 0x00, 0x1a];
 export const GLM_TRIGGER = [0xc0, 0x56, 0x01, 0x00, 0x1e];
+/** Messart umstellen (spongebyte/bosch, GLM 50-27 C): Länge (Einzelmessung) bzw. Neigung (Winkelmesser) */
+export const GLM_MODE_LENGTH = [0xc0, 0x55, 0x02, 0xf1, 0x01, 0xee];
+export const GLM_MODE_ANGLE = [0xc0, 0x55, 0x02, 0xf1, 0x08, 0xac];
 /** Messarten mit Entfernung als erstem Wert: Einzelmessung (05, 06) und Dauermessung Min/Max (09) */
 const DISTANCE_TYPES = new Set([0x05, 0x06, 0x09]);
 
@@ -25,6 +30,24 @@ export function parseGlm(data: DataView): number | null {
     if (data.getUint8(o) !== 0xc0 || data.getUint8(o + 1) !== 0x55 || data.getUint8(o + 2) !== 0x10 || !DISTANCE_TYPES.has(data.getUint8(o + 3))) continue;
     const m = data.getFloat32(o + 7, true);
     if (Number.isFinite(m) && m > 0 && m <= 300) return Math.round(m * 1000 * 10) / 10;
+  }
+  return null;
+}
+/**
+ * Neigung aus einem Paket (Grad) – null, wenn es keins ist. Laut spongebyte/bosch: Messart 21 (ein Wert, Laser stehend),
+ * 58 (zwei Werte ab Byte 7 und 11). Welcher Wert welche Achse ist, ist nicht dokumentiert – darum beide zurückgeben.
+ */
+export function parseGlmAngle(data: DataView): number[] | null {
+  for (let o = 0; o + 11 <= data.byteLength; o++) {
+    if (data.getUint8(o) !== 0xc0 || data.getUint8(o + 1) !== 0x55 || data.getUint8(o + 2) !== 0x10) continue;
+    const t = data.getUint8(o + 3);
+    if (t !== 0x21 && t !== 0x58) continue;
+    const ok = (v: number) => Number.isFinite(v) && Math.abs(v) <= 360;
+    const a = data.getFloat32(o + 7, true);
+    if (!ok(a)) return null;
+    const vals = [Math.round(a * 10) / 10];
+    if (t === 0x58 && o + 15 <= data.byteLength) { const b = data.getFloat32(o + 11, true); if (ok(b)) vals.push(Math.round(b * 10) / 10); }
+    return vals;
   }
   return null;
 }
@@ -40,6 +63,10 @@ export interface LaserState {
   armed: boolean;
   /** Bluetooth-Kennungen, die schon probiert wurden und kein Bosch-Laser waren */
   tried: string[];
+  /** zuletzt gemeldete Neigung (Grad, ein oder zwei Werte) und wann */
+  angle?: { vals: number[]; at: number };
+  /** am Laser eingestellte Messart, soweit bekannt */
+  mode?: 'laenge' | 'neigung';
 }
 const EMPTY: LaserState = { status: 'aus', history: [], log: [], choices: [], armed: false, tried: [] };
 let state: LaserState = { ...EMPTY };
@@ -87,6 +114,7 @@ export async function forgetLaser() { await desk()?.btForget?.(); set({ tried: [
 export const rememberedLaser = async () => (await desk()?.btRemembered?.().catch(() => '')) ?? '';
 
 /* ---------- Messwert in das passende Feld übernehmen ---------- */
+const prefs = () => settingsStore.get().laser;
 let lastLength: HTMLInputElement | null = null;
 let lastAt = 0;
 if (typeof document !== 'undefined') {
@@ -112,12 +140,35 @@ export function applyMeasurement(mm: number, advance = true): string | null {
   set({ history: [{ mm, at: Date.now(), target: label ?? undefined }, ...state.history].slice(0, 12) });
   if (!t) return null;
   t.dispatchEvent(new CustomEvent('wp-laser', { detail: mm }));
-  if (advance) {
+  if (advance && prefs().advance) {
     const all = lengthInputs(), i = all.indexOf(t), next = i >= 0 ? all[i + 1] : undefined;
     if (next) { next.focus(); lastLength = next; lastAt = Date.now(); } else { lastLength = t; lastAt = Date.now(); }
   }
   return label ?? null;
 }
+
+/* ---------- Neigung in ein Winkelfeld (°) übernehmen ---------- */
+let lastAngle: HTMLInputElement | null = null;
+if (typeof document !== 'undefined') {
+  document.addEventListener('focusin', (e) => { const t = e.target as HTMLElement | null; if (t instanceof HTMLInputElement && t.dataset.angle !== undefined) lastAngle = t; });
+}
+/** Winkelfeld: das aktive, sonst das zuletzt benutzte. */
+export function angleTarget(): HTMLInputElement | null {
+  const a = document.activeElement;
+  if (a instanceof HTMLInputElement && a.dataset.angle !== undefined) return a;
+  return lastAngle && document.contains(lastAngle) ? lastAngle : null;
+}
+/** Aktuelle Neigung (gewählter Wert, Betrag) ins Winkelfeld schreiben. Liefert die Feldbezeichnung oder null. */
+export function applyAngle(): string | null {
+  const vals = state.angle?.vals; if (!vals?.length) return null;
+  const deg = Math.abs(vals[Math.min(prefs().angleAxis, vals.length - 1)]);
+  const t = angleTarget(); if (!t) return null;
+  t.dispatchEvent(new CustomEvent('wp-laser-angle', { detail: deg }));
+  laserLog(`Neigung ${deg.toLocaleString('de-DE')}° → ${t.getAttribute('aria-label') ?? 'Feld'}`);
+  return t.getAttribute('aria-label') ?? 'Feld';
+}
+/** Nur für Tests: Neigung setzen */
+export const setLaserAngleForTest = (vals: number[]) => set({ angle: { vals, at: Date.now() } });
 
 /* ---------- Verbindung ---------- */
 interface BtProps { notify?: boolean; indicate?: boolean; write?: boolean; writeWithoutResponse?: boolean }
@@ -144,7 +195,16 @@ async function sendCmd(ch: BtChar, bytes: number[], what: string) {
   await ch.writeValue(cmd); laserLog(`${what} gesendet (writeValue).`);
 }
 const sendAutosync = (ch: BtChar) => sendCmd(ch, GLM_AUTOSYNC, 'Startbefehl');
+/** Messart am Laser umstellen: Länge oder Neigung (Winkelmesser). */
+export async function setLaserMode(mode: 'laenge' | 'neigung'): Promise<boolean> {
+  if (!charRef) return false;
+  try { await sendCmd(charRef, mode === 'neigung' ? GLM_MODE_ANGLE : GLM_MODE_LENGTH, mode === 'neigung' ? 'Neigungsmodus' : 'Längenmodus'); } catch (e) { laserLog(`Umschalten fehlgeschlagen: ${e instanceof Error ? e.message : e}`); return false; }
+  clearTimeout(armTimer);
+  set({ mode, armed: false, angle: mode === 'laenge' ? undefined : state.angle });
+  return true;
+}
 let armTimer: ReturnType<typeof setTimeout> | undefined;
+let lastAngleLog = 0;
 /** Messen aus dem Programm – wie die Messtaste am Laser: 1. Mal Laser an zum Zielen, 2. Mal messen. */
 export async function triggerLaser(): Promise<boolean> {
   if (!charRef) return false;
@@ -188,12 +248,16 @@ export async function connectLaser(onValue: (mm: number) => void): Promise<void>
       const v = (e.target as unknown as BtChar).value;
       if (!v) return;
       const mm = parseGlm(v);
-      laserLog(`Empfangen (${v.byteLength} Byte): ${hex(v)}${mm !== null ? `  → ${mm} mm` : ''}`);
-      if (mm !== null) { clearTimeout(armTimer); if (state.armed) set({ armed: false }); onValue(mm); }
+      const ang = mm === null ? parseGlmAngle(v) : null;
+      // Neigung kommt im Winkelmesser-Modus laufend – nur jede Sekunde ins Protokoll
+      if (!ang || Date.now() - lastAngleLog > 1000) { laserLog(`Empfangen (${v.byteLength} Byte): ${hex(v)}${mm !== null ? `  → ${mm} mm` : ang ? `  → Neigung ${ang.join(' / ')}°` : ''}`); if (ang) lastAngleLog = Date.now(); }
+      if (mm !== null) { clearTimeout(armTimer); set({ armed: false, mode: 'laenge' }); onValue(mm); }
+      else if (ang && prefs().angle) set({ angle: { vals: ang, at: Date.now() }, mode: 'neigung' });
     });
     await ch.startNotifications();
     laserLog(`Meldungen eingeschaltet (${p.indicate && !p.notify ? 'Indication' : 'Notification'}).`);
     await sendAutosync(ch);
+    if (prefs().lengthOnConnect) { await sendCmd(ch, GLM_MODE_LENGTH, 'Längenmodus').catch(() => {}); set({ mode: 'laenge' }); }
     const name = device.name || 'Bosch-Laser';
     set({ status: 'verbunden', device: name, message: undefined, tried: [] });
     void desk()?.btResult?.(true, name);
@@ -222,10 +286,10 @@ export function disconnectLaser() {
   try { device?.gatt?.disconnect(); } catch { /* schon getrennt */ }
   device = null; charRef = null; clearTimeout(armTimer);
   laserLog('Getrennt.');
-  set({ status: 'aus', message: undefined, armed: false, choices: [] });
+  set({ status: 'aus', message: undefined, armed: false, choices: [], angle: undefined, mode: undefined });
 }
 /** Nur für Tests */
-export const resetLaser = () => { state = { ...EMPTY }; lastLength = null; charRef = null; device = null; pickedId = ''; lastSeen = ''; clearTimeout(armTimer); if (typeof document !== 'undefined') delete document.documentElement.dataset.laser; };
+export const resetLaser = () => { state = { ...EMPTY }; lastLength = null; lastAngle = null; charRef = null; device = null; pickedId = ''; lastSeen = ''; clearTimeout(armTimer); if (typeof document !== 'undefined') delete document.documentElement.dataset.laser; };
 /** Nur für Tests/Vorschau: verbundenen Zustand setzen */
 export const setLaserConnectedForTest = (name = 'GLM 50 C') => set({ status: 'verbunden', device: name });
 /** Nur für Tests: Suchzustand bzw. Merkmal setzen */

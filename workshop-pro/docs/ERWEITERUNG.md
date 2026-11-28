@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.77.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.78.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -344,3 +344,9 @@ Alle 39 Seiten im Browser (Handy hell, Tablet dunkel) geprüft; dazu zwei Code-P
 - Neu: **Messen aus dem Programm** – Befehl C0 56 01 00 1E (aus dem Mitschnitt in CaveSurvey #150, für den GLM 50-27 C bei spongebyte/bosch verwendet): wirkt wie die Messtaste, 1. Druck Laser an zum Zielen, 2. Druck misst. Knopf „Laser an“ → „Jetzt messen“ unten rechts (solange verbunden), im Laser-Fenster und in der Diagnose; der Fokus bleibt im Längenfeld, der Wert wird dort eingetragen. Nach ca. 18 s ohne Messung zurück auf „Laser an“ (der Laser schaltet nach etwa 20 s ab).
 - Messpakete: neben C0 55 10 06 auch Messart 05 (Einzelmessung) und 09 (Min/Max) – Neigung und Statusmeldungen werden ignoriert.
 - Nicht von Bosch dokumentiert. **Auf echter Hardware bestätigt:** GLM 50-27 CG – Verbinden, Messwerte übernehmen und Messen aus dem Programm funktionieren. Das Diagnose-Protokoll zeigt weiterhin jeden Schritt und die Rohdaten (für andere Modelle).
+
+## 0.78.0 – Laser: Neigung und einzeln abschaltbare Funktionen
+
+- Einstellungen → Laser → „Was das Programm mit dem Laser tun soll“ (`settings.laser`, im Backup): Messen-Knopf unten rechts, ins nächste Längenfeld springen, Meldung nach jeder Messung, Ton/Punkte bei jeder Messung, beim Verbinden auf Längenmessung stellen, Neigung messen. Alte Einstellungen bekommen die Standardwerte (alles an außer „Längenmessung beim Verbinden“ und „Neigung“).
+- **Neigung (Versuch, standardmäßig aus):** Knöpfe „Länge / Neigung“ stellen den Laser um (C0 55 02 F1 01 EE bzw. C0 55 02 F1 08 AC, aus spongebyte/bosch für den GLM 50-27 C). Neigungspakete C0 55 10 21 (ein Wert) bzw. C0 55 10 58 (zwei Werte, float32 LE ab Byte 7 und 11) werden angezeigt; „Winkel übernehmen“ schreibt den gewählten Wert (Betrag) ins zuletzt benutzte Feld mit °-Einheit (Zinkenwinkel, Knickwinkel, Senkwinkel). Welcher der zwei Werte welche Achse ist, ist nicht dokumentiert – wählbar („erster/zweiter Wert“). Neigungsmeldungen landen höchstens einmal pro Sekunde im Protokoll.
+- Noch nicht auf echter Hardware geprüft; Längenmessung bleibt unverändert.

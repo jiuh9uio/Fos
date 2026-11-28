@@ -98,6 +98,20 @@ export function NumInput({ value, onChange, length, unit, placeholder, ariaLabel
     return () => el.removeEventListener('wp-laser', h);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [length, lu]);
+  // Winkelfelder (°): Neigung vom Laser
+  const isAngle = !length && unit === '°';
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !isAngle) return;
+    const h = (e: Event) => {
+      const deg = (e as CustomEvent<number>).detail; if (!Number.isFinite(deg)) return;
+      last.current = deg; setText(toDisplay(deg)); onChangeRef.current(deg);
+      const box = el.parentElement; box?.classList.add('laser-got'); window.setTimeout(() => box?.classList.remove('laser-got'), 1400);
+    };
+    el.addEventListener('wp-laser-angle', h);
+    return () => el.removeEventListener('wp-laser-angle', h);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAngle]);
   const invalid = !Number.isFinite(value) && !(allowEmpty && text.trim() === '');
   const suffix = length ? lu : unit;
   return (
@@ -105,6 +119,7 @@ export function NumInput({ value, onChange, length, unit, placeholder, ariaLabel
       <input
         ref={ref}
         data-length={length ? '' : undefined}
+        data-angle={isAngle ? '' : undefined}
         id={id}
         type="text"
         inputMode="decimal"

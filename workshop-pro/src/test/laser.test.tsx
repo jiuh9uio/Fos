@@ -3,9 +3,9 @@ import { act, cleanup, render } from '@testing-library/react';
 import { useState } from 'react';
 import { applyMeasurement, GLM_AUTOSYNC, parseGlm, resetLaser } from '../ui/laser';
 import { NumInput } from '../ui/components';
-import { settingsStore, updateSettings } from '../store/settings';
+import { LASER_DEFAULTS, settingsStore, updateSettings } from '../store/settings';
 
-afterEach(() => { cleanup(); resetLaser(); localStorage.clear(); updateSettings({ lengthUnit: 'mm' }); });
+afterEach(() => { cleanup(); resetLaser(); localStorage.clear(); updateSettings({ lengthUnit: 'mm', laser: LASER_DEFAULTS }); });
 
 /** Messpaket wie vom Gerät: C0 55 10 06, 3 Bytes, float32 LE in Metern ab Byte 7, Rest */
 function packet(m: number, head = [0xc0, 0x55, 0x10, 0x06]) {
@@ -157,5 +157,50 @@ describe('Bosch-Laser: Auswahl-Logik der Desktop-Hülle', () => {
     expect(list.map((d: { id: string }) => d.id)).toEqual(['x2', 'x4', 'x1']);
     expect(list[0].fresh).toBe(true);
     expect(list[2].fresh).toBe(false);
+  });
+});
+
+describe('Bosch-Laser: Neigung und Einstellungen', () => {
+  function anglePacket(type: number, a: number, b?: number) {
+    const v = new DataView(new ArrayBuffer(20));
+    [0xc0, 0x55, 0x10, type].forEach((x, i) => v.setUint8(i, x));
+    v.setFloat32(7, a, true); if (b !== undefined) v.setFloat32(11, b, true);
+    return v;
+  }
+  it('liest Neigung aus Messart 21 (ein Wert) und 58 (zwei Werte); Längenpakete sind keine Neigung', async () => {
+    const { parseGlmAngle } = await import('../ui/laser');
+    expect(parseGlmAngle(anglePacket(0x21, 12.34))).toEqual([12.3]);
+    expect(parseGlmAngle(anglePacket(0x58, -3.06, 45.04))).toEqual([-3.1, 45]);
+    expect(parseGlmAngle(anglePacket(0x06, 1.2))).toBeNull();
+    expect(parseGlmAngle(anglePacket(0x21, 999))).toBeNull();
+  });
+  it('Modusbefehle sind die bekannten', async () => {
+    const { GLM_MODE_LENGTH, GLM_MODE_ANGLE } = await import('../ui/laser');
+    expect(GLM_MODE_LENGTH).toEqual([0xc0, 0x55, 0x02, 0xf1, 0x01, 0xee]);
+    expect(GLM_MODE_ANGLE).toEqual([0xc0, 0x55, 0x02, 0xf1, 0x08, 0xac]);
+  });
+  it('Winkel übernehmen: gewählter Wert als Betrag ins °-Feld', async () => {
+    const { applyAngle, setLaserAngleForTest } = await import('../ui/laser');
+    const { updateLaserPrefs } = await import('../store/settings');
+    function F() { const [w, setW] = useState(90); return <div><NumInput unit="°" value={w} ariaLabel="Winkel" onChange={setW} /><span data-w>{w}</span></div>; }
+    const { container, getByLabelText } = render(<F />);
+    act(() => { (getByLabelText('Winkel') as HTMLInputElement).focus(); setLaserAngleForTest([-3.1, 45]); });
+    act(() => { expect(applyAngle()).toBe('Winkel'); });
+    expect(container.querySelector('[data-w]')!.textContent).toBe('3.1');
+    act(() => { updateLaserPrefs({ angleAxis: 1 }); });
+    act(() => { applyAngle(); });
+    expect(container.querySelector('[data-w]')!.textContent).toBe('45');
+  });
+  it('„Nicht ins nächste Feld springen“ wirkt', async () => {
+    const { updateLaserPrefs } = await import('../store/settings');
+    updateLaserPrefs({ advance: false });
+    const { getByLabelText } = render(<Form />);
+    act(() => { (getByLabelText('Breite') as HTMLInputElement).focus(); });
+    act(() => { applyMeasurement(1200); });
+    expect(document.activeElement).toBe(getByLabelText('Breite'));
+  });
+  it('Einstellungen: alte Daten ohne Laser-Teil bekommen Standardwerte', () => {
+    localStorage.setItem('wp.settings', JSON.stringify({ theme: 'dark' }));
+    expect(settingsStore.get().laser.button).toBe(true);
   });
 });

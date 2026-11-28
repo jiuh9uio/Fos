@@ -24,7 +24,28 @@ export interface Settings {
   company: Company;
   /** Darstellung der 3D-Skizzen: automatisch, schön (3D) oder Lehrbuch (schnell) */
   performance: Performance;
+  /** Laser-Funktionen einzeln an/aus */
+  laser: LaserPrefs;
 }
+
+/** Laser-Entfernungsmesser: was das Programm tun soll – jedes einzeln abschaltbar. */
+export interface LaserPrefs {
+  /** „Laser an / Jetzt messen“-Knopf unten rechts */
+  button: boolean;
+  /** nach einer Messung ins nächste Längenfeld springen */
+  advance: boolean;
+  /** kurze Meldung „… → Feld“ nach jeder Messung */
+  flash: boolean;
+  /** Ton/Punkte bei jeder Messung */
+  feedback: boolean;
+  /** beim Verbinden den Laser auf Längenmessung stellen */
+  lengthOnConnect: boolean;
+  /** Neigung (Winkelmesser-Modus) anzeigen und in Winkelfelder übernehmen – Versuch */
+  angle: boolean;
+  /** welcher der zwei Neigungswerte übernommen wird (0 = erster, 1 = zweiter) */
+  angleAxis: 0 | 1;
+}
+export const LASER_DEFAULTS: LaserPrefs = { button: true, advance: true, flash: true, feedback: true, lengthOnConnect: false, angle: false, angleAxis: 0 };
 
 /** Angaben für den Angebotskopf */
 export interface Company { name: string; address: string; contact: string; taxId: string; footer: string }
@@ -37,7 +58,7 @@ export const GITHUB_TOKEN_KEY = 'wpsecret.githubToken';
 export const readGithubToken = (): string => { try { return localStorage.getItem(GITHUB_TOKEN_KEY) ?? ''; } catch { return ''; } };
 export const writeGithubToken = (t: string) => { try { if (t) localStorage.setItem(GITHUB_TOKEN_KEY, t); else localStorage.removeItem(GITHUB_TOKEN_KEY); } catch { /* nur für diese Sitzung */ } };
 
-const DEFAULTS: Settings = { theme: 'system', lengthUnit: 'mm', activeProjectId: null, favorites: [], showSteps: false, appUrl: '', autoUpdate: true, effects: true, sounds: true, updateUrl: GITHUB_UPDATE_URL, company: NO_COMPANY, performance: 'auto' };
+const DEFAULTS: Settings = { theme: 'system', lengthUnit: 'mm', activeProjectId: null, favorites: [], showSteps: false, appUrl: '', autoUpdate: true, effects: true, sounds: true, updateUrl: GITHUB_UPDATE_URL, company: NO_COMPANY, performance: 'auto', laser: LASER_DEFAULTS };
 
 export const settingsStore = createStore<Settings>('wp.settings', DEFAULTS, (raw) => {
   const r = (raw ?? {}) as Partial<Settings>;
@@ -54,8 +75,16 @@ export const settingsStore = createStore<Settings>('wp.settings', DEFAULTS, (raw
     updateUrl: typeof r.updateUrl === 'string' ? r.updateUrl : GITHUB_UPDATE_URL,
     performance: r.performance === 'schoen' || r.performance === 'lehrbuch' ? r.performance : 'auto',
     company: { ...NO_COMPANY, ...(r.company && typeof r.company === 'object' ? r.company : {}) },
+    laser: sanitizeLaser(r.laser),
   };
 });
+
+function sanitizeLaser(raw: unknown): LaserPrefs {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<LaserPrefs>;
+  const b = (k: keyof LaserPrefs) => (typeof r[k] === 'boolean' ? (r[k] as boolean) : (LASER_DEFAULTS[k] as boolean));
+  return { button: b('button'), advance: b('advance'), flash: b('flash'), feedback: b('feedback'), lengthOnConnect: b('lengthOnConnect'), angle: b('angle'), angleAxis: r.angleAxis === 1 ? 1 : 0 };
+}
+export const updateLaserPrefs = (patch: Partial<LaserPrefs>) => settingsStore.set((s) => ({ ...s, laser: { ...s.laser, ...patch } }));
 
 export const useSettings = () => useStore(settingsStore);
 export const updateSettings = (patch: Partial<Settings>) => settingsStore.set((s) => ({ ...s, ...patch }));
