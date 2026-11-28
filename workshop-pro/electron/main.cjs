@@ -70,7 +70,8 @@ function createWindow() {
       clearTimeout(btTimer);
       btTimer = setTimeout(() => { if (btCallback) { const cb = btCallback; btCallback = null; cb(''); } }, 20000);
     }
-    const pick = devices.find((d) => /^(GLM|PLR|Bosch)/i.test(d.deviceName || '')) || devices[0];
+    try { win.webContents.send('bt-devices', devices.map((d) => d.deviceName || '(ohne Namen)').slice(0, 20)); } catch { /* nur Diagnose */ }
+    const pick = devices.find((d) => /(GLM|PLR|Bosch)/i.test(d.deviceName || ''));
     if (pick && btCallback) { clearTimeout(btTimer); const cb = btCallback; btCallback = null; cb(pick.deviceId); }
   });
   // falls ein Gerät eine Kopplungsbestätigung verlangt: bestätigen (Bosch-Laser haben keinen PIN)

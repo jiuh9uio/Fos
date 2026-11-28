@@ -8,6 +8,7 @@ contextBridge.exposeInMainWorld('workshopDesktop', {
   applyUpdate: () => ipcRenderer.invoke('update-apply'),
   resetUpdate: () => ipcRenderer.invoke('update-reset'),
   takeUpdateSetup: () => ipcRenderer.invoke('update-setup-take'),
+  onBluetoothDevices: (fn) => { ipcRenderer.on('bt-devices', (_e, names) => fn(Array.isArray(names) ? names.map(String) : [])); },
   net: {
     status: () => ipcRenderer.invoke('net-status'),
     outages: () => ipcRenderer.invoke('net-outages'),

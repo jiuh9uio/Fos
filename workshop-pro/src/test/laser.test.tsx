@@ -76,3 +76,12 @@ describe('Bosch-Laser: Felder reagieren', () => {
     expect(document.documentElement.dataset.laser).toBeUndefined();
   });
 });
+
+describe('Bosch-Laser: robuster', () => {
+  it('findet das Messpaket auch versetzt in längeren Daten', () => {
+    const b = new ArrayBuffer(24), v = new DataView(b);
+    [0x01, 0x02, 0x03, 0xc0, 0x55, 0x10, 0x06].forEach((x, i) => v.setUint8(i, x));
+    v.setFloat32(3 + 7, 1.234, true);
+    expect(parseGlm(v)).toBeCloseTo(1234, 0);
+  });
+});

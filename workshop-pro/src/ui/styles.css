@@ -1636,3 +1636,5 @@ h2 { font-weight: 650; letter-spacing: -0.01em; }
 .num.laser-got::after { content: '✓ vom Laser' !important; position: absolute; right: 0.4rem; top: -0.75rem; padding: 0 0.35rem; font-size: 0.7rem; font-weight: 700; color: #fff; background: var(--ok, #1e8a4a) !important; border-radius: 4px; pointer-events: none; white-space: nowrap; z-index: 2; animation: none !important; }
 @keyframes laser-ready { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
 @media (prefers-reduced-motion: reduce) { [data-laser='on'] .num::after { animation: none; } }
+.laser-log { margin: 0.6rem 0; padding: 0.6rem 0.7rem; max-height: 260px; overflow: auto; font: 0.78rem/1.45 var(--mono, ui-monospace, Consolas, monospace); background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; white-space: pre-wrap; word-break: break-word; }
+.laser-flash a { color: var(--accent); font-weight: 600; }

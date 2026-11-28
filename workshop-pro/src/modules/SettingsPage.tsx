@@ -7,6 +7,7 @@ import { createBackup, restoreBackup } from '../store/backup';
 import { Card, Field, Notice, PageHeader, SelectField } from '../ui/components';
 import { UpdateCard } from '../ui/DesktopUpdate';
 import { applyPerformance, weakDevice, type Performance } from '../ui/renderMode';
+import { LaserDiagnose } from '../ui/LaserControl';
 
 interface InstallEvent extends Event { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> }
 
@@ -57,6 +58,7 @@ export default function SettingsPage() {
         <PerformancePicker />
         <p className="muted small">Gewinde-, Schnittgeschwindigkeits- und Drehzahlangaben bleiben unabhängig von dieser Einstellung metrisch. Zeichnungsbeschriftungen der Zuschnittpläne sind immer in mm.</p>
       </Card>
+      <LaserDiagnose />
       <Card title="Firmenangaben für Angebote">
         <div className="form-grid">
           <Field label="Firmenname"><input type="text" value={s.company.name} onChange={(e) => updateSettings({ company: { ...s.company, name: e.target.value } })} /></Field>
