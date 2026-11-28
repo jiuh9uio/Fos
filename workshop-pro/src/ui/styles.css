@@ -1671,3 +1671,8 @@ h2 { font-weight: 650; letter-spacing: -0.01em; }
 .laser-axis { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; }
 .laser-axis select { width: auto; }
 .laser-axis .muted { flex-basis: 100%; }
+
+/* Arbeitsstand: automatisch gesichert, frühere Stände */
+.draft-restore { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; }
+.draft-list { list-style: none; margin: 0; padding: 0; flex-basis: 100%; display: grid; gap: 0.3rem; }
+.draft-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.35rem 0.5rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); }

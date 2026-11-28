@@ -6,7 +6,7 @@ import { CalcError } from '../core/num';
 import { addListItem, createShopList, FREE_SOURCE, shoppingStore } from '../store/shopping';
 import { settingsStore } from '../store/settings';
 import { useModuleState } from '../store/useModuleState';
-import { Card, Notice } from '../ui/components';
+import { Card, Notice, SaveBar } from '../ui/components';
 import { reward } from '../ui/reward';
 import './connectors.css';
 
@@ -155,6 +155,7 @@ export function ConnectorAdvisor() {
           <p className="small muted">Farben und Bereiche nach Herstellerangaben (u. a. WAGO-Datenblätter, Farbreihe der Aderendhülsen nach DIN 46228-4) – auf der Packung bzw. im Datenblatt steht, was gilt. Vor dem Arbeiten freischalten und Spannungsfreiheit feststellen.</p>
         </Card>
       )}
+      <SaveBar moduleId={CONNECTOR_MODULE} defaultTitle="Klemmen & Crimpen" input={s} />
     </div>
   );
 }

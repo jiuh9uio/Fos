@@ -4,7 +4,7 @@ import { MATERIALS } from '../data/materialsDb';
 import { TOOTH_FORMS } from '../data/normsData';
 import { useModuleState } from '../store/useModuleState';
 import { CalcCollection, type CollectionState } from '../ui/CalcCollection';
-import { Card, Field, Notice, PageHeader } from '../ui/components';
+import { Card, Field, Notice, PageHeader, SaveBar } from '../ui/components';
 import { useCalcParam } from '../ui/useCalcParam';
 import { MeshPortrait } from '../ui/BitPortrait';
 import { buildCutter, buildSawBlade, CUTTER_LABEL, type CutterKind } from '../ui/parts';
@@ -60,6 +60,7 @@ function Machining({ moduleId, mode }: { moduleId: string; mode: 'milling' | 'sa
           : 'Höchstdrehzahl des Sägeblatts und Maschinenangaben haben Vorrang. Spaltkeil, Schutzhaube und Schiebestock verwenden.'}
       </Notice>
       <CalcCollection moduleId={moduleId} calcs={calcs} state={state} patch={patch} />
+      <SaveBar moduleId={moduleId} defaultTitle={calcs.find((c) => c.id === state.calcId)?.title ?? (mode === 'milling' ? 'Fräsen' : 'Sägen')} input={state} />
       <MaterialHint mode={mode} />
       {mode === 'milling' ? (
         <>

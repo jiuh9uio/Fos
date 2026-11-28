@@ -297,15 +297,39 @@ export function collectionDraft(prev: unknown, calcId: string, values: Record<st
 }
 const r2 = (v: number) => Math.round(v * 100) / 100;
 
+type DraftWall = { id?: string; name?: string; width?: number; height?: number; openings?: unknown[]; join?: string };
+/** Unberührtes Beispiel der Unterkonstruktion (3 × 2,5 m, eine Beispiel-Tür) – darf ersetzt werden. */
+const isBattenExample = (walls: DraftWall[]) => walls.length === 1 && walls[0].width === 3000 && walls[0].height === 2500 && Array.isArray(walls[0].openings) && walls[0].openings.length === 1
+  && JSON.stringify(walls[0].openings[0]).includes('"width":1000') && JSON.stringify(walls[0].openings[0]).includes('"height":2100');
+/**
+ * Bereich an die Unterkonstruktion übergeben, ohne Eingaben zu überschreiben:
+ * leer oder unberührtes Beispiel → eine Wand mit diesen Maßen (ohne Beispiel-Tür; Öffnungen trägt man selbst ein);
+ * schon eigene Wände → diese bleiben, der Bereich kommt als weitere Wand dazu – außer es gibt ihn schon (dann null = nichts ändern).
+ */
+export function battenDraftWithWall(prevRaw: unknown, name: string, width: number, height: number): Record<string, unknown> | null {
+  const prev = (prevRaw && typeof prevRaw === 'object' ? { ...(prevRaw as Record<string, unknown>) } : {}) as Record<string, unknown>;
+  // alte Einzelwand-Felder in Wand 1 umwandeln, damit sie nichts mehr überschreiben
+  const legacy = prev.width !== undefined || prev.height !== undefined || prev.openings !== undefined;
+  let walls: DraftWall[] = Array.isArray(prev.walls) ? (prev.walls as DraftWall[]).filter((w) => w && typeof w === 'object') : [];
+  if (legacy && !walls.length) walls = [{ id: 'wand-1', name: 'Wand 1', width: Number(prev.width) || undefined, height: Number(prev.height) || undefined, openings: Array.isArray(prev.openings) ? prev.openings : [] }];
+  delete prev.width; delete prev.height; delete prev.openings;
+  const wall: DraftWall = { id: `wand-${Date.now().toString(36)}`, name, width, height, openings: [] };
+  if (!walls.length || isBattenExample(walls)) return { ...prev, walls: [{ ...wall, id: 'wand-1' }] };
+  if (walls.some((w) => w.width === width && w.height === height && (w.name ?? '') === name)) return legacy ? { ...prev, walls } : null;
+  return { ...prev, walls: [...walls, { ...wall, join: 'getrennt' }] };
+}
+
 /** Welche Entwürfe für einen Schritt geschrieben werden: [Modul-ID, neuer Entwurf]. */
 export function draftsFor(action: StepAction, room: RoomSpec | undefined, read: (moduleId: string) => unknown, zone?: ProjectZone): [string, unknown][] {
   if (action === 'terrasse') return [['boden', { ...((read('boden') as Draft) ?? {}), tab: 'terrasse' }]];
   // Wandverkleidung: Maße des Bereichs (oder längste Wand und Raumhöhe) an das Modul Unterkonstruktion übergeben
   if (action === 'verkleiden') {
-    const prev = (read('unterkonstruktion') as Draft) ?? {};
-    if (zone?.width && zone?.height) return [['unterkonstruktion', { ...prev, width: Math.round(zone.width), height: Math.round(zone.height) }]];
-    if (room) { const f = roomFigures(room); return [['unterkonstruktion', { ...prev, width: Math.round(f.length * 1000), height: Math.round(room.height) }]]; }
-    return [];
+    let width: number, height: number;
+    if (zone?.width && zone?.height) { width = Math.round(zone.width); height = Math.round(zone.height); }
+    else if (room) { const f = roomFigures(room); width = Math.round(f.length * 1000); height = Math.round(room.height); }
+    else return [];
+    const next = battenDraftWithWall(read('unterkonstruktion'), zone?.name?.trim() || 'Wand 1', width, height);
+    return next ? [['unterkonstruktion', next]] : [];
   }
   if (!room) return [];
   const f = roomFigures(room);

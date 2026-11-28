@@ -100,7 +100,8 @@ describe('Konfigurator: Wand verkleiden (nur ein Bereich)', () => {
     expect(p.zone).toMatchObject({ name: 'Eingang', width: 3000, height: 2500 });
     expect(p.tasks![0].path).toBe('/unterkonstruktion');
     fireEvent.click(container.querySelector('[data-next]')!);
-    expect(readDraft<{ width?: number; height?: number }>('unterkonstruktion', {})).toMatchObject({ width: 3000, height: 2500 });
+    // eine Wand „Eingang“ mit den Maßen – ohne Beispiel-Tür
+    expect(readDraft<{ walls?: unknown[] }>('unterkonstruktion', {}).walls).toEqual([{ id: 'wand-1', name: 'Eingang', width: 3000, height: 2500, openings: [] }]);
   });
   it('Raum: „nur ein Bereich“ verlangt einen Namen und setzt ihn vor den Projektnamen', () => {
     const { container, getByRole, getByLabelText } = render(<MemoryRouter initialEntries={['/projekte?neu=1']}><ProjectsPage /></MemoryRouter>);

@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.78.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.79.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -350,3 +350,10 @@ Alle 39 Seiten im Browser (Handy hell, Tablet dunkel) geprüft; dazu zwei Code-P
 - Einstellungen → Laser → „Was das Programm mit dem Laser tun soll“ (`settings.laser`, im Backup): Messen-Knopf unten rechts, ins nächste Längenfeld springen, Meldung nach jeder Messung, Ton/Punkte bei jeder Messung, beim Verbinden auf Längenmessung stellen, Neigung messen. Alte Einstellungen bekommen die Standardwerte (alles an außer „Längenmessung beim Verbinden“ und „Neigung“).
 - **Neigung (Versuch, standardmäßig aus):** Knöpfe „Länge / Neigung“ stellen den Laser um (C0 55 02 F1 01 EE bzw. C0 55 02 F1 08 AC, aus spongebyte/bosch für den GLM 50-27 C). Neigungspakete C0 55 10 21 (ein Wert) bzw. C0 55 10 58 (zwei Werte, float32 LE ab Byte 7 und 11) werden angezeigt; „Winkel übernehmen“ schreibt den gewählten Wert (Betrag) ins zuletzt benutzte Feld mit °-Einheit (Zinkenwinkel, Knickwinkel, Senkwinkel). Welcher der zwei Werte welche Achse ist, ist nicht dokumentiert – wählbar („erster/zweiter Wert“). Neigungsmeldungen landen höchstens einmal pro Sekunde im Protokoll.
 - Noch nicht auf echter Hardware geprüft; Längenmessung bleibt unverändert.
+
+## 0.79.0 – Eingaben gehen nicht mehr verloren
+
+- **Ursache 1 – Projekt-Schritt „Verkleiden“:** schrieb die Bereichsmaße in Wand 1 der Unterkonstruktion; gab es noch keinen Stand, kam die Beispiel-Tür (1000 × 2100) mit. Jetzt (`battenDraftWithWall`): leer oder unberührtes Beispiel → eine Wand mit dem Bereichsnamen, **ohne** Beispiel-Tür; schon eigene Wände → bleiben unverändert, der Bereich kommt als weitere Wand („getrennt“) dazu, und nur einmal.
+- **Ursache 2 – gespeicherte Unterkonstruktion ließ sich nicht öffnen:** im Projekt war „Öffnen“ ausgegraut (Modul fehlte in `SAVED_ROUTES`). Ergänzt, ebenso Profil biegen, Klemmen & Crimpen, Dübel-Berater. Ein Test prüft jetzt, dass jedes Modul mit „Im Projekt speichern“ wieder geöffnet werden kann.
+- **„Im Projekt speichern“ jetzt auch** in Haustechnik (Rechner), Bau & Ausbau, Metall & Mechanik, Fräsen, Sägen, Profil biegen, Klemmen & Crimpen und Dübel-Berater.
+- **Sicherung vor dem Überschreiben** (`replaceDraft`): Wird ein Arbeitsstand von außen ersetzt (Projekt-Schritt, gespeicherte Berechnung öffnen, Korpus → Plattenzuschnitt, Zurücksetzen), landet der bisherige zuerst in `wp.draftBackup.<modul>` (bis 5, im Backup enthalten). Unter jedem Speicherknopf: „Eingaben werden automatisch gesichert“ und ggf. „Früheren Stand wiederherstellen“ mit Zeit und Anlass; Wiederherstellen ist selbst wieder rückgängig zu machen. Eine offene Seite übernimmt einen ersetzten Stand sofort, statt ihn mit dem alten zu überschreiben.

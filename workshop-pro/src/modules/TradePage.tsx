@@ -7,7 +7,7 @@ import { DRUCKLUFT_CALCS, HYDRAULIK_CALCS, MECHANIK_CALCS, METALL_CALCS, SCHWEIS
 import { FENSTER_CALCS } from '../calc/trades/sonstiges';
 import { useModuleState } from '../store/useModuleState';
 import { CalcCollection, type CollectionState } from '../ui/CalcCollection';
-import { Notice, PageHeader, Tabs } from '../ui/components';
+import { Notice, PageHeader, SaveBar, Tabs } from '../ui/components';
 import { useCalcParam } from '../ui/useCalcParam';
 
 export interface TradeTab { id: string; label: string; calcs: CalcDef[]; notice?: string; /** eigenes Modul zum selben Thema */ more?: { path: string; label: string; text: string } }
@@ -26,6 +26,7 @@ export function TradePage({ moduleId, title, subtitle, tabs, legacy = [], links 
       {tab.notice && !old && <Notice kind="warn">{tab.notice}</Notice>}
       {old && <Notice>Dieser Schnellrechner ist in ein eigenes Modul gewandert und wird hier nur noch für gespeicherte Berechnungen gezeigt. <button className="btn small" onClick={() => patch({ calcId: tabs[0].calcs[0].id })}>Zur Übersicht</button></Notice>}
       <CalcCollection moduleId={moduleId} calcs={old ? [old] : tab.calcs} state={state} patch={patch} />
+      <SaveBar moduleId={moduleId} defaultTitle={(old ?? tab.calcs.find((c) => c.id === state.calcId))?.title ?? title} input={state} />
       {more.map((m) => <Link key={m.path} to={m.path} className="choice more-link no-print"><span><strong>{m.label}</strong><span className="muted small">{m.text}</span></span><ChevronRight size={20} aria-hidden /></Link>)}
     </>
   );

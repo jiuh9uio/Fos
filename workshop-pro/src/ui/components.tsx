@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { AlertTriangle, Check, ChevronDown, Info, Save, Star } from 'lucide-react';
+import { AlertTriangle, Check, ChevronDown, History, Info, Save, Star } from 'lucide-react';
 import type { ValueKind } from '../core/calcdef';
 import { fmt, parseNum, round } from '../core/num';
 import { fmtArea, fmtLength, fmtVolume, fromMm, toMm, type LengthUnit } from '../core/units';
-import { saveItem } from '../store/projects';
+import { DRAFT_EVENT, draftBackups, restoreDraft, saveItem, type DraftBackup } from '../store/projects';
 import { toggleFavorite, useSettings } from '../store/settings';
 import { MODULES } from '../modules/registry';
 import { reward } from './reward';
@@ -271,6 +271,37 @@ export function SaveBar({ moduleId, defaultTitle, input, disabled }: { moduleId:
         <Save size={16} /> Im Projekt speichern
       </button>
       {saved && <span className="saved" role="status"><Check size={16} /> Gespeichert in „{saved}“</span>}
+      <DraftRestore moduleId={moduleId} />
+    </div>
+  );
+}
+
+const fmtWhen = (iso: string) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : d.toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); };
+/** Hinweis „wird automatisch gesichert“ und – falls der Stand von außen ersetzt wurde – frühere Stände zurückholen. */
+export function DraftRestore({ moduleId }: { moduleId: string }) {
+  const [list, setList] = useState<DraftBackup[]>(() => draftBackups(moduleId));
+  const [open, setOpen] = useState(false);
+  const [done, setDone] = useState(false);
+  useEffect(() => {
+    const h = (e: Event) => { if ((e as CustomEvent<string>).detail === moduleId) setList(draftBackups(moduleId)); };
+    window.addEventListener(DRAFT_EVENT, h);
+    return () => window.removeEventListener(DRAFT_EVENT, h);
+  }, [moduleId]);
+  return (
+    <div className="draft-restore" data-draft-restore>
+      <span className="small muted">Eingaben werden automatisch gesichert{list.length ? '' : '.'}</span>
+      {list.length > 0 && <button type="button" className="btn small ghost" aria-expanded={open} onClick={() => setOpen((o) => !o)}><History size={14} aria-hidden /> Früheren Stand wiederherstellen ({list.length})</button>}
+      {done && <span className="saved" role="status"><Check size={14} /> Wiederhergestellt – der vorherige Stand liegt jetzt ebenfalls in der Liste</span>}
+      {open && list.length > 0 && (
+        <ul className="draft-list">
+          {list.map((b, i) => (
+            <li key={b.at + i}>
+              <span className="small">{fmtWhen(b.at)} · vor: {b.reason}</span>
+              <button type="button" className="btn small" onClick={() => { restoreDraft(moduleId, i); setOpen(false); setDone(true); window.setTimeout(() => setDone(false), 4000); }}>Diesen Stand laden</button>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

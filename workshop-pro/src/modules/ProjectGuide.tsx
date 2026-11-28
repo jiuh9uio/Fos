@@ -6,7 +6,7 @@ import { RoomTaskMap } from './RoomTaskMap';
 import { FigureStats, RoomSketch } from './ProjectWizard';
 import type { ProjectTask } from '../calc/project';
 import { ceilingNote, draftsFor, PROJECT_KINDS, roomFigures, taskZone, type StepAction } from '../calc/projectWizard';
-import { readDraft, updateProject, writeDraft, type Project } from '../store/projects';
+import { readDraft, replaceDraft, updateProject, type Project } from '../store/projects';
 import { updateSettings } from '../store/settings';
 import { useRooms } from '../store/rooms';
 import { Card, Notice } from '../ui/components';
@@ -16,7 +16,7 @@ import { ProjectPic } from './projectPics';
 
 /** Bereitet die Rechner mit den Projektdaten vor (Entwürfe schreiben) und liefert das Ziel. */
 export function startStep(p: Project, t: ProjectTask): string | null {
-  if (t.action && t.action !== 'skizze') for (const [moduleId, draft] of draftsFor(t.action as StepAction, p.room, (m) => readDraft(m, null), p.zone)) writeDraft(moduleId, draft);
+  if (t.action && t.action !== 'skizze') for (const [moduleId, draft] of draftsFor(t.action as StepAction, p.room, (m) => readDraft(m, null), p.zone)) replaceDraft(moduleId, draft, `Projekt „${p.name}“: ${t.title}`);
   updateSettings({ activeProjectId: p.id });
   return t.path ?? null;
 }

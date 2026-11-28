@@ -8,7 +8,7 @@ import { ProjectDetail } from './ProjectDetail';
 import { optimizeLinear } from '../calc/cutting/linear';
 import { optimizePanels } from '../calc/cutting/panel';
 import { fmtLength } from '../core/units';
-import { createProject, deleteItem, deleteProject, duplicateProject, exportProject, importProject, updateProject, useProjects, writeDraft, type Project, type SavedItem } from '../store/projects';
+import { createProject, deleteItem, deleteProject, duplicateProject, exportProject, importProject, replaceDraft, updateProject, useProjects, type Project, type SavedItem } from '../store/projects';
 import { updateSettings, useSettings } from '../store/settings';
 import { Card, Notice, PageHeader } from '../ui/components';
 import type { LinearState } from './cutting/LinearPage';
@@ -97,7 +97,7 @@ function ProjectCard({ p, active, onOpen }: { p: Project; active: boolean; onOpe
                     disabled={!route}
                     onClick={() => {
                       // Übergabe an das Modul: gespeicherte Eingaben werden zum Arbeitsstand
-                      writeDraft(i.moduleId, i.input);
+                      replaceDraft(i.moduleId, i.input, `„${i.title}“ geöffnet`);
                       updateSettings({ activeProjectId: p.id });
                       // Möbelbau-Details: Schubkasten und Lochreihe teilen sich ein Modul – der Reiter steht in den Eingaben
                       const teil = (i.input as { teil?: unknown } | null)?.teil;

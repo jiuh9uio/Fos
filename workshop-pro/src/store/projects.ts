@@ -210,6 +210,35 @@ const draftKey = (moduleId: string) => `wp.draft.${moduleId}`;
 export const readDraft = <T,>(moduleId: string, fallback: T): T => readJson(draftKey(moduleId), fallback);
 export const writeDraft = (moduleId: string, value: unknown) => writeJson(draftKey(moduleId), value);
 
+/* Sicherung vor dem Überschreiben: Wird ein Arbeitsstand von außen ersetzt (Projekt-Schritt, gespeicherte Berechnung öffnen,
+   Übergabe aus einem anderen Modul), landet der bisherige Stand zuerst hier – bis zu 5 je Modul, im Backup enthalten. */
+export interface DraftBackup { at: string; reason: string; value: unknown }
+const backupKey = (moduleId: string) => `wp.draftBackup.${moduleId}`;
+export const DRAFT_EVENT = 'wp-draft-replaced';
+export function draftBackups(moduleId: string): DraftBackup[] {
+  const raw = readJson<unknown>(backupKey(moduleId), []);
+  return Array.isArray(raw) ? raw.filter((b): b is DraftBackup => !!b && typeof b === 'object' && typeof (b as DraftBackup).at === 'string' && 'value' in (b as object)) : [];
+}
+/** Arbeitsstand ersetzen und den bisherigen vorher sichern; ein offenes Modul lädt den neuen Stand sofort. */
+export function replaceDraft(moduleId: string, value: unknown, reason: string): boolean {
+  const prev = readDraft<unknown>(moduleId, null);
+  if (prev !== null && JSON.stringify(prev) !== JSON.stringify(value)) {
+    const list = [{ at: new Date().toISOString(), reason, value: prev }, ...draftBackups(moduleId)].slice(0, 5);
+    writeJson(backupKey(moduleId), list);
+  }
+  const ok = writeDraft(moduleId, value);
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(DRAFT_EVENT, { detail: moduleId }));
+  return ok;
+}
+/** Gesicherten Stand zurückholen (der aktuelle wird dabei selbst gesichert – also rückgängig zu machen). */
+export function restoreDraft(moduleId: string, index: number): boolean {
+  const b = draftBackups(moduleId)[index];
+  if (!b) return false;
+  const rest = draftBackups(moduleId).filter((_, i) => i !== index);
+  writeJson(backupKey(moduleId), rest);
+  return replaceDraft(moduleId, b.value, 'vor dem Wiederherstellen');
+}
+
 /* Reststücklager (projektübergreifend) */
 export interface RemnantEntry {
   id: string;

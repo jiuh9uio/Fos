@@ -1,13 +1,13 @@
 import { AUSBAU_CALCS, ELECTRO_CALCS, ELECTRO_EXTRA, renameCalcIds, SHK_CALCS, TORQUE_CALCS } from '../calc/technik';
 import { useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { writeDraft } from '../store/projects';
+import { replaceDraft } from '../store/projects';
 import { ELEKTRO_GRUND_CALCS, HEIZUNG_CALCS, LUEFTUNG_CALCS, SANITAER_CALCS } from '../calc/trades/gebaeude';
 import { ENERGIE_CALCS } from '../calc/trades/sonstiges';
 import { useCalcParam } from '../ui/useCalcParam';
 import { useModuleState } from '../store/useModuleState';
 import { CalcCollection, type CollectionState } from '../ui/CalcCollection';
-import { Card, Notice, PageHeader, Tabs } from '../ui/components';
+import { Card, Notice, PageHeader, SaveBar, Tabs } from '../ui/components';
 import { WebLookup } from '../ui/WebLookup';
 import { CablePanel } from './CablePanel';
 import { ConnectorAdvisor } from './ConnectorAdvisor';
@@ -91,7 +91,7 @@ export default function TechnikPage() {
   const moved = AUSBAU_CALCS.find((c) => c.id === (params.get('rechner') ?? state.calcId));
   useEffect(() => {
     if (!moved) return;
-    writeDraft('bau', { calcId: moved.id, values: state.values[moved.id] ? { [moved.id]: state.values[moved.id] } : {} });
+    replaceDraft('bau', { calcId: moved.id, values: state.values[moved.id] ? { [moved.id]: state.values[moved.id] } : {} }, 'Rechner aus Haustechnik übernommen');
     patch({ calcId: DEFAULTS.calcId, tab: 'shk' });
     // nach den übrigen Effekten dieser Seite (die den Link-Parameter aufräumen) weiterleiten
     const t = window.setTimeout(() => navigate('/bau', { replace: true }), 0);
@@ -108,7 +108,7 @@ export default function TechnikPage() {
       {tab === 'heizung' && <Notice kind="warn">Überschlägige Berechnungen zur Orientierung. Heizlast, Heizflächen und hydraulischer Abgleich nach den Regelwerken (z. B. DIN EN 12831) sind Fachplanung.</Notice>}
       {tab === 'lueftung' && <Notice kind="warn">Physikalische Rechner und Vorabschätzungen. Luftmengen für Aufenthaltsräume und gewerbliche Küchen ergeben sich aus den einschlägigen Regelwerken; für Küchenabluft gelten zusätzlich Brandschutz- und Hygieneanforderungen – die App legt hier keine Sollwerte fest.</Notice>}
       {tab === 'shk' && <Notice>Physikalische Rechner. Für Trinkwasser-, Gas- und Abwasserinstallationen gelten die technischen Regelwerke; Arbeiten an Gas- und Trinkwasseranlagen sind Fachbetrieben vorbehalten.</Notice>}
-      {tab === 'verbinden' ? <ConnectorAdvisor /> : tab === 'leitung' ? <CablePanel /> : <CalcCollection moduleId={TECH_MODULE} calcs={SETS[tab]} state={state} patch={patch} />}
+      {tab === 'verbinden' ? <ConnectorAdvisor /> : tab === 'leitung' ? <CablePanel /> : <><CalcCollection moduleId={TECH_MODULE} calcs={SETS[tab]} state={state} patch={patch} /><SaveBar moduleId={TECH_MODULE} defaultTitle={SETS[tab].find((c) => c.id === state.calcId)?.title ?? 'Haustechnik'} input={{ ...state, tab }} /></>}
       {(tab === 'elektro' || tab === 'leitung') && <ElectroInfo />}
       {tab === 'moment' && (
         <>

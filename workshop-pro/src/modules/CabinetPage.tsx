@@ -4,7 +4,7 @@ import { Send } from 'lucide-react';
 import { cabinet, type BackType, type CabinetConstruction, type CabinetInput, type CabinetResult } from '../calc/cabinet';
 import { CalcError, fmt, uid } from '../core/num';
 import { fmtArea, fmtLength } from '../core/units';
-import { readDraft, writeDraft } from '../store/projects';
+import { readDraft, replaceDraft } from '../store/projects';
 import { useSettings } from '../store/settings';
 import { useModuleState } from '../store/useModuleState';
 import { Card, Errors, Notice, NumField, PageHeader, SaveBar, SelectField, Stat, Steps, Tabs } from '../ui/components';
@@ -101,7 +101,7 @@ function CorpusTab() {
       thickness: back ? s.backThickness : s.thickness,
       parts: list.map((p) => ({ id: uid('p'), name: p.name, length: p.cutLength, width: p.cutWidth, qty: p.qty, grain: p.grain })),
     };
-    if (!writeDraft(PANEL_MODULE, next)) {
+    if (!replaceDraft(PANEL_MODULE, next, 'Teile aus dem Korpus übernommen')) {
       setSent('Übergabe fehlgeschlagen: Der lokale Speicher ist nicht verfügbar.');
       return;
     }

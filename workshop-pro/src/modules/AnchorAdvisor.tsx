@@ -13,7 +13,7 @@ import { addListItem, createShopList, FREE_SOURCE, shoppingStore } from '../stor
 import { useModuleState } from '../store/useModuleState';
 import { Anchor3D, Lever3D } from '../ui/Anchor3D';
 import { StepLabel } from '../ui/CalcPicker';
-import { Card, Errors, Notice, NumField, Stat, Steps } from '../ui/components';
+import { Card, Errors, Notice, NumField, SaveBar, Stat, Steps } from '../ui/components';
 import { reward } from '../ui/reward';
 import { MeshPortrait } from '../ui/BitPortrait';
 import { buildAnchor } from '../ui/parts';
@@ -34,8 +34,9 @@ const n1 = (v: number) => String(v).replace('.', ',');
  * (`planFixings`, änderbar) → fischer-Vorschläge mit 3D-Skizze → Bohrloch und Schraube → Datenblattwert vergleichen.
  * Der Befestigungsberater im Einkaufszettel ist die kompakte Ansicht desselben Ablaufs (FixingAdvisor).
  */
+export const ANCHOR_MODULE = 'duebel-berater';
 export function AnchorAdvisor() {
-  const { state: s, patch } = useModuleState<AdvisorState>('duebel-berater', DEFAULTS);
+  const { state: s, patch } = useModuleState<AdvisorState>(ANCHOR_MODULE, DEFAULTS);
   const [shopped, setShopped] = useState<{ id: string; names: string[] } | null>(null);
   const wall = WALLS.find((w) => w.id === s.wall) ?? WALLS[0];
   const res = useMemo(() => planObject(s, wall.id), [s, wall.id]);
@@ -220,6 +221,7 @@ export function AnchorAdvisor() {
             : <Notice kind="error">Zu viel: {fmt(check.usage, 0)} % der empfohlenen Last. Mehr Befestigungspunkte, einen größeren Dübel oder Einkleben wählen.</Notice>)}
         </Card>
       )}
+      <SaveBar moduleId={ANCHOR_MODULE} defaultTitle="Dübel-Berater" input={s} />
     </>
   );
 }

@@ -120,6 +120,10 @@ export const SAVED_ROUTES: Record<string, { path: string; label: string }> = {
   kalkulation: { path: '/kalkulation', label: 'Kalkulation' },
   leitung: { path: '/haustechnik?reiter=leitung', label: 'Leitungsdimensionierung' },
   verbindungen: { path: '/holzverbindungen', label: 'Holzverbindung' },
+  unterkonstruktion: { path: '/unterkonstruktion', label: 'Unterkonstruktion' },
+  profilbiegen: { path: '/profil-biegen', label: 'Profil biegen' },
+  klemmen: { path: '/haustechnik?reiter=verbinden', label: 'Klemmen & Crimpen' },
+  'duebel-berater': { path: '/gewinde?teil=duebel', label: 'Dübel-Berater' },
 };
 
 /**

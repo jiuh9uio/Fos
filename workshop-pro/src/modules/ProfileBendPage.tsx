@@ -4,7 +4,7 @@ import { Play, Printer, RotateCcw } from 'lucide-react';
 import { bendCorner, profileBend, profileFaces, type BendInput, type Face, type FlangeSide, type ProfileKind } from '../calc/profileBend';
 import { fmt } from '../core/num';
 import { useModuleState } from '../store/useModuleState';
-import { Card, NumField, Notice, PageHeader, Stat } from '../ui/components';
+import { Card, NumField, Notice, PageHeader, SaveBar, Stat } from '../ui/components';
 import { reward } from '../ui/reward';
 import { printPlan } from './JointTemplate';
 import './profilebend.css';
@@ -267,6 +267,7 @@ export default function ProfileBendPage() {
           <PrintTemplate input={input} res={res} />
         </>
       )}
+      <SaveBar moduleId={PROFILE_MODULE} defaultTitle="Profil biegen" input={s} />
       <p className="no-print"><button className="btn ghost" onClick={() => reset()}><RotateCcw size={16} /> Zurücksetzen</button></p>
     </>
   );
