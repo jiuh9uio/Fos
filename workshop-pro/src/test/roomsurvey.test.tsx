@@ -56,6 +56,7 @@ describe('Genaues Raumaufmaß', () => {
     const { container, getByRole, getByLabelText } = render(<MemoryRouter initialEntries={['/projekte?neu=1']}><ProjectsPage /></MemoryRouter>);
     fireEvent.click(container.querySelector('[data-tile="raum"]')!);
     fireEvent.click(getByRole('button', { name: /Weiter/ }));
+    fireEvent.click(container.querySelector('[data-tile="b-boden"]')!);
     fireEvent.click(container.querySelector('[data-tile="boden"]')!);
     fireEvent.click(getByRole('button', { name: /Weiter/ })); // Bereich: ganzer Raum
     fireEvent.click(getByRole('button', { name: /Weiter/ }));

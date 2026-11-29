@@ -92,3 +92,58 @@ export function wallAreaByHeights(walls: number[], heights: number[]): number | 
   if (heights.length !== walls.length || !heights.every((h) => h > 0)) return null;
   return walls.reduce((s, w, i) => s + (w * heights[i]) / 1e6, 0);
 }
+
+/* ---------- Geführtes Aufmaß: Maß für Maß mit Beispielskizze ---------- */
+
+/** Beispielräume zum Erklären (mm). Ecken der Reihe nach A, B, C …, im Uhrzeigersinn auf dem Bildschirm. */
+export const SURVEY_SHAPES: { id: string; label: string; text: string; pts: Pt[] }[] = [
+  { id: 'rechteck', label: 'Viereckig', text: '4 Ecken – auch wenn er etwas schief ist', pts: [{ x: 0, y: 0 }, { x: 4200, y: 0 }, { x: 4200, y: 3200 }, { x: 0, y: 3200 }] },
+  { id: 'schraeg', label: 'Eine Ecke abgeschrägt', text: '5 Ecken – z. B. Raum, der sich verjüngt', pts: [{ x: 0, y: 0 }, { x: 3400, y: 0 }, { x: 4600, y: 1100 }, { x: 4600, y: 3200 }, { x: 0, y: 3200 }] },
+  { id: 'l', label: 'L-Form', text: '6 Ecken, eine davon zeigt nach innen', pts: [{ x: 0, y: 0 }, { x: 4400, y: 0 }, { x: 4400, y: 2000 }, { x: 2600, y: 2000 }, { x: 2600, y: 3600 }, { x: 0, y: 3600 }] },
+  { id: 'u', label: 'Mit Nische', text: '8 Ecken – z. B. Erker oder Nische', pts: [{ x: 0, y: 0 }, { x: 4800, y: 0 }, { x: 4800, y: 3400 }, { x: 3300, y: 3400 }, { x: 3300, y: 2600 }, { x: 1500, y: 2600 }, { x: 1500, y: 3400 }, { x: 0, y: 3400 }] },
+];
+
+export type SurveyStep = { kind: 'wall' | 'diag' | 'check' | 'height'; i: number; from: number; to: number; label: string; tip: string };
+/** Reihenfolge der Messungen: alle Wände rundherum, dann die Diagonalen von Ecke A, beim Viereck die Kontrolle B–D, zuletzt die Höhe. */
+export function surveySteps(n: number): SurveyStep[] {
+  const out: SurveyStep[] = [];
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    out.push({ kind: 'wall', i, from: i, to: j, label: `Wand von ${cornerName(i)} nach ${cornerName(j)}`, tip: i === 0 ? `Laser in Ecke ${cornerName(i)} an die Wand halten und auf Ecke ${cornerName(j)} zielen – knapp über dem Boden, wo nichts im Weg steht.` : `Weiter im Kreis: von Ecke ${cornerName(i)} zu Ecke ${cornerName(j)}.` });
+  }
+  for (let k = 2; k < n - 1; k++) out.push({ kind: 'diag', i: k - 2, from: 0, to: k, label: `Schräg durch den Raum: von ${cornerName(0)} nach ${cornerName(k)}`, tip: `Diese Diagonale legt die Winkel fest – so wird auch ein schiefer Raum genau. Von Ecke A quer zu Ecke ${cornerName(k)}.` });
+  if (n === 4) out.push({ kind: 'check', i: 0, from: 1, to: 3, label: 'Kontrolle: von B nach D', tip: 'Die zweite Diagonale prüft die Messung. Wer sie nicht messen kann, überspringt sie.' });
+  out.push({ kind: 'height', i: 0, from: -1, to: -1, label: 'Raumhöhe', tip: 'Vom Boden senkrecht zur Decke – mitten im Raum.' });
+  return out;
+}
+
+/** Leeres Aufmaß für n Ecken (Werte 0 = noch nicht gemessen). */
+export const emptySurvey = (n: number): Survey => ({ walls: Array(n).fill(0), diags: Array(Math.max(0, n - 3)).fill(0), flips: Array(n).fill(false), check: 0, heights: [] });
+
+/**
+ * Einspringende Ecken (L-Form, Nische) richtig legen: alle Kombinationen durchprobieren und die nehmen, deren
+ * nach innen zeigende Ecken zum gewählten Beispielraum passen; sonst die erste, die einen gültigen Raum ergibt.
+ */
+export function autoFlips(s: Survey, reflex: number[]): Survey | null {
+  const n = s.walls.length, free = n - 2, want = new Set(reflex);
+  let first: Survey | null = null;
+  for (let m = 0; m < 1 << Math.min(free, 12); m++) {
+    const flips = Array.from({ length: n }, (_, k) => k >= 2 && ((m >> (k - 2)) & 1) === 1);
+    const t = { ...s, flips };
+    try {
+      const r = surveyPolygon(t);
+      const got = r.angles.map((a, k) => (a > 180 ? k : -1)).filter((k) => k >= 0);
+      if (got.length === want.size && got.every((k) => want.has(k))) return t;
+      first ??= t;
+    } catch { /* ungültig */ }
+  }
+  return first;
+}
+/** Nach innen zeigende Ecken eines Beispielraums. */
+export function reflexCorners(pts: Pt[]): number[] {
+  const n = pts.length;
+  let twice = 0;
+  for (let i = 0; i < n; i++) twice += pts[i].x * pts[(i + 1) % n].y - pts[(i + 1) % n].x * pts[i].y;
+  const o = Math.sign(twice);
+  return pts.map((p, i) => { const a = pts[(i + n - 1) % n], b = pts[(i + 1) % n]; return Math.sign((p.x - a.x) * (b.y - p.y) - (p.y - a.y) * (b.x - p.x)) === -o ? i : -1; }).filter((i) => i >= 0);
+}

@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.84.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.85.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -393,3 +393,8 @@ Alle 39 Seiten im Browser (Handy hell, Tablet dunkel) geprüft; dazu zwei Code-P
 
 - Konfigurator „Raum sanieren“: Die Auswahl „Was willst du sanieren?“ kommt direkt nach der Projektart. Flächen (Boden, Wände, Decke, Tapete, **Wandfliesen**, Sockel, Verkleidung, abgehängte Decke, Trennwand) und **Ausstattung** ohne Vermessen (Türen, Fenster, Silikonfugen, Steckdosen/Schalter/Leuchten, Heizkörper – je mit Anleitung bzw. Klemmen und Elektroprüfung). Bereich, Skizze und Maße folgen nur, wenn eine Flächenarbeit dabei ist (`worksNeedArea`); sonst hat das Projekt keinen Raum-Grundriss.
 - Ablauf: jede gewählte Arbeit ist ein eigener Schritt (z. B. Boden planen, Wandfarbe berechnen, Steckdosen …), Stand aus Rechner/Einkaufsliste oder der abgehakten Aufgabe; Vermessen und Raum speichern nur bei Flächenarbeiten, Zuschnitt nur bei Boden, Verkleidung, Decke abhängen, Trennwand.
+
+## 0.85.0 – Raum sanieren zweistufig, Raum geführt vermessen
+
+- **Zweistufige Auswahl** (`ROOM_AREAS`): erst die Bereiche antippen (Boden, Wände, Decke, Türen & Fenster, Bad & Fugen, Elektro, Heizung), darunter fragt die App je Bereich nach, was dort gemacht wird (z. B. Wände: streichen, tapezieren, Wandfliesen, verkleiden, Löcher und Risse spachteln, Trennwand). Bereiche mit nur einer Arbeit wählen sie direkt. Weiter geht es erst, wenn jeder gewählte Bereich mindestens eine Arbeit hat; unten steht, was gewählt ist und ob vermessen wird. Neue Arbeit „Löcher und Risse spachteln“ (Anleitung).
+- **Raum genau vermessen – Schritt für Schritt** (`GuidedSurvey`, `surveySteps`, `autoFlips` in `calc/roomSurvey.ts`): Form wählen (viereckig, eine Ecke abgeschrägt, L-Form, mit Nische oder beliebig viele Ecken) – dann fragt die App Maß für Maß („Miss jetzt: Wand von A nach B“), die Strecke leuchtet in der Beispielskizze, schon gemessene Wände stehen dran. Reihenfolge: Wände rundherum, Diagonalen von A, beim Viereck die Kontrolle B–D (überspringbar), Raumhöhe. Mit verbundenem Laser springt es nach jeder Messung von selbst weiter. Einspringende Ecken (L-Form, Nische) werden automatisch richtig gelegt; passen die Maße nicht zusammen, kann man jedes einzeln ändern. Im Projekt-Assistenten (Raum skizzieren) und im Grundriss-Zeichner (legt den Raum auf der Etage an).

@@ -65,7 +65,9 @@ describe('Projekt-Konfigurator: Ablauf', () => {
     // zuerst: was wird saniert?
     expect(container.querySelector('[data-step="arbeiten"]')).not.toBeNull();
     expect((getByRole('button', { name: /Weiter/ }) as HTMLButtonElement).disabled).toBe(true); // erst etwas auswählen
+    fireEvent.click(container.querySelector('[data-tile="b-waende"]')!);
     fireEvent.click(container.querySelector('[data-tile="waende"]')!);
+    fireEvent.click(container.querySelector('[data-tile="b-boden"]')!);
     fireEvent.click(container.querySelector('[data-tile="boden"]')!);
     fireEvent.click(getByRole('button', { name: /Weiter/ }));
     expect(container.querySelector('[data-step="bereich"]')).not.toBeNull(); // ganzer Raum ist vorgewählt
@@ -90,8 +92,10 @@ describe('Projekt-Konfigurator: Ablauf', () => {
     const { container, getByRole } = render(<MemoryRouter initialEntries={['/projekte?neu=1']}><ProjectsPage /></MemoryRouter>);
     fireEvent.click(container.querySelector('[data-tile="raum"]')!);
     fireEvent.click(getByRole('button', { name: /Weiter/ }));
+    fireEvent.click(container.querySelector('[data-tile="b-oeffnungen"]')!);
+    expect((getByRole('button', { name: /Weiter/ }) as HTMLButtonElement).disabled).toBe(true); // Nachfrage: was an Türen/Fenstern?
     fireEvent.click(container.querySelector('[data-tile="tueren"]')!);
-    fireEvent.click(container.querySelector('[data-tile="silikon"]')!);
+    fireEvent.click(container.querySelector('[data-tile="b-bad"]')!); // nur eine Arbeit – direkt gewählt
     fireEvent.click(getByRole('button', { name: /Weiter/ }));
     expect(container.querySelector('[data-step="fertig"]')).not.toBeNull();
     fireEvent.click(getByRole('button', { name: /Projekt anlegen/ }));

@@ -12,10 +12,10 @@ export function surveyPlan(r: SurveyResult): FloorPlan {
   return { rooms: [{ id: 'aufmass', name: 'Raum', x: 0, y: 0, w: Math.max(...xs) - x, h: Math.max(...ys) - y, pts }], cutouts: [] };
 }
 
-type Focus = { kind: 'wall' | 'diag' | 'check'; i: number } | null;
+export type Focus = { kind: 'wall' | 'diag' | 'check'; i: number } | null;
 
 /** Zeichnung des Aufmaßes: Wände mit Länge, Diagonalen gestrichelt, echte Eckwinkel; das gerade bearbeitete Maß leuchtet. */
-function SurveySvg({ s, r, focus }: { s: Survey; r: SurveyResult; focus: Focus }) {
+export function SurveySvg({ s, r, focus }: { s: Survey; r: SurveyResult; focus: Focus }) {
   const n = r.pts.length;
   const xs = r.pts.map((p) => p.x), ys = r.pts.map((p) => p.y);
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);

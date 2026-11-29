@@ -8,6 +8,7 @@ import { useFloors } from '../store/floors';
 import { addRoom, useRooms } from '../store/rooms';
 import { setFloorRooms, useSketches } from '../store/sketches';
 import { Card, Field, Notice, NumInput, PageHeader } from '../ui/components';
+import { GuidedSurvey } from './GuidedSurvey';
 import './sketch.css';
 
 export const SKETCH_MODULE = 'grundriss';
@@ -156,6 +157,7 @@ export default function SketchPage() {
   const [len, setLen] = useState(4000), [turn, setTurn] = useState(90), [dir, setDir] = useState(0), [custom, setCustom] = useState(false);
   const [rw, setRw] = useState(4000), [rd, setRd] = useState(3000);
   const [msg, setMsg] = useState<string | null>(null);
+  const [guided, setGuided] = useState(false);
   const sel = rooms.find((r) => r.id === selId) ?? null;
 
   // Laser-Aufmaß: jede Messung im Längenfeld fügt sofort die Wand an (Knick wie eingestellt), der Cursor bleibt im Feld
@@ -224,6 +226,8 @@ export default function SketchPage() {
 
       <div className="sk-panels no-print">
         <Card title={draft.length ? `Neuer Raum – ${draft.length} ${draft.length === 1 ? 'Ecke' : 'Ecken'}` : 'Wand für Wand eingeben'}>
+          {guided ? <GuidedSurvey onCancel={() => setGuided(false)} onDone={(r) => { const p0 = startPoint(); const x0 = Math.min(...r.pts.map((q) => q.x)), y0 = Math.min(...r.pts.map((q) => q.y)); const pts = r.pts.map((q) => ({ x: q.x - x0 + p0.x, y: q.y - y0 + p0.y })); setGuided(false); finish(pts); setView(fitView([...rooms, { pts }])); }} /> : <>
+          <button type="button" className="btn primary" data-guided-start onClick={() => { setGuided(true); setDraft([]); }}>Raum genau vermessen – Schritt für Schritt</button>
           <p className="small muted">Genau wie beim Aufmaß: an einer Ecke anfangen, Wand messen (auch mit dem Laser), Knick zur nächsten Wand angeben, weiter. Die letzte Wand schließt der Raum selbst.</p>
           <div className="form-grid">
             <Field label="Länge der Wand"><NumInput length ariaLabel="Länge der Wand" value={len} onChange={setLen} /></Field>
@@ -254,6 +258,7 @@ export default function SketchPage() {
             </div>
             <button className="btn" disabled={!(rw > 0 && rd > 0)} onClick={() => { const p = startPoint(); finish(rectRoom(p.x, p.y, rw, rd)); setView(fitView([...rooms, { pts: rectRoom(p.x, p.y, rw, rd) }])); }}><Plus size={16} /> Rechteck einfügen</button>
           </details>
+          </>}
         </Card>
 
         {sel && (

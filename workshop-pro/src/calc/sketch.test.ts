@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { surveyPolygon } from './roomSurvey';
 import { checkRoom, closingWall, interiorAngles, nextPoint, rectRoom, roomArea, roomPerimeter, setCornerAngle, setWallLength, sketchToPlan, snapPoint, wallsOf } from './sketch';
 import { planGeometry } from './floorplan';
 
@@ -71,5 +72,25 @@ describe('Grundriss: Wände und Winkel', () => {
     const g = planGeometry(sketchToPlan({ id: 's', name: 'Flur', pts: t, height: 2500 }), 0);
     close(g.area, roomArea(t), 1);
     close(g.perimeter, roomPerimeter(t), 1);
+  });
+});
+
+import { autoFlips, emptySurvey, reflexCorners, SURVEY_SHAPES, surveySteps } from './roomSurvey';
+describe('Geführtes Aufmaß', () => {
+  it('Reihenfolge: Wände rundherum, Diagonalen ab A, Kontrolle beim Viereck, dann Höhe', () => {
+    expect(surveySteps(4).map((s) => s.label)).toEqual(['Wand von A nach B', 'Wand von B nach C', 'Wand von C nach D', 'Wand von D nach A', 'Schräg durch den Raum: von A nach C', 'Kontrolle: von B nach D', 'Raumhöhe']);
+    expect(surveySteps(6).filter((s) => s.kind === 'diag').map((s) => s.to)).toEqual([2, 3, 4]);
+  });
+  it('L-Form: die nach innen zeigende Ecke wird von selbst richtig gelegt', () => {
+    const L = SURVEY_SHAPES.find((x) => x.id === 'l')!.pts;
+    expect(reflexCorners(L)).toEqual([3]);
+    const s = emptySurvey(6);
+    // Maße des Beispielraums
+    s.walls = L.map((p, i) => Math.round(Math.hypot(L[(i + 1) % 6].x - p.x, L[(i + 1) % 6].y - p.y)));
+    s.diags = [2, 3, 4].map((k) => Math.round(Math.hypot(L[k].x, L[k].y)));
+    const t = autoFlips(s, [3])!;
+    const r = surveyPolygon(t);
+    expect(Math.round(r.area / 1e4) / 100).toBe(12.96);
+    expect(r.angles.filter((a) => a > 180)).toHaveLength(1);
   });
 });

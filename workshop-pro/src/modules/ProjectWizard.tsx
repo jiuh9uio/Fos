@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
-import { AppWindow, ArrowLeft, ArrowRight, Armchair, BrickWall, Check, DoorOpen, Droplets, Fence, Flame, Grid2x2, House, Layers, PaintRoller, Plus, Rows3, Search, Sparkles, Trash2, Trees, Wrench, Zap, type LucideIcon } from 'lucide-react';
+import { AppWindow, ArrowLeft, ArrowRight, Armchair, BrickWall, Check, DoorOpen, Droplets, Fence, Flame, Grid2x2, House, Layers, PaintRoller, Plus, Ruler, Rows3, Search, Sparkles, Trash2, Trees, Wrench, Zap, type LucideIcon } from 'lucide-react';
 import { attempt } from './FloorShared';
 import { PlanSvg, type PlanEdit } from './FloorPlanner';
 import { planGeometry, PLAN_TEMPLATES, type FloorPlan, type PlanRect } from '../calc/floorplan';
-import { draftsFor, worksNeedArea, type StepAction, ELEKTRO_GUIDE, guidedSteps, KIND_SUBS, kindHasRoom, paintWorks, PROJECT_KINDS, roomFigures, ROOM_WORKS, type Opening, type ProjectKind, type RoomSpec, type RoomWork, type WizardChoice } from '../calc/projectWizard';
+import { draftsFor, worksNeedArea, ROOM_AREAS, type StepAction, ELEKTRO_GUIDE, guidedSteps, KIND_SUBS, kindHasRoom, paintWorks, PROJECT_KINDS, roomFigures, ROOM_WORKS, type Opening, type ProjectKind, type RoomSpec, type RoomWork, type WizardChoice } from '../calc/projectWizard';
 import { ProjectPic } from './projectPics';
 import type { ReactNode } from 'react';
 import { fmt, uid } from '../core/num';
@@ -13,11 +13,13 @@ import { useRooms } from '../store/rooms';
 import { Card, Field, Notice, NumInput, Stat } from '../ui/components';
 import { reward } from '../ui/reward';
 import { RoomSurvey, surveyPlan } from './RoomSurvey';
+import { GuidedSurvey } from './GuidedSurvey';
 import { defaultSurvey, surveyPolygon } from '../calc/roomSurvey';
 import './projectwizard.css';
 
 const KIND_ICON: Record<ProjectKind, LucideIcon> = { raum: House, streichen: PaintRoller, verkleiden: Rows3, moebel: Armchair, reparatur: Wrench, elektro: Zap, trockenbau: BrickWall, aussen: Trees, technik: Flame, sonstiges: Sparkles };
-const WORK_ICON: Record<RoomWork, LucideIcon> = { boden: Grid2x2, waende: PaintRoller, decke: Layers, tapete: Rows3, sockel: Fence, verkleiden: Rows3, abhaengen: Layers, trennwand: BrickWall, wandfliesen: Grid2x2, tueren: DoorOpen, fenster: AppWindow, silikon: Droplets, elektro: Zap, heizung: Flame };
+const AREA_ICON: Record<string, LucideIcon> = { boden: Grid2x2, waende: PaintRoller, decke: Layers, oeffnungen: DoorOpen, bad: Droplets, elektro: Zap, heizung: Flame };
+const WORK_ICON: Record<RoomWork, LucideIcon> = { boden: Grid2x2, waende: PaintRoller, decke: Layers, tapete: Rows3, sockel: Fence, verkleiden: Rows3, abhaengen: Layers, trennwand: BrickWall, wandfliesen: Grid2x2, tueren: DoorOpen, fenster: AppWindow, silikon: Droplets, elektro: Zap, heizung: Flame, spachteln: PaintRoller };
 const SKETCH_TEMPLATES = PLAN_TEMPLATES.filter((t) => ['rechteck', 'l', 'bad', 'schraeg'].includes(t.key));
 const clonePlan = (p: FloorPlan): FloorPlan => ({ rooms: p.rooms.map((r) => ({ ...r, id: uid('r'), pts: r.pts?.map((q) => ({ ...q })) })), cutouts: p.cutouts.map((r) => ({ ...r, id: uid('c'), pts: r.pts?.map((q) => ({ ...q })) })) });
 
@@ -37,8 +39,12 @@ export function wizardSteps(kind: ProjectKind | null, works: RoomWork[] = []): S
 /** Raum erfassen: schnell über Vorlage + Maße, oder genau Wand für Wand mit Diagonalen (schiefe Räume). */
 export function RoomSketch({ room, onChange }: { room: RoomSpec; onChange: (r: RoomSpec) => void }) {
   const exact = !!room.survey;
+  const [guided, setGuided] = useState(false);
+  if (guided) return <GuidedSurvey height={room.height} onCancel={() => setGuided(false)} onDone={(r) => { onChange({ ...room, survey: r.survey, height: r.height, plan: surveyPlan(surveyPolygon(r.survey)) }); setGuided(false); }} />;
   return (
     <>
+      <button type="button" className="btn primary gs-start" data-guided-start onClick={() => setGuided(true)}><Ruler size={16} /> Raum genau vermessen – Schritt für Schritt</button>
+      <p className="small muted">Die App sagt dir Maß für Maß, was du messen sollst, mit Beispielskizze. Oder selbst eintragen:</p>
       <div className="choice-row" role="group" aria-label="Art der Erfassung">
         <button type="button" className={`choice-btn ${!exact ? 'on' : ''}`} aria-pressed={!exact} onClick={() => { if (!exact) return; onChange({ ...room, survey: undefined, plan: clonePlan(PLAN_TEMPLATES[0].plan) }); }}>Schnell: Form + Maße</button>
         <button type="button" className={`choice-btn ${exact ? 'on' : ''}`} aria-pressed={exact} data-exact onClick={() => { if (exact) return; const sv = defaultSurvey(4); onChange({ ...room, survey: sv, plan: surveyPlan(surveyPolygon(sv)) }); }}>Genau: Wand für Wand (schiefe Wände)</button>
@@ -129,6 +135,14 @@ export function ProjectWizard({ onDone, onCancel, preset }: { onDone: (p: Projec
   const [at, setAt] = useState(() => (!preset?.kind ? 0 : preset.sub && wizardSteps(preset.kind)[1] === 'genauer' ? 2 : 1));
   const [sub, setSub] = useState(preset?.sub ?? '');
   const [works, setWorks] = useState<RoomWork[]>(preset?.works ?? []);
+  // Raum sanieren: gewählte Bereiche (Boden, Wände …) – darunter wird gefragt, was dort gemacht wird
+  const [areas, setAreas] = useState<string[]>(() => ROOM_AREAS.filter((a) => a.works.some((w) => preset?.works?.includes(w))).map((a) => a.id));
+  const toggleArea = (id: string) => {
+    const a = ROOM_AREAS.find((x) => x.id === id)!;
+    if (areas.includes(id)) { setAreas(areas.filter((x) => x !== id)); setWorks((ws) => ws.filter((w) => !a.works.includes(w))); }
+    else { setAreas([...areas, id]); if (a.works.length === 1) setWorks((ws) => (ws.includes(a.works[0]) ? ws : [...ws, a.works[0]])); }
+  };
+  const areasOk = areas.length > 0 && areas.every((id) => ROOM_AREAS.find((a) => a.id === id)!.works.some((w) => works.includes(w)));
   // Grundriss aus dem Etagenplan übernehmen, sonst Vorlage; Türen/Fenster sind Platzhalter zum Nachmessen
   const [room, setRoom] = useState<RoomSpec>(() => ({ plan: preset?.plan ? clonePlan(preset.plan) : clonePlan(PLAN_TEMPLATES[0].plan), height: preset?.height ?? 2500, openings: [{ id: uid('o'), kind: 'tuer', w: 900, h: 2000, count: 1 }, { id: uid('o'), kind: 'fenster', w: 1200, h: 1200, count: 1 }] }));
   const [name, setName] = useState('');
@@ -164,7 +178,7 @@ export function ProjectWizard({ onDone, onCancel, preset }: { onDone: (p: Projec
   })();
   const suggested = zonePrefix + suggestedBase;
 
-  const canNext = step === 'bereich' ? (kind === 'verkleiden' ? zoneW > 0 && zoneH > 0 : scope === 'ganz' || !!zoneName.trim()) : step === 'art' ? !!kind : step === 'skizze' ? (room.survey ? !attempt(() => surveyPolygon(room.survey!)).error : !!attempt(() => planGeometry(room.plan, 0)).value) : step === 'masse' ? !!figs.value : step === 'arbeiten' ? works.length > 0 : step === 'genauer' ? !!sub : true;
+  const canNext = step === 'bereich' ? (kind === 'verkleiden' ? zoneW > 0 && zoneH > 0 : scope === 'ganz' || !!zoneName.trim()) : step === 'art' ? !!kind : step === 'skizze' ? (room.survey ? !attempt(() => surveyPolygon(room.survey!)).error : !!attempt(() => planGeometry(room.plan, 0)).value) : step === 'masse' ? !!figs.value : step === 'arbeiten' ? (kind === 'raum' ? areasOk : works.length > 0) : step === 'genauer' ? !!sub : true;
   const next = () => { if (canNext && at < steps.length - 1) { setAt(at + 1); reward('tick'); window.scrollTo({ top: 0 }); } };
   const back = () => { if (at > 0) setAt(at - 1); else onCancel(); };
   const create = () => {
@@ -223,12 +237,17 @@ export function ProjectWizard({ onDone, onCancel, preset }: { onDone: (p: Projec
       )}
 
       {step === 'arbeiten' && (
-        <Card title="Was willst du sanieren?">
-          <p className="muted">Mehrere antippen – jede Arbeit bekommt im Ablauf ihren eigenen Schritt.</p>
-          <h3 className="sub-h">Flächen <span className="muted small">– dafür wird der Raum einmal vermessen, die Maße gehen in die Rechner</span></h3>
-          <Tiles multi items={ROOM_WORKS.filter((w) => w.area).map((w) => ({ id: w.id, label: w.label, text: w.text, icon: WORK_ICON[w.id], extra: preset?.plan && figs.value ? w.uses(figs.value) : undefined }))} value={works} onPick={(id) => setWorks((ws) => (ws.includes(id) ? ws.filter((x) => x !== id) : [...ws, id]))} />
-          <h3 className="sub-h">Ausstattung <span className="muted small">– ohne Vermessen, nach Anleitung</span></h3>
-          <Tiles multi items={ROOM_WORKS.filter((w) => !w.area).map((w) => ({ id: w.id, label: w.label, text: w.text, icon: WORK_ICON[w.id] }))} value={works} onPick={(id) => setWorks((ws) => (ws.includes(id) ? ws.filter((x) => x !== id) : [...ws, id]))} />
+        <Card title="Was willst du im Raum sanieren?">
+          <p className="muted">Einen oder mehrere Bereiche antippen – darunter fragt die App, was dort genau gemacht wird.</p>
+          <Tiles multi items={ROOM_AREAS.map((a) => ({ id: `b-${a.id}`, label: a.label, text: a.text, icon: AREA_ICON[a.id] ?? Sparkles }))} value={areas.map((x) => `b-${x}`)} onPick={(id) => toggleArea(id.slice(2))} />
+          {ROOM_AREAS.filter((a) => areas.includes(a.id) && a.works.length > 1).map((a) => (
+            <section key={a.id} className="pw-sub" data-area={a.id}>
+              <h3 className="sub-h">{a.question}</h3>
+              <Tiles multi items={a.works.map((id) => { const w = ROOM_WORKS.find((x) => x.id === id)!; return { id: w.id, label: w.label, text: w.text, icon: WORK_ICON[w.id], extra: preset?.plan && figs.value && w.area ? w.uses(figs.value) : undefined }; })} value={works} onPick={(id) => setWorks((ws) => (ws.includes(id) ? ws.filter((x) => x !== id) : [...ws, id]))} />
+              {!a.works.some((w) => works.includes(w)) && <p className="small muted">Bitte mindestens eins antippen.</p>}
+            </section>
+          ))}
+          {works.length > 0 && <p className="small muted" data-works-summary>Gewählt: {works.map((w) => ROOM_WORKS.find((x) => x.id === w)!.label).join(', ')}{worksNeedArea(works) ? ' – als Nächstes wird der Raum vermessen.' : ' – ohne Vermessen.'}</p>}
         </Card>
       )}
 

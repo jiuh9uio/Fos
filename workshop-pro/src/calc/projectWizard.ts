@@ -109,7 +109,7 @@ export function roomFigures(r: RoomSpec): RoomFigures {
 }
 
 /** Was im Raum gemacht werden soll. */
-export type RoomWork = 'boden' | 'waende' | 'decke' | 'tapete' | 'sockel' | 'verkleiden' | 'abhaengen' | 'trennwand' | 'wandfliesen' | 'tueren' | 'fenster' | 'silikon' | 'elektro' | 'heizung';
+export type RoomWork = 'boden' | 'waende' | 'decke' | 'tapete' | 'sockel' | 'verkleiden' | 'abhaengen' | 'trennwand' | 'wandfliesen' | 'tueren' | 'fenster' | 'silikon' | 'elektro' | 'heizung' | 'spachteln';
 /**
  * Was im Raum saniert wird. area = braucht die Raummaße (Grundriss, Höhe, Türen und Fenster); die übrigen
  * Arbeiten (Türen, Fenster, Fugen, Elektro, Heizkörper) gehen ohne Vermessen nach Anleitung.
@@ -124,12 +124,27 @@ export const ROOM_WORKS: { id: RoomWork; label: string; text: string; area: bool
   { id: 'verkleiden', label: 'Wand verkleiden (Paneele)', text: 'Unterkonstruktion und Paneele', area: true, uses: (f) => `${round(f.length)} m längste Wand` },
   { id: 'abhaengen', label: 'Decke abhängen', text: 'Trockenbau-Decke', area: true, uses: (f) => `${round(f.length)} × ${round(f.width)} m` },
   { id: 'trennwand', label: 'Trennwand einziehen', text: 'Ständerwand', area: true, uses: () => 'Trockenbau' },
+  { id: 'spachteln', label: 'Löcher und Risse spachteln', text: 'Vor dem Streichen oder Tapezieren', area: false, uses: () => 'nach Anleitung' },
   { id: 'tueren', label: 'Türen', text: 'Einstellen, kürzen, Zarge tauschen', area: false, uses: () => 'nach Anleitung' },
   { id: 'fenster', label: 'Fenster', text: 'Dichtungen, Rollladengurt', area: false, uses: () => 'nach Anleitung' },
   { id: 'silikon', label: 'Silikonfugen', text: 'Dusche, Wanne, Waschtisch, Küche', area: false, uses: () => 'nach Anleitung' },
   { id: 'elektro', label: 'Steckdosen, Schalter, Leuchten', text: 'Tauschen oder neu anschließen', area: false, uses: () => 'Klemmen und Prüfung' },
   { id: 'heizung', label: 'Heizkörper', text: 'Entlüften, Thermostat, tauschen', area: false, uses: () => 'nach Anleitung' },
 ];
+/**
+ * Bereiche eines Raums für die zweistufige Auswahl: erst den Bereich antippen (Boden, Wände …), dann darunter,
+ * was dort gemacht wird. Bereiche mit nur einer Arbeit wählen diese direkt.
+ */
+export const ROOM_AREAS: { id: string; label: string; text: string; question: string; works: RoomWork[] }[] = [
+  { id: 'boden', label: 'Boden', text: 'Neuer Belag, Sockelleisten', question: 'Was wird am Boden gemacht?', works: ['boden', 'sockel'] },
+  { id: 'waende', label: 'Wände', text: 'Streichen, tapezieren, fliesen, verkleiden', question: 'Was wird an den Wänden gemacht?', works: ['waende', 'tapete', 'wandfliesen', 'verkleiden', 'spachteln', 'trennwand'] },
+  { id: 'decke', label: 'Decke', text: 'Streichen oder abhängen', question: 'Was wird an der Decke gemacht?', works: ['decke', 'abhaengen'] },
+  { id: 'oeffnungen', label: 'Türen & Fenster', text: 'Einstellen, abdichten, tauschen', question: 'Was wird an Türen und Fenstern gemacht?', works: ['tueren', 'fenster'] },
+  { id: 'bad', label: 'Bad & Fugen', text: 'Silikonfugen erneuern', question: '', works: ['silikon'] },
+  { id: 'elektro', label: 'Elektro', text: 'Steckdosen, Schalter, Leuchten', question: '', works: ['elektro'] },
+  { id: 'heizung', label: 'Heizung', text: 'Heizkörper entlüften oder tauschen', question: '', works: ['heizung'] },
+];
+
 /** Brauchen die gewählten Arbeiten die Raummaße? */
 export const worksNeedArea = (works: RoomWork[] = []) => works.some((w) => ROOM_WORKS.find((x) => x.id === w)?.area);
 const round = (v: number) => (Math.round(v * 100) / 100).toLocaleString('de-DE');
@@ -183,6 +198,7 @@ function rawSteps(c: WizardChoice): GuidedStep[] {
         fenster: { title: 'Fenster abdichten', hint: 'Dichtungen erneuern, Rollladengurt prüfen.', path: '/anleitungen?id=fensterdichtung' },
         silikon: { title: 'Silikonfugen erneuern', hint: 'Alte Fuge raus, reinigen, neu ziehen.', path: '/anleitungen?id=silikonfuge' },
         elektro: { title: 'Steckdosen, Schalter, Leuchten', hint: 'Nur als Elektrofachkraft: freischalten, Klemmen und Aderendhülsen passend zum Querschnitt.', path: '/haustechnik?reiter=verbinden' },
+        spachteln: { title: 'Löcher und Risse spachteln', hint: 'Spachteln, schleifen, grundieren.', path: '/anleitungen?id=loch-spachteln' },
         heizung: { title: 'Heizkörper prüfen', hint: 'Entlüften, Thermostatkopf, ggf. tauschen.', path: '/anleitungen?id=heizkoerper-entlueften' },
       };
       for (const w of works) out.push(map[w]);
