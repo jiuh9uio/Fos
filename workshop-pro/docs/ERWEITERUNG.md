@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.91.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.92.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -434,3 +434,10 @@ Alle 39 Seiten im Browser (Handy hell, Tablet dunkel) geprüft; dazu zwei Code-P
 - **Material** (`BATTEN_MATERIALS`): Holz (Latten 24 × 48, 30 × 50, 40 × 60), Aluminium (Maß vom Systemhersteller), Metall/CD-Profil 60 × 27, WPC/Kunststoff (Maß vom Hersteller) – mit Hinweis zur Befestigung an der Wand und der Paneele darauf; Lieferlängen je Material als veränderbare Beispielwerte; Einkaufsliste heißt je Material („CD-Profil …“, „Alu-Profil …“); 3D in Materialfarbe.
 - **Befestigung**: Befestigungen je Latte automatisch nach Abstand oder als feste Anzahl mit Plus/Minus (`fixCount`, gleichmäßig zwischen den Randabständen); Schraubendurchmesser wählbar, Schraubenlänge automatisch (Lattendicke + Verankerungstiefe) oder eigene Länge – beides im Einkauf („Holzschrauben 6 × 70 mm“).
 - **Je Wand**: eigener Lattenabstand nur für diese Wand; „Latten einzeln setzen“ übernimmt die aktuellen Lagen als Liste (Höhe bzw. Abstand vom Rand) – einzeln ändern, entfernen, „Latte in die größte Lücke“, zurück auf automatisch. Randlatten und Latten an Öffnungen bleiben immer (`manualPositions`).
+
+## 0.92.0 – Frei einstellen überall, Gewicht und Befestigungs-Prüfung
+
+- **Gewicht je m²** (`calc/surfaceWeight.ts`): Verkleidungen (Fichte, Lärche, MDF, Span, OSB, Multiplex, Gipskarton, Fliese, WPC, Alu; Hohlprofile nur per Herstellerangabe) mit Rohdichte-Spannen als Richtwerte → Flächengewicht aus der Dicke. In der Unterkonstruktion: Gesamtgewicht (Verkleidung + Latten), Last je Befestigung und – wenn der Nutzer die zulässige Last je Befestigung aus dem Dübel-Datenblatt einträgt – Ampel „reicht / knapp (ab 80 %) / zu wenig“ mit der nötigen Mindestanzahl. Ohne Datenblattwert nur die Last je Punkt, keine Tragfähigkeitsaussage.
+- **Gemeinsamer Baustein „einzeln setzen“** (`calc/positions.ts`, `ui/PositionList.tsx`): automatische Lagen übernehmen, einzeln ändern, löschen, „in die größte Lücke“, zurück auf automatisch; `SizeList` für Teilmaße (leeres Feld teilt sich den Rest).
+- Eingesetzt in: **Trockenbau** (Ständerabstand je Wand, Ständer einzeln; Warnung über dem gemeinsamen Höchstabstand), **Terrasse** (Balken einzeln; Warnung bei zu großem Abstand/Überstand; Plan und 3D zeichnen die echten Lagen), **Korpus** (Fachböden einzeln mit lichten Fachhöhen, ungleiche Türbreiten; Zuschnittliste je Breite), **Scharniere** (Bohrlagen einzeln), **Schubkasten** (abgestufte Blendenhöhen).
+- Noch offen aus der Durchsicht: Türlage in der Trockenbauwand, ungleiche Schwalbenschwanz-Teilung, Fugenbild der Terrassendielen.

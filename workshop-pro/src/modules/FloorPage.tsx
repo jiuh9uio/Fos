@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { PositionList } from '../ui/PositionList';
 import { useSearchParams } from 'react-router-dom';
 import { Crosshair, Printer } from 'lucide-react';
 import { deck, type DeckInput, type DeckResult } from '../calc/deck';
@@ -104,7 +105,7 @@ export function DeckSvg({ d, r }: { d: DeckInput; r: DeckResult }) {
   return (
     <svg className="sheet-svg floor-svg" viewBox={`${-pad} ${-pad} ${d.length + 2 * pad} ${Math.max(d.width, r.coveredWidth) + 2 * pad}`} role="img" aria-label={`Terrassenplan: ${r.rows} Dielenreihen auf ${r.joists} Unterkonstruktionsbalken`}>
       {Array.from({ length: r.rows }, (_, i) => <rect key={i} data-board x={0} y={i * (d.boardWidth + d.gap)} width={d.length} height={d.boardWidth} className="plank plank-A" />)}
-      {Array.from({ length: r.joists }, (_, i) => <rect key={`j${i}`} data-joist x={d.overhang + (i * span) / (r.joists - 1) - jw / 2} y={0} width={jw} height={d.width} className="joist" />)}
+      {Array.from({ length: r.joists }, (_, i) => <rect key={`j${i}`} data-joist x={(r.joistAt[i] ?? d.overhang + (i * span) / Math.max(1, r.joists - 1)) - jw / 2} y={0} width={jw} height={d.width} className="joist" />)}
       <rect x={0} y={0} width={d.length} height={d.width} className="deck-outline" />
     </svg>
   );
@@ -249,6 +250,7 @@ function Deck({ s, patch }: { s: FloorState; patch: (p: Partial<FloorState>) => 
             <NumField label="Verschnittzuschlag Dielen" unit="%" value={d.wastePercent} onChange={(v) => set({ wastePercent: v })} />
           </div>
         </details>
+        {r && <PositionList id="balken" item="Balken" where="Abstand der Balkenachse vom Terrassenanfang (in Dielenrichtung)" note="Zusätzliche Balken an Dielenstößen rechnet das Programm weiter dazu." auto={r.manual ? [] : r.joistAt} values={d.joistPositions} lo={0} hi={d.length} onChange={(v) => set({ joistPositions: v })} />}
       </Card>
       {error && <Errors errors={[error]} />}
       {r && (
@@ -259,7 +261,7 @@ function Deck({ s, patch }: { s: FloorState; patch: (p: Partial<FloorState>) => 
           <div className="stats">
             <Stat primary label="Dielen" value={r.boardsNeed} sub={`${r.rows} Reihen · ${fmt(r.runningMeters, 1)} lfm netto`} />
             <Stat primary label="Unterkonstruktion" value={`${r.joists + r.jointJoists} Balken`} sub={`je ${fmtLength(d.width, lu)} · ${fmt(r.joistMeters, 1)} lfm`} />
-            <Stat label="Achsabstand tatsächlich" value={fmtLength(r.joistSpacingActual, lu)} />
+            <Stat label={r.manual ? 'Größter Achsabstand' : 'Achsabstand tatsächlich'} value={fmtLength(r.joistSpacingActual, lu)} />
             <Stat label="Auflager" value={r.supports} sub={`${r.supportsPerJoist} je Balken`} />
             <Stat label="Schrauben" value={r.screws} sub="ohne Zuschlag" />
             <Stat label="Letzte Diele" value={fmtLength(r.lastBoardWidth, lu)} sub={r.widthExcess > 0.05 ? `Belag ${fmtLength(r.widthExcess, lu)} breiter als Sollmaß` : 'geht genau auf'} />

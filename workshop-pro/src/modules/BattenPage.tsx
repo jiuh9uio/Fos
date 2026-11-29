@@ -8,6 +8,7 @@ import { useId, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Copy, Minus, Plus, Ruler, ShoppingCart, Trash2 } from 'lucide-react';
 import { BATTEN_MATERIALS, materialOf, type BattenMaterial } from '../calc/battens';
+import { areaWeight, battenWeight, COVERINGS, fixingCheck } from '../calc/surfaceWeight';
 import { GuidedMeasure } from './GuidedMeasure';
 import { DOOR_PLAN, WALL_PLAN, WINDOW_PLAN } from '../calc/guidedMeasure';
 import {
@@ -56,6 +57,7 @@ export interface BattenState {
   material: BattenMaterial; section: SectionId; customT: number; customB: number;
   /** feste Anzahl Befestigungen je Stück (0 = nach Abstand) */ fixCount: number;
   /** Schraube: Durchmesser, eigene Länge (0 = automatisch) */ screwD: number; screwLen: number;
+  /** Verkleidung für das Gewicht (leer = eigener Wert), Dicke; zulässige Last je Befestigung laut Datenblatt (kN, 0 = nicht eingetragen) */ coverId: string; coverThick: number; allowKN: number;
   spacing: number; endGap: number; minPiece: number; counter: boolean; counterSpacing: number;
   wall: WallId; fixSpacing: number; fixEnd: number; panelWeight: number; anchorDepth: number; reserve: number;
   stocks: number[]; kerf: number;
@@ -64,7 +66,7 @@ export interface BattenState {
 export const BATTEN_DEFAULTS: BattenState = {
   walls: [{ id: 'wand-1', name: 'Wand 1', width: 3000, height: 2500, openings: [{ id: 'op-1', kind: 'tuer', width: 1000, height: 2100, x: 1000, y: 0 }] }],
   panelDir: 'senkrecht', coverWidth: 125, panelLength: 2600, perPack: 0, panelWaste: 10,
-  material: 'holz', section: 'd24x48', customT: 30, customB: 50, fixCount: 0, screwD: 6, screwLen: 0,
+  material: 'holz', section: 'd24x48', customT: 30, customB: 50, fixCount: 0, screwD: 6, screwLen: 0, coverId: '', coverThick: 12.5, allowKN: 0,
   spacing: 500, endGap: 0, minPiece: 100, counter: false, counterSpacing: 600,
   wall: 'vollstein', fixSpacing: 600, fixEnd: 100, panelWeight: 8, anchorDepth: 50, reserve: 10,
   stocks: [2500, 3000, 4000], kerf: 3,
@@ -117,6 +119,7 @@ export function sanitizeBattens(raw: unknown, d: BattenState): BattenState {
     material: BATTEN_MATERIALS.some((m) => m.id === r.material) ? (r.material as BattenMaterial) : 'holz',
     section: sectionsOf(BATTEN_MATERIALS.some((m) => m.id === r.material) ? (r.material as BattenMaterial) : 'holz').some((s) => s.id === r.section) ? (r.section as SectionId) : sectionsOf(BATTEN_MATERIALS.some((m) => m.id === r.material) ? (r.material as BattenMaterial) : 'holz')[0].id,
     fixCount: num(r.fixCount, 0), screwD: num(r.screwD, d.screwD), screwLen: num(r.screwLen, 0),
+    coverId: typeof r.coverId === 'string' && COVERINGS.some((c) => c.id === r.coverId) ? r.coverId : '', coverThick: num(r.coverThick, d.coverThick), allowKN: num(r.allowKN, 0),
     customT: num(r.customT, d.customT), customB: num(r.customB, d.customB),
     spacing: num(r.spacing, d.spacing), endGap: num(r.endGap, d.endGap), minPiece: num(r.minPiece, d.minPiece),
     counter: typeof r.counter === 'boolean' ? r.counter : d.counter, counterSpacing: num(r.counterSpacing, d.counterSpacing),
@@ -268,7 +271,10 @@ export default function BattenPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [layout, stocks.join(','), s.kerf]);
   const wood = s.wall === 'holz';
-  const weight = panels.value && isNum(s.panelWeight) ? panels.value.net * s.panelWeight : NaN;
+  // Gewicht je m²: aus Verkleidung × Dicke (oberer Richtwert) oder eigener Wert laut Hersteller
+  const aw = s.coverId ? areaWeight(s.coverId, s.coverThick) : null;
+  const perM2 = aw ? aw[1] : s.panelWeight;
+  const weight = panels.value && isNum(perM2) ? panels.value.net * perM2 : NaN;
   const advice = layout && layout.wallFixings > 0 ? attempt(() => anchorAdvice(s.wall, weight, layout.wallFixings)) : {};
   const fixQty = layout ? withReserve(layout.wallFixings, s.reserve) : 0;
   const layerQty = layout ? withReserve(layout.layerScrews, s.reserve) : 0;
@@ -278,6 +284,10 @@ export default function BattenPage() {
   const curTrag = layout?.walls[Math.max(0, walls.findIndex((w) => w.id === selId))]?.layout.layers.find((l) => l.id === 'trag')?.positions ?? [];
   const autoFix = layout ? Math.max(2, ...layout.pieces.filter((p) => p.layer === (s.counter ? 'konter' : 'trag')).map((p) => p.fixings.length)) : 2;
   const products = advice.value ? advice.value.products : [];
+  // Gesamtgewicht (Holzlatten mit Eigengewicht) und Last je Befestigung gegen den Datenblattwert
+  const battenKg = layout && s.material === 'holz' && isNum(t) && isNum(b) ? battenWeight(layout.lengthByLayer.trag + layout.lengthByLayer.konter, t, b) : 0;
+  const totalKg = isNum(weight) ? weight + battenKg : NaN;
+  const fix = layout && layout.wallFixings > 0 && isNum(totalKg) ? fixingCheck(totalKg, layout.wallFixings, s.allowKN) : null;
   const title = multi ? `Wandverkleidung, ${walls.length} Wände` : `Wandverkleidung ${fmt(cur.width, 0)} × ${fmt(cur.height, 0)}`;
 
   /* Wände bearbeiten */
@@ -520,7 +530,15 @@ export default function BattenPage() {
           <Field label="Schraubendurchmesser" help="Beispielwert – passend zum Dübel bzw. laut Hersteller"><select aria-label="Schraubendurchmesser" value={s.screwD} onChange={(e) => patch({ screwD: Number(e.target.value) })}>{[4, 5, 6, 8, 10].map((d) => <option key={d} value={d}>{d} mm</option>)}</select></Field>
           <Field label="Schraubenlänge" help={s.screwLen > 0 ? 'eigene Länge' : `leer = automatisch (${fmt(autoScrewL, 0)} mm: Lattendicke + Verankerungstiefe)`}><NumInput length allowEmpty ariaLabel="Schraubenlänge" value={s.screwLen > 0 ? s.screwLen : NaN} placeholder={fmt(autoScrewL, 0)} onChange={(v) => patch({ screwLen: Number.isFinite(v) && v > 0 ? v : 0 })} /></Field>
           <Field label="Höchstens so weit vom Lattenende" help="Beispielwert"><NumInput length ariaLabel="Randabstand der Befestigung" value={s.fixEnd} onChange={(v) => patch({ fixEnd: v })} /></Field>
-          <Field label="Gewicht der Paneele" help="kg/m² laut Hersteller – hier Beispielwert"><NumInput unit="kg/m²" ariaLabel="Gewicht der Paneele" value={s.panelWeight} onChange={(v) => patch({ panelWeight: v })} /></Field>
+          <Field label="Verkleidung (für das Gewicht)" help="Gewicht = Rohdichte × Dicke (Richtwert, oberer Wert)">
+            <select aria-label="Verkleidung für das Gewicht" value={s.coverId} onChange={(e) => patch({ coverId: e.target.value, coverThick: COVERINGS.find((c) => c.id === e.target.value)?.thickness ?? s.coverThick })}>
+              <option value="">Eigener Wert laut Hersteller</option>
+              {COVERINGS.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+            </select>
+          </Field>
+          {s.coverId ? <Field label="Dicke der Verkleidung" help={aw ? `≈ ${fmt(aw[0], 1)}–${fmt(aw[1], 1)} kg/m²` : 'Hohlkammer – Gewicht laut Hersteller eintragen'}><NumInput length ariaLabel="Dicke der Verkleidung" value={s.coverThick} onChange={(v) => patch({ coverThick: v })} /></Field>
+            : <Field label="Gewicht der Paneele" help="kg/m² laut Hersteller – hier Beispielwert"><NumInput unit="kg/m²" ariaLabel="Gewicht der Paneele" value={s.panelWeight} onChange={(v) => patch({ panelWeight: v })} /></Field>}
+          <Field label="Zulässige Last je Befestigung" help="laut Datenblatt des Dübels/der Schraube für deine Wand – 1 kN ≈ 100 kg"><NumInput unit="kN" allowEmpty ariaLabel="Zulässige Last je Befestigung" value={s.allowKN > 0 ? s.allowKN : NaN} onChange={(v) => patch({ allowKN: Number.isFinite(v) && v > 0 ? v : 0 })} /></Field>
           {!wood && <Field label="Verankerungstiefe laut Dübel-Packung" help="Beispielwert – steht auf der Packung"><NumInput length ariaLabel="Verankerungstiefe" value={s.anchorDepth} onChange={(v) => patch({ anchorDepth: v })} /></Field>}
           {wood && <Field label="Einschraubtiefe im Holz" help="Beispielwert – nach Schraubenhersteller"><NumInput length ariaLabel="Verankerungstiefe" value={s.anchorDepth} onChange={(v) => patch({ anchorDepth: v })} /></Field>}
           <Field label="Reserve" help="Richtwert der App"><NumInput unit="%" ariaLabel="Reserve" value={s.reserve} onChange={(v) => patch({ reserve: v })} /></Field>
@@ -616,6 +634,17 @@ export default function BattenPage() {
               </ol>
               <p className="small muted">Gekauft {fmt(purchase.bought / 1000, 2)} m, davon zugeschnitten {fmt(purchase.cut / 1000, 2)} m. Gute Lösung, nicht garantiert die kleinstmögliche.</p>
             </>
+          )}
+
+          <h3 className="sub-h">Gewicht und Befestigungen</h3>
+          {fix && (
+            <div data-fixcheck={fix.level}>
+              <p className="small">Gewicht zusammen etwa <strong>{fmt(totalKg, 1)} kg</strong> ({fmt(weight, 1)} kg Verkleidung{battenKg > 0 ? ` + ${fmt(battenKg, 1)} kg Latten` : ''}) auf {layout.wallFixings} Befestigungen = <strong>{fmt(fix.perPointKg, 2)} kg je Punkt</strong>.</p>
+              {fix.level === 'zuwenig' && <Notice kind="error">Achtung, das könnten zu wenige Befestigungen sein: {fmt(fix.usage!, 0)} % der zulässigen Last je Punkt. Mindestens {fix.minPoints} Befestigungen – Abstand der Befestigungen verringern, mehr je Latte setzen oder einen stärkeren Dübel wählen.</Notice>}
+              {fix.level === 'knapp' && <Notice kind="warn">Knapp: {fmt(fix.usage!, 0)} % der zulässigen Last je Punkt. Lieber noch ein paar Befestigungen mehr setzen (Plus bei „Befestigungen je Latte“).</Notice>}
+              {fix.level === 'ok' && <Notice>Passt: {fmt(fix.usage!, 0)} % der zulässigen Last je Punkt laut deinem Datenblattwert.</Notice>}
+              {fix.level === 'unbekannt' && <p className="small muted">Trag oben die zulässige Last je Befestigung aus dem Datenblatt ein – dann prüft die App, ob die Anzahl reicht.</p>}
+            </div>
           )}
 
           <h3 className="sub-h">Dübel und Schrauben</h3>

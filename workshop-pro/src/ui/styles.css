@@ -1740,3 +1740,8 @@ a.flow-row:hover, button.flow-row:hover { border-color: var(--border); backgroun
 .p3-wall.front { fill: rgb(180 188 198 / 0.55); }
 .p3-name { fill: var(--text); font-weight: 700; paint-order: stroke; stroke: rgb(255 255 255 / 0.8); stroke-width: 3; vector-effect: non-scaling-stroke; pointer-events: none; }
 .p3-ctl { display: flex; align-items: center; justify-content: center; gap: 0.5rem; }
+
+/* Einzeln setzen (Ständer, Balken, Fachböden, Scharniere, Türbreiten, Blenden) */
+.own-list { margin-top: 0.75rem; }
+.own-list .bt-pos { display: grid; gap: 0.35rem; margin: 0.5rem 0; }
+.own-list .bt-pos li { display: grid; grid-template-columns: 7rem minmax(0, 12rem) auto; align-items: center; gap: 0.5rem; }

@@ -6,6 +6,7 @@
  * Dielen- bzw. Systemherstellers.
  */
 import { CalcError, requireNonNegative, requirePositive } from '../core/num';
+import { cleanPositions, maxGap } from './positions';
 
 export interface DeckInput {
   length: number;
@@ -23,6 +24,8 @@ export interface DeckInput {
   /** Gefälle in % in Dielenrichtung */
   slopePercent: number;
   wastePercent: number;
+  /** frei gesetzte Balkenlagen (Achse ab Terrassenanfang, mm); leer = gleichmäßig verteilt */
+  joistPositions?: number[];
 }
 
 export interface DeckResult {
@@ -38,6 +41,9 @@ export interface DeckResult {
   runningMeters: number;
   joists: number;
   joistSpacingActual: number;
+  /** Achslagen der UK-Balken ab Terrassenanfang */
+  joistAt: number[];
+  manual: boolean;
   /** zusätzliche Doppel-UK an Stoßfugen */
   jointJoists: number;
   joistMeters: number;
@@ -76,20 +82,27 @@ export function deck(i: DeckInput): DeckResult {
   const boardsNeed = Math.ceil(boardsNoReuse * (1 + i.wastePercent / 100) - 1e-9);
 
   const span = L - 2 * ov;
-  const fields = Math.max(1, Math.ceil(span / e - 1e-9));
-  const joists = fields + 1;
+  const own = i.joistPositions?.length ? cleanPositions(i.joistPositions, 0, L, 1) : [];
+  const manual = own.length >= 2;
+  const autoFields = Math.max(1, Math.ceil(span / e - 1e-9));
+  const joistAt = manual ? own : Array.from({ length: autoFields + 1 }, (_, k) => ov + (k * span) / autoFields);
+  const joists = joistAt.length;
+  const fields = joists - 1;
+  const actual = manual ? maxGap(own) : span / fields;
   const jointJoists = piecesPerRow - 1;
   const supportsPerJoist = Math.ceil(B / sup - 1e-9) + 1;
   const totalJoists = joists + jointJoists;
   const fm = (v: number, d = 1) => String(Math.round(v * 10 ** d) / 10 ** d).replace('.', ',');
   const warnings: string[] = [];
+  if (manual && actual > e + 1e-6) warnings.push(`Größter Balkenabstand ${fm(actual)} mm ist größer als der zulässige Achsabstand ${fm(e)} mm – Balken ergänzen oder verschieben.`);
+  if (manual && (own[0] > ov + 50 || own[own.length - 1] < L - ov - 50)) warnings.push('Der Dielenüberstand am Rand ist größer als eingestellt – Randbalken prüfen (Herstellerangabe zum maximalen Überstand).');
   if (lastBoardWidth < bw / 2 - 1e-9) warnings.push(`Die letzte Diele wäre nur ${fm(lastBoardWidth)} mm breit. Fugenbreite anpassen oder erste und letzte Diele gleichmäßig schmaler schneiden.`);
   if (jointJoists > 0) warnings.push('Die Terrasse ist länger als die Dielen: An jeder Stoßfuge ist eine doppelte Unterkonstruktion nötig (eingerechnet). Stoßfugen versetzt anordnen.');
   if (i.slopePercent < 1) warnings.push('Üblich ist ein Gefälle von etwa 1–2 % in Dielenrichtung vom Gebäude weg, damit Wasser abläuft (Herstellerangabe beachten).');
   return {
     rows, coveredWidth, widthExcess, lastBoardWidth, piecesPerRow, boardsNoReuse, boardsMin, boardsNeed,
     runningMeters: (rows * L) / 1000,
-    joists, joistSpacingActual: span / fields, jointJoists,
+    joists, joistSpacingActual: actual, joistAt, manual, jointJoists,
     joistMeters: (totalJoists * B) / 1000,
     supportsPerJoist, supports: totalJoists * supportsPerJoist,
     screws: rows * totalJoists * spc,
@@ -98,7 +111,7 @@ export function deck(i: DeckInput): DeckResult {
     steps: [
       `Dielenreihen = aufrunden((B + Fuge) / (Dielenbreite + Fuge)) = aufrunden((${fm(B)} + ${fm(g)}) / (${fm(bw)} + ${fm(g)})) = ${rows}`,
       `Belagsbreite = ${rows} · ${fm(bw)} + ${rows - 1} · ${fm(g)} = ${fm(coveredWidth)} mm (Übermaß ${fm(widthExcess)} mm)`,
-      `UK-Felder = aufrunden((L − 2 · Überstand) / Achsabstand) = aufrunden(${fm(span)} / ${fm(e)}) = ${fields} → ${joists} Balken, Achsabstand ${fm(span / fields)} mm`,
+      manual ? `UK-Balken einzeln gesetzt: ${joists} Balken, größter Achsabstand ${fm(actual)} mm` : `UK-Felder = aufrunden((L − 2 · Überstand) / Achsabstand) = aufrunden(${fm(span)} / ${fm(e)}) = ${fields} → ${joists} Balken, Achsabstand ${fm(span / fields)} mm`,
       `Dielen je Reihe = aufrunden(${fm(L)} / ${fm(bl)}) = ${piecesPerRow} → ${boardsNoReuse} Dielen ohne Reststückverwertung`,
       `Schrauben = Reihen · UK-Balken · je Kreuzung = ${rows} · ${totalJoists} · ${spc} = ${rows * totalJoists * spc}`,
       `Höhenunterschied durch Gefälle = ${fm(L)} · ${fm(i.slopePercent)} % = ${fm((L * i.slopePercent) / 100)} mm`,

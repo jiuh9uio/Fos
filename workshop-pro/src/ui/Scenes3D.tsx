@@ -56,7 +56,7 @@ export function Deck3D({ d, r, thumb }: { d: DeckInput; r: DeckResult; thumb?: b
   const u = Math.max(L, W), jh = u * 0.03, jw = u * 0.02, bh = u * 0.012;
   const boxes: Box[] = [];
   const nj = Math.min(r.joists, 40);
-  for (let k = 0; k < nj; k++) boxes.push({ key: `uk-${k}`, x: nj > 1 ? (k * (L - jw)) / (nj - 1) : (L - jw) / 2, y: 0, z: 0, w: jw, h: jh, d: W, c: 'wood2' });
+  for (let k = 0; k < nj; k++) boxes.push({ key: `uk-${k}`, x: r.manual && r.joistAt[k] !== undefined ? Math.max(0, Math.min(L - jw, r.joistAt[k] - jw / 2)) : nj > 1 ? (k * (L - jw)) / (nj - 1) : (L - jw) / 2, y: 0, z: 0, w: jw, h: jh, d: W, c: 'wood2' });
   const pitch = d.boardWidth + (d.gap || 0);
   const rows = Math.min(r.rows, 80), laid = Math.max(1, Math.round(rows * 0.62));
   const scale = r.rows > 80 ? r.rows / 80 : 1;

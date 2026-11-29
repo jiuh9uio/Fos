@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { PositionList, SizeList } from '../ui/PositionList';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Ruler, Send } from 'lucide-react';
 import { GuidedMeasure } from './GuidedMeasure';
@@ -48,14 +49,14 @@ export function CabinetSvg({ s, r }: { s: CabinetInput; r: CabinetResult }) {
         <rect key={i} data-part="fachboden" x={t + s.shelfClearance} y={y(h)} width={W - 2 * t - 2 * s.shelfClearance} height={t} className="wood" />
       ))}
       {/* Türen (gestrichelt) */}
-      {door && Array.from({ length: s.doors }, (_, i) => (
-        <rect key={`d${i}`} data-door x={s.doorGapOuter + i * (door.width + s.doorGapBetween)} y={s.doorGapOuter} width={door.width} height={door.length} className="door" strokeDasharray={`${fs} ${fs / 2}`} />
+      {door && r.doorWidths.map((dw, i) => (
+        <rect key={`d${i}`} data-door x={s.doorGapOuter + r.doorWidths.slice(0, i).reduce((a, x) => a + x + s.doorGapBetween, 0)} y={s.doorGapOuter} width={dw} height={door.length} className="door" strokeDasharray={`${fs} ${fs / 2}`} />
       ))}
       <line x1={0} y1={H + pad * 0.6} x2={W} y2={H + pad * 0.6} className="dimline" />
       <text x={W / 2} y={H + pad * 0.6 + fs * 1.3} fontSize={fs} textAnchor="middle" className="dim">{fmt(W, 1)}</text>
       <line x1={-pad * 0.6} y1={0} x2={-pad * 0.6} y2={H} className="dimline" />
       <text x={-pad * 0.6 - fs * 0.4} y={H / 2} fontSize={fs} textAnchor="end" dominantBaseline="central" className="dim">{fmt(H, 1)}</text>
-      {s.shelves > 0 && <text x={s.doors === 2 ? W / 4 + t / 2 : W / 2} y={y(hs + t + r.compartmentHeight / 2)} fontSize={fs} textAnchor="middle" dominantBaseline="central" className="dim">licht {fmt(r.compartmentHeight, 1)}</text>}
+      {r.shelfHeights.length > 0 && !r.manualShelves && <text x={s.doors === 2 ? W / 4 + t / 2 : W / 2} y={y(hs + t + r.compartmentHeight / 2)} fontSize={fs} textAnchor="middle" dominantBaseline="central" className="dim">licht {fmt(r.compartmentHeight, 1)}</text>}
     </svg>
   );
 }
@@ -171,6 +172,8 @@ function CorpusTab() {
           </div>
           <p className="muted small">Fugen und Abstände sind beschlag- und herstellerabhängig – Werte laut Datenblatt der verwendeten Scharniere und Bodenträger eintragen.</p>
         </details>
+        {r && <PositionList id="fachboeden" item="Fachboden" where="Oberkante des Fachbodens ab Unterkante des Möbels" note="Die Anzahl ergibt sich dann aus dieser Liste." auto={r.manualShelves ? [] : r.shelfHeights} values={s.shelfPositions} lo={s.plinthHeight + s.thickness} hi={s.height - s.thickness} onChange={(v) => patch({ shelfPositions: v })} />}
+        {s.doors > 1 && <SizeList id="tueren" item="Türbreite" count={Number.isInteger(s.doors) && s.doors <= 4 ? s.doors : 0} values={s.doorWidths} result={r?.doorWidths ?? []} onChange={(v) => patch({ doorWidths: v })} />}
       </Card>
 
       {error && <Errors errors={[error]} />}
@@ -183,7 +186,7 @@ function CorpusTab() {
                 <div className="stats">
                   <Stat primary label="Innenmaß B × H" value={`${fmtLength(r.innerWidth, lu, false)} × ${fmtLength(r.innerHeight, lu)}`} />
                   <Stat label="Nutzbare Innentiefe" value={fmtLength(r.innerDepth, lu)} />
-                  {s.shelves > 0 && <Stat primary label="Lichte Fachhöhe" value={fmtLength(r.compartmentHeight, lu)} sub={`${s.shelves + 1} Fächer, gleichmäßig`} />}
+                  {r.shelfHeights.length > 0 && <Stat primary label={r.manualShelves ? 'Lichte Fachhöhen von unten' : 'Lichte Fachhöhe'} value={r.manualShelves ? r.compartments.map((c) => fmt(c, 0)).join(' / ') + ' mm' : fmtLength(r.compartmentHeight, lu)} sub={r.manualShelves ? `${r.compartments.length} Fächer, einzeln gesetzt` : `${s.shelves + 1} Fächer, gleichmäßig`} />}
                   <Stat label={`Bedarf ${s.material}`} value={fmtArea(r.areaBoard, lu)} sub="Zuschnittfläche netto" />
                   {r.areaBack > 0 && <Stat label={`Bedarf ${s.backMaterial}`} value={fmtArea(r.areaBack, lu)} />}
                   {r.edgeLength > 0 && <Stat label="Kantenmaterial" value={`${fmt(r.edgeLength / 1000, 2)} m`} sub="netto, ohne Überstand/Verschnitt" />}

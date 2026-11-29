@@ -1,4 +1,5 @@
 import { drawer, hinges, holeRow, type DrawerInput, type HingeInput, type HoleRowInput } from '../calc/furniture';
+import { PositionList, SizeList } from '../ui/PositionList';
 import { CalcError, fmt } from '../core/num';
 import { fmtLength } from '../core/units';
 import { useSettings } from '../store/settings';
@@ -56,13 +57,15 @@ export function DrawerTab() {
           <NumField label="Fronthöhe gesamt" length value={d.frontHeightTotal} onChange={(v) => set({ frontHeightTotal: v })} />
           <NumField label="Fuge zwischen den Blenden" length value={d.frontGap} onChange={(v) => set({ frontGap: v })} />
         </div>
+        <SizeList id="blenden" item="Blende" count={Number.isInteger(d.count) && d.count > 0 && d.count <= 20 ? d.count : 0} values={d.frontHeights} result={r?.frontHeights ?? []} onChange={(v) => set({ frontHeights: v })} />
+        <p className="small muted">Blende 1 ist die unterste. So werden z. B. unten hohe und oben flache Schubkästen möglich.</p>
         {error && <Errors errors={[error]} />}
         {r && (
           <>
             <div className="d3-stage d3-narrow no-print"><Drawer3D i={d} r={r} /></div>
             <div className="stats">
               <Stat primary label="Schubkasten außen (B × L)" value={`${fmtLength(r.outerWidth, lu, false)} × ${fmtLength(d.depth, lu)}`} />
-              <Stat primary label="Blendenhöhe" value={fmtLength(r.frontHeight, lu)} sub={`${d.count} gleich hohe Blenden`} />
+              <Stat primary label="Blendenhöhe" value={fmtLength(r.frontHeight, lu)} sub={r.frontHeights.some((x) => Math.abs(x - r.frontHeights[0]) > 0.05) ? `abgestuft: ${r.frontHeights.map((x) => fmt(x, 1)).join(' / ')}` : `${d.count} gleich hohe Blenden`} />
               <Stat label="Nutzmaß innen (B × L × H)" value={`${fmtLength(r.innerWidth, lu, false)} × ${fmtLength(r.innerDepth, lu, false)} × ${fmtLength(r.innerHeight, lu)}`} />
             </div>
             <div className="table-wrap">
@@ -133,13 +136,14 @@ export function FittingsTab() {
           <NumField label="Topfdurchmesser" length value={g.cupDiameter} onChange={(v) => setG({ cupDiameter: v })} help="Standardtopf 35 mm" />
           <NumField label="Topfabstand zur Türkante" length value={g.cupEdgeDistance} onChange={(v) => setG({ cupEdgeDistance: v })} help="laut Scharnierdatenblatt, meist 3–6 mm" />
         </div>
+        <PositionList id="scharniere" item="Scharnier" where="Topfmitte ab Türunterkante" note="So weichst du Fachböden oder Schubkästen aus." auto={hi.value && !hi.value.manual ? hi.value.positions : []} values={g.positions} lo={0} hi={g.doorHeight} onChange={(v) => setG({ positions: v })} />
         {hi.error && <Errors errors={[hi.error]} />}
         {hi.value && (
           <>
             <div className="stats">
-              <Stat primary label="Scharniere" value={hi.value.count} sub={g.count === 0 ? 'Vorschlag nach Türhöhe' : `Vorschlag wäre ${hi.value.suggested}`} />
+              <Stat primary label="Scharniere" value={hi.value.count} sub={hi.value.manual ? 'einzeln gesetzt' : g.count === 0 ? 'Vorschlag nach Türhöhe' : `Vorschlag wäre ${hi.value.suggested}`} />
               <Stat primary label="Topfmitte ab Türkante" value={fmtLength(hi.value.cupCenter, lu)} sub="Topfabstand + halber Topfdurchmesser" />
-              <Stat label="Abstand zwischen den Scharnieren" value={fmtLength(hi.value.spacing, lu)} />
+              <Stat label={hi.value.manual ? 'Kleinster Abstand zwischen Scharnieren' : 'Abstand zwischen den Scharnieren'} value={fmtLength(hi.value.spacing, lu)} />
             </div>
             <p><strong>Bohrpositionen ab Türunterkante:</strong> <span className="mono">{hi.value.positions.map((p) => fmt(p, 1)).join(' · ')} mm</span></p>
             {hi.value.warnings.map((w, i) => <Notice key={i} kind="warn">{w}</Notice>)}

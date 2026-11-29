@@ -47,3 +47,15 @@ describe('Unterkonstruktion individuell anpassen', () => {
     expect(draft().walls[0].spacing).toBe(300);
   });
 });
+
+describe('Gewicht und Befestigungs-Check', () => {
+  it('Gipskarton 12,5 mm gewählt, Datenblattwert zu klein → Warnung „zu wenig“ mit Mindestanzahl; mehr Befestigungen → passt', () => {
+    const { container, getByLabelText } = render(<MemoryRouter><BattenPage /></MemoryRouter>);
+    fireEvent.change(getByLabelText('Verkleidung für das Gewicht'), { target: { value: 'gipskarton' } });
+    expect(container.querySelector('[data-fixcheck="unbekannt"]')).not.toBeNull();
+    fireEvent.change(getByLabelText('Zulässige Last je Befestigung'), { target: { value: '0,01' } });
+    expect(container.querySelector('[data-fixcheck="zuwenig"]')!.textContent).toMatch(/Mindestens \d+ Befestigungen/);
+    fireEvent.change(getByLabelText('Zulässige Last je Befestigung'), { target: { value: '1' } });
+    expect(container.querySelector('[data-fixcheck="ok"]')).not.toBeNull();
+  });
+});

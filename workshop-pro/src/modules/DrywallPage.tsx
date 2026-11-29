@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { PositionList } from '../ui/PositionList';
 import { ChevronRight, Plus, Printer, Trash2 } from 'lucide-react';
 import { drywall, DRYWALL_DEFAULTS, type CeilingElement, type DryElement, type DrySettings, type ElementResult, type WallElement } from '../calc/drywall';
 import { CalcError, fmt, uid } from '../core/num';
@@ -8,7 +9,7 @@ import { useModuleState } from '../store/useModuleState';
 import { ShopActions, ShopItems, useChecked } from '../ui/ShoppingList';
 import { StepLabel } from '../ui/CalcPicker';
 import { Ceiling3D, Wall3D } from '../ui/Dry3D';
-import { Card, Errors, Notice, NumField, PageHeader, SaveBar, SelectField, Stat, Steps } from '../ui/components';
+import { Card, Errors, Notice, NumField, PageHeader, SaveBar, SelectField, Stat, Steps, Field, NumInput } from '../ui/components';
 
 export const DRYWALL_MODULE = 'trockenbau';
 
@@ -155,6 +156,14 @@ export default function DrywallPage() {
                 )}
               </div>
               {sel.kind === 'wand' && (
+                <>
+                  <div className="form-grid">
+                    <Field label="Ständerabstand nur für diese Wand" help={`leer = gemeinsamer Wert (${fmt(s.settings.studSpacing, 0)} mm)`}><NumInput length allowEmpty ariaLabel="Ständerabstand dieser Wand" value={sel.studSpacing ?? NaN} placeholder={fmt(s.settings.studSpacing, 0)} onChange={(v) => setEl(sel.id, { studSpacing: Number.isFinite(v) && v > 0 ? v : undefined })} /></Field>
+                  </div>
+                  <PositionList id="staender" item="Ständer" where="Abstand der Ständerachse vom Wandanfang" note="Anfangs- und Endständer bleiben immer." auto={(selRes?.studPositions ?? []).slice(1, -1)} values={sel.studs} lo={0} hi={sel.length} onChange={(v) => setEl(sel.id, { studs: v })} />
+                </>
+              )}
+              {sel.kind === 'wand' && (
                 <div className="variants">
                   {sel.doors.map((d, di) => (
                     <span key={di} className="door-row">
@@ -238,7 +247,7 @@ export default function DrywallPage() {
           <p className="muted small">{sel.kind === 'wand' ? 'Ansicht: senkrechte Linien = Ständerachsen, gestrichelt = Plattenstöße, kräftig oben/unten = UW-Profil. Türen sind gleichmäßig verteilt gezeichnet – die genaue Lage ist nicht erfasst.' : 'Deckenspiegel: kräftige Linien = Grundprofile, dünne = Tragprofile, Punkte = Abhänger.'}</p>
           <div className="stats">
             <Stat primary label="Fläche je Lage" value={fmtArea(selRes.area * 1e6, lu)} />
-            {sel.kind === 'wand' ? <Stat label="Ständer im Raster" value={selRes.studs ?? 0} sub={`Achsabstand ${fmt(s.settings.studSpacing, 0)} mm`} /> : <>
+            {sel.kind === 'wand' ? <Stat label="Ständer im Raster" value={selRes.studs ?? 0} sub={sel.studs?.length ? 'einzeln gesetzt' : `Achsabstand ${fmt(sel.studSpacing || s.settings.studSpacing, 0)} mm`} /> : <>
               <Stat label="Grund- / Tragprofile" value={`${selRes.mainCount} / ${selRes.carrierCount}`} />
               <Stat label="Abhänger" value={selRes.hangers ?? 0} />
             </>}

@@ -10,6 +10,7 @@
  * Gerechnet wird eine Mengenermittlung für den Einkauf, kein Nachweis für Brand-, Schall- oder Feuchteschutz.
  */
 import { CalcError } from '../core/num';
+import { cleanPositions, maxGap } from './positions';
 
 export interface Door { width: number; height: number }
 
@@ -21,6 +22,10 @@ export interface WallElement {
   layers: 1 | 2;
   doors: Door[];
   insulation: boolean;
+  /** Ständerabstand nur für diese Wand; leer = gemeinsamer Wert */
+  studSpacing?: number;
+  /** Ständer einzeln gesetzt (Achse ab Wandanfang, mm); Anfang und Ende bleiben immer */
+  studs?: number[];
 }
 export interface CeilingElement { id: string; kind: 'decke'; name: string; length: number; width: number; layers: 1 | 2 }
 export type DryElement = WallElement | CeilingElement;
@@ -115,7 +120,11 @@ export function drywall(elements: DryElement[], s: DrySettings): DryResult {
       }
       if (doorWidth >= L - 1e-6) throw new CalcError(`${label}: Die Türöffnungen sind breiter als die Wand.`);
       const area = (L * H - doorArea) / 1e6;
-      const studs = studPositions(L, s.studSpacing);
+      const sp = e.studSpacing && e.studSpacing > 0 ? e.studSpacing : s.studSpacing;
+      const manualStuds = !!e.studs?.length;
+      const studs = manualStuds ? cleanPositions([0, ...e.studs!, L], 0, L, 1) : studPositions(L, sp);
+      if (manualStuds && maxGap(studs) > s.studSpacing + 1e-6) warnings.push(`${label}: Größter Ständerabstand ${fm(maxGap(studs), 0)} mm ist größer als ${fm(s.studSpacing, 0)} mm – Plattenhersteller prüfen (üblich höchstens 625 mm).`);
+      if (!manualStuds && sp > s.studSpacing + 1e-6) warnings.push(`${label}: Eigener Ständerabstand ${fm(sp, 0)} mm ist größer als der gemeinsame Wert ${fm(s.studSpacing, 0)} mm – Plattenhersteller prüfen.`);
       const boardCols = up(L / bw);
       // Schraubreihen je Seite: jeder Ständer, zusätzlich eine zweite Reihe an jedem Plattenstoß
       const rows = studs.length + (boardCols - 1);
@@ -142,7 +151,7 @@ export function drywall(elements: DryElement[], s: DrySettings): DryResult {
         id: e.id, area, studs: studs.length, studPositions: studs,
         steps: [
           `Beplankungsfläche je Lage und Seite = ${fm(L / 1000, 2)} · ${fm(H / 1000, 2)}${doorArea ? ` − ${fm(doorArea / 1e6, 2)}` : ''} = ${fm(area, 2)} m² × ${sideLayers} = ${fm(area * sideLayers, 2)} m²`,
-          `CW-Ständer = Anfang + Raster ${fm(s.studSpacing, 0)} mm + Ende = ${studs.length}${e.doors.length ? ` + ${2 * e.doors.length} Türpfosten` : ''}`,
+          `${manualStuds ? 'CW-Ständer einzeln gesetzt' : `CW-Ständer = Anfang + Raster ${fm(sp, 0)} mm + Ende`} = ${studs.length}${e.doors.length ? ` + ${2 * e.doors.length} Türpfosten` : ''}`,
           `Schraubreihen je Seite = ${studs.length} Ständer + ${boardCols - 1} Plattenstöße = ${rows}; je Reihe ${perRow(s.screwWall)} Schrauben bei ${fm(s.screwWall, 0)} mm`,
           `UW = Boden + Decke = 2 · ${fm(L / 1000, 2)} m${e.doors.length ? ' (Boden ohne Türbreite, dafür je Tür ein Sturzriegel)' : ''}`,
         ],
