@@ -369,7 +369,7 @@ export function ProjectDetail({ p, onBack }: { p: Project; onBack: () => void })
         <Field label="Notizen"><textarea rows={2} value={p.notes} onChange={(e) => updateProject(p.id, { notes: e.target.value })} /></Field>
         <p className="muted small">{p.items.length} gespeicherte Berechnung(en){plan ? ` · Kalkulation „${plan.title}“: ${money(plan.result.net)} netto` : ' · noch keine Kalkulation gespeichert'}</p>
       </Card>
-      <ProjectFlow p={p} defaultRate={defaultRate} onCosts={() => { setTab('kosten'); setTimeout(() => document.querySelector('[data-project-cost]')?.scrollIntoView?.({ behavior: 'smooth' }), 50); }} />
+      <ProjectFlow p={p} defaultRate={defaultRate} onCosts={() => { setTab('kosten'); setTimeout(() => document.querySelector('[data-project-cost]')?.scrollIntoView?.({ behavior: 'smooth' }), 50); }} onTasks={() => { setTab('aufgaben'); setTimeout(() => document.querySelector('[role="tablist"]')?.scrollIntoView?.({ behavior: 'smooth' }), 50); }} />
       <ProjectGuide p={p} room={room} />
       <ProjectShopCard projectId={p.id} projectName={p.name} />
       <Tabs<Tab> value={tab} onChange={setTab} tabs={[{ id: 'aufgaben', label: `Aufgaben (${open})` }, { id: 'zeiten', label: `Zeiten${p.timer ? ' ●' : ''}` }, { id: 'kosten', label: 'Kosten & Nachkalkulation' }, { id: 'angebot', label: 'Angebot' }]} />

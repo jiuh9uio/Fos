@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.82.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.83.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -383,3 +383,8 @@ Alle 39 Seiten im Browser (Handy hell, Tablet dunkel) geprüft; dazu zwei Code-P
 - **Projektkosten (Plan)** im Reiter Kosten: Material laut Einkaufslisten des Projekts nach Lagerabzug (über den Gesamtzettel, gemerkte Preise) + geschätzte Arbeitszeit × Stundensatz (`Project.estHours`, `hourRate`; leer = erfasste Stunden bzw. Satz aus der Kalkulation). Die Nachkalkulation (Ist) bleibt darunter.
 - **Laser-Aufmaß im Grundriss**: Häkchen „jede Laser-Messung fügt die Wand sofort an“ – Knick wählen, messen, nächste Wand; der Cursor bleibt im Längenfeld.
 - **Grundriss geändert?** Der Ablauf merkt, wenn der Raum im Etagenplan inzwischen andere Maße hat, und übernimmt sie mit einem Klick ins Projekt und seine Rechner (der alte Stand wird gesichert).
+
+## 0.83.0 – Eigener Ablauf je Projektart
+
+- Der Ablauf im Projekt richtet sich jetzt nach dem, was man machen will (`flowTemplate`): Raum sanieren (vermessen → Raum speichern → planen je Arbeit → Zuschnitt nur bei Boden/Verkleidung/Trockenbau → Einkauf → ausführen → Kosten), Streichen (… Farbe → Material → ausbessern/vorbereiten → streichen), Wand verkleiden (Fläche → Latten in Standardlängen → Dübel → Material → montieren), Trockenbau, Möbel (planen → Lochreihe/Scharniere → Zuschnitt → Einkauf → Bohren → Zusammenbauen), Elektrogerät reparieren (sicher machen → Fehler eingrenzen → nachschlagen → Klemmen → Teile → reparieren → prüfen), Reparatur nach Anleitung (Anleitung → Material → Schritt für Schritt), Elektroarbeiten (freischalten → ggf. Leitung berechnen → Anleitung → Klemmen → Material → anschließen → prüfen), Heizung & Wasser, Außenbereich, freie Projekte. Jeder endet mit den Projektkosten; Schritte, die nicht passen (z. B. Raum vermessen bei einer Heizungsreparatur), gibt es dort gar nicht.
+- Stand je Schritt aus Daten (Grundriss, gespeicherte Berechnungen, Einkaufslisten, Kosten) oder aus den abgehakten Aufgaben des geführten Ablaufs („2 von 5 erledigt“); Schritte ohne eigenes Modul springen zu den Aufgaben.

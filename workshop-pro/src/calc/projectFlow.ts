@@ -1,29 +1,28 @@
 /**
- * Roter Faden eines Projekts: vom Aufmaß bis zu den Kosten. Jeder Schritt bekommt seinen Stand aus den Daten,
- * die das Projekt schon hat – nichts wird doppelt eingegeben:
- *   1 Aufmaß (Laser / Grundriss) → 2 Raum im Gebäude → 3 Planen (Rechner) → 4 Zuschnitt → 5 Einkauf (Lager abgezogen) → 6 Kosten.
- * Reine Logik; die Seite liefert die Eingaben.
+ * Ablauf eines Projekts – je Projektart ein eigener, sinnvoller Weg aus den Bausteinen der App.
+ * Beispiele: Boden im Raum = vermessen → Raum speichern → planen → Zuschnitt → Einkauf → verlegen → Kosten;
+ * Heizkörper tauschen = Anleitung → Material → Ausführen → Kosten (ohne Raum vermessen).
+ * Jeder Schritt bekommt seinen Stand aus Daten des Projekts (Grundriss, gespeicherte Berechnungen, Einkaufslisten,
+ * Kosten) oder aus den abgehakten Aufgaben des geführten Ablaufs. Reine Logik.
  */
-export type FlowState = 'fertig' | 'offen' | 'entfaellt';
-export type FlowStepId = 'aufmass' | 'raum' | 'planen' | 'zuschnitt' | 'einkauf' | 'kosten';
-export interface FlowStep { id: FlowStepId; title: string; text: string; state: FlowState }
+import type { ProjectKind, RoomWork } from './projectWizard';
+
+export type FlowState = 'fertig' | 'offen';
+export type FlowIcon = 'laser' | 'haus' | 'planen' | 'zuschnitt' | 'einkauf' | 'kosten' | 'werkzeug' | 'suche' | 'buch' | 'blitz' | 'pruefen' | 'bohrer' | 'sicher';
+export interface FlowStep { id: string; title: string; text: string; state: FlowState; icon: FlowIcon; href?: string }
 
 export interface FlowInput {
-  /** Projekt bezieht sich auf einen Raum (Raum-, Streich-, Verkleiden-Projekt …) */
-  roomProject: boolean;
-  /** Bodenfläche in m² aus dem Projekt-Grundriss (falls vorhanden) */
+  /** Bodenfläche in m² aus dem Projekt-Grundriss */
   floorArea: number | null;
-  /** verknüpfter Raum mit Etage */
   hotelRoom: { name: string; floor: string } | null;
-  /** Raum ist im Etagen-Grundriss gezeichnet */
   sketched: boolean;
-  /** Module mit gespeicherten Berechnungen oder Einkaufslisten aus Rechnern (Anzeigenamen) */
-  planned: string[];
-  /** Zuschnitt ist Teil des Projekts (Boden, Möbel, Zuschnitt, Unterkonstruktion …) und schon gerechnet */
-  cutRelevant: boolean; cutDone: boolean;
-  /** Einkaufslisten des Projekts */
+  /** Module mit gespeicherten Berechnungen */
+  saved: string[];
+  /** Herkunft der Einkaufslisten des Projekts (z. B. „Boden“, „Unterkonstruktion“) */
+  sources: string[];
+  /** Aufgaben des geführten Ablaufs */
+  tasks: { title: string; done: boolean; path?: string }[];
   lists: number; positions: number; fromStock: number;
-  /** Projektkosten */
   material: number; missingPrices: number; hours: number; rate: number;
 }
 
@@ -35,44 +34,136 @@ export function projectCost(material: number, hours: number, rate: number): Proj
   const l = Number.isFinite(hours) && Number.isFinite(rate) && hours > 0 && rate > 0 ? hours * rate : 0;
   return { material: r2(m), labor: r2(l), total: r2(m + l) };
 }
-
 const eur = (v: number) => `${v.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
 const qm = (v: number) => `${v.toLocaleString('de-DE', { maximumFractionDigits: 2 })} m²`;
 
-export function projectFlow(i: FlowInput): FlowStep[] {
-  const cost = projectCost(i.material, i.hours, i.rate);
-  return [
-    {
-      id: 'aufmass', title: 'Raum vermessen',
-      state: !i.roomProject ? 'entfaellt' : i.floorArea || i.sketched ? 'fertig' : 'offen',
-      text: !i.roomProject ? 'Kein Raum nötig' : i.floorArea ? `${qm(i.floorArea)} Boden – Maße übernommen` : 'Mit dem Laser Wand für Wand messen – Werte landen direkt im Grundriss',
-    },
-    {
-      id: 'raum', title: 'Raum im Gebäude speichern',
-      state: !i.roomProject && !i.hotelRoom ? 'entfaellt' : i.hotelRoom && i.sketched ? 'fertig' : 'offen',
-      text: i.hotelRoom ? `${i.hotelRoom.name}${i.hotelRoom.floor ? `, ${i.hotelRoom.floor}` : ''}${i.sketched ? ' – Grundriss hinterlegt' : ' – Grundriss noch nicht gezeichnet'}` : i.roomProject ? 'Raum wählen und im Etagen-Grundriss einzeichnen' : 'Kein Raum nötig',
-    },
-    {
-      id: 'planen', title: 'Planen und rechnen',
-      state: i.planned.length ? 'fertig' : 'offen',
-      text: i.planned.length ? i.planned.join(', ') : 'Im Rechner „Im Projekt speichern“ oder die Liste auf den Einkaufszettel legen',
-    },
-    {
-      id: 'zuschnitt', title: 'Zuschnitt optimieren',
-      state: !i.cutRelevant ? 'entfaellt' : i.cutDone ? 'fertig' : 'offen',
-      text: !i.cutRelevant ? 'Nichts zuzuschneiden' : i.cutDone ? 'Schnittplan mit wenig Verschnitt gerechnet' : 'Teile und Längen auf Platten bzw. Standardlängen verteilen',
-    },
-    {
-      id: 'einkauf', title: 'Einkaufsliste erstellen',
-      state: i.lists ? 'fertig' : 'offen',
-      text: i.lists ? `${i.positions} ${i.positions === 1 ? 'Position' : 'Positionen'}${i.fromStock ? `, ${i.fromStock} aus dem Lager` : ''}` : 'Material aus den Rechnern – vorhandener Lagerbestand wird abgezogen',
-    },
-    {
-      id: 'kosten', title: 'Projektkosten berechnen',
-      state: cost.total > 0 ? 'fertig' : 'offen',
-      text: cost.total > 0 ? `${eur(cost.total)} (Material ${eur(cost.material)}${cost.labor ? ` + Arbeit ${eur(cost.labor)}` : ''})${i.missingPrices ? ` – ${i.missingPrices} ${i.missingPrices === 1 ? 'Position' : 'Positionen'} ohne Preis` : ''}` : 'Material und Arbeitszeit kalkulieren',
-    },
-  ];
+/** Bauplan eines Schritts: Stand aus Daten (data) und/oder aus passenden Aufgaben (tasks = Titel-Muster; rest = alle übrigen). */
+interface Tpl { id: string; title: string; hint: string; icon: FlowIcon; href?: string; data?: (i: FlowInput) => boolean; tasks?: RegExp; rest?: boolean; text?: (i: FlowInput) => string | null }
+
+const has = (list: string[], ...xs: string[]) => xs.some((x) => list.includes(x));
+const T = {
+  aufmass: (): Tpl => ({ id: 'aufmass', title: 'Raum vermessen', icon: 'laser', hint: 'Mit dem Laser Wand für Wand messen – die Werte landen direkt im Grundriss', data: (i) => !!i.floorArea || i.sketched, tasks: /skizzier/, text: (i) => (i.floorArea ? `${qm(i.floorArea)} Boden – Maße übernommen` : null) }),
+  raum: (): Tpl => ({ id: 'raum', title: 'Raum im Gebäude speichern', icon: 'haus', hint: 'Raum wählen und im Etagen-Grundriss einzeichnen', data: (i) => !!i.hotelRoom && i.sketched, text: (i) => (i.hotelRoom ? `${i.hotelRoom.name}${i.hotelRoom.floor ? `, ${i.hotelRoom.floor}` : ''}${i.sketched ? ' – Grundriss hinterlegt' : ' – Grundriss noch nicht gezeichnet'}` : null) }),
+  einkauf: (title = 'Einkaufsliste erstellen', hint = 'Material aus den Rechnern – vorhandener Lagerbestand wird abgezogen'): Tpl => ({ id: 'einkauf', title, icon: 'einkauf', href: '/einkauf', hint, data: (i) => i.lists > 0, tasks: /einkaufen|besorgen|bereitlegen/i, text: (i) => (i.lists ? `${i.positions} ${i.positions === 1 ? 'Position' : 'Positionen'}${i.fromStock ? `, ${i.fromStock} aus dem Lager` : ''}` : null) }),
+  kosten: (): Tpl => ({ id: 'kosten', title: 'Projektkosten berechnen', icon: 'kosten', hint: 'Material und Arbeitszeit kalkulieren', data: (i) => projectCost(i.material, i.hours, i.rate).total > 0, text: (i) => { const c = projectCost(i.material, i.hours, i.rate); return c.total > 0 ? `${eur(c.total)} (Material ${eur(c.material)}${c.labor ? ` + Arbeit ${eur(c.labor)}` : ''})${i.missingPrices ? ` – ${i.missingPrices} ${i.missingPrices === 1 ? 'Position' : 'Positionen'} ohne Preis` : ''}` : null; } }),
+  ausfuehren: (title = 'Ausführen und abnehmen', hint = 'Arbeitsschritte abhaken, Fotos machen'): Tpl => ({ id: 'ausfuehren', title, icon: 'werkzeug', hint, rest: true }),
+};
+
+/** Planungsschritt eines Raumprojekts je nach gewählten Arbeiten. */
+const ROOM_PLAN: Record<RoomWork, { label: string; href: string; modules: string[]; sources: string[] }> = {
+  boden: { label: 'Boden planen', href: '/boden', modules: ['boden', 'boden-planer'], sources: ['Boden', 'Fliesen'] },
+  waende: { label: 'Wandfarbe', href: '/bau', modules: ['bau'], sources: [] },
+  decke: { label: 'Deckenfarbe', href: '/bau', modules: ['bau'], sources: [] },
+  tapete: { label: 'Tapete', href: '/bau', modules: ['bau'], sources: [] },
+  sockel: { label: 'Sockel', href: '/bau', modules: ['bau'], sources: [] },
+  verkleiden: { label: 'Wandverkleidung', href: '/unterkonstruktion', modules: ['unterkonstruktion'], sources: ['Unterkonstruktion'] },
+  abhaengen: { label: 'Abgehängte Decke', href: '/trockenbau', modules: ['trockenbau'], sources: ['Trockenbau'] },
+  trennwand: { label: 'Trennwand', href: '/trockenbau', modules: ['trockenbau'], sources: ['Trockenbau'] },
+};
+
+/** Ablauf je Projektart (Unterart, Arbeiten im Raum, Anleitung). */
+export function flowTemplate(kind: ProjectKind | undefined, sub?: string, works: RoomWork[] = [], guideId?: string): Tpl[] {
+  const guide = guideId ? `/anleitungen?id=${guideId}` : '/anleitungen';
+  switch (kind) {
+    case 'raum': {
+      const plans = works.map((w) => ROOM_PLAN[w]).filter(Boolean);
+      const mods = plans.flatMap((p) => p.modules), srcs = plans.flatMap((p) => p.sources);
+      const cut = works.some((w) => ['boden', 'verkleiden', 'abhaengen', 'trennwand'].includes(w));
+      return [
+        T.aufmass(), T.raum(),
+        { id: 'planen', title: plans.length === 1 ? plans[0].label : 'Arbeiten planen', icon: 'planen', href: plans[0]?.href, hint: plans.length > 1 ? plans.map((p) => p.label).join(', ') : 'Rechner öffnen – die Raummaße sind schon eingetragen', data: (i) => has(i.saved, ...mods) || has(i.sources, ...srcs), tasks: /planen|berechnen/ },
+        ...(cut ? [{ id: 'zuschnitt', title: 'Zuschnitt optimieren', icon: 'zuschnitt' as const, href: plans.find((p) => p.sources.length)?.href, hint: 'Belag, Latten oder Platten mit wenig Verschnitt aufteilen', data: (i: FlowInput) => has(i.sources, ...srcs) || has(i.saved, 'zuschnitt-platte', 'zuschnitt-leiste', 'boden-planer') }] : []),
+        T.einkauf(), T.ausfuehren(), T.kosten(),
+      ];
+    }
+    case 'streichen':
+      return [
+        T.aufmass(), T.raum(),
+        { id: 'farbe', title: 'Farbe berechnen', icon: 'planen', href: '/bau', hint: 'Fläche ist eingetragen – Ergiebigkeit vom Eimer übernehmen', data: (i) => has(i.saved, 'bau'), tasks: /farbe berechnen/i },
+        T.einkauf('Material einkaufen', 'Farbe, Abdeckfolie, Klebeband, Rolle, Pinsel'),
+        { id: 'vorbereiten', title: 'Ausbessern und vorbereiten', icon: 'werkzeug', href: '/anleitungen?id=loch-spachteln', hint: 'Löcher spachteln, abdecken, abkleben', tasks: /ausbessern|vorbereiten/ },
+        T.ausfuehren('Streichen und abnehmen', 'Erst die Decke, dann die Wände'), T.kosten(),
+      ];
+    case 'verkleiden':
+      return [
+        { id: 'flaeche', title: 'Fläche vermessen', icon: 'laser', href: '/unterkonstruktion', hint: 'Breite, Höhe, Türen und Fenster – auch mit dem Laser', data: (i) => has(i.saved, 'unterkonstruktion') || has(i.sources, 'Unterkonstruktion'), tasks: /vermessen/ },
+        { id: 'zuschnitt', title: 'Latten in Standardlängen', icon: 'zuschnitt', href: '/unterkonstruktion', hint: 'Zuschnitt aus möglichst wenigen Latten', data: (i) => has(i.sources, 'Unterkonstruktion'), tasks: /zuschneiden/ },
+        { id: 'duebel', title: 'Dübel wählen', icon: 'bohrer', href: '/gewinde?teil=duebel', hint: 'Passend zur Wand, mit Schraubenlänge', data: (i) => has(i.saved, 'duebel-berater'), tasks: /Dübel/ },
+        T.einkauf('Material einkaufen', 'Latten, Paneele, Dübel, Schrauben, Leisten'), T.ausfuehren('Montieren', 'Latten ausrichten, Paneele und Abschlussleisten'), T.kosten(),
+      ];
+    case 'trockenbau':
+      return [
+        { id: 'planen', title: sub === 'decke' ? 'Decke berechnen' : sub === 'vorsatz' ? 'Vorsatzschale berechnen' : 'Ständerwand berechnen', icon: 'planen', href: '/trockenbau', hint: 'Profile, Platten, Schrauben und Spachtel', data: (i) => has(i.saved, 'trockenbau') || has(i.sources, 'Trockenbau'), tasks: /eingeben/ },
+        T.einkauf(), T.ausfuehren('Bauen', 'Profile stellen, beplanken, spachteln'), T.kosten(),
+      ];
+    case 'moebel':
+      return [
+        { id: 'planen', title: sub === 'schubkasten' ? 'Schubkasten berechnen' : sub === 'verbindung' ? 'Verbindung wählen' : 'Möbel planen', icon: 'planen', href: sub === 'schubkasten' ? '/moebelbau?teil=schubkasten' : sub === 'verbindung' ? '/holzverbindungen' : '/moebelbau', hint: 'Maße festlegen – die Teileliste entsteht automatisch', data: (i) => has(i.saved, 'moebelbau', 'moebelbau-detail', 'verbindungen') || has(i.sources, 'Möbelbau'), tasks: /Maße|berechnen|Verbindung wählen/ },
+        ...(sub === 'korpus' || !sub ? [{ id: 'beschlaege', title: 'Lochreihe und Scharniere', icon: 'bohrer' as const, href: '/moebelbau?teil=beschlaege', hint: 'Topfbänder und Bohrabstände', tasks: /Lochreihe/ }] : []),
+        { id: 'zuschnitt', title: 'Zuschnitt optimieren', icon: 'zuschnitt', href: '/zuschnitt', hint: 'Teile auf die Platten verteilen, Reststücke nutzen', data: (i) => has(i.saved, 'zuschnitt-platte', 'zuschnitt-leiste'), tasks: /Zuschnitt/ },
+        T.einkauf(), { id: 'bohren', title: 'Bohren', icon: 'bohrer', href: '/bohren', hint: 'Richtige Drehzahl für Bohrer und Material', tasks: /Bohren/ },
+        T.ausfuehren('Zusammenbauen', 'Montieren, ausrichten, Oberfläche'), T.kosten(),
+      ];
+    case 'reparatur':
+      if (sub === 'geraet') return [
+        { id: 'sicher', title: 'Sicher machen', icon: 'sicher', hint: 'Stecker ziehen bzw. freischalten', tasks: /Sicher machen/ },
+        { id: 'fehler', title: 'Fehler eingrenzen', icon: 'suche', href: '/diagnose', hint: 'Fragen beantworten, bis die Ursache klar ist', tasks: /Fehler eingrenzen/ },
+        { id: 'geraet', title: 'Gerät nachschlagen', icon: 'buch', href: '/nachschlagen', hint: 'Anleitung, Ersatzteile, Fehlercodes', tasks: /nachschlagen/ },
+        { id: 'klemmen', title: 'Klemmen und Aderendhülsen', icon: 'blitz', href: '/haustechnik?reiter=verbinden', hint: 'Passend zum Querschnitt', data: (i) => has(i.saved, 'klemmen'), tasks: /Klemmen/ },
+        T.einkauf('Teile besorgen', 'Ersatzteile, Hülsen, Klemmen'), T.ausfuehren('Reparieren', 'Zugentlastung und Schutzleiter richtig anschließen'),
+        { id: 'pruefen', title: 'Prüfen und dokumentieren', icon: 'pruefen', href: '/pruefung', hint: 'Messwerte eintragen, Protokoll drucken', tasks: /Prüfen und dokumentieren/ },
+        T.kosten(),
+      ];
+      if (sub === 'anleitung') return [
+        { id: 'anleitung', title: 'Anleitung ansehen', icon: 'buch', href: guide, hint: 'Werkzeug, Material, Schritte', tasks: /Anleitung ansehen/ },
+        T.einkauf('Material besorgen', 'Was laut Anleitung fehlt'), T.ausfuehren('Schritt für Schritt erledigen', 'Die Schritte der Anleitung abhaken'), T.kosten(),
+      ];
+      return [
+        { id: 'fehler', title: 'Ursache finden', icon: 'suche', href: '/diagnose', hint: 'Fragen beantworten, bis die Ursache eingegrenzt ist', tasks: /Ursache/ },
+        T.einkauf('Material besorgen', 'Ersatzteile'), T.ausfuehren('Reparieren und prüfen', ''), T.kosten(),
+      ];
+    case 'elektro':
+      return [
+        { id: 'sicher', title: 'Freischalten und sichern', icon: 'sicher', hint: 'Spannungsfreiheit feststellen – nur als Elektrofachkraft', tasks: /Freischalten/ },
+        ...(sub === 'leitung' ? [{ id: 'leitung', title: 'Leitung berechnen', icon: 'planen' as const, href: '/haustechnik?reiter=leitung', hint: 'Querschnitt, Absicherung, Spannungsfall', data: (i: FlowInput) => has(i.saved, 'leitung'), tasks: /Leitung und Absicherung/ }] : []),
+        ...(guideId ? [{ id: 'anleitung', title: 'Anleitung ansehen', icon: 'buch' as const, href: guide, hint: 'Schritte und Material', tasks: /Anleitung ansehen/ }] : []),
+        { id: 'klemmen', title: 'Klemmen und Aderendhülsen', icon: 'blitz', href: '/haustechnik?reiter=verbinden', hint: 'Passend zum Querschnitt', data: (i) => has(i.saved, 'klemmen'), tasks: /Klemmen/ },
+        T.einkauf('Material besorgen', 'Schalter, Dosen, Klemmen, Hülsen'), T.ausfuehren('Anschließen', 'Schutzleiter prüfen, Abdeckungen montieren'),
+        { id: 'pruefen', title: 'Prüfen und dokumentieren', icon: 'pruefen', href: '/pruefung', hint: 'Messwerte, Protokoll', tasks: /Prüfen und dokumentieren/ },
+        T.kosten(),
+      ];
+    case 'technik':
+      return [
+        { id: 'planen', title: sub === 'wasser' ? 'Leitungen berechnen' : 'Heizung berechnen', icon: 'planen', href: sub === 'wasser' ? '/haustechnik?reiter=leitung' : '/haustechnik', hint: 'Vorabschätzung – ersetzt keine Fachplanung', data: (i) => has(i.saved, 'haustechnik', 'leitung'), tasks: /berechnen/ },
+        T.einkauf(), T.ausfuehren('Ausführen', 'Im Rahmen der eigenen Qualifikation'), T.kosten(),
+      ];
+    case 'aussen':
+      return [
+        { id: 'planen', title: sub === 'platten' ? 'Fläche und Platten planen' : 'Terrasse planen', icon: 'planen', href: '/boden', hint: 'Maße eintragen, Belag und Unterkonstruktion', data: (i) => has(i.saved, 'boden', 'boden-planer') || has(i.sources, 'Terrasse', 'Boden'), tasks: /planen/ },
+        { id: 'zuschnitt', title: sub === 'platten' ? 'Platten aufteilen' : 'Dielen ablängen', icon: 'zuschnitt', href: '/boden', hint: 'Möglichst wenig Verschnitt', data: (i) => has(i.sources, 'Terrasse', 'Boden') },
+        T.einkauf(), T.ausfuehren('Untergrund vorbereiten und verlegen', 'Gefälle und Tragfähigkeit vorher klären'), T.kosten(),
+      ];
+    default:
+      return [T.ausfuehren('Aufgaben erledigen', 'Eigene Aufgaben anlegen und abhaken'), T.einkauf(), T.kosten()];
+  }
 }
-/** Nächster offener Schritt (für „Weiter mit …“). */
+
+/** Stand je Schritt aus Daten und Aufgaben. „rest“ = alle Aufgaben, die kein anderer Schritt beansprucht. */
+export function evaluateFlow(tpl: Tpl[], i: FlowInput): FlowStep[] {
+  const claimed = new Set<number>();
+  const own = tpl.map((t) => (t.tasks ? i.tasks.map((x, k) => (t.tasks!.test(x.title) ? k : -1)).filter((k) => k >= 0) : []));
+  own.forEach((ks) => ks.forEach((k) => claimed.add(k)));
+  return tpl.map((t, n) => {
+    const ks = t.rest ? i.tasks.map((_, k) => k).filter((k) => !claimed.has(k)) : own[n];
+    const tasks = ks.map((k) => i.tasks[k]);
+    const done = (t.data?.(i) ?? false) || (tasks.length > 0 && tasks.every((x) => x.done));
+    const progress = tasks.length > 1 && !done ? `${tasks.filter((x) => x.done).length} von ${tasks.length} erledigt` : null;
+    const text = t.text?.(i) ?? progress ?? t.hint;
+    return { id: t.id, title: t.title, text, state: done ? 'fertig' : 'offen', icon: t.icon, href: t.href ?? tasks.find((x) => x.path)?.path };
+  });
+}
+
+/** Ablauf eines Projekts. */
+export const projectFlow = (kind: ProjectKind | undefined, sub: string | undefined, works: RoomWork[] | undefined, guideId: string | undefined, i: FlowInput) => evaluateFlow(flowTemplate(kind, sub, works ?? [], guideId), i);
+/** Nächster offener Schritt (für „als Nächstes“). */
 export const nextFlowStep = (steps: FlowStep[]) => steps.find((s) => s.state === 'offen') ?? null;
