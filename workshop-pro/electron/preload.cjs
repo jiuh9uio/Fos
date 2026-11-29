@@ -13,6 +13,13 @@ contextBridge.exposeInMainWorld('workshopDesktop', {
   shellUpdateStatus: () => ipcRenderer.invoke('shell-update-status'),
   onShellUpdateProgress: (fn) => { ipcRenderer.on('shell-update-progress', (_e, st) => fn(st)); },
   onBluetoothDevices: (fn) => { ipcRenderer.on('bt-devices', (_e, list) => fn(Array.isArray(list) ? list.map((d) => ({ id: String(d.id), name: String(d.name || ''), bosch: !!d.bosch, fresh: !!d.fresh })) : [])); },
+  festoolScan: (seconds) => ipcRenderer.invoke('festool-scan', Number(seconds) || 30),
+  festoolStop: () => ipcRenderer.invoke('festool-stop'),
+  onFestool: (onDevice, onStatus) => {
+    const d = (_e, v) => onDevice(v), st = (_e, v) => onStatus(v);
+    ipcRenderer.on('festool-device', d); ipcRenderer.on('festool-status', st);
+    return () => { ipcRenderer.removeListener('festool-device', d); ipcRenderer.removeListener('festool-status', st); };
+  },
   btChoose: (id) => ipcRenderer.invoke('bt-choose', String(id || '')),
   btResult: (ok, name) => ipcRenderer.invoke('bt-result', !!ok, String(name || '')),
   btForget: () => ipcRenderer.invoke('bt-forget'),

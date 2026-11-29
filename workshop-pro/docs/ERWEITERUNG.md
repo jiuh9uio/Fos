@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.79.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.80.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -357,3 +357,10 @@ Alle 39 Seiten im Browser (Handy hell, Tablet dunkel) geprüft; dazu zwei Code-P
 - **Ursache 2 – gespeicherte Unterkonstruktion ließ sich nicht öffnen:** im Projekt war „Öffnen“ ausgegraut (Modul fehlte in `SAVED_ROUTES`). Ergänzt, ebenso Profil biegen, Klemmen & Crimpen, Dübel-Berater. Ein Test prüft jetzt, dass jedes Modul mit „Im Projekt speichern“ wieder geöffnet werden kann.
 - **„Im Projekt speichern“ jetzt auch** in Haustechnik (Rechner), Bau & Ausbau, Metall & Mechanik, Fräsen, Sägen, Profil biegen, Klemmen & Crimpen und Dübel-Berater.
 - **Sicherung vor dem Überschreiben** (`replaceDraft`): Wird ein Arbeitsstand von außen ersetzt (Projekt-Schritt, gespeicherte Berechnung öffnen, Korpus → Plattenzuschnitt, Zurücksetzen), landet der bisherige zuerst in `wp.draftBackup.<modul>` (bis 5, im Backup enthalten). Unter jedem Speicherknopf: „Eingaben werden automatisch gesichert“ und ggf. „Früheren Stand wiederherstellen“ mit Zeit und Anlass; Wiederherstellen ist selbst wieder rückgängig zu machen. Eine offene Seite übernimmt einen ersetzten Stand sofort, statt ihn mit dem alten zu überschreiben.
+
+## 0.80.0 – Festool-Akkus über Bluetooth
+
+- Neues Modul **Festool-Akkus** (`/festool`, Holz & Werkstatt; Startseite → Verwalten): Ladestand der Festool-18-V-Bluetooth-Akkus (BP 18 … ASI, ERGO-I, TBX …), leere zuerst, mit Typ, Seriennummer, Signal und eigenem Namen (`wp.festoolNames`, im Backup). Weitere Festool-Geräte in der Nähe (z. B. ETSC 2, CSC SYS 50, CT-Sauger) werden mit Typ angezeigt, soweit sie ihn senden – ihre Messwerte sind nicht entschlüsselt (Rohdaten aufklappbar).
+- Nur mithören, nichts senden: Das Windows-Programm startet für 60 s einen Bluetooth-Werbungs-Empfänger (PowerShell + Windows-Bluetooth-API `BluetoothLEAdvertisementWatcher`, `electron/festool.cjs`) und gibt nur Festool-Pakete weiter (Dienst 0xFE39, Hersteller 0x044F). Kein Koppeln, kein Konto.
+- Datenformat und Typenliste nach tiehfood/ha-festool-connected (MIT-Lizenz), nicht von Festool dokumentiert. Auf echter Hardware noch nicht geprüft.
+- Bewusst **nicht** gebaut: die Tischkreissäge aus dem Programm verstellen (Winkel/Höhe nach Schnittplan) – keine offene Schnittstelle, und ein fremdes Programm, das ein Sägeblatt bewegt, wäre ein Sicherheitsrisiko.

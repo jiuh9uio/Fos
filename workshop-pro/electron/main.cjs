@@ -7,6 +7,7 @@ const fs = require('node:fs');
 const core = require('./update-core.cjs');
 const shellUp = require('./shell-update.cjs');
 const btPick = require('./bt-pick.cjs');
+const festool = require('./festool.cjs');
 const { createNet } = require('./net-core.cjs');
 
 // Eigenes Schema statt file://: ES-Module und localStorage verhalten sich damit wie auf einem Webserver.
@@ -158,6 +159,36 @@ async function checkUpdate(url, token) {
   return { status: 'bereit', version: manifest.version };
 }
 // Einrichtung aus „Update einrichten.bat“: Datei im Benutzerprofil (oder neben der Exe) einmalig übernehmen und löschen.
+// Festool-Geräte: Bluetooth-Werbung unter Windows passiv mithören (PowerShell + WinRT), nichts senden
+let ftProc = null;
+const ftStop = () => { if (ftProc) { try { ftProc.kill(); } catch { /* schon beendet */ } ftProc = null; } };
+ipcMain.handle('festool-scan', (event, seconds) => {
+  if (process.platform !== 'win32') return { ok: false, error: 'Nur im Windows-Programm möglich.' };
+  ftStop();
+  const { spawn } = require('node:child_process');
+  const proc = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', festool.encodeCommand(festool.scanScript(Number(seconds) || 30))], { windowsHide: true });
+  ftProc = proc;
+  const send = (ch, v) => { try { event.sender.send(ch, v); } catch { /* Fenster zu */ } };
+  let buf = '';
+  proc.stdout.on('data', (d) => {
+    buf += d.toString('utf8');
+    let i;
+    while ((i = buf.indexOf('\n')) >= 0) {
+      const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+      if (!line) continue;
+      if (line.startsWith('{"status"')) { try { send('festool-status', JSON.parse(line)); } catch { /* egal */ } continue; }
+      const dev = festool.parseScanLine(line);
+      if (dev) send('festool-device', dev);
+    }
+  });
+  proc.stderr.on('data', (d) => send('festool-status', { status: 'log', message: d.toString('utf8').slice(0, 400) }));
+  proc.on('error', (e) => send('festool-status', { status: 'fehler', message: e.message }));
+  proc.on('exit', () => { if (ftProc === proc) ftProc = null; send('festool-status', { status: 'ende' }); });
+  return { ok: true };
+});
+ipcMain.handle('festool-stop', () => { ftStop(); return true; });
+app.on('before-quit', ftStop);
+
 // Laser: Auswahl aus der App, gemerktes Gerät (Bluetooth-Kennung) in laser.json
 let btChooseFn = () => {}, btLastPicked = '', btExcluded = [];
 const btFile = () => path.join(app.getPath('userData'), 'laser.json');

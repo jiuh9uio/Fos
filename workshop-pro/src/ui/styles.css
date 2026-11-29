@@ -1676,3 +1676,13 @@ h2 { font-weight: 650; letter-spacing: -0.01em; }
 .draft-restore { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; }
 .draft-list { list-style: none; margin: 0; padding: 0; flex-basis: 100%; display: grid; gap: 0.3rem; }
 .draft-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.35rem 0.5rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); }
+
+/* Festool-Akkus */
+.ft-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.ft-list li { display: grid; gap: 0.35rem; padding: 0.6rem 0.7rem; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); }
+.ft-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+.ft-gauge { position: relative; display: block; height: 22px; border-radius: 6px; background: var(--surface); border: 1px solid var(--border); overflow: hidden; }
+.ft-gauge i { position: absolute; inset: 0 auto 0 0; background: var(--ok, #1e8a4a); }
+.ft-gauge.mid i { background: #c9a227; }
+.ft-gauge.low i { background: var(--danger, #c0392b); }
+.ft-gauge b { position: relative; display: block; text-align: center; font-size: 0.8rem; line-height: 20px; color: var(--text); mix-blend-mode: normal; }
