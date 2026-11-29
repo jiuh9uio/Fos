@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.90.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.91.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -428,3 +428,9 @@ Alle 39 Seiten im Browser (Handy hell, Tablet dunkel) geprüft; dazu zwei Code-P
 - Baustein `Plan3D` (eigene Projektion wie die übrigen 3D-Skizzen): Böden, Wände in Raumhöhe, vorn liegende Wände niedrig und durchscheinend (Puppenhaus), drehen per Ziehen oder Knopf; mehrere Räume (Etage) wie im Architektenmodell auf Brüstungshöhe geschnitten. `planShape` nimmt auch zusammengesetzte Grundrisse mit Aussparungen aus dem Bodenplaner.
 - Eingesetzt im **Grundriss-Zeichner** (Knopf „3D“: ganze Etage mit Raumnamen), im **Bodenplaner** („In 3D ansehen“: verlegter Belag – Fliesen, Parkett, Dielen, Platten – im Raum, Zuschnitte dunkler), im **Projekt-Assistenten** beim Raum skizzieren („Raum in 3D ansehen“), im **geführten Aufmaß** (Ergebnis in 2D und 3D) und auf der **Raumseite** (gezeichneter Raum).
 - Bereits vorhanden: Profil biegen, Möbel/Korpus, Schubkasten, Terrasse, Trockenbau-Wand und -Decke, Unterkonstruktion, Zuschnitt (Platte/Leisten), Bohren, Holzverbindungen, Dübel und Hebel, Bau-Rechner.
+
+## 0.91.0 – Unterkonstruktion individuell: Material, Befestigung, jede Latte
+
+- **Material** (`BATTEN_MATERIALS`): Holz (Latten 24 × 48, 30 × 50, 40 × 60), Aluminium (Maß vom Systemhersteller), Metall/CD-Profil 60 × 27, WPC/Kunststoff (Maß vom Hersteller) – mit Hinweis zur Befestigung an der Wand und der Paneele darauf; Lieferlängen je Material als veränderbare Beispielwerte; Einkaufsliste heißt je Material („CD-Profil …“, „Alu-Profil …“); 3D in Materialfarbe.
+- **Befestigung**: Befestigungen je Latte automatisch nach Abstand oder als feste Anzahl mit Plus/Minus (`fixCount`, gleichmäßig zwischen den Randabständen); Schraubendurchmesser wählbar, Schraubenlänge automatisch (Lattendicke + Verankerungstiefe) oder eigene Länge – beides im Einkauf („Holzschrauben 6 × 70 mm“).
+- **Je Wand**: eigener Lattenabstand nur für diese Wand; „Latten einzeln setzen“ übernimmt die aktuellen Lagen als Liste (Höhe bzw. Abstand vom Rand) – einzeln ändern, entfernen, „Latte in die größte Lücke“, zurück auf automatisch. Randlatten und Latten an Öffnungen bleiben immer (`manualPositions`).

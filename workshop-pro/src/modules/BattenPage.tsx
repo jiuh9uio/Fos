@@ -7,6 +7,7 @@
 import { useId, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Copy, Minus, Plus, Ruler, ShoppingCart, Trash2 } from 'lucide-react';
+import { BATTEN_MATERIALS, materialOf, type BattenMaterial } from '../calc/battens';
 import { GuidedMeasure } from './GuidedMeasure';
 import { DOOR_PLAN, WALL_PLAN, WINDOW_PLAN } from '../calc/guidedMeasure';
 import {
@@ -44,19 +45,17 @@ export interface BattenDraft {
 }
 type DraftOpening = { kind?: OpeningKind; width: number; height: number; x: number; y: number };
 
-type SectionId = 'd24x48' | 'd30x50' | 'd40x60' | 'eigen';
-const SECTIONS: { id: SectionId; label: string; t: number; b: number }[] = [
-  { id: 'd24x48', label: 'Dachlatte 24 × 48 mm', t: 24, b: 48 },
-  { id: 'd30x50', label: 'Latte 30 × 50 mm', t: 30, b: 50 },
-  { id: 'd40x60', label: 'Latte 40 × 60 mm', t: 40, b: 60 },
-  { id: 'eigen', label: 'Eigenes Maß', t: NaN, b: NaN },
-];
+type SectionId = string;
+/** Querschnitte je Material plus „eigenes Maß“ (Alu/WPC: Maß vom Systemhersteller eintragen) */
+const sectionsOf = (m: BattenMaterial) => [...materialOf(m).sections, { id: 'eigen', label: materialOf(m).sections.length ? 'Eigenes Maß' : 'Maß vom Hersteller', t: NaN, b: NaN }];
 
 export interface BattenState {
   /** mindestens eine Wand; walls[k].join = Anschluss an Wand k − 1 */
   walls: Wall[];
   panelDir: PanelDir; coverWidth: number; panelLength: number; perPack: number; panelWaste: number;
-  section: SectionId; customT: number; customB: number;
+  material: BattenMaterial; section: SectionId; customT: number; customB: number;
+  /** feste Anzahl Befestigungen je Stück (0 = nach Abstand) */ fixCount: number;
+  /** Schraube: Durchmesser, eigene Länge (0 = automatisch) */ screwD: number; screwLen: number;
   spacing: number; endGap: number; minPiece: number; counter: boolean; counterSpacing: number;
   wall: WallId; fixSpacing: number; fixEnd: number; panelWeight: number; anchorDepth: number; reserve: number;
   stocks: number[]; kerf: number;
@@ -65,7 +64,7 @@ export interface BattenState {
 export const BATTEN_DEFAULTS: BattenState = {
   walls: [{ id: 'wand-1', name: 'Wand 1', width: 3000, height: 2500, openings: [{ id: 'op-1', kind: 'tuer', width: 1000, height: 2100, x: 1000, y: 0 }] }],
   panelDir: 'senkrecht', coverWidth: 125, panelLength: 2600, perPack: 0, panelWaste: 10,
-  section: 'd24x48', customT: 30, customB: 50,
+  material: 'holz', section: 'd24x48', customT: 30, customB: 50, fixCount: 0, screwD: 6, screwLen: 0,
   spacing: 500, endGap: 0, minPiece: 100, counter: false, counterSpacing: 600,
   wall: 'vollstein', fixSpacing: 600, fixEnd: 100, panelWeight: 8, anchorDepth: 50, reserve: 10,
   stocks: [2500, 3000, 4000], kerf: 3,
@@ -99,6 +98,8 @@ export function sanitizeBattens(raw: unknown, d: BattenState): BattenState {
       id, name: typeof o.name === 'string' ? o.name : `Wand ${k + 1}`,
       width: num(o.width, d0.width), height: num(o.height, d0.height),
       openings: Array.isArray(o.openings) ? sanitizeOpenings(o.openings) : [],
+      ...(typeof o.spacing === 'number' && o.spacing > 0 ? { spacing: o.spacing } : {}),
+      ...(Array.isArray(o.positions) ? { positions: (o.positions as unknown[]).filter((x): x is number => typeof x === 'number' && Number.isFinite(x)) } : {}),
     };
     if (k > 0) w.join = JOINS.includes(o.join as WallJoin) ? (o.join as WallJoin) : 'innen';
     return w;
@@ -113,7 +114,9 @@ export function sanitizeBattens(raw: unknown, d: BattenState): BattenState {
     walls,
     panelDir: r.panelDir === 'waagerecht' ? 'waagerecht' : r.panelDir === 'senkrecht' ? 'senkrecht' : d.panelDir,
     coverWidth: num(r.coverWidth, d.coverWidth), panelLength: num(r.panelLength, d.panelLength), perPack: num(r.perPack, d.perPack), panelWaste: num(r.panelWaste, d.panelWaste),
-    section: SECTIONS.some((s) => s.id === r.section) ? (r.section as SectionId) : d.section,
+    material: BATTEN_MATERIALS.some((m) => m.id === r.material) ? (r.material as BattenMaterial) : 'holz',
+    section: sectionsOf(BATTEN_MATERIALS.some((m) => m.id === r.material) ? (r.material as BattenMaterial) : 'holz').some((s) => s.id === r.section) ? (r.section as SectionId) : sectionsOf(BATTEN_MATERIALS.some((m) => m.id === r.material) ? (r.material as BattenMaterial) : 'holz')[0].id,
+    fixCount: num(r.fixCount, 0), screwD: num(r.screwD, d.screwD), screwLen: num(r.screwLen, 0),
     customT: num(r.customT, d.customT), customB: num(r.customB, d.customB),
     spacing: num(r.spacing, d.spacing), endGap: num(r.endGap, d.endGap), minPiece: num(r.minPiece, d.minPiece),
     counter: typeof r.counter === 'boolean' ? r.counter : d.counter, counterSpacing: num(r.counterSpacing, d.counterSpacing),
@@ -237,9 +240,10 @@ export default function BattenPage() {
   const [shopped, setShopped] = useState<string | null>(null);
   const [guide, setGuide] = useState<null | 'wand' | 'tuer' | 'fenster'>(null);
   const [selId, setSelId] = useState<string>(() => s.walls[0]?.id ?? '');
-  const sec = SECTIONS.find((x) => x.id === s.section)!;
-  const t = s.section === 'eigen' ? s.customT : sec.t;
-  const b = s.section === 'eigen' ? s.customB : sec.b;
+  const mat = materialOf(s.material);
+  const sec = sectionsOf(s.material).find((x) => x.id === s.section) ?? sectionsOf(s.material)[0];
+  const t = sec.id === 'eigen' ? s.customT : sec.t;
+  const b = sec.id === 'eigen' ? s.customB : sec.b;
   const stocks = s.stocks.filter((x) => isNum(x) && x > 0);
   const maxStock = stocks.length ? Math.max(...stocks) : NaN;
   const walls = s.walls;
@@ -250,7 +254,7 @@ export default function BattenPage() {
   const common: BattenCommon = {
     panelDir: s.panelDir, battenT: t, battenB: b,
     spacing: s.spacing, endGap: s.endGap, minPiece: s.minPiece, counter: s.counter, counterSpacing: s.counterSpacing,
-    fixSpacing: s.fixSpacing, fixEnd: s.fixEnd, maxLength: maxStock,
+    fixSpacing: s.fixSpacing, fixEnd: s.fixEnd, maxLength: maxStock, fixCount: s.fixCount >= 2 ? s.fixCount : undefined,
   };
   const errors = validateWalls(walls, common);
   const surveyErrors = errors.filter((e) => /Fläche|Öffnung|Tür|Fenster|Aussparung/.test(e));
@@ -268,7 +272,11 @@ export default function BattenPage() {
   const advice = layout && layout.wallFixings > 0 ? attempt(() => anchorAdvice(s.wall, weight, layout.wallFixings)) : {};
   const fixQty = layout ? withReserve(layout.wallFixings, s.reserve) : 0;
   const layerQty = layout ? withReserve(layout.layerScrews, s.reserve) : 0;
-  const screwL = isNum(t) && isNum(s.anchorDepth) ? screwLength(t, s.anchorDepth) : NaN;
+  const autoScrewL = isNum(t) && isNum(s.anchorDepth) ? screwLength(t, s.anchorDepth) : NaN;
+  const screwL = s.screwLen > 0 ? s.screwLen : autoScrewL;
+  // automatische Anzahl je Latte (für die Anzeige beim Plus/Minus): längste Latte
+  const curTrag = layout?.walls[Math.max(0, walls.findIndex((w) => w.id === selId))]?.layout.layers.find((l) => l.id === 'trag')?.positions ?? [];
+  const autoFix = layout ? Math.max(2, ...layout.pieces.filter((p) => p.layer === (s.counter ? 'konter' : 'trag')).map((p) => p.fixings.length)) : 2;
   const products = advice.value ? advice.value.products : [];
   const title = multi ? `Wandverkleidung, ${walls.length} Wände` : `Wandverkleidung ${fmt(cur.width, 0)} × ${fmt(cur.height, 0)}`;
 
@@ -304,14 +312,14 @@ export default function BattenPage() {
     const items: ShopItem[] = [];
     const dims = `${fmt(t, 0)} × ${fmt(b, 0)} mm`;
     const where = multi ? `, ${walls.length} Wände` : '';
-    for (const r of purchase.rows) items.push({ key: `bt-latte-${r.length}`, group: 'Platten & Holz', name: `Latte ${dims}, ${fmtLength(r.length, 'mm')} lang`, qty: r.count, unit: 'Stück', detail: `Unterkonstruktion, laut Zuschnittplan${where}` });
+    for (const r of purchase.rows) items.push({ key: `bt-latte-${r.length}`, group: s.material === 'holz' ? 'Platten & Holz' : 'Profile & Metall', name: `${mat.piece} ${dims}, ${fmtLength(r.length, 'mm')} lang`, qty: r.count, unit: 'Stück', detail: `Unterkonstruktion, laut Zuschnittplan${where}` });
     if (panels.value) {
       const pn = `Paneele, Deckbreite ${fmt(s.coverWidth, 0)} mm, Länge ${fmt(s.panelLength, 0)} mm`;
       if (panels.value.packs) items.push({ key: 'bt-paneel', group: 'Platten & Holz', name: pn, qty: panels.value.packs, unit: 'Paket', detail: `${panels.value.count} Stück inkl. ${fmt(s.panelWaste, 0)} % Zuschlag, ${fmt(s.perPack, 0)} je Paket` });
       else items.push({ key: 'bt-paneel', group: 'Platten & Holz', name: pn, qty: panels.value.count, unit: 'Stück', detail: `inkl. ${fmt(s.panelWaste, 0)} % Zuschlag, ${fmt(panels.value.net, 2)} m² netto` });
     }
-    if (wood) items.push({ key: 'bt-holzschraube', group: 'Schrauben, Dübel & Beschläge', name: `Holzschrauben, mind. ${fmt(screwL, 0)} mm lang`, qty: fixQty, unit: 'Stück', detail: `Latten direkt auf die Holzwand, inkl. ${fmt(s.reserve, 0)} % Reserve` });
-    else items.push({ key: 'bt-duebel', group: 'Schrauben, Dübel & Beschläge', name: products[0] ? `${products[0].name} (für Latten)` : 'Dübel mit Schraube für Latten', qty: fixQty, unit: 'Stück', detail: `je Punkt 1 Dübel + Schraube, Schraube mind. ${fmt(screwL, 0)} mm, inkl. ${fmt(s.reserve, 0)} % Reserve` });
+    if (wood) items.push({ key: 'bt-holzschraube', group: 'Schrauben, Dübel & Beschläge', name: `Holzschrauben ${fmt(s.screwD, 0)} × ${fmt(screwL, 0)} mm`, qty: fixQty, unit: 'Stück', detail: `Latten direkt auf die Holzwand, inkl. ${fmt(s.reserve, 0)} % Reserve` });
+    else items.push({ key: 'bt-duebel', group: 'Schrauben, Dübel & Beschläge', name: products[0] ? `${products[0].name} (für Latten)` : 'Dübel mit Schraube für Latten', qty: fixQty, unit: 'Stück', detail: `je Punkt 1 Dübel + Schraube ${fmt(s.screwD, 0)} × ${fmt(screwL, 0)} mm, inkl. ${fmt(s.reserve, 0)} % Reserve${s.material !== 'holz' ? ` – ${mat.wallFix}` : ''}` });
     if (layout.layerScrews > 0) items.push({ key: 'bt-lattenschraube', group: 'Schrauben, Dübel & Beschläge', name: `Holzschrauben kürzer als ${fmt(2 * t, 0)} mm (Latte auf Konterlatte)`, qty: layerQty, unit: 'Stück', detail: `inkl. ${fmt(s.reserve, 0)} % Reserve` });
     putOnShoppingList(multi ? title : `Wandverkleidung ${fmt(cur.width, 0)} × ${fmt(cur.height, 0)} mm`, 'Unterkonstruktion', items);
     setShopped(`${items.length} Positionen`);
@@ -365,6 +373,32 @@ export default function BattenPage() {
             <Field label="Breite der Fläche"><NumInput length ariaLabel="Breite der Fläche" value={cur.width} onChange={(v) => patchWall(cur.id, { width: v })} /></Field>
             <Field label="Höhe der Fläche"><NumInput length ariaLabel="Höhe der Fläche" value={cur.height} onChange={(v) => patchWall(cur.id, { height: v })} /></Field>
           </div>
+          <details className="advanced bt-own" data-wall-own open={!!(cur.spacing || cur.positions?.length)}>
+            <summary>Latten dieser Wand individuell anpassen{cur.spacing || cur.positions?.length ? ' (angepasst)' : ''}</summary>
+            <div className="form-grid">
+              <Field label="Lattenabstand nur für diese Wand" help={`leer = gemeinsamer Wert (${fmt(s.spacing, 0)} mm)`}><NumInput length allowEmpty ariaLabel="Lattenabstand dieser Wand" value={cur.spacing ?? NaN} placeholder={fmt(s.spacing, 0)} onChange={(v) => patchWall(cur.id, { spacing: Number.isFinite(v) && v > 0 ? v : undefined })} /></Field>
+            </div>
+            {cur.positions?.length ? (
+              <>
+                <p className="small">Latten einzeln gesetzt – {s.panelDir === 'senkrecht' ? 'Höhe der Lattenmitte über dem Boden' : 'Abstand der Lattenmitte vom linken Rand'}. Randlatten und Latten an Öffnungen bleiben immer.</p>
+                <ul className="plain-list bt-pos" data-own-positions>
+                  {cur.positions.map((p, k) => (
+                    <li key={k}>
+                      <span className="small muted">Latte {k + 1}</span>
+                      <NumInput length ariaLabel={`Lage Latte ${k + 1}`} value={p} onChange={(v) => { if (Number.isFinite(v)) patchWall(cur.id, { positions: cur.positions!.map((x, j) => (j === k ? v : x)) }); }} />
+                      <button type="button" className="btn icon ghost small" aria-label={`Latte ${k + 1} entfernen`} onClick={() => patchWall(cur.id, { positions: cur.positions!.filter((_, j) => j !== k) })}><Trash2 size={15} /></button>
+                    </li>
+                  ))}
+                </ul>
+                <div className="row-actions">
+                  <button type="button" className="btn small" onClick={() => { const ps = [...cur.positions!].sort((x, y) => x - y); const span = s.panelDir === 'senkrecht' ? cur.height : cur.width; const all = [0, ...ps, span]; let best = 0; for (let k = 1; k < all.length; k++) if (all[k] - all[k - 1] > all[best + 1] - all[best]) best = k - 1; patchWall(cur.id, { positions: [...ps, Math.round((all[best] + all[best + 1]) / 2)].sort((x, y) => x - y) }); }}><Plus size={15} /> Latte in die größte Lücke</button>
+                  <button type="button" className="btn small ghost" onClick={() => patchWall(cur.id, { positions: undefined })}>Wieder automatisch verteilen</button>
+                </div>
+              </>
+            ) : (
+              <button type="button" className="btn small" data-own-start disabled={!curTrag.length} onClick={() => patchWall(cur.id, { positions: curTrag.map((p) => Math.round(p)) })}>Latten einzeln setzen</button>
+            )}
+          </details>
           {guide ? <GuidedMeasure plan={guide === 'wand' ? WALL_PLAN : guide === 'tuer' ? DOOR_PLAN : WINDOW_PLAN} onCancel={() => setGuide(null)} onDone={(r) => {
             if (guide === 'wand') patchWall(cur.id, { width: r.width ?? cur.width, height: r.height ?? cur.height });
             else patchWall(cur.id, { openings: [...cur.openings, { id: uid('op'), kind: guide, width: r.width ?? 0, height: r.height ?? 0, x: r.x ?? 0, y: r.y ?? 0 }] });
@@ -436,13 +470,20 @@ export default function BattenPage() {
         )}
         {multi && panels.value && <p className="small muted">Flächen aller Wände zusammengezählt ({panels.value.perWall.map((r, k) => `${wallName(walls[k], k)} ${fmt(r.net, 2)} m²`).join(', ')}), dann einmal aufgerundet.</p>}
       </Card>
-      <Card title={stepTitle(3, 'Latten')}>
+      <Card title={stepTitle(3, 'Unterkonstruktion')}>
+        <div className="field">
+          <span className="field-label">Material</span>
+          <div className="cn-tiles" role="group" aria-label="Material der Unterkonstruktion">
+            {BATTEN_MATERIALS.map((m) => <button key={m.id} type="button" data-material={m.id} className={`cn-tile ${s.material === m.id ? 'on' : ''}`} aria-pressed={s.material === m.id} onClick={() => patch({ material: m.id, section: sectionsOf(m.id)[0].id, stocks: m.stocks })}><strong>{m.label}</strong><span className="small muted">{m.text}</span></button>)}
+          </div>
+          <p className="small muted">Befestigung an der Wand: {mat.wallFix}. Paneele darauf: {mat.panelFix}. Lieferlängen unten sind Beispielwerte – beim Händler prüfen.</p>
+        </div>
         <div className="form-grid">
-          <Field label="Lattenquerschnitt">
-            <select aria-label="Lattenquerschnitt" value={s.section} onChange={(e) => patch({ section: e.target.value as SectionId })}>{SECTIONS.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}</select>
+          <Field label="Querschnitt">
+            <select aria-label="Lattenquerschnitt" value={sec.id} onChange={(e) => patch({ section: e.target.value })}>{sectionsOf(s.material).map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}</select>
           </Field>
-          {s.section === 'eigen' && <>
-            <Field label="Lattendicke (von der Wand weg)"><NumInput length ariaLabel="Lattendicke" value={s.customT} onChange={(v) => patch({ customT: v })} /></Field>
+          {sec.id === 'eigen' && <>
+            <Field label="Dicke (von der Wand weg)" help={s.material === 'holz' ? undefined : 'Maß laut Systemhersteller'}><NumInput length ariaLabel="Lattendicke" value={s.customT} onChange={(v) => patch({ customT: v })} /></Field>
             <Field label="Lattenbreite"><NumInput length ariaLabel="Lattenbreite" value={s.customB} onChange={(v) => patch({ customB: v })} /></Field>
           </>}
           <Field label="Lattenabstand (Achse zu Achse)" help="Beispielwert – Abstand laut Verlegeanleitung der Paneele"><NumInput length ariaLabel="Lattenabstand" value={s.spacing} onChange={(v) => patch({ spacing: v })} /></Field>
@@ -467,7 +508,17 @@ export default function BattenPage() {
           <p className="small muted">{WALLS.find((w) => w.id === s.wall)?.text} {WALLS.find((w) => w.id === s.wall)?.drill}</p>
         </div>
         <div className="form-grid bt-gap">
-          <Field label="Abstand der Befestigungen entlang der Latte" help="Beispielwert – Angabe des Dübel- bzw. Paneelherstellers"><NumInput length ariaLabel="Abstand der Befestigungen" value={s.fixSpacing} onChange={(v) => patch({ fixSpacing: v })} /></Field>
+          <Field label="Befestigungen je Latte" help={s.fixCount >= 2 ? 'feste Anzahl – gleichmäßig zwischen den Randabständen' : 'automatisch nach Abstand'}>
+            <span className="ek-count" data-fixcount>
+              <button type="button" className="btn icon small" aria-label="Weniger Befestigungen" disabled={s.fixCount !== 0 && s.fixCount <= 2} onClick={() => patch({ fixCount: s.fixCount === 0 ? Math.max(2, autoFix - 1) : s.fixCount - 1 })}><Minus size={16} /></button>
+              <b aria-label="Befestigungen je Latte">{s.fixCount >= 2 ? s.fixCount : `auto (${autoFix})`}</b>
+              <button type="button" className="btn icon small" aria-label="Mehr Befestigungen" onClick={() => patch({ fixCount: s.fixCount === 0 ? autoFix + 1 : s.fixCount + 1 })}><Plus size={16} /></button>
+              {s.fixCount >= 2 && <button type="button" className="btn small ghost" onClick={() => patch({ fixCount: 0 })}>Automatisch</button>}
+            </span>
+          </Field>
+          {s.fixCount < 2 && <Field label="Abstand der Befestigungen entlang der Latte" help="Beispielwert – Angabe des Dübel- bzw. Paneelherstellers"><NumInput length ariaLabel="Abstand der Befestigungen" value={s.fixSpacing} onChange={(v) => patch({ fixSpacing: v })} /></Field>}
+          <Field label="Schraubendurchmesser" help="Beispielwert – passend zum Dübel bzw. laut Hersteller"><select aria-label="Schraubendurchmesser" value={s.screwD} onChange={(e) => patch({ screwD: Number(e.target.value) })}>{[4, 5, 6, 8, 10].map((d) => <option key={d} value={d}>{d} mm</option>)}</select></Field>
+          <Field label="Schraubenlänge" help={s.screwLen > 0 ? 'eigene Länge' : `leer = automatisch (${fmt(autoScrewL, 0)} mm: Lattendicke + Verankerungstiefe)`}><NumInput length allowEmpty ariaLabel="Schraubenlänge" value={s.screwLen > 0 ? s.screwLen : NaN} placeholder={fmt(autoScrewL, 0)} onChange={(v) => patch({ screwLen: Number.isFinite(v) && v > 0 ? v : 0 })} /></Field>
           <Field label="Höchstens so weit vom Lattenende" help="Beispielwert"><NumInput length ariaLabel="Randabstand der Befestigung" value={s.fixEnd} onChange={(v) => patch({ fixEnd: v })} /></Field>
           <Field label="Gewicht der Paneele" help="kg/m² laut Hersteller – hier Beispielwert"><NumInput unit="kg/m²" ariaLabel="Gewicht der Paneele" value={s.panelWeight} onChange={(v) => patch({ panelWeight: v })} /></Field>
           {!wood && <Field label="Verankerungstiefe laut Dübel-Packung" help="Beispielwert – steht auf der Packung"><NumInput length ariaLabel="Verankerungstiefe" value={s.anchorDepth} onChange={(v) => patch({ anchorDepth: v })} /></Field>}
@@ -489,7 +540,7 @@ export default function BattenPage() {
           </div>
 
           <h3 className="sub-h">3D-Skizze</h3>
-          <Batten3D walls={walls} layouts={layout.walls.map((w) => w.layout)} battenT={t} />
+          <div data-material3d={s.material}><Batten3D walls={walls} layouts={layout.walls.map((w) => w.layout)} battenT={t} /></div>
           <p className="small muted">Schräg von oben, maßstäblich (Parallelprojektion, keine Verzerrung). Latten auf der Raumseite{s.counter ? ', Konterlatten darunter' : ''}. Von hinten gesehen verdeckt die Wand ihre Latten.</p>
           {multi && <Notice kind="info">Ecken: Jede Wand wird für sich gerechnet und behält ihre eigenen Randlatten – auch dort, wo zwei Wände zusammenstoßen. Wie die Paneele in der Ecke abgeschlossen werden (Eckleiste, Profil), steht in der Verlegeanleitung.</Notice>}
 

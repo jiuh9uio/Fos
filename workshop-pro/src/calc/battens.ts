@@ -58,6 +58,8 @@ export interface BattenInput {
   /** größter Abstand der Befestigungen entlang einer Latte */ fixSpacing: number;
   /** größter Abstand der ersten/letzten Befestigung vom Lattenende */ fixEnd: number;
   /** längste kaufbare Latte – längere Stücke werden gestoßen; 0/NaN = nicht teilen */ maxLength: number;
+  /** feste Anzahl Befestigungen je Stück (≥ 2); leer/0 = nach Abstand */ fixCount?: number;
+  /** Lattenachsen der Traglattung selbst gesetzt (Abstand vom Rand, mm); leer = gleichmäßig verteilt */ positions?: number[];
 }
 
 export interface Point { x: number; y: number }
@@ -161,6 +163,13 @@ export function fixingPositions(len: number, spacing: number, endDist: number): 
   return Array.from({ length: n }, (_, k) => e + (inner * k) / (n - 1));
 }
 
+/** Feste Anzahl Befestigungen gleichmäßig zwischen den Randabständen. */
+export function fixedFixings(len: number, n: number, endDist: number): number[] {
+  if (!(len > 0)) return [];
+  const e = Math.min(endDist, len / 4), inner = len - 2 * e, k = Math.max(2, n);
+  return Array.from({ length: k }, (_, j) => e + (inner * j) / (k - 1));
+}
+
 interface UV { u0: number; u1: number; v0: number; v1: number }
 const toUV = (o: Opening, axis: Axis): UV => (axis === 'x' ? { u0: o.x, u1: o.x + o.width, v0: o.y, v1: o.y + o.height } : { u0: o.y, u1: o.y + o.height, v0: o.x, v1: o.x + o.width });
 /** Rechteck aus Lauf- (u) und Querkoordinate (v) zurück in Wandkoordinaten */
@@ -191,6 +200,18 @@ function splitLength(len: number, max: number): number[] {
   return out;
 }
 
+/**
+ * Selbst gesetzte Achsen: Randlatten und Latten an Öffnungen bleiben (sie tragen die Kanten), dazu die eigenen
+ * Achsen; eine eigene Achse näher als eine Lattenbreite an einer Pflicht-Achse entfällt.
+ */
+export function manualPositions(span: number, b: number, own: number[], required: { pos: number; role: PieceRole }[] = []): { pos: number; role: PieceRole }[] {
+  const fixed = battenPositions(span, b, Infinity, required);
+  const lo = b / 2, hi = span - b / 2;
+  const extra = own.filter((p) => Number.isFinite(p) && p >= lo - EPS && p <= hi + EPS && fixed.every((f) => Math.abs(f.pos - p) >= b - EPS))
+    .sort((x, y) => x - y).filter((p, k, a) => k === 0 || p - a[k - 1] >= b - EPS).map((pos) => ({ pos, role: 'latte' as PieceRole }));
+  return [...fixed, ...extra].sort((x, y) => x.pos - y.pos);
+}
+
 function buildLayer(i: BattenInput, id: LayerId, axis: Axis, spacing: number, wechsel: boolean, warnings: string[], counter: { n: number; dropped: number }): BattenLayer {
   const b = i.battenB;
   const L = axis === 'x' ? i.width : i.height;
@@ -201,7 +222,7 @@ function buildLayer(i: BattenInput, id: LayerId, axis: Axis, spacing: number, we
     if (o.v0 >= b - EPS) required.push({ pos: o.v0 - b / 2, role: 'rahmen' });
     if (o.v1 <= S - b + EPS) required.push({ pos: o.v1 + b / 2, role: 'rahmen' });
   }
-  const pos = battenPositions(S, b, spacing, required);
+  const pos = id === 'trag' && i.positions && i.positions.length ? manualPositions(S, b, i.positions, required) : battenPositions(S, b, spacing, required);
   const pieces: BattenPiece[] = [];
   const add = (role: PieceRole, ax: Axis, u0: number, u1: number, v0: number, v1: number) => {
     const raw = u1 - u0;
@@ -240,7 +261,8 @@ const centerOf = (p: BattenPiece): Point => ({ x: (p.x0 + p.x1) / 2, y: (p.y0 + 
 function wallPoints(p: BattenPiece, i: BattenInput): Point[] {
   const c = centerOf(p);
   const along = p.axis === 'x' ? p.x1 - p.x0 : p.y1 - p.y0;
-  return fixingPositions(along, i.fixSpacing, i.fixEnd).map((d) => (p.axis === 'x' ? { x: r1(p.x0 + d), y: c.y } : { x: c.x, y: r1(p.y0 + d) }));
+  const ds = i.fixCount && i.fixCount >= 2 ? fixedFixings(along, Math.round(i.fixCount), i.fixEnd) : fixingPositions(along, i.fixSpacing, i.fixEnd);
+  return ds.map((d) => (p.axis === 'x' ? { x: r1(p.x0 + d), y: c.y } : { x: c.x, y: r1(p.y0 + d) }));
 }
 
 export function layoutBattens(i: BattenInput): BattenLayout {
@@ -379,10 +401,14 @@ export interface Wall {
   openings: Opening[];
   /** Anschluss an die vorherige Wand – bei der ersten Wand ohne Bedeutung */
   join?: WallJoin;
+  /** eigener Lattenabstand nur für diese Wand (leer = gemeinsamer Wert) */
+  spacing?: number;
+  /** Latten dieser Wand einzeln gesetzt (Achsen vom Rand, mm) */
+  positions?: number[];
 }
 /** Einstellungen, die für alle Wände gemeinsam gelten */
 export type BattenCommon = Omit<BattenInput, 'width' | 'height' | 'openings'>;
-export const wallInput = (w: Wall, c: BattenCommon): BattenInput => ({ ...c, width: w.width, height: w.height, openings: w.openings });
+export const wallInput = (w: Wall, c: BattenCommon): BattenInput => ({ ...c, width: w.width, height: w.height, openings: w.openings, ...(w.spacing && w.spacing > 0 ? { spacing: w.spacing } : {}), ...(w.positions && w.positions.length ? { positions: w.positions } : {}) });
 export const wallName = (w: Wall, k: number) => (w.name.trim() ? w.name.trim() : `Wand ${k + 1}`);
 
 const SURVEY = /Fläche|Öffnung|Tür|Fenster|Aussparung/;
@@ -488,3 +514,25 @@ export function wallPlan(walls: Pick<Wall, 'width' | 'join'>[]): PlanWall[] {
   });
   return out;
 }
+
+/* ---------- Material der Unterkonstruktion ---------- */
+export type BattenMaterial = 'holz' | 'alu' | 'stahl' | 'wpc';
+/**
+ * Was je Material anders ist: Bezeichnung im Einkauf, Querschnitte, Lieferlängen (veränderbare Beispielwerte),
+ * Befestigung. Maße und Befestigung stets nach Angabe des Systemherstellers.
+ */
+export const BATTEN_MATERIALS: { id: BattenMaterial; label: string; text: string; piece: string; stocks: number[]; wallFix: string; panelFix: string; sections: { id: string; label: string; t: number; b: number }[] }[] = [
+  { id: 'holz', label: 'Holz', text: 'Klassisch, leicht zu bearbeiten – innen und (mit Holzschutz) außen', piece: 'Latte', stocks: [2500, 3000, 4000],
+    wallFix: 'Holzschrauben bzw. Dübel mit Schraube', panelFix: 'Klammern, Krallen oder Schrauben laut Paneel-Anleitung',
+    sections: [{ id: 'd24x48', label: 'Dachlatte 24 × 48 mm', t: 24, b: 48 }, { id: 'd30x50', label: 'Latte 30 × 50 mm', t: 30, b: 50 }, { id: 'd40x60', label: 'Latte 40 × 60 mm', t: 40, b: 60 }] },
+  { id: 'alu', label: 'Aluminium', text: 'Formstabil, rostet nicht – feuchte Räume und Fassade', piece: 'Alu-Profil', stocks: [3000, 4000, 6000],
+    wallFix: 'Wandhalter bzw. Dübel mit Schraube laut Systemhersteller', panelFix: 'Bohrschrauben, Nieten oder Clips laut System',
+    sections: [] },
+  { id: 'stahl', label: 'Metall (CD-Profil)', text: 'Trockenbau-Profil aus verzinktem Stahl – gerade und leicht', piece: 'CD-Profil', stocks: [2600, 3000, 4000],
+    wallFix: 'Direktabhänger bzw. Dübel laut Trockenbau-System', panelFix: 'Schnellbauschrauben bzw. laut Paneel-Anleitung',
+    sections: [{ id: 'cd60', label: 'CD-Profil 60 × 27 mm', t: 27, b: 60 }] },
+  { id: 'wpc', label: 'WPC / Kunststoff', text: 'Feuchtebeständig – meist im Außenbereich', piece: 'WPC-Profil', stocks: [2200, 4000],
+    wallFix: 'Dübel mit Schraube laut Systemhersteller', panelFix: 'Clips laut System',
+    sections: [] },
+];
+export const materialOf = (m: BattenMaterial) => BATTEN_MATERIALS.find((x) => x.id === m) ?? BATTEN_MATERIALS[0];

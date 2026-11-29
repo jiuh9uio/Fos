@@ -255,3 +255,29 @@ describe('Mehrere Wände', () => {
     expect(room[3].b.y).toBeCloseTo(0, 9);
   });
 });
+
+import { fixedFixings, layoutWalls as _lw, manualPositions, materialOf } from './battens';
+describe('Unterkonstruktion individuell', () => {
+  const base = { panelDir: 'senkrecht' as const, battenT: 24, battenB: 48, spacing: 500, endGap: 0, minPiece: 100, counter: false, counterSpacing: 600, fixSpacing: 600, fixEnd: 100, maxLength: 4000 };
+  it('Latten einzeln gesetzt: Randlatten bleiben, eigene Achsen dazu, zu nahe fallen weg', () => {
+    const p = manualPositions(2000, 48, [700, 710, 1300, 30]);
+    expect(p.map((x) => Math.round(x.pos))).toEqual([24, 700, 1300, 1976]);
+    const lay = _lw([{ id: 'w', name: 'W', width: 3000, height: 2000, openings: [], positions: [700, 1300] }], base);
+    expect(lay.walls[0].layout.layers.find((l) => l.id === 'trag')!.positions.map(Math.round)).toEqual([24, 700, 1300, 1976]);
+  });
+  it('eigener Lattenabstand je Wand', () => {
+    const lay = _lw([{ id: 'a', name: 'A', width: 3000, height: 2000, openings: [] }, { id: 'b', name: 'B', width: 3000, height: 2000, openings: [], spacing: 300, join: 'innen' }], base);
+    const n = (k: number) => lay.walls[k].layout.layers.find((l) => l.id === 'trag')!.positions.length;
+    expect(n(1)).toBeGreaterThan(n(0));
+  });
+  it('feste Anzahl Befestigungen je Latte', () => {
+    expect(fixedFixings(3000, 4, 100).map(Math.round)).toEqual([100, 1033, 1967, 2900]);
+    const lay = _lw([{ id: 'w', name: 'W', width: 3000, height: 1000, openings: [] }], { ...base, fixCount: 3 });
+    expect(lay.walls[0].layout.layers[0].pieces.every((p) => p.fixings.length === 3)).toBe(true);
+  });
+  it('Material: Holz mit Latten, CD-Profil 60 × 27, Alu ohne erfundene Querschnitte', () => {
+    expect(materialOf('holz').piece).toBe('Latte');
+    expect(materialOf('stahl').sections[0]).toMatchObject({ t: 27, b: 60 });
+    expect(materialOf('alu').sections).toEqual([]);
+  });
+});

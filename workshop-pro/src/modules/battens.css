@@ -118,3 +118,13 @@
 [data-lite] .bt3-svg { background: #fbfaf6; border-color: #cfc9bb; }
 [data-lite] .bt3-lbl { fill: #111; stroke: #fbfaf6; }
 @media print { .bt3-svg { background: #fff; border-color: #999; } }
+
+.bt-own { margin-top: 0.6rem; }
+.bt-pos li { display: grid; grid-template-columns: 5rem minmax(0, 12rem) auto; align-items: center; gap: 0.5rem; }
+/* Material in 3D */
+[data-material3d='alu'] .bt3-strip { fill: #c7ccd2; }
+[data-material3d='alu'] .bt3-strip.side { fill: #a9b0b8; }
+[data-material3d='stahl'] .bt3-strip { fill: #b9c0c7; }
+[data-material3d='stahl'] .bt3-strip.side { fill: #98a1aa; }
+[data-material3d='wpc'] .bt3-strip { fill: #8a7563; }
+[data-material3d='wpc'] .bt3-strip.side { fill: #6f5d4e; }
