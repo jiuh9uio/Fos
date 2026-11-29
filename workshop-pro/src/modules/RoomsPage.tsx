@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, BookOpen, FolderPlus, Footprints, Plus, Trash2, Wrench } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowUp, BookOpen, FolderPlus, Footprints, Layers, Map as MapIcon, Plus, Trash2, Wrench } from 'lucide-react';
+import { addFloor, groupByFloor, moveFloor, removeFloor, renameFloor, setFloorUse, useFloors, type Floor } from '../store/floors';
 import { listTotal } from '../calc/shopping';
 import { allOpenIssues, assetsInRoom, openIssues, setAssetRoom, useAssetDb, type Asset, type AssetIssue } from '../store/assets';
 import { removePhotosOf } from '../store/files';
@@ -9,7 +10,12 @@ import { useShopping } from '../store/shopping';
 import { Card, Notice, NumField, PageHeader, SelectField, Stat } from '../ui/components';
 import { Photos } from '../ui/Photos';
 import { guideForDefect } from '../data/defects';
-import { createProject, updateProject } from '../store/projects';
+import { createProject, updateProject, useProjects } from '../store/projects';
+import { ROOM_WORK_GROUPS, workUrl } from '../data/roomWorks';
+import { sketchOfRoom, useSketches } from '../store/sketches';
+import { roomArea, roomPerimeter } from '../calc/sketch';
+import { PROJECT_STATUS } from '../store/projects';
+import { updateSettings } from '../store/settings';
 import { money, uid } from '../core/num';
 import { reward } from '../ui/reward';
 import { fmtDate } from '../core/date';
@@ -73,7 +79,104 @@ function RoomAssets({ room }: { room: HotelRoom }) {
   );
 }
 
-const PLAN_LINKS = [{ to: '/boden', label: 'Boden planen' }, { to: '/trockenbau', label: 'Trockenbau' }, { to: '/moebelbau', label: 'Möbel / Einbauten' }, { to: '/anleitungen', label: 'Arbeitsanleitungen' }, { to: '/diagnose', label: 'Störung eingrenzen' }];
+/** Etage wählen (aus der Etagenliste) – ein alter, frei eingetippter Bereich bleibt wählbar. */
+function FloorSelect({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const floors = useFloors();
+  const known = floors.some((f) => f.name === value);
+  return (
+    <label className="field"><span className="field-label">Etage</span>
+      <select value={value} onChange={(e) => onChange(e.target.value)}>
+        <option value="">– keine –</option>
+        {floors.map((f) => <option key={f.id} value={f.name}>{f.name}{f.use ? ` – ${f.use}` : ''}</option>)}
+        {value && !known && <option value={value}>{value}</option>}
+      </select>
+    </label>
+  );
+}
+
+/** Etagen des Hauses: Reihenfolge, Name, Nutzung. */
+function FloorsCard() {
+  const floors = useFloors();
+  const rooms = useRooms();
+  const [name, setName] = useState(''), [use, setUse] = useState(''), [err, setErr] = useState<string | null>(null);
+  const count = (f: Floor) => rooms.filter((r) => r.area === f.name).length;
+  return (
+    <details className="card advanced no-print floors-card">
+      <summary><strong>Etagen verwalten</strong> <span className="muted small">({floors.length}, unten → oben)</span></summary>
+      <ul className="plain-list">
+        {floors.map((f, i) => (
+          <li key={f.id} data-floor-row={f.name}>
+            <input type="text" aria-label="Name der Etage" defaultValue={f.name} onBlur={(e) => { if (!renameFloor(f.id, e.target.value)) e.target.value = f.name; }} />
+            <input type="text" aria-label={`Nutzung ${f.name}`} value={f.use} placeholder="Nutzung, z. B. Hotelzimmer" onChange={(e) => setFloorUse(f.id, e.target.value)} />
+            <span className="muted small">{count(f)} Räume</span>
+            <button className="btn icon ghost" aria-label={`${f.name} nach unten`} disabled={i === 0} onClick={() => moveFloor(f.id, -1)}><ArrowDown size={16} /></button>
+            <button className="btn icon ghost" aria-label={`${f.name} nach oben`} disabled={i === floors.length - 1} onClick={() => moveFloor(f.id, 1)}><ArrowUp size={16} /></button>
+            <button className="btn icon ghost" aria-label={`${f.name} entfernen`} disabled={count(f) > 0} title={count(f) > 0 ? 'Erst die Räume einer anderen Etage zuordnen' : undefined} onClick={() => removeFloor(f.id)}><Trash2 size={16} /></button>
+          </li>
+        ))}
+      </ul>
+      <div className="form-grid">
+        <label className="field"><span className="field-label">Neue Etage</span><input type="text" value={name} placeholder="z. B. Dachgeschoss" onChange={(e) => setName(e.target.value)} /></label>
+        <label className="field"><span className="field-label">Nutzung</span><input type="text" value={use} placeholder="z. B. Lager" onChange={(e) => setUse(e.target.value)} /></label>
+      </div>
+      {err && <Notice kind="error">{err}</Notice>}
+      <button className="btn" disabled={!name.trim()} onClick={() => { try { addFloor(name, use); setName(''); setUse(''); setErr(null); } catch (e) { setErr((e as Error).message); } }}><Plus size={16} /> Etage hinzufügen</button>
+      <p className="muted small">Umbenennen nimmt die Räume der Etage mit. Neue Etagen kommen oben dazu – mit den Pfeilen an die richtige Stelle schieben.</p>
+    </details>
+  );
+}
+
+/**
+ * Im Raum arbeiten: Grundriss, laufende Projekte und „Was willst du hier machen?“. Jede Arbeit ist ein eigenes
+ * Projekt mit eigenen Rechner-Ständen – nichts vermischt sich mit anderen Räumen.
+ */
+function RoomWork({ room }: { room: HotelRoom }) {
+  const projects = useProjects().filter((p) => p.hotelRoomId === room.id);
+  const floors = useFloors();
+  useSketches();
+  const sk = sketchOfRoom(room.id);
+  const floor = floors.find((f) => f.name === room.area);
+  const [open, setOpen] = useState<string | null>(null);
+  return (
+    <Card title="Arbeiten in diesem Raum" className="room-work">
+      <div className="rw-plan" data-room-plan>
+        {sk ? <span><MapIcon size={15} aria-hidden /> Grundriss: <strong>{(roomArea(sk.room.pts) / 1e6).toLocaleString('de-DE', { maximumFractionDigits: 2 })} m²</strong>, Umfang {(roomPerimeter(sk.room.pts) / 1000).toLocaleString('de-DE', { maximumFractionDigits: 2 })} m, {sk.room.pts.length} Wände – neue Projekte übernehmen ihn.</span>
+          : <span className="muted small">Noch kein Grundriss. Einmal zeichnen, dann rechnen alle Projekte in diesem Raum mit den echten Maßen.</span>}
+        <Link className="btn small" to={`/grundriss${floor ? `?etage=${floor.id}` : ''}`}>{sk ? 'Grundriss ändern' : 'Grundriss zeichnen'}</Link>
+      </div>
+      {projects.length > 0 && (
+        <>
+          <h3 className="sub-h">Projekte hier ({projects.length})</h3>
+          <ul className="plain-list" data-room-projects>
+            {projects.map((p) => {
+              const next = (p.tasks ?? []).find((t) => t.status !== 'erledigt');
+              return (
+                <li key={p.id}>
+                  <span className="grow"><strong>{p.name}</strong><span className="muted small">{p.status ? PROJECT_STATUS[p.status] : 'Projekt'}{next ? ` · als Nächstes: ${next.title}` : ' · alles erledigt'}</span></span>
+                  <Link className="btn small" to={`/projekte?id=${p.id}`} onClick={() => updateSettings({ activeProjectId: p.id })}>Öffnen</Link>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
+      <h3 className="sub-h">Was willst du hier machen?</h3>
+      <p className="muted small">Jede Arbeit wird ein eigenes Projekt in „{room.name}“ – mit eigenen Werten in den Rechnern, Schritt für Schritt geführt.</p>
+      <div className="rw-groups">
+        {ROOM_WORK_GROUPS.map((g) => (
+          <section key={g.id} className={`rw-group ${open === g.id ? 'open' : ''}`}>
+            <button type="button" className="rw-head" aria-expanded={open === g.id} onClick={() => setOpen(open === g.id ? null : g.id)}><strong>{g.title}</strong><span className="muted small">{g.items.length}</span></button>
+            {open === g.id && (
+              <ul className="rw-items">
+                {g.items.map((w) => <li key={w.id}><Link to={workUrl(room.id, w)} data-room-work={w.id}><strong>{w.label}</strong><span className="muted small">{w.text}</span></Link></li>)}
+              </ul>
+            )}
+          </section>
+        ))}
+      </div>
+    </Card>
+  );
+}
 
 function RoomDetail({ room }: { room: HotelRoom }) {
   const navigate = useNavigate();
@@ -89,7 +192,7 @@ function RoomDetail({ room }: { room: HotelRoom }) {
       <Card title={room.name} actions={<span className={`badge ${STATUS_BADGE[room.status]}`}>{ROOM_STATUS[room.status]}</span>}>
         <div className="form-grid">
           <label className="field"><span className="field-label">Bezeichnung</span><input type="text" value={room.name} onChange={(e) => updateRoom(room.id, { name: e.target.value })} /></label>
-          <label className="field"><span className="field-label">Etage / Bereich</span><input type="text" value={room.area} placeholder="z. B. 1. OG" onChange={(e) => updateRoom(room.id, { area: e.target.value })} /></label>
+          <FloorSelect value={room.area} onChange={(area) => updateRoom(room.id, { area })} />
           <SelectField label="Art" value={room.kind} onChange={(v) => updateRoom(room.id, { kind: v })} options={[...new Set([...ROOM_KINDS, room.kind])].map((k) => ({ value: k, label: k }))} />
           <SelectField<RoomStatus> label="Zustand" value={room.status} onChange={(v) => updateRoom(room.id, { status: v })} options={(Object.keys(ROOM_STATUS) as RoomStatus[]).map((k) => ({ value: k, label: ROOM_STATUS[k] }))} />
         </div>
@@ -117,8 +220,9 @@ function RoomDetail({ room }: { room: HotelRoom }) {
             ))}
           </ul>
         )}
-        <div className="variants no-print"><span className="muted small">Direkt planen:</span>{PLAN_LINKS.map((l) => <Link key={l.to} className="btn small" to={l.to}>{l.label}</Link>)}</div>
       </Card>
+
+      <RoomWork room={room} />
 
       <RoomAssets room={room} />
 
@@ -152,6 +256,7 @@ export default function RoomsPage() {
   const [prefix, setPrefix] = useState('Zimmer'), [from, setFrom] = useState(101), [to, setTo] = useState(110);
   const [filter, setFilter] = useState<'alle' | RoomStatus>('alle'), [areaFilter, setAreaFilter] = useState('alle');
   const [msg, setMsg] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
+  const floors = useFloors();
   const areas = useMemo(() => [...new Set(rooms.map((r) => r.area).filter(Boolean))].sort(), [rooms]);
   const defects = openDefects(rooms);
   // Störungen an Geräten: mit Raum direkt in der Mängelliste, ohne Raum als Hinweis aufs Inventar
@@ -207,21 +312,35 @@ export default function RoomsPage() {
               )}
             </Card>
           )}
-          {rooms.length > 0 && (
-            <Card title="Übersicht">
+          {(rooms.length > 0 || floors.length > 0) && (
+            <Card title="Übersicht nach Etagen">
               <div className="variants no-print">
                 <button className={`btn small ${filter === 'alle' ? 'active' : ''}`} onClick={() => setFilter('alle')}>Alle</button>
                 {(Object.keys(ROOM_STATUS) as RoomStatus[]).map((k) => <button key={k} className={`btn small ${filter === k ? 'active' : ''}`} onClick={() => setFilter(k)}>{ROOM_STATUS[k]} ({count(k)})</button>)}
                 {areas.length > 1 && <select value={areaFilter} aria-label="Etage / Bereich filtern" onChange={(e) => setAreaFilter(e.target.value)}><option value="alle">Alle Bereiche</option>{areas.map((a) => <option key={a} value={a}>{a}</option>)}</select>}
               </div>
-              {shown.length === 0 ? <p className="muted">Kein Raum mit diesem Filter.</p> : (
-                <div className="tiles room-tiles">
-                  {shown.map((r) => (
-                    <Link key={r.id} to={`/raeume?id=${r.id}`} className={`tile room-${r.status}`} data-room-tile={r.name}>
-                      <strong>{r.name}</strong>
-                      <span className="muted small">{[r.area, r.kind].filter(Boolean).join(' · ')}</span>
-                      <span><span className={`badge ${STATUS_BADGE[r.status]}`}>{ROOM_STATUS[r.status]}</span>{openTasks(r).length > 0 && <span className="badge">{openTasks(r).length} offen</span>}</span>
-                    </Link>
+              {shown.length === 0 && filter !== 'alle' ? <p className="muted">Kein Raum mit diesem Filter.</p> : (
+                <div className="floor-groups">
+                  {groupByFloor(shown, filter === 'alle' && areaFilter === 'alle' ? floors : floors.filter((f) => shown.some((r) => r.area === f.name))).map((g) => (
+                    <section key={g.floor?.id ?? `x-${g.area}`} className="floor-group" data-floor={g.area || 'ohne'}>
+                      <header className="floor-head">
+                        <h3><Layers size={16} aria-hidden /> {g.area || 'Ohne Etage'}</h3>
+                        {g.floor?.use && <span className="muted small">{g.floor.use}</span>}
+                        <span className="muted small">{g.rooms.length} {g.rooms.length === 1 ? 'Raum' : 'Räume'}</span>
+                        {g.floor && <Link className="btn small ghost no-print" to={`/grundriss?etage=${g.floor.id}`}><MapIcon size={14} /> Grundriss</Link>}
+                      </header>
+                      {g.rooms.length === 0 ? <p className="muted small">Noch keine Räume auf dieser Etage.</p> : (
+                        <div className="tiles room-tiles">
+                          {g.rooms.map((r) => (
+                            <Link key={r.id} to={`/raeume?id=${r.id}`} className={`tile room-${r.status}`} data-room-tile={r.name}>
+                              <strong>{r.name}</strong>
+                              <span className="muted small">{r.kind}</span>
+                              <span><span className={`badge ${STATUS_BADGE[r.status]}`}>{ROOM_STATUS[r.status]}</span>{openTasks(r).length > 0 && <span className="badge">{openTasks(r).length} offen</span>}</span>
+                            </Link>
+                          ))}
+                        </div>
+                      )}
+                    </section>
                   ))}
                 </div>
               )}
@@ -230,7 +349,7 @@ export default function RoomsPage() {
           <Card title="Raum anlegen" className="no-print">
             <div className="form-grid">
               <label className="field"><span className="field-label">Bezeichnung</span><input type="text" value={name} placeholder="z. B. Frühstücksraum" onChange={(e) => setName(e.target.value)} /></label>
-              <label className="field"><span className="field-label">Etage / Bereich</span><input type="text" value={area} placeholder="z. B. EG" onChange={(e) => setArea(e.target.value)} /></label>
+              <FloorSelect value={area} onChange={setArea} />
               <SelectField label="Art" value={kind} onChange={setKind} options={ROOM_KINDS.map((k) => ({ value: k, label: k }))} />
             </div>
             <button className="btn primary" disabled={!name.trim()} onClick={() => safe(() => { const r = addRoom(name, area, kind); setName(''); return `„${r.name}“ angelegt.`; })}><Plus size={16} /> Raum anlegen</button>
@@ -245,6 +364,7 @@ export default function RoomsPage() {
               <button className="btn" onClick={() => safe(() => { const r = addRoomRange(prefix, from, to, area, kind); return `${r.added} Räume angelegt${r.skipped ? `, ${r.skipped} gab es schon` : ''}.`; })}><Plus size={16} /> {prefix} {from}–{to} anlegen</button>
             </details>
           </Card>
+          <FloorsCard />
           <p className="muted small">Geräte, Wartungen, Störungen an Geräten und Prüffristen stehen in <Link to="/inventar">Inventar & Wartung</Link>.</p>
         </>
       )}

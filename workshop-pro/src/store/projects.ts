@@ -95,6 +95,7 @@ export function updateProject(id: string, patch: Partial<Omit<Project, 'id' | 'c
 
 export function deleteProject(id: string) {
   projectStore.set((list) => list.filter((p) => p.id !== id));
+  for (const k of projectDraftKeys(id)) { try { localStorage.removeItem(k); } catch { /* egal */ } }
   // Einkaufslisten bleiben erhalten, gehören dann aber zu „Ohne Projekt“
   shoppingStore.set((all) => (all.some((l) => l.projectId === id) ? all.map((l) => (l.projectId === id ? { ...l, projectId: null } : l)) : all));
   if (settingsStore.get().activeProjectId === id) settingsStore.set((s) => ({ ...s, activeProjectId: null }));
@@ -117,6 +118,8 @@ export function duplicateProject(id: string): Project | null {
   copy.timer = null;
   copy.tasks = (copy.tasks ?? []).map((t) => ({ ...t, id: uid('auf'), status: 'offen' as const, sub: t.sub?.map((s) => ({ ...s, id: uid('sub'), done: false })) }));
   projectStore.set((list) => [copy, ...list]);
+  // Rechner-Stände mitkopieren (ohne Sicherungen)
+  for (const k of projectDraftKeys(id)) if (k.startsWith(`wp.pdraft.${id}.`)) { try { const v = localStorage.getItem(k); if (v !== null) localStorage.setItem(`wp.pdraft.${copy.id}.${k.slice(`wp.pdraft.${id}.`.length)}`, v); } catch { /* voll */ } }
   return copy;
 }
 
@@ -205,15 +208,53 @@ function cleanTasks(raw: unknown[]): ProjectTask[] {
   }));
 }
 
-/* Arbeitsstand je Modul (Entwurf) – überlebt Neuladen und dient als Übergabe zwischen Modulen. */
-const draftKey = (moduleId: string) => `wp.draft.${moduleId}`;
+/*
+ * Arbeitsstand je Modul (Entwurf) – überlebt Neuladen und dient als Übergabe zwischen Modulen.
+ * Rechner gehören zum aktiven Projekt: Ist ein Projekt aktiv, hat jeder Rechner dort seinen eigenen Stand
+ * (`wp.pdraft.<Projekt>.<Modul>`) – der Boden für Zimmer 101 mischt sich nicht mit dem für das Foyer.
+ * Ohne aktives Projekt („frei rechnen“) gilt der allgemeine Stand `wp.draft.<Modul>`.
+ * Betriebsmodule (Rundgang, Zähler, Etiketten …) sind nie projektbezogen.
+ */
+export const PROJECT_SCOPED = new Set([
+  'zuschnitt-platte', 'zuschnitt-leiste', 'bohren', 'trockenbau', 'boden-planer', 'gewinde', 'schrauben', 'fraesen', 'saegen', 'geometrie',
+  'moebelbau', 'moebelbau-detail', 'moebelbau-einkauf', 'boden', 'haustechnik', 'bau', 'metall', 'kalkulation', 'leitung', 'verbindungen',
+  'unterkonstruktion', 'profilbiegen', 'klemmen', 'duebel-berater',
+]);
+/** Projekt, zu dem der Stand eines Moduls gerade gehört (null = allgemein). */
+export const draftScope = (moduleId: string, projectId = settingsStore.get().activeProjectId): string | null =>
+  projectId && PROJECT_SCOPED.has(moduleId) ? projectId : null;
+export const draftKeyFor = (moduleId: string, scope: string | null) => (scope ? `wp.pdraft.${scope}.${moduleId}` : `wp.draft.${moduleId}`);
+const draftKey = (moduleId: string) => draftKeyFor(moduleId, draftScope(moduleId));
 export const readDraft = <T,>(moduleId: string, fallback: T): T => readJson(draftKey(moduleId), fallback);
 export const writeDraft = (moduleId: string, value: unknown) => writeJson(draftKey(moduleId), value);
+/** Stand unter einem festen Schlüssel schreiben (useModuleState: der Stand gehört zu dem Projekt, mit dem er geladen wurde). */
+export const writeDraftKey = (key: string, value: unknown) => writeJson(key, value);
+
+/** Einmalig beim Umstieg: Die bisherigen allgemeinen Stände gehören zum gerade aktiven Projekt – dorthin kopieren, damit nichts verschwindet. */
+export function migrateDraftScope(): number {
+  try {
+    if (localStorage.getItem('wp.draftScope') === '1') return 0;
+    const pid = settingsStore.get().activeProjectId;
+    let n = 0;
+    if (pid) for (const m of PROJECT_SCOPED) {
+      const g = localStorage.getItem(`wp.draft.${m}`), k = draftKeyFor(m, pid);
+      if (g !== null && localStorage.getItem(k) === null) { localStorage.setItem(k, g); n++; }
+    }
+    localStorage.setItem('wp.draftScope', '1');
+    return n;
+  } catch { return 0; }
+}
+/** Stände eines Projekts (für Löschen/Kopieren). */
+function projectDraftKeys(projectId: string): string[] {
+  const out: string[] = [];
+  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && (k.startsWith(`wp.pdraft.${projectId}.`) || k.startsWith(`wp.pdraftBackup.${projectId}.`))) out.push(k); } } catch { /* kein Speicher */ }
+  return out;
+}
 
 /* Sicherung vor dem Überschreiben: Wird ein Arbeitsstand von außen ersetzt (Projekt-Schritt, gespeicherte Berechnung öffnen,
    Übergabe aus einem anderen Modul), landet der bisherige Stand zuerst hier – bis zu 5 je Modul, im Backup enthalten. */
 export interface DraftBackup { at: string; reason: string; value: unknown }
-const backupKey = (moduleId: string) => `wp.draftBackup.${moduleId}`;
+const backupKey = (moduleId: string) => { const sc = draftScope(moduleId); return sc ? `wp.pdraftBackup.${sc}.${moduleId}` : `wp.draftBackup.${moduleId}`; };
 export const DRAFT_EVENT = 'wp-draft-replaced';
 export function draftBackups(moduleId: string): DraftBackup[] {
   const raw = readJson<unknown>(backupKey(moduleId), []);

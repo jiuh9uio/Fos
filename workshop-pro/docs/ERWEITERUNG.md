@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.80.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.81.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -364,3 +364,10 @@ Alle 39 Seiten im Browser (Handy hell, Tablet dunkel) geprüft; dazu zwei Code-P
 - Nur mithören, nichts senden: Das Windows-Programm startet für 60 s einen Bluetooth-Werbungs-Empfänger (PowerShell + Windows-Bluetooth-API `BluetoothLEAdvertisementWatcher`, `electron/festool.cjs`) und gibt nur Festool-Pakete weiter (Dienst 0xFE39, Hersteller 0x044F). Kein Koppeln, kein Konto.
 - Datenformat und Typenliste nach tiehfood/ha-festool-connected (MIT-Lizenz), nicht von Festool dokumentiert. Auf echter Hardware noch nicht geprüft.
 - Bewusst **nicht** gebaut: die Tischkreissäge aus dem Programm verstellen (Winkel/Höhe nach Schnittplan) – keine offene Schnittstelle, und ein fremdes Programm, das ein Sägeblatt bewegt, wäre ein Sicherheitsrisiko.
+
+## 0.81.0 – Etagen, Grundriss-Zeichner, Projekte je Raum
+
+- **Etagen** (`store/floors.ts`, `wp.floors`): Keller, Erdgeschoss, 1.–4. OG mit Nutzung (Vorschlag, frei änderbar: umbenennen nimmt die Räume mit, verschieben, hinzufügen, leere entfernen). Räume & Mängel zeigt die Räume nach Etagen gruppiert, mit Link zum Grundriss; beim Anlegen und im Raum wird die Etage gewählt. Neue Raumarten: Foyer / Eingang, Wohnung, Mietwohnung.
+- **Grundriss-Zeichner** (`/grundriss`, `calc/sketch.ts`, `wp.sketches`): je Etage beliebig viele Räume als Vielecke – per Klick (Fang auf 15°-Winkel, volle Zentimeter, Ecken und Fluchten anderer Räume) oder Wand für Wand mit Länge (auch per Laser) und Knick (90°/45°/beliebig), Schlusswand automatisch. Ausgewählter Raum: Ecken ziehen, Wandtabelle (Länge ändern streckt den Raum in Wandrichtung, Innenwinkel je Ecke), Fläche, Umfang, Wandfläche, Prüfung auf kreuzende Wände, Rückgängig (30 Schritte), Kopie, Rechteck einfügen, Drucken. Räume lassen sich mit „Räume & Mängel“ verknüpfen oder dort anlegen.
+- **Rechner-Stände je Projekt** (`PROJECT_SCOPED`, `wp.pdraft.<Projekt>.<Modul>`): Ist ein Projekt aktiv, hat jeder Rechner dort eigene Werte – keine fremden Werte aus anderen Räumen mehr. Ohne Projekt „frei rechnen“ mit dem allgemeinen Stand. Projektwechsel lädt sofort den passenden Stand; geschrieben wird nur unter dem Projekt, mit dem geladen wurde. Kopieren/Löschen eines Projekts nimmt seine Stände mit. Beim Umstieg werden die bisherigen Stände einmalig dem aktiven Projekt zugeordnet. Rechnerseiten zeigen oben „Werte gehören zu: Projekt · Raum (Etage)“ mit „Frei rechnen“.
+- **Im Raum: „Was willst du hier machen?“** (`data/roomWorks.ts`): Arbeiten nach Gewerk (Boden, Wände, Decke, Türen & Fenster, Bad & Sanitär, Elektro, Heizung, Möbel, ganzer Raum) – jede startet ein eigenes Projekt in diesem Raum, vorbelegt mit Art, Unterart bzw. Anleitung; der gezeichnete Grundriss und die Raumhöhe werden übernommen und gleich in die Rechner des Projekts eingetragen. Der Raum zeigt Grundriss und die Projekte darin. Die Leiste „Direkt planen“ entfällt.

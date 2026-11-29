@@ -5,7 +5,10 @@ import App from './App';
 import { applyTheme, settingsStore } from './store/settings';
 import './ui/styles.css';
 import { applyPerformance } from './ui/renderMode';
+import { migrateDraftScope } from './store/projects';
 
+// Rechner-Stände gehören ab 0.81 zum Projekt: bisherige Stände einmalig dem aktiven Projekt zuordnen
+migrateDraftScope();
 applyTheme(settingsStore.get().theme);
 applyPerformance(settingsStore.get().performance);
 // Service Worker nur über http(s); in der Desktop-App (file://) sind alle Dateien ohnehin lokal.

@@ -1686,3 +1686,29 @@ h2 { font-weight: 650; letter-spacing: -0.01em; }
 .ft-gauge.mid i { background: #c9a227; }
 .ft-gauge.low i { background: var(--danger, #c0392b); }
 .ft-gauge b { position: relative; display: block; text-align: center; font-size: 0.8rem; line-height: 20px; color: var(--text); mix-blend-mode: normal; }
+
+/* Zu welchem Projekt die Rechnerwerte gehören */
+.project-chip { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.4rem; margin: 0.45rem 0 0 !important; padding: 0.25rem 0.4rem 0.25rem 0.65rem; border-radius: 8px; font-size: 0.85rem; background: var(--accent-bg); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); }
+.project-chip.free { background: var(--surface-2); border-color: var(--border); color: var(--muted); padding-right: 0.65rem; }
+.project-chip a { color: var(--accent); }
+
+/* Räume nach Etagen */
+.floor-groups { display: grid; gap: 1rem; }
+.floor-group { border-top: 1px solid var(--border); padding-top: 0.7rem; }
+.floor-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3rem 0.8rem; margin-bottom: 0.5rem; }
+.floor-head h3 { margin: 0; display: inline-flex; align-items: center; gap: 0.35rem; font-size: 1.05rem; }
+.floor-head .btn { margin-left: auto; }
+.floors-card summary { cursor: pointer; }
+.floors-card li { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+.floors-card li input[type='text'] { width: auto; flex: 1 1 140px; }
+
+/* Raum: Arbeiten, Grundriss, Projekte */
+.rw-plan { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.6rem 0.7rem; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); }
+.rw-plan > span { display: inline-flex; align-items: center; gap: 0.35rem; flex-wrap: wrap; }
+.rw-groups { display: grid; gap: 0.5rem; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); align-items: start; }
+.rw-group { border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+.rw-group.open { grid-column: 1 / -1; }
+.rw-head { width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 0.7rem 0.8rem; background: none; border: 0; color: var(--text); font: inherit; cursor: pointer; text-align: left; }
+.rw-items { list-style: none; margin: 0; padding: 0 0.6rem 0.6rem; display: grid; gap: 0.4rem; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+.rw-items a { display: grid; gap: 0.15rem; padding: 0.55rem 0.7rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); color: var(--text); text-decoration: none; }
+.rw-items a:hover { border-color: var(--accent); }

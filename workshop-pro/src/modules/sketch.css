@@ -1,0 +1,29 @@
+/* Grundriss-Zeichner */
+.sk-canvas { display: block; width: 100%; height: min(62vh, 640px); background: var(--surface); border: 1px solid var(--border); border-radius: 10px; touch-action: none; user-select: none; cursor: grab; }
+.sk-canvas.drawing { cursor: crosshair; }
+.sk-grid { stroke: color-mix(in srgb, var(--text) 7%, transparent); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.sk-grid.major { stroke: color-mix(in srgb, var(--text) 14%, transparent); }
+.sk-room .sk-fill { fill: color-mix(in srgb, var(--accent) 10%, transparent); stroke: var(--text); stroke-width: 3; vector-effect: non-scaling-stroke; stroke-linejoin: round; cursor: pointer; }
+.sk-room.sel .sk-fill { fill: color-mix(in srgb, var(--accent) 22%, transparent); stroke: var(--accent); }
+.sk-dim { fill: var(--text); font-family: var(--mono, ui-monospace, monospace); paint-order: stroke; stroke: var(--surface); stroke-width: 3; vector-effect: non-scaling-stroke; pointer-events: none; }
+.sk-name { fill: var(--text); font-weight: 700; pointer-events: none; }
+.sk-area { fill: var(--muted); pointer-events: none; }
+.sk-corner circle { fill: var(--surface); stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; cursor: move; }
+.sk-corner text { fill: var(--accent); font-weight: 700; pointer-events: none; }
+.sk-draft polyline { fill: none; stroke: var(--accent); stroke-width: 3; vector-effect: non-scaling-stroke; }
+.sk-draft circle { fill: var(--accent); }
+.sk-draft circle.first { fill: var(--surface); stroke: var(--accent); stroke-width: 3; vector-effect: non-scaling-stroke; }
+.sk-preview line { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; }
+.sk-preview text { fill: var(--accent); font-weight: 700; paint-order: stroke; stroke: var(--surface); stroke-width: 3; vector-effect: non-scaling-stroke; }
+.sk-cursor { fill: none; stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; pointer-events: none; }
+.sk-hint { margin: 0 0 0.5rem; }
+.sk-panels { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); align-items: start; }
+.sk-stats { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; margin: 0.6rem 0; }
+.sk-stats b { font-size: 1.05rem; }
+.sk-walls td { vertical-align: middle; }
+.sk-walls .num input { max-width: 7.5rem; }
+.sk-walls th, .sk-walls td { padding-left: 0.3rem; padding-right: 0.3rem; }
+@media print {
+  .sketch-page .sk-canvas { height: auto; aspect-ratio: 3 / 2; border: none; }
+  .sketch-page .tabs { display: none; }
+}

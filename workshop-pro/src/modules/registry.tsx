@@ -1,5 +1,5 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
-import { Spline, Rows3, Trophy, Cpu, BookMarked, CalendarCheck, Gauge, KeyRound, DoorOpen, Footprints, Wifi, Axe, BookOpen, Bot, ShieldCheck, Calculator, ClipboardList, Globe, Hammer, Package, Stethoscope, Anvil, Boxes, Cog, Drill, LayoutGrid, Wrench, FolderKanban, Grid2x2, LayoutDashboard, Puzzle, Ruler, Settings, Shapes, Star, Table2, type LucideIcon, ListChecks, PanelsTopLeft, ShoppingCart, BatteryCharging } from 'lucide-react';
+import { Spline, Rows3, Trophy, Cpu, BookMarked, CalendarCheck, Gauge, KeyRound, DoorOpen, Footprints, Wifi, Axe, BookOpen, Bot, ShieldCheck, Calculator, ClipboardList, Globe, Hammer, Package, Stethoscope, Anvil, Boxes, Cog, Drill, LayoutGrid, Wrench, FolderKanban, Grid2x2, LayoutDashboard, Puzzle, Ruler, Settings, Shapes, Star, Table2, type LucideIcon, ListChecks, PanelsTopLeft, ShoppingCart, BatteryCharging, DraftingCompass } from 'lucide-react';
 
 /**
  * Zentrale Modulregistrierung. Ein neues Modul benötigt nur einen Eintrag hier
@@ -68,6 +68,7 @@ export const MODULES: ModuleDef[] = [
   { id: 'raeume', section: 'Haus', path: '/raeume', title: 'Räume & Mängel', icon: DoorOpen, status: 'fertig', description: 'Zimmer und Bereiche, offene Mängel mit passender Anleitung, Material, Kosten, Fotos', component: lazy(() => import('./RoomsPage')) },
   { id: 'internet', section: 'Haus', path: '/internet', title: 'Internet & Hausnetz', icon: Wifi, status: 'fertig', description: 'Internetverbindung und Ausfallprotokoll, FRITZ!Box, Geräte im Netz, Gäste-WLAN-Aushang (aus dem PMS)', component: lazy(() => import('./InternetPage')) },
   { id: 'festool', section: 'Holz & Werkstatt', path: '/festool', title: 'Festool-Akkus', icon: BatteryCharging, status: 'fertig', description: 'Ladestand der Festool-Bluetooth-Akkus und Festool-Geräte in der Nähe (Windows-Programm, nur mithören)', component: lazy(() => import('./FestoolPage')) },
+  { id: 'grundriss', section: 'Haus', path: '/grundriss', title: 'Grundriss', icon: DraftingCompass, status: 'fertig', description: 'Etagen zeichnen: Räume mit beliebig vielen Wänden und Winkeln, Maße Wand für Wand, Fläche und Umfang', component: lazy(() => import('./SketchPage')) },
   { id: 'inventar', section: 'Haus', path: '/inventar', title: 'Inventar & Wartung', icon: ClipboardList, status: 'fertig', description: 'Objekte, Anlagen, Werkzeuge, Messgeräte, Wartungsfristen, QR-Codes', component: lazy(() => import('./InventoryPage')) },
   { id: 'zaehler', section: 'Haus', path: '/zaehler', title: 'Zählerstände', icon: Gauge, status: 'fertig', description: 'Strom, Wasser, Gas, Wärme, Öl ablesen – Ablese-Runde, Verbrauch je Monat, Vorjahresvergleich, CSV-Export', component: lazy(() => import('./MetersPage')) },
   { id: 'ausleihe', section: 'Haus', path: '/ausleihe', title: 'Schlüssel & Ausleihe', icon: KeyRound, status: 'fertig', description: 'Schlüssel, Transponder, Werkzeug und Geräte ausgeben und zurücknehmen: wer hat was bis wann, Quittung, Schlüsselbuch', component: lazy(() => import('./LoansPage')) },
@@ -138,14 +139,14 @@ export const TASKS: TaskDef[] = [
     { module: 'plan', label: 'Was ist heute dran?', text: 'Wiederkehrende Aufgaben abhaken – Müll, Heizungsdruck, Außenbereich, Wochenplan zum Ausdrucken.' },
     { module: 'rundgang', label: 'Rundgang starten', text: 'Raum für Raum: „in Ordnung“ antippen oder Mangel melden – mit Foto.' },
     { module: 'raeume', label: 'Offene Mängel', text: 'Alle Mängel aller Räume, dringende zuerst, mit passender Anleitung.' },
-    { module: 'internet', label: 'Internet & WLAN', text: 'Ist das Internet da? Ausfälle, FRITZ!Box-Meldungen, Geräte im Netz, WLAN-Aushang.' },
+    { module: 'grundriss', label: 'Grundriss zeichnen', text: 'Etage für Etage: Räume mit allen Wänden und Winkeln einzeichnen – Fläche und Umfang sofort.' },
   ] },
   { id: 'verwalten', title: 'Verwalten', hint: 'Zähler, Schlüssel, Inventar & Wartung', icon: KeyRound, tone: 'betrieb', goals: [
     { module: 'zaehler', path: '/zaehler?ansicht=runde', label: 'Zähler ablesen', text: 'Strom, Wasser, Gas: Zähler für Zähler den Stand eintippen – Verbrauch und Auffälliges sofort sehen.' },
     { module: 'ausleihe', label: 'Schlüssel ausgeben', text: 'Wer hat welchen Schlüssel oder welches Werkzeug? Ausgeben, zurücknehmen, Überfälliges sehen.' },
     { module: 'inventar', label: 'Geräte und Wartung', text: 'Inventar aller Anlagen, Werkzeuge und Maschinen: was ist fällig, Störungen, Seriennummern, Prüfprotokolle, QR-Etiketten.' },
     { module: 'pruefung', label: 'Elektroprüfung', text: 'Messwerte eintragen, Protokoll drucken.' },
-    { module: 'festool', label: 'Festool-Akkus prüfen', text: 'Ladestand aller Bluetooth-Akkus auf einen Blick – leere zuerst.' },
+    { module: 'internet', label: 'Internet & WLAN', text: 'Ist das Internet da? Ausfälle, FRITZ!Box-Meldungen, Geräte im Netz, WLAN-Aushang.' },
   ] },
   { id: 'zuschneiden', title: 'Zuschneiden', hint: 'Platten, Leisten, Sägen', icon: Grid2x2, tone: 'holz', goals: [
     { module: 'zuschnitt', label: 'Platten aufteilen', text: 'Teile eingeben – die App zeigt, wie sie auf die Platte passen und führt Schnitt für Schnitt.' },
@@ -158,6 +159,7 @@ export const TASKS: TaskDef[] = [
     { module: 'fraesen', label: 'Fräsen', text: 'Drehzahl und Vorschub für Oberfräse und Tischfräse.' },
     { module: 'programme', label: 'Werkstück mit Löchern und Nuten', text: 'Einmal anlegen, dann Schritt für Schritt abarbeiten.' },
     { module: 'geraete', label: 'Meine Geräte', text: 'Werkstatt-Maschinen für Zuschnitt und Fräsen mit ihren Grenzwerten – die App schlägt die passende vor. Wartung und Störungen stehen im Inventar.' },
+    { module: 'festool', label: 'Akkus prüfen (Festool)', text: 'Ladestand aller Bluetooth-Akkus auf einen Blick – leere zuerst.' },
   ] },
   { id: 'moebel', title: 'Möbel bauen', hint: 'Schrank, Schubkasten, Verbindungen', icon: Boxes, tone: 'holz', goals: [
     { module: 'moebelbau', label: 'Schrank / Korpus', text: 'Außenmaße eingeben – Zuschnittliste und Einkaufsliste kommen automatisch.' },

@@ -9,7 +9,7 @@ import { createStore, useStore } from './storage';
 
 export type RoomStatus = 'ok' | 'mangel' | 'arbeit' | 'gesperrt';
 export const ROOM_STATUS: Record<RoomStatus, string> = { ok: 'In Ordnung', mangel: 'Mangel', arbeit: 'In Arbeit', gesperrt: 'Gesperrt' };
-export const ROOM_KINDS = ['Gästezimmer', 'Bad', 'Flur / Treppenhaus', 'Gastraum / Restaurant', 'Küche', 'Technik / Lager', 'Außenbereich', 'Sonstiges'] as const;
+export const ROOM_KINDS = ['Gästezimmer', 'Bad', 'Flur / Treppenhaus', 'Foyer / Eingang', 'Gastraum / Restaurant', 'Küche', 'Wohnung', 'Mietwohnung', 'Technik / Lager', 'Außenbereich', 'Sonstiges'] as const;
 
 export type Priority = 'dringend' | 'normal';
 export interface RoomTask { id: string; title: string; done: boolean; createdAt: string; doneAt?: string; priority?: Priority }

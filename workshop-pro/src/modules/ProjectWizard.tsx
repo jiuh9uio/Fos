@@ -3,12 +3,12 @@ import { AppWindow, ArrowLeft, ArrowRight, Armchair, BrickWall, Check, DoorOpen,
 import { attempt } from './FloorShared';
 import { PlanSvg, type PlanEdit } from './FloorPlanner';
 import { planGeometry, PLAN_TEMPLATES, type FloorPlan, type PlanRect } from '../calc/floorplan';
-import { ELEKTRO_GUIDE, guidedSteps, KIND_SUBS, kindHasRoom, paintWorks, PROJECT_KINDS, roomFigures, ROOM_WORKS, type Opening, type ProjectKind, type RoomSpec, type RoomWork, type WizardChoice } from '../calc/projectWizard';
+import { draftsFor, type StepAction, ELEKTRO_GUIDE, guidedSteps, KIND_SUBS, kindHasRoom, paintWorks, PROJECT_KINDS, roomFigures, ROOM_WORKS, type Opening, type ProjectKind, type RoomSpec, type RoomWork, type WizardChoice } from '../calc/projectWizard';
 import { ProjectPic } from './projectPics';
 import type { ReactNode } from 'react';
 import { fmt, uid } from '../core/num';
 import { GUIDES, GUIDE_TRADES } from '../data/guides';
-import { createGuidedProject, type Project } from '../store/projects';
+import { createGuidedProject, readDraft, writeDraft, type Project } from '../store/projects';
 import { useRooms } from '../store/rooms';
 import { Card, Field, Notice, NumInput, Stat } from '../ui/components';
 import { reward } from '../ui/reward';
@@ -21,7 +21,7 @@ const WORK_ICON: Record<RoomWork, LucideIcon> = { boden: Grid2x2, waende: PaintR
 const SKETCH_TEMPLATES = PLAN_TEMPLATES.filter((t) => ['rechteck', 'l', 'bad', 'schraeg'].includes(t.key));
 const clonePlan = (p: FloorPlan): FloorPlan => ({ rooms: p.rooms.map((r) => ({ ...r, id: uid('r'), pts: r.pts?.map((q) => ({ ...q })) })), cutouts: p.cutouts.map((r) => ({ ...r, id: uid('c'), pts: r.pts?.map((q) => ({ ...q })) })) });
 
-const HOTEL_KINDS: ProjectKind[] = ['raum', 'streichen', 'verkleiden', 'reparatur', 'elektro'];
+const HOTEL_KINDS: ProjectKind[] = ['raum', 'streichen', 'verkleiden', 'reparatur', 'elektro', 'trockenbau', 'moebel', 'technik'];
 const GENAUER_TITLE: Partial<Record<ProjectKind, string>> = { streichen: 'Was wird gestrichen?', trockenbau: 'Was wird gebaut?', moebel: 'Welches Möbel?', reparatur: 'Was ist kaputt?', elektro: 'Was ist zu tun?', technik: 'Welcher Bereich?', aussen: 'Was für eine Fläche?' };
 type StepId = 'art' | 'bereich' | 'skizze' | 'masse' | 'arbeiten' | 'genauer' | 'fertig';
 const STEP_LABEL: Record<StepId, string> = { art: 'Was ist es?', bereich: 'Welcher Bereich?', skizze: 'Raum skizzieren', masse: 'Höhe, Türen, Fenster', arbeiten: 'Was wird gemacht?', genauer: 'Genauer', fertig: 'Fertig' };
@@ -118,16 +118,21 @@ function Tiles<T extends string>({ items, value, onPick, multi }: { items: { id:
   );
 }
 
-export function ProjectWizard({ onDone, onCancel }: { onDone: (p: Project) => void; onCancel: () => void }) {
+/** Vorbelegung, wenn das Projekt aus einem Raum heraus gestartet wird („Was willst du hier machen?“). */
+export interface WizardPreset { hotelRoomId?: string; kind?: ProjectKind; sub?: string; works?: RoomWork[]; plan?: FloorPlan; height?: number; guideId?: string }
+
+export function ProjectWizard({ onDone, onCancel, preset }: { onDone: (p: Project) => void; onCancel: () => void; preset?: WizardPreset }) {
   const rooms = useRooms();
-  const [kind, setKind] = useState<ProjectKind | null>(null);
-  const [at, setAt] = useState(0);
-  const [sub, setSub] = useState('');
-  const [works, setWorks] = useState<RoomWork[]>([]);
-  const [room, setRoom] = useState<RoomSpec>(() => ({ plan: clonePlan(PLAN_TEMPLATES[0].plan), height: 2500, openings: [{ id: uid('o'), kind: 'tuer', w: 900, h: 2000, count: 1 }, { id: uid('o'), kind: 'fenster', w: 1200, h: 1200, count: 1 }] }));
+  const [kind, setKind] = useState<ProjectKind | null>(preset?.kind ?? null);
+  // mit vorgewählter Art beginnt der Assistent beim nächsten offenen Schritt (bei feststehender Unterart nach „Genauer“)
+  const [at, setAt] = useState(() => (!preset?.kind ? 0 : preset.sub && wizardSteps(preset.kind)[1] === 'genauer' ? 2 : 1));
+  const [sub, setSub] = useState(preset?.sub ?? '');
+  const [works, setWorks] = useState<RoomWork[]>(preset?.works ?? []);
+  // Grundriss aus dem Etagenplan übernehmen, sonst Vorlage; Türen/Fenster sind Platzhalter zum Nachmessen
+  const [room, setRoom] = useState<RoomSpec>(() => ({ plan: preset?.plan ? clonePlan(preset.plan) : clonePlan(PLAN_TEMPLATES[0].plan), height: preset?.height ?? 2500, openings: [{ id: uid('o'), kind: 'tuer', w: 900, h: 2000, count: 1 }, { id: uid('o'), kind: 'fenster', w: 1200, h: 1200, count: 1 }] }));
   const [name, setName] = useState('');
-  const [hotelRoomId, setHotelRoomId] = useState('');
-  const [guideId, setGuideId] = useState('');
+  const [hotelRoomId, setHotelRoomId] = useState(preset?.hotelRoomId ?? '');
+  const [guideId, setGuideId] = useState(preset?.guideId ?? '');
   const [q, setQ] = useState('');
   // Umfang: ganzer Raum oder nur ein Bereich (Zone); bei Wandverkleidung mit groben Maßen
   const [scope, setScope] = useState<'ganz' | 'zone'>('ganz');
@@ -163,6 +168,8 @@ export function ProjectWizard({ onDone, onCancel }: { onDone: (p: Project) => vo
   const back = () => { if (at > 0) setAt(at - 1); else onCancel(); };
   const create = () => {
     const p = createGuidedProject(name.trim() || suggested, choice, { room: kindHasRoom(kind) ? room : undefined, hotelRoomId: HOTEL_KINDS.includes(kind!) && hotelRoomId ? hotelRoomId : undefined, notes: notes.trim() });
+    // Rechner dieses Projekts gleich mit den Raummaßen füllen – egal, ob man über den Schritt oder direkt hineingeht
+    for (const t of p.tasks ?? []) if (t.action && t.action !== 'skizze') for (const [moduleId, draft] of draftsFor(t.action as StepAction, p.room, (m) => readDraft(m, null), p.zone)) writeDraft(moduleId, draft);
     reward('big', 'Projekt angelegt – los geht’s!');
     onDone(p);
   };
@@ -184,6 +191,7 @@ export function ProjectWizard({ onDone, onCancel }: { onDone: (p: Project) => vo
 
       {step === 'skizze' && (
         <Card title="Raum skizzieren">
+          {preset?.plan && <Notice>Grundriss aus dem Etagenplan übernommen{hotelRoom ? ` (${hotelRoom.name})` : ''} – hier nur noch prüfen. Ändern am besten im <a href="#/grundriss">Grundriss</a>, dann passt er für alle Projekte im Raum.</Notice>}
           <p className="muted">Räume sind selten ganz gerade. Für ein schnelles Ergebnis Form und Innenmaße eintragen – für ein genaues Aufmaß jede Wand und die Diagonalen messen.</p>
           <RoomSketch room={room} onChange={setRoom} />
         </Card>

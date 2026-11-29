@@ -80,3 +80,47 @@ describe('Speichern: jede gespeicherte Berechnung lässt sich wieder öffnen', (
     expect(ids.has('unterkonstruktion')).toBe(true);
   });
 });
+
+describe('Rechner-Stände gehören zum Projekt', () => {
+  it('jedes Projekt hat eigene Werte; ohne Projekt der allgemeine Stand', async () => {
+    const { updateSettings } = await import('../store/settings');
+    function M() { const { state, patch } = useModuleState('boden', { m2: 10 }); return <div><span data-v>{state.m2}</span><button onClick={() => patch({ m2: state.m2 + 1 })}>+</button></div>; }
+    act(() => { updateSettings({ activeProjectId: 'prjA' }); });
+    const { container } = render(<M />);
+    const v = () => container.querySelector('[data-v]')!.textContent;
+    const plus = () => act(() => { (container.querySelector('button') as HTMLButtonElement).click(); });
+    plus(); plus();
+    expect(v()).toBe('12');
+    act(() => { updateSettings({ activeProjectId: 'prjB' }); });
+    expect(v()).toBe('10');
+    plus();
+    act(() => { updateSettings({ activeProjectId: null }); });
+    expect(v()).toBe('10');
+    act(() => { updateSettings({ activeProjectId: 'prjA' }); });
+    expect(v()).toBe('12');
+    expect(JSON.parse(localStorage.getItem('wp.pdraft.prjB.boden')!)).toEqual({ m2: 11 });
+    expect(localStorage.getItem('wp.draft.boden')).not.toContain('12');
+  });
+  it('Betriebsmodule bleiben allgemein', async () => {
+    const { updateSettings } = await import('../store/settings');
+    const { draftScope } = await import('../store/projects');
+    updateSettings({ activeProjectId: 'prjA' });
+    expect(draftScope('zaehler')).toBeNull();
+    expect(draftScope('boden')).toBe('prjA');
+    updateSettings({ activeProjectId: null });
+  });
+  it('jedes speicherbare Modul ist projektbezogen', async () => {
+    const { PROJECT_SCOPED } = await import('../store/projects');
+    expect(Object.keys(SAVED_ROUTES).filter((k) => !PROJECT_SCOPED.has(k))).toEqual([]);
+  });
+  it('Umstieg: bisherige Stände landen im aktiven Projekt', async () => {
+    const { updateSettings } = await import('../store/settings');
+    const { migrateDraftScope } = await import('../store/projects');
+    localStorage.setItem('wp.draft.boden', JSON.stringify({ m2: 33 }));
+    updateSettings({ activeProjectId: 'prjX' });
+    expect(migrateDraftScope()).toBe(1);
+    expect(JSON.parse(localStorage.getItem('wp.pdraft.prjX.boden')!)).toEqual({ m2: 33 });
+    expect(migrateDraftScope()).toBe(0);
+    updateSettings({ activeProjectId: null });
+  });
+});

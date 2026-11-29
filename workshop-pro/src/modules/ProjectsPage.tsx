@@ -14,8 +14,10 @@ import { Card, Notice, PageHeader } from '../ui/components';
 import type { LinearState } from './cutting/LinearPage';
 import type { PanelState } from './cutting/PanelPage';
 import { SAVED_ROUTES } from './registry';
-import { ProjectWizard } from './ProjectWizard';
-import { PROJECT_KINDS, type ProjectKind } from '../calc/projectWizard';
+import { ProjectWizard, type WizardPreset } from './ProjectWizard';
+import { PROJECT_KINDS, ROOM_WORKS, type ProjectKind, type RoomWork } from '../calc/projectWizard';
+import { sketchOfRoom } from '../store/sketches';
+import { sketchToPlan } from '../calc/sketch';
 import { groupByCategory, nextTask, PHASE_LABEL, projectPhase, type ProjectPhase } from '../calc/project';
 import { fmtDateTime } from '../core/date';
 
@@ -26,6 +28,16 @@ function download(name: string, text: string) {
   a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** Neues Projekt aus einem Raum: ?neu=1&raum=<id>&art=<Projektart>&werk=boden,waende&sub=<Unterart> – Grundriss aus dem Etagenplan. */
+export function presetFromParams(params: URLSearchParams): WizardPreset | undefined {
+  const raum = params.get('raum') ?? undefined, art = params.get('art') as ProjectKind | null;
+  if (!raum && !art) return undefined;
+  const kind = art && PROJECT_KINDS.some((k) => k.id === art) ? art : undefined;
+  const works = (params.get('werk') ?? '').split(',').filter((w): w is RoomWork => ROOM_WORKS.some((x) => x.id === w));
+  const sk = raum ? sketchOfRoom(raum) : null;
+  return { hotelRoomId: raum, kind, sub: params.get('sub') ?? undefined, works: works.length ? works : undefined, plan: sk ? sketchToPlan(sk.room) : undefined, height: sk?.room.height, guideId: params.get('anleitung') ?? undefined };
 }
 
 /** Materialliste: Rohmaterialbedarf aller gespeicherten Zuschnitte, aus den Eingaben neu berechnet. */
@@ -97,8 +109,8 @@ function ProjectCard({ p, active, onOpen }: { p: Project; active: boolean; onOpe
                     disabled={!route}
                     onClick={() => {
                       // Übergabe an das Modul: gespeicherte Eingaben werden zum Arbeitsstand
-                      replaceDraft(i.moduleId, i.input, `„${i.title}“ geöffnet`);
                       updateSettings({ activeProjectId: p.id });
+                      replaceDraft(i.moduleId, i.input, `„${i.title}“ geöffnet`);
                       // Möbelbau-Details: Schubkasten und Lochreihe teilen sich ein Modul – der Reiter steht in den Eingaben
                       const teil = (i.input as { teil?: unknown } | null)?.teil;
                       navigate(i.moduleId === 'moebelbau-detail' && teil === 'beschlaege' ? '/moebelbau?teil=beschlaege' : route.path);
@@ -138,7 +150,7 @@ export default function ProjectsPage() {
   const order: Record<ProjectPhase, number> = { laeuft: 0, geplant: 1, fertig: 2 };
   const shown = projects.filter((p) => (kindF === 'alle' || (p.kind ?? 'ohne') === kindF) && (phaseF === 'alle' || phaseOf(p) === phaseF)).sort((a, b) => order[phaseOf(a)] - order[phaseOf(b)]);
   const detail = projects.find((p) => p.id === params.get('id'));
-  if (params.get('neu')) return (<><PageHeader title="Neues Projekt" subtitle="Ein paar Fragen – dann führt die App Schritt für Schritt durch das Projekt" /><ProjectWizard onCancel={() => setParams({})} onDone={(p) => setParams({ id: p.id })} /></>);
+  if (params.get('neu')) return (<><PageHeader title="Neues Projekt" subtitle="Ein paar Fragen – dann führt die App Schritt für Schritt durch das Projekt" /><ProjectWizard key={params.toString()} preset={presetFromParams(params)} onCancel={() => setParams({})} onDone={(p) => setParams({ id: p.id })} /></>);
   if (detail) return (<><div className="no-print"><PageHeader title="Projekt" subtitle="Aufgaben, Zeiterfassung, Nachkalkulation und Angebot" /></div><ProjectDetail p={detail} onBack={() => setParams({})} /></>);
   return (
     <>

@@ -3,8 +3,9 @@ import { AlertTriangle, Check, ChevronDown, History, Info, Save, Star } from 'lu
 import type { ValueKind } from '../core/calcdef';
 import { fmt, parseNum, round } from '../core/num';
 import { fmtArea, fmtLength, fmtVolume, fromMm, toMm, type LengthUnit } from '../core/units';
-import { DRAFT_EVENT, draftBackups, restoreDraft, saveItem, type DraftBackup } from '../store/projects';
-import { toggleFavorite, useSettings } from '../store/settings';
+import { DRAFT_EVENT, draftBackups, restoreDraft, saveItem, useProjects, type DraftBackup } from '../store/projects';
+import { useRooms } from '../store/rooms';
+import { toggleFavorite, updateSettings, useSettings } from '../store/settings';
 import { MODULES } from '../modules/registry';
 import { reward } from './reward';
 import { Link } from 'react-router-dom';
@@ -26,6 +27,23 @@ export function Card({ title, children, actions, className = '' }: { title?: Rea
 /** Kurzname je Navigationsabschnitt für die Farbgebung */
 export const SECTION_CLASS: Record<string, string> = { Haus: 'betrieb', 'Holz & Werkstatt': 'holz', 'Bau & Technik': 'bau', Betrieb: 'betrieb', Wissen: 'wissen', System: 'system', Start: 'system' };
 
+/** Rechner-Abschnitte: dort zeigt der Kopf, zu welchem Projekt (und Raum) die Werte gehören. */
+const CALC_SECTIONS = ['Holz & Werkstatt', 'Bau & Technik'];
+const NOT_PROJECT = ['festool', 'programme', 'geraete', 'material'];
+/** „Gehört zu: Projekt · Raum“ – Rechner-Stände sind je Projekt getrennt; „frei rechnen“ löst die Verbindung. */
+export function ProjectChip() {
+  const { activeProjectId } = useSettings();
+  const p = useProjects().find((x) => x.id === activeProjectId);
+  const room = useRooms().find((r) => r.id === p?.hotelRoomId);
+  if (!p) return <p className="project-chip free no-print" data-project-chip="frei">Frei rechnen – die Werte gehören zu keinem Projekt. <Link to="/projekte">Projekt wählen</Link></p>;
+  return (
+    <p className="project-chip no-print" data-project-chip={p.id}>
+      Werte gehören zu: <Link to={`/projekte?id=${p.id}`}><strong>{p.name}</strong></Link>{room ? <> · {room.name}{room.area ? ` (${room.area})` : ''}</> : p.zone?.name ? <> · {p.zone.name}</> : null}
+      {' '}<button type="button" className="btn small ghost" onClick={() => updateSettings({ activeProjectId: null })}>Frei rechnen</button>
+    </p>
+  );
+}
+
 export function PageHeader({ moduleId, title, subtitle, children }: { moduleId?: string; title: string; subtitle?: string; children?: ReactNode }) {
   const { favorites } = useSettings();
   const fav = moduleId ? favorites.includes(moduleId) : false;
@@ -37,6 +55,7 @@ export function PageHeader({ moduleId, title, subtitle, children }: { moduleId?:
         {mod && mod.section !== 'Start' && <nav className="crumbs no-print" aria-label="Du bist hier"><Link to="/">Start</Link><span aria-hidden>›</span><span>{mod.section}</span><span aria-hidden>›</span><span aria-current="page">{mod.title}</span></nav>}
         <h1>{title}</h1>
         {subtitle && <p className="muted">{subtitle}</p>}
+        {mod && CALC_SECTIONS.includes(mod.section) && !NOT_PROJECT.includes(mod.id) && <ProjectChip />}
       </div>
       <div className="page-head-actions no-print">
         {children}
