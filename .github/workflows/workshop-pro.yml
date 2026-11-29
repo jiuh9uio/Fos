@@ -56,6 +56,34 @@ jobs:
             (cd release && sha256sum "WorkshopPro-$VER.exe" > "WorkshopPro-$VER.exe.sha256")
             gh release create "v$VER" "release/WorkshopPro-$VER.exe" "release/WorkshopPro-$VER.exe.sha256" "scripts/windows/Update einrichten.bat" --title "Workshop Pro $VER" --notes-file release-notes.md --target "$GITHUB_SHA" --latest
           fi
+      # Öffentliches Update-Repository (nur fertige Programmdateien, kein Quellcode): daraus holt die App ihre Updates
+      # ohne Zugriffsschlüssel. Braucht das Secret UPDATES_TOKEN (Schreibrecht „Contents“ nur für workshop-pro-updates).
+      - name: Öffentliches Update-Repository füllen
+        if: github.ref_name == 'claude/workshop-pro-app-lozgih' || github.ref_name == 'main'
+        shell: bash
+        env:
+          UPDATES_TOKEN: ${{ secrets.UPDATES_TOKEN }}
+          GH_TOKEN: ${{ secrets.UPDATES_TOKEN }}
+        run: |
+          if [ -z "$UPDATES_TOKEN" ]; then echo "::warning::Secret UPDATES_TOKEN fehlt – das öffentliche Update-Repository wird nicht gefüllt."; exit 0; fi
+          VER="${{ steps.ver.outputs.version }}"
+          UPD="$RUNNER_TEMP/upd"
+          git clone --depth 1 "https://x-access-token:${UPDATES_TOKEN}@github.com/jiuh9uio/workshop-pro-updates.git" "$UPD"
+          rm -rf "$UPD/werkstatt"
+          cp -r ../werkstatt "$UPD/werkstatt"
+          printf '# Workshop Pro – Updates\n\nFertige Programmdateien für die Update-Funktion von Workshop Pro. Wird automatisch gefüllt, bitte nichts von Hand ändern.\n' > "$UPD/README.md"
+          cd "$UPD"
+          git config user.name "workshop-pro-build"
+          git config user.email "workshop-pro-build@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "Update-Dateien unverändert."; else git commit -q -m "Workshop Pro $VER" && git push -q origin HEAD:main; fi
+          cd "$GITHUB_WORKSPACE/workshop-pro"
+          if gh release view "v$VER" --repo jiuh9uio/workshop-pro-updates >/dev/null 2>&1; then
+            echo "Öffentliches Release v$VER gibt es schon."
+          else
+            (cd release && sha256sum "WorkshopPro-$VER.exe" > "WorkshopPro-$VER.exe.sha256")
+            gh release create "v$VER" "release/WorkshopPro-$VER.exe" "release/WorkshopPro-$VER.exe.sha256" "scripts/windows/Update einrichten.bat" --repo jiuh9uio/workshop-pro-updates --title "Workshop Pro $VER" --notes-file release-notes.md --target main --latest
+          fi
       # Speicher freihalten: ältere Build-Dateien löschen – danach liegt nur der neueste Build bereit
       - name: Alte Build-Dateien löschen
         uses: actions/github-script@v7

@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.92.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.93.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -441,3 +441,10 @@ Alle 39 Seiten im Browser (Handy hell, Tablet dunkel) geprüft; dazu zwei Code-P
 - **Gemeinsamer Baustein „einzeln setzen“** (`calc/positions.ts`, `ui/PositionList.tsx`): automatische Lagen übernehmen, einzeln ändern, löschen, „in die größte Lücke“, zurück auf automatisch; `SizeList` für Teilmaße (leeres Feld teilt sich den Rest).
 - Eingesetzt in: **Trockenbau** (Ständerabstand je Wand, Ständer einzeln; Warnung über dem gemeinsamen Höchstabstand), **Terrasse** (Balken einzeln; Warnung bei zu großem Abstand/Überstand; Plan und 3D zeichnen die echten Lagen), **Korpus** (Fachböden einzeln mit lichten Fachhöhen, ungleiche Türbreiten; Zuschnittliste je Breite), **Scharniere** (Bohrlagen einzeln), **Schubkasten** (abgestufte Blendenhöhen).
 - Noch offen aus der Durchsicht: Türlage in der Trockenbauwand, ungleiche Schwalbenschwanz-Teilung, Fugenbild der Terrassendielen.
+
+## 0.93.0 – Updates ohne Zugriffsschlüssel (öffentliches Update-Repository)
+
+- Ursache der Update-Fehler: Das Quell-Repository ist privat, ohne (gültigen) Zugriffsschlüssel antwortet GitHub mit „nicht gefunden“.
+- Neu: Der automatische Bau legt die fertigen Programmdateien (`werkstatt/`, je Version ein Release mit Exe und Prüfsumme) in das öffentliche Repository `jiuh9uio/workshop-pro-updates` – ohne Quellcode. Braucht einmalig das Secret `UPDATES_TOKEN` im Quell-Repository.
+- App: Standard-Quelle und Programmhüllen-Update zeigen dorthin; die alte Adresse wird beim Laden automatisch umgestellt; für die öffentliche Quelle wird nie ein Schlüssel gesendet (ein abgelaufener würde stören), das Schlüsselfeld erscheint nur noch bei eigener GitHub-Quelle.
+- Kleine Updates wie bisher: nur geänderte Dateien, jede per SHA-256 geprüft; die Exe nur, wenn sich die Programmhülle ändert.

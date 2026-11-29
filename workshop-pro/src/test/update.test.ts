@@ -31,6 +31,7 @@ describe('Update von GitHub', () => {
   it('Zugriffsschlüssel geht nur an raw.githubusercontent.com über https', () => {
     expect(core.authHeadersFor('https://raw.githubusercontent.com/a/b/main/werkstatt/update.json', token)).toEqual({ Authorization: `token ${token}` });
     expect(core.authHeadersFor('https://example.org/werkstatt/update.json', token)).toEqual({});
+    expect(core.authHeadersFor('https://raw.githubusercontent.com/jiuh9uio/workshop-pro-updates/main/werkstatt/update.json', token)).toEqual({});
     expect(core.authHeadersFor('https://raw.githubusercontent.com.evil.example/x', token)).toEqual({});
     expect(core.authHeadersFor('http://raw.githubusercontent.com/a/b/main/x', token)).toEqual({});
     expect(core.authHeadersFor('https://raw.githubusercontent.com/a/b/main/x', '')).toEqual({});

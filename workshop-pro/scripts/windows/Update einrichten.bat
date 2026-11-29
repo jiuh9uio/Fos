@@ -12,7 +12,7 @@ exit /b
 $ErrorActionPreference = 'Stop'
 try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch {}
 try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch {}
-$Default = 'https://raw.githubusercontent.com/jiuh9uio/Website/claude/workshop-pro-app-lozgih/werkstatt/'
+$Default = 'https://raw.githubusercontent.com/jiuh9uio/workshop-pro-updates/main/werkstatt/'
 
 function Line { Write-Host ('-' * 62) -ForegroundColor DarkGray }
 function Ask-YesNo([string]$q, [bool]$def) {

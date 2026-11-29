@@ -9,7 +9,7 @@ const fs = require('node:fs');
 const http = require('node:http');
 const https = require('node:https');
 
-const RELEASES_API = 'https://api.github.com/repos/jiuh9uio/Website/releases/latest';
+const RELEASES_API = 'https://api.github.com/repos/jiuh9uio/workshop-pro-updates/releases/latest';
 const EXE_RE = /^WorkshopPro-(\d+\.\d+\.\d+)\.exe$/;
 
 const parts = (v) => String(v).replace(/^v/, '').split('.').map((n) => parseInt(n, 10) || 0);
@@ -112,7 +112,7 @@ async function downloadFile(url, file, { headers = {}, idleMs = 90000, attempts 
 function errorText(e) {
   const msg = e instanceof Error ? e.message : String(e);
   if (/Antwort 401|Antwort 403/.test(msg)) return 'GitHub hat den Zugriff verweigert – Zugriffsschlüssel prüfen (Einstellungen → Programm-Update).';
-  if (/Antwort 404/.test(msg)) return 'Keine Veröffentlichung gefunden – bei privatem Repository fehlt der Zugriffsschlüssel oder er hat keine Leserechte.';
+  if (/Antwort 404/.test(msg)) return 'Noch keine Veröffentlichung im Update-Repository gefunden. Bitte später erneut versuchen.';
   if (/abort|timeout|timed out/i.test(msg)) return 'Die Verbindung war zu langsam oder ist abgebrochen. Bitte erneut versuchen – der Download setzt dort fort, wo er aufgehört hat.';
   if (/ENOTFOUND|EAI_AGAIN|ECONNRESET|ECONNREFUSED|socket|network/i.test(msg)) return 'Keine Verbindung zu GitHub (Internet erreichbar?).';
   return msg;

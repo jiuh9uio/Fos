@@ -104,7 +104,7 @@ export function UpdateCard() {
   const last = readUpdateStatus();
   if (!a) return null;
   const source = s.updateUrl.trim();
-  const onGithub = source.startsWith('https://raw.githubusercontent.com/') || source.startsWith('https://github.com/');
+  const onGithub = source !== GITHUB_UPDATE_URL && (source.startsWith('https://raw.githubusercontent.com/') || source.startsWith('https://github.com/'));
   const check = async () => {
     setBusy(true);
     setRes(null);
@@ -113,7 +113,7 @@ export function UpdateCard() {
   return (
     <Card title="Programm-Update">
       <p className="small">App-Version <strong>{info?.version ?? '–'}</strong>{info?.source === 'update' ? ' (nachgeladen)' : ''} · Programmhülle {info?.shell ?? '–'}</p>
-      <Field label="Update-Quelle" help="Voreingestellt ist der veröffentlichte Ordner dieses Projekts auf GitHub. Alternativ eine eigene https-Adresse, unter der die Web-App liegt. Leer = Web-Adresse der App aus den Einstellungen.">
+      <Field label="Update-Quelle" help="Voreingestellt ist das öffentliche Update-Repository von Workshop Pro – dafür ist kein Zugriffsschlüssel nötig. Alternativ eine eigene https-Adresse, unter der die Web-App liegt. Leer = Web-Adresse der App aus den Einstellungen.">
         <input type="text" value={s.updateUrl} placeholder={GITHUB_UPDATE_URL} aria-label="Update-Quelle" onChange={(e) => updateSettings({ updateUrl: e.target.value })} />
       </Field>
       {s.updateUrl !== GITHUB_UPDATE_URL && <p><button className="btn small" onClick={() => updateSettings({ updateUrl: GITHUB_UPDATE_URL })}>GitHub als Quelle eintragen</button></p>}

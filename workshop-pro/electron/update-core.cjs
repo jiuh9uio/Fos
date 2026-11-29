@@ -70,6 +70,8 @@ function validateManifest(m) {
   return m;
 }
 
+const PUBLIC_BASE = 'https://raw.githubusercontent.com/jiuh9uio/workshop-pro-updates/';
+
 /** Adresse des veröffentlichten Web-Ordners in einem GitHub-Repository (Rohdateien eines Zweigs). */
 function githubBase({ owner, repo, branch, dir }) {
   const ok = (v) => typeof v === 'string' && /^[A-Za-z0-9._\-/]+$/.test(v) && !v.split('/').some((p) => p === '..' || p === '');
@@ -83,6 +85,8 @@ function githubBase({ owner, repo, branch, dir }) {
  */
 function authHeadersFor(url, token) {
   if (typeof token !== 'string' || !/^[A-Za-z0-9_]{20,255}$/.test(token)) return {};
+  // das öffentliche Update-Repository braucht keinen Schlüssel – ein abgelaufener würde dort nur stören
+  if (String(url).startsWith(PUBLIC_BASE)) return {};
   let u;
   try {
     u = new URL(url);
@@ -138,4 +142,4 @@ function activeContent(contentDir, bundledDir, bundledVersion) {
   return { dir: bundledDir, version: bundledVersion, source: 'programm' };
 }
 
-module.exports = { githubPageToRaw, githubBase, authHeadersFor, compareVersions, normalizeBase, validateManifest, installContent, activeContent, sha256 };
+module.exports = { PUBLIC_BASE, githubPageToRaw, githubBase, authHeadersFor, compareVersions, normalizeBase, validateManifest, installContent, activeContent, sha256 };

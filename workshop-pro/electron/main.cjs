@@ -143,6 +143,7 @@ ipcMain.handle('print-labels', (event, opts) => {
 // und schaltet erst nach vollständiger Prüfung um. Die Programmhülle selbst wird nicht ersetzt.
 const fetcher = (token) => async (url) => {
   const res = await net.fetch(url, { cache: 'no-store', headers: core.authHeadersFor(url, token) });
+  if (res.status === 404 && String(url).startsWith(core.PUBLIC_BASE)) throw new Error('Im Update-Repository liegt noch nichts – bitte später erneut versuchen.');
   if (res.status === 404 && new URL(url).hostname === 'raw.githubusercontent.com') throw new Error('Auf GitHub nicht gefunden – bei einem privaten Repository fehlt der Zugriffsschlüssel oder er hat keine Leserechte.');
   if (res.status === 401 || res.status === 403) throw new Error('Zugriff verweigert – Zugriffsschlüssel prüfen.');
   if (!res.ok) throw new Error(`Download fehlgeschlagen (${res.status}): ${url}`);
@@ -233,7 +234,7 @@ ipcMain.handle('shell-update-check', async (event, token) => {
   if (!fromApp(event)) return { error: 'Ungültige Anfrage' };
   const current = app.getVersion(), supported = !!exeTarget();
   try {
-    const r = await shellRelease(String(token || ''));
+    const r = await shellRelease('');
     return { supported, current, latest: r.version, available: shellUp.isNewer(r.version, current), notes: r.notes, url: r.url, size: r.exe.size, checkedAt: new Date().toISOString() };
   } catch (e) { return { supported, current, error: shellUp.errorText(e), checkedAt: new Date().toISOString() }; }
 });
@@ -242,7 +243,7 @@ ipcMain.handle('shell-update-install', async (event, token) => {
   if (!fromApp(event)) return { ok: false, error: 'Ungültige Anfrage' };
   if (!exeTarget()) return { ok: false, error: 'Das Programm-Update gibt es nur in der Windows-Exe.' };
   if (shellStatus.installing) return { ok: false, error: 'Das Update läuft bereits.' };
-  const sender = event.sender, tok = String(token || '');
+  const sender = event.sender, tok = '' /* öffentliches Update-Repository: kein Schlüssel nötig */;
   shellStatus = { installing: true, step: 'check', received: 0, total: null, attempt: 1, error: null };
   pushShell(sender);
   (async () => {

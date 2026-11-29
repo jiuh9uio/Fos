@@ -90,7 +90,7 @@ describe('Programm-Update (Exe) wie beim PMS', () => {
     const before = seen.length;
     await expect(up.downloadFile(`http://127.0.0.1:${port}/missing`, join(dir, 'x'), { attempts: 5, pause: async () => {} })).rejects.toThrow(/404/);
     expect(seen.length - before).toBe(1);
-    expect(up.errorText(new Error('Antwort 404 von api.github.com'))).toMatch(/Zugriffsschlüssel/);
+    expect(up.errorText(new Error('Antwort 404 von api.github.com'))).toMatch(/Update-Repository/);
   });
   it('Hilfsskript: wartet, sichert, kopiert, stellt bei Fehler wieder her, startet neu', () => {
     const bat = up.applyScript({ target: 'C:\\Tools\\WorkshopPro.exe', source: 'C:\\U\\WorkshopPro-0.76.0.exe', log: 'C:\\U\\update.log' });
