@@ -54,6 +54,6 @@ describe('Festool: Anzeige', () => {
   it('ohne Windows-Programm: Hinweis statt Suche, keine Steuerung der Säge', () => {
     const { container } = render(<MemoryRouter><FestoolPage /></MemoryRouter>);
     expect(container.textContent).toContain('nur im Windows-Programm');
-    expect(container.textContent).toContain('baut das Programm bewusst nicht');
+    expect(container.textContent).toContain('baut das Programm grundsätzlich nicht');
   });
 });

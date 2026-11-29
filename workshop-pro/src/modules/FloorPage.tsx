@@ -8,6 +8,7 @@ import { deckShopping, FLOOR_SHOP_DEFAULTS, floorShopping, TILE_SHOP_DEFAULTS, t
 import { fmt } from '../core/num';
 import { fmtArea, fmtLength } from '../core/units';
 import { useSettings } from '../store/settings';
+import { useProjects } from '../store/projects';
 import { useModuleState } from '../store/useModuleState';
 import { FloorPlanner } from './FloorPlanner';
 import { attempt, PlanFrame, ShopCard, Slider, TileQuickCalcLink } from './FloorShared';
@@ -505,6 +506,11 @@ export default function FloorPage() {
   });
   const [params, setParams] = useSearchParams();
   const wanted = params.get('muster');
+  // Projekt mit Raum: der Grundriss ist schon da – nur der Planer, keine Einzelraum-Rechner daneben
+  const { activeProjectId } = useSettings();
+  const project = useProjects().find((p) => p.id === activeProjectId);
+  const roomPlan = !!project?.room;
+  useEffect(() => { if (roomPlan && s.tab !== 'planer') patch({ tab: 'planer' }); }, [roomPlan, s.tab, patch]);
   // Einstieg über Suche und Anleitungen: Muster und Fliesen öffnen den Planer, der wilde Verband den Einzelraum-Rechner
   const [forPlanner, setForPlanner] = useState<string | null>(null);
   useEffect(() => {
@@ -521,7 +527,11 @@ export default function FloorPage() {
   return (
     <>
       <PageHeader moduleId={FLOOR_MODULE} title="Boden & Terrasse" subtitle="Grundriss anlegen, Verlegung ausprobieren, Materialliste mitnehmen – für Fliesen, Parkett, Laminat und Terrassenplatten" />
-      <Tabs<'planer' | 'parkett' | 'fliesen' | 'terrasse'> value={s.tab === 'terrasse' || s.tab === 'fliesen' || s.tab === 'planer' ? s.tab : 'parkett'} onChange={(t) => patch({ tab: t === 'parkett' ? 'fischgraet' : t })} tabs={[{ id: 'planer', label: 'Grundriss-Planer' }, { id: 'parkett', label: 'Einzelraum: Parkett' }, { id: 'fliesen', label: 'Einzelraum: Fliesen' }, { id: 'terrasse', label: 'Holzterrasse' }]} />
+      {roomPlan ? (
+        <Notice>Der Grundriss kommt aus dem Projekt „{project!.name}“ – Belag (Fliesen, Parkett, Laminat, Dielen) und Muster wählst du direkt im Planer. Die Einzelraum-Rechner braucht es hier nicht.</Notice>
+      ) : (
+        <Tabs<'planer' | 'parkett' | 'fliesen' | 'terrasse'> value={s.tab === 'terrasse' || s.tab === 'fliesen' || s.tab === 'planer' ? s.tab : 'parkett'} onChange={(t) => patch({ tab: t === 'parkett' ? 'fischgraet' : t })} tabs={[{ id: 'planer', label: 'Grundriss-Planer' }, { id: 'parkett', label: 'Einzelraum: Parkett' }, { id: 'fliesen', label: 'Einzelraum: Fliesen' }, { id: 'terrasse', label: 'Holzterrasse' }]} />
+      )}
       {s.tab === 'planer' && <FloorPlanner initialPattern={forPlanner} />}
       {s.tab !== 'terrasse' && s.tab !== 'fliesen' && s.tab !== 'planer' && <PatternGallery s={s} patch={patch} />}
       {s.tab !== 'terrasse' && s.tab !== 'planer' && <RoomFields s={s} patch={patch} />}

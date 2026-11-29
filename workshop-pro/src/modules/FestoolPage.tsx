@@ -114,7 +114,8 @@ export default function FestoolPage() {
       {a && devs.length === 0 && !scanning && status && <Notice>Nichts gefunden. Bluetooth am PC an? Akku wecken (in ein Gerät stecken) und erneut suchen.</Notice>}
       {log.length > 0 && <details className="small"><summary>Protokoll</summary><pre className="laser-log">{log.join('\n')}</pre></details>}
       <Card title="Tischkreissäge CSC SYS 50">
-        <p className="small">Die Säge automatisch auf Winkel und Höhe aus dem Schnittplan stellen lassen, baut das Programm bewusst nicht: Festool hat dafür keine offene Schnittstelle, und ein fremdes Programm, das ein Sägeblatt bewegt, wäre ein Sicherheitsrisiko. Eingestellt wird weiter an der Säge selbst.</p>
+        <p className="small">Die Säge verstellt Schnitthöhe und Winkel mit Motoren, und die Festool-App kann zusätzliche Sägeblatt-Positionen in der Säge speichern. Das Protokoll dafür ist aber nicht offen und bisher von niemandem entschlüsselt – deshalb kann dieses Programm die Säge noch nicht ansprechen.</p>
+        <p className="small muted">Ein Sägeblatt fernzusteuern, während jemand an der Säge steht, baut das Programm grundsätzlich nicht. Denkbar wäre höchstens, die Winkel aus dem Schnittplan als Positionen in die Säge zu schreiben – angefahren werden sie dann an der Säge selbst.</p>
       </Card>
     </>
   );

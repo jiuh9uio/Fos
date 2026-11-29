@@ -75,3 +75,17 @@ describe('Raum → Arbeit → eigenes Projekt mit Grundriss', () => {
     expect(a.getAttribute('href')).toContain('anleitung=silikonfuge');
   });
 });
+
+describe('Boden im Raum-Projekt', () => {
+  it('mit Grundriss aus dem Projekt: nur der Planer, keine Einzelraum-Reiter', async () => {
+    const { createGuidedProject } = await import('../store/projects');
+    const FloorPage = (await import('../modules/FloorPage')).default;
+    const { settingsStore } = await import('../store/settings');
+    createGuidedProject('Zimmer 101: Boden', { kind: 'raum', works: ['boden'] }, { room: { plan: { rooms: [{ id: 'r', name: 'Z', x: 0, y: 0, w: 4000, h: 3000 }], cutouts: [] }, height: 2500, openings: [] } });
+    const { container, queryByRole } = render(<MemoryRouter><FloorPage /></MemoryRouter>);
+    expect(queryByRole('tab', { name: /Einzelraum/ })).toBeNull();
+    expect(container.textContent).toContain('Der Grundriss kommt aus dem Projekt');
+    act(() => { settingsStore.set((x) => ({ ...x, activeProjectId: null })); });
+    expect(queryByRole('tab', { name: /Einzelraum: Fliesen/ })).toBeTruthy();
+  });
+});
