@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.89.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.90.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -422,3 +422,9 @@ Alle 39 Seiten im Browser (Handy hell, Tablet dunkel) geprüft; dazu zwei Code-P
 - **Einstieg nach Gewerk** (`TRADES`): Raum & Ausbau (Raum renovieren, Wand verkleiden, Hauswand verkleiden) · Holz (Möbelstück, Regal, Schubkasten, Platten zuschneiden, Leisten ablängen, Holzverbindung, Holz reparieren) · Metall (Profil biegen, Profile ablängen, Gewinde und Schrauben) · Sanitär (Armatur/WC/Siphon/Fugen nach Anleitung, Wasserleitung) · Heizung (Heizkörper und Thermostat, Heizung berechnen) · Elektro (Steckdosen/Schalter/Leuchten mit Konfigurator, neue Stromleitung, Gerät fest anschließen, Elektrogerät reparieren) · Außenbereich · Sonstiges. Erst das Gewerk, darunter was genau; schon festgelegte Fragen (Unterart, Arbeiten) entfallen, bei Reparaturen nach Anleitung zeigt die Liste nur die Anleitungen des Gewerks.
 - Neue Projektarten **Zuschneiden** (Platten/Leisten) und **Metallarbeiten** (Profil biegen, ablängen, Gewinde) mit eigenen Abläufen.
 - **Möbelstück/Regal**: Maße (Breite, Höhe, Tiefe, Plattenstärke, Fachböden, Türen) schon im Assistenten – beim Anlegen entstehen Korpus und Teileliste im Plattenzuschnitt. Der Zuschnitt ist an das Möbel gekoppelt (`moebelbau-zuschnitt-sync`, je Projekt) und rechnet jede Änderung im Möbelbau automatisch mit; im Möbelbau steht das mit Link und „Kopplung lösen“. „Korpusteile an Zuschnitt übergeben“ koppelt ebenfalls.
+
+## 0.90.0 – 3D auch für Grundrisse und Böden
+
+- Baustein `Plan3D` (eigene Projektion wie die übrigen 3D-Skizzen): Böden, Wände in Raumhöhe, vorn liegende Wände niedrig und durchscheinend (Puppenhaus), drehen per Ziehen oder Knopf; mehrere Räume (Etage) wie im Architektenmodell auf Brüstungshöhe geschnitten. `planShape` nimmt auch zusammengesetzte Grundrisse mit Aussparungen aus dem Bodenplaner.
+- Eingesetzt im **Grundriss-Zeichner** (Knopf „3D“: ganze Etage mit Raumnamen), im **Bodenplaner** („In 3D ansehen“: verlegter Belag – Fliesen, Parkett, Dielen, Platten – im Raum, Zuschnitte dunkler), im **Projekt-Assistenten** beim Raum skizzieren („Raum in 3D ansehen“), im **geführten Aufmaß** (Ergebnis in 2D und 3D) und auf der **Raumseite** (gezeichneter Raum).
+- Bereits vorhanden: Profil biegen, Möbel/Korpus, Schubkasten, Terrasse, Trockenbau-Wand und -Decke, Unterkonstruktion, Zuschnitt (Platte/Leisten), Bohren, Holzverbindungen, Dübel und Hebel, Bau-Rechner.

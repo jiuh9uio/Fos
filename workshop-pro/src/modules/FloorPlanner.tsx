@@ -2,6 +2,7 @@ import { useId, useMemo, useRef, useState } from 'react';
 import { Crosshair, Plus, Printer, Trash2 } from 'lucide-react';
 import { isFree, planGeometry, PLAN_TEMPLATES, rectBounds, rectPts, supportPoints, type FloorPlan, type PlanGeometry, type PlanRect } from '../calc/floorplan';
 import type { Pt } from '../calc/flooring';
+import { Plan3D, planShape } from '../ui/Plan3D';
 import { layPattern, PATTERNS, type PatternId, type PatternResult } from '../calc/parquet';
 import { FLOOR_SHOP_DEFAULTS, floorShopping, slabShopping, TILE_SHOP_DEFAULTS, tileShopping, type FloorShopOptions, type ShopItem, type TileShopOptions } from '../calc/shopping';
 import { fmt, uid } from '../core/num';
@@ -174,6 +175,11 @@ const StepHead = ({ n, title, text }: { n: string; title: string; text: string }
   <div className="step-head"><span>{n}</span><div><h2>{title}</h2><p className="muted">{text}</p></div></div>
 );
 
+/** Farben der Belagstücke in 3D (Stücke im Wechsel, Zuschnitte etwas dunkler) */
+const PIECE_TONES: Record<Covering, [string, string, string]> = {
+  fliesen: ['#dcd8d0', '#d2cdc4', '#c3bdb2'], parkett: ['#c8955c', '#d4a46c', '#a97a45'], dielen: ['#c9a06a', '#d6b07c', '#ad8550'], platten: ['#bdb8af', '#c9c4bb', '#a9a49b'],
+};
+
 export function FloorPlanner({ initialPattern }: { initialPattern?: string | null }) {
   const { lengthUnit: lu } = useSettings();
   const { state: s, setState, patch } = useModuleState<PlannerState>(PLANNER_MODULE, DEFAULTS, (raw, d) => {
@@ -294,6 +300,10 @@ export function FloorPlanner({ initialPattern }: { initialPattern?: string | nul
               ]}>
               <PlanSvg plan={s.plan} geo={geo.value} result={r} supports={supports} flat={jointed} />
             </PlanFrame>
+            <details className="no-print fp-3d" data-floor3d>
+              <summary><strong>In 3D ansehen</strong> <span className="muted small">– der verlegte Belag im Raum</span></summary>
+              <Plan3D shape={planShape(s.plan, 2500)} pieces={r.pieces.flatMap((p) => p.polys.map((poly) => ({ pts: poly, fill: PIECE_TONES[s.covering][p.full ? p.tone : 2] })))} label="Verlegter Belag in 3D" />
+            </details>
             {s.covering === 'platten' && (
               <>
                 <div className="form-grid no-print">

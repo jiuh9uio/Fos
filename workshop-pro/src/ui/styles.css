@@ -1725,3 +1725,18 @@ a.flow-row:hover, button.flow-row:hover { border-color: var(--border); backgroun
 .flow-txt { display: grid; gap: 0.1rem; flex: 1; }
 .flow-next { margin-left: auto; font-size: 0.75rem; font-weight: 700; padding: 0.15rem 0.5rem; border-radius: 999px; background: var(--accent-bg); color: var(--accent); white-space: nowrap; }
 .flow-arrow { margin: -0.15rem 0 -0.15rem 1.35rem; color: var(--muted); }
+
+/* Grundriss in 3D (Puppenhaus) */
+.p3 { position: relative; }
+.p3 svg { display: block; width: 100%; max-height: 460px; touch-action: none; cursor: grab; }
+.p3.small svg { max-height: 220px; }
+.p3-floor { fill: #e9dcc6; stroke: var(--text); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.p3-floor.part { stroke: none; }
+.p3-floor.sel { fill: color-mix(in srgb, var(--accent) 30%, #e9dcc6); }
+.p3-piece { stroke: rgb(0 0 0 / 0.25); stroke-width: 0.6; vector-effect: non-scaling-stroke; }
+.p3-wall { fill: #d9dde2; stroke: #6b7480; stroke-width: 1.2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.p3-wall.side { fill: #c9ced5; }
+.p3-wall.back { fill: #eef0f3; }
+.p3-wall.front { fill: rgb(180 188 198 / 0.55); }
+.p3-name { fill: var(--text); font-weight: 700; paint-order: stroke; stroke: rgb(255 255 255 / 0.8); stroke-width: 3; vector-effect: non-scaling-stroke; pointer-events: none; }
+.p3-ctl { display: flex; align-items: center; justify-content: center; gap: 0.5rem; }

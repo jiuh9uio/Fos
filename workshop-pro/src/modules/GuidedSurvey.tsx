@@ -5,6 +5,7 @@ import type { Pt } from '../calc/flooring';
 import { fmt } from '../core/num';
 import { Notice, NumInput } from '../ui/components';
 import { SurveySvg } from './RoomSurvey';
+import { Plan3D } from '../ui/Plan3D';
 
 /** Regelmäßiges n-Eck als Beispiel für „andere Form“. */
 const regular = (n: number): Pt[] => Array.from({ length: n }, (_, i) => { const a = -Math.PI / 2 + (2 * Math.PI * i) / n; return { x: Math.round(2200 * Math.cos(a)), y: Math.round(2200 * Math.sin(a)) }; });
@@ -107,7 +108,7 @@ export function GuidedSurvey({ onDone, onCancel, height: h0 = 2500 }: { onDone: 
         {r && t ? (
           <>
             <h3 className="sub-h">So sieht dein Raum aus</h3>
-            <SurveySvg s={t} r={r} focus={null} />
+            <div className="gs-result"><SurveySvg s={t} r={r} focus={null} /><Plan3D rooms={[{ pts: r.pts, height }]} small label="Gemessener Raum in 3D" /></div>
             <p><strong>{fmt(r.area / 1e6, 2)} m²</strong> Boden · Höhe {m(height)}{r.checkDiff !== null ? ` · Kontrollmaß weicht ${fmt(Math.abs(r.checkDiff), 0)} mm ab` : ''}</p>
             {r.checkDiff !== null && Math.abs(r.checkDiff) > 20 && <Notice kind="warn">Die Kontrolle B–D passt nicht genau (über 2 cm). Am besten die Diagonale A–C und die Wände noch einmal messen.</Notice>}
             <div className="row-actions">

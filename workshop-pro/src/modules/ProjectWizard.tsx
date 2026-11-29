@@ -18,6 +18,7 @@ import { Card, Field, Notice, NumInput, Stat } from '../ui/components';
 import { reward } from '../ui/reward';
 import { RoomSurvey, surveyPlan } from './RoomSurvey';
 import { GuidedSurvey } from './GuidedSurvey';
+import { Plan3D, planShape } from '../ui/Plan3D';
 import { surveyPolygon } from '../calc/roomSurvey';
 import './projectwizard.css';
 
@@ -64,6 +65,7 @@ export function RoomSketch({ room, onChange }: { room: RoomSpec; onChange: (r: R
               <p className="no-print"><button type="button" className="btn small" data-guided-start onClick={() => setGuided(true)}><Ruler size={15} /> Noch einmal Schritt für Schritt messen</button></p>
             </>
           : <QuickSketch plan={room.plan} onChange={(plan) => onChange({ ...room, plan })} />}
+      {!guided && <details className="no-print" data-room3d><summary><strong>Raum in 3D ansehen</strong></summary><Plan3D shape={planShape(room.plan, room.height)} small label="Raum in 3D" /></details>}
     </>
   );
 }

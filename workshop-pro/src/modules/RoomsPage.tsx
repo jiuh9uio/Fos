@@ -14,6 +14,7 @@ import { createProject, updateProject, useProjects } from '../store/projects';
 import { ROOM_WORK_GROUPS, workUrl } from '../data/roomWorks';
 import { sketchOfRoom, useSketches } from '../store/sketches';
 import { roomArea, roomPerimeter } from '../calc/sketch';
+import { Plan3D } from '../ui/Plan3D';
 import { PROJECT_STATUS } from '../store/projects';
 import { updateSettings } from '../store/settings';
 import { money, uid } from '../core/num';
@@ -144,6 +145,7 @@ function RoomWork({ room }: { room: HotelRoom }) {
           : <span className="muted small">Noch kein Grundriss. Einmal zeichnen, dann rechnen alle Projekte in diesem Raum mit den echten Maßen.</span>}
         <Link className="btn small" to={`/grundriss${floor ? `?etage=${floor.id}` : ''}`}>{sk ? 'Grundriss ändern' : 'Grundriss zeichnen'}</Link>
       </div>
+      {sk && <Plan3D rooms={[{ pts: sk.room.pts, height: sk.room.height, name: room.name }]} small label={`${room.name} in 3D`} />}
       {projects.length > 0 && (
         <>
           <h3 className="sub-h">Projekte hier ({projects.length})</h3>

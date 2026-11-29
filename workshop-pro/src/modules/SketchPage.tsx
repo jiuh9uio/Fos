@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Copy, FolderPlus, Maximize2, MousePointer2, PenLine, Plus, Printer, Square, Trash2, Undo2, ZoomIn, ZoomOut } from 'lucide-react';
+import { Box, Copy, FolderPlus, Maximize2, MousePointer2, PenLine, Plus, Printer, Square, Trash2, Undo2, ZoomIn, ZoomOut } from 'lucide-react';
 import { centroid, checkRoom, closingWall, interiorAngles, nextPoint, rectRoom, roomArea, roomPerimeter, setCornerAngle, setWallLength, sketchBounds, snapPoint, wallsOf, type SketchRoom } from '../calc/sketch';
 import type { Pt } from '../calc/flooring';
 import { uid } from '../core/num';
@@ -9,6 +9,7 @@ import { addRoom, useRooms } from '../store/rooms';
 import { setFloorRooms, useSketches } from '../store/sketches';
 import { Card, Field, Notice, NumInput, PageHeader } from '../ui/components';
 import { GuidedSurvey } from './GuidedSurvey';
+import { Plan3D } from '../ui/Plan3D';
 import './sketch.css';
 
 export const SKETCH_MODULE = 'grundriss';
@@ -160,6 +161,7 @@ export default function SketchPage() {
   // Genau vermessen ist immer geführt (A→B, B→C …); „Wand + Winkel“ für Räume mit bekannten Winkeln
   const [method, setMethod] = useState<'genau' | 'knick' | 'rechteck'>('genau');
   const [guideRun, setGuideRun] = useState(0);
+  const [view3d, setView3d] = useState(false);
   const sel = rooms.find((r) => r.id === selId) ?? null;
 
   // Laser-Aufmaß: jede Messung im Längenfeld fügt sofort die Wand an (Knick wie eingestellt), der Cursor bleibt im Feld
@@ -215,13 +217,15 @@ export default function SketchPage() {
         <button className="btn icon small ghost" aria-label="Vergrößern" onClick={() => setView((v) => ({ x: v.x + v.w * 0.1, y: v.y + v.h * 0.1, w: v.w * 0.8, h: v.h * 0.8 }))}><ZoomIn size={16} /></button>
         <button className="btn icon small ghost" aria-label="Verkleinern" onClick={() => setView((v) => ({ x: v.x - v.w * 0.125, y: v.y - v.h * 0.125, w: v.w * 1.25, h: v.h * 1.25 }))}><ZoomOut size={16} /></button>
         <button className="btn icon small ghost" aria-label="Alles zeigen" onClick={() => setView(fitView(rooms, draft))}><Maximize2 size={16} /></button>
+        <button className={`btn small ${view3d ? 'active' : ''}`} aria-pressed={view3d} data-view3d disabled={!rooms.length} onClick={() => { setView3d((v) => !v); setDrawing(false); setDraft([]); }}><Box size={15} /> 3D</button>
         <button className="btn icon small ghost" aria-label="Rückgängig" disabled={!hist.length} onClick={undo}><Undo2 size={16} /></button>
         <button className="btn icon small ghost" aria-label="Drucken" onClick={() => window.print()}><Printer size={16} /></button>
       </span>}>
         {drawing && <p className="small sk-hint no-print">{draft.length === 0 ? 'Ecke für Ecke anklicken (rastet auf 15°-Winkel und volle Zentimeter ein) – oder rechts Wand für Wand mit Maß eingeben.' : draft.length < 3 ? 'Weiter Ecken setzen …' : 'Zum Schließen die erste Ecke anklicken oder „Raum schließen“.'}</p>}
-        <Canvas rooms={rooms} selId={selId} onSelect={setSelId} draft={draft} drawing={drawing} onAddPoint={addPoint} view={view} setView={setView}
+        {view3d && !drawing && rooms.length > 0 ? <Plan3D rooms={rooms.map((r) => ({ pts: r.pts, height: r.height, name: r.name, selected: r.id === selId }))} label={`${floor.name} in 3D`} />
+          : <Canvas rooms={rooms} selId={selId} onSelect={setSelId} draft={draft} drawing={drawing} onAddPoint={addPoint} view={view} setView={setView}
           onBeginEdit={() => setHist((h) => [...h.slice(-29), rooms])}
-          onMoveCorner={(id, i, p) => setFloorRooms(floor.id, rooms.map((r) => (r.id === id ? { ...r, pts: r.pts.map((q, k) => (k === i ? p : q)) } : r)))} />
+          onMoveCorner={(id, i, p) => setFloorRooms(floor.id, rooms.map((r) => (r.id === id ? { ...r, pts: r.pts.map((q, k) => (k === i ? p : q)) } : r)))} />}
         <p className="small muted">{rooms.length} {rooms.length === 1 ? 'Raum' : 'Räume'} · zusammen {m2(total)} · Mausrad = zoomen, Fläche ziehen = verschieben, ausgewählten Raum an den Ecken ziehen.</p>
         {msg && <Notice kind="error">{msg}</Notice>}
       </Card>
