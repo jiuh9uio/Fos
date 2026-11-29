@@ -89,3 +89,19 @@ describe('Boden im Raum-Projekt', () => {
     expect(queryByRole('tab', { name: /Einzelraum: Fliesen/ })).toBeTruthy();
   });
 });
+
+describe('Laser-Aufmaß im Grundriss', () => {
+  it('Messung ins Längenfeld fügt sofort eine Wand an', async () => {
+    const { applyMeasurement } = await import('../ui/laser');
+    const { getByLabelText, getByRole, container } = render(<MemoryRouter initialEntries={['/grundriss?etage=et-2']}><SketchPage /></MemoryRouter>);
+    fireEvent.click(getByLabelText(/Laser-Aufmaß/));
+    const len = getByLabelText('Länge der Wand') as HTMLInputElement;
+    act(() => { len.focus(); });
+    act(() => { applyMeasurement(4200); });
+    act(() => { len.focus(); });
+    act(() => { applyMeasurement(3100); });
+    expect(container.querySelector('[data-closing]')).toBeTruthy();
+    expect(getByRole('button', { name: /Letzte Ecke zurück/ })).toBeTruthy();
+    expect(container.textContent).toContain('3 Ecken');
+  });
+});

@@ -12,6 +12,8 @@ import { book, useStock } from '../store/stock';
 import { Card, Field, Notice, NumInput, Stat, Tabs } from '../ui/components';
 import { ProjectGuide, type RoomSelection } from './ProjectGuide';
 import { ProjectShopCard } from './ShopLists';
+import { ProjectFlow, useFlowData } from './ProjectFlow';
+import { projectCost } from '../calc/projectFlow';
 import { reward } from '../ui/reward';
 import { fmtDate, fmtDateTime } from '../core/date';
 
@@ -327,6 +329,27 @@ function OfferTab({ p }: { p: Project }) {
   );
 }
 
+/** Projektkosten (Plan): Material laut Einkaufslisten nach Lagerabzug + geschätzte Arbeitszeit × Stundensatz. */
+function PlannedCost({ p, defaultRate }: { p: Project; defaultRate: number }) {
+  const d = useFlowData(p, defaultRate);
+  const c = projectCost(d.plan.total, d.hours, d.rate);
+  return (
+    <Card title="Projektkosten (Plan)" className="planned-cost">
+      <div data-project-cost />
+      <div className="form-grid">
+        <Field label="Arbeitszeit geschätzt" help={p.estHours == null ? 'Leer = bisher erfasste Stunden' : undefined}><NumInput value={p.estHours ?? NaN} allowEmpty unit="h" placeholder={fmt(d.hours, 1)} ariaLabel="Arbeitszeit geschätzt" onChange={(v) => updateProject(p.id, { estHours: Number.isNaN(v) ? undefined : v })} /></Field>
+        <Field label="Stundensatz"><NumInput value={p.hourRate ?? NaN} allowEmpty unit="€/h" placeholder={fmt(defaultRate, 2)} ariaLabel="Stundensatz" onChange={(v) => updateProject(p.id, { hourRate: Number.isNaN(v) ? undefined : v })} /></Field>
+      </div>
+      <div className="stats">
+        <Stat primary label="Projektkosten" value={money(c.total)} />
+        <Stat label="Material laut Einkauf" value={money(c.material)} sub={d.plan.savedByStock > 0 ? `${money(d.plan.savedByStock)} aus dem Lager gespart` : d.plan.missingPrices ? `${d.plan.missingPrices} Positionen ohne Preis` : undefined} />
+        <Stat label="Arbeit" value={money(c.labor)} sub={`${fmt(d.hours, 1)} h × ${money(d.rate)}`} />
+      </div>
+      {d.plan.missingPrices > 0 && <p className="small muted">Preise trägst du im Einkaufszettel ein – sie werden gemerkt.</p>}
+    </Card>
+  );
+}
+
 export function ProjectDetail({ p, onBack }: { p: Project; onBack: () => void }) {
   const [tab, setTab] = useState<Tab>('aufgaben');
   const [sel, setSel] = useState<string | null>(null);
@@ -346,12 +369,13 @@ export function ProjectDetail({ p, onBack }: { p: Project; onBack: () => void })
         <Field label="Notizen"><textarea rows={2} value={p.notes} onChange={(e) => updateProject(p.id, { notes: e.target.value })} /></Field>
         <p className="muted small">{p.items.length} gespeicherte Berechnung(en){plan ? ` · Kalkulation „${plan.title}“: ${money(plan.result.net)} netto` : ' · noch keine Kalkulation gespeichert'}</p>
       </Card>
+      <ProjectFlow p={p} defaultRate={defaultRate} onCosts={() => { setTab('kosten'); setTimeout(() => document.querySelector('[data-project-cost]')?.scrollIntoView?.({ behavior: 'smooth' }), 50); }} />
       <ProjectGuide p={p} room={room} />
       <ProjectShopCard projectId={p.id} projectName={p.name} />
       <Tabs<Tab> value={tab} onChange={setTab} tabs={[{ id: 'aufgaben', label: `Aufgaben (${open})` }, { id: 'zeiten', label: `Zeiten${p.timer ? ' ●' : ''}` }, { id: 'kosten', label: 'Kosten & Nachkalkulation' }, { id: 'angebot', label: 'Angebot' }]} />
       {tab === 'aufgaben' && <Tasks p={p} room={room} />}
       {tab === 'zeiten' && <Times p={p} defaultRate={defaultRate} />}
-      {tab === 'kosten' && <Costs p={p} />}
+      {tab === 'kosten' && <><PlannedCost p={p} defaultRate={defaultRate} /><Costs p={p} /></>}
       {tab === 'angebot' && <OfferTab p={p} />}
     </>
   );

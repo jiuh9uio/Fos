@@ -50,6 +50,9 @@ export interface Project {
   guideId?: string;
   /** nur ein Bereich (z. B. „Eingang“), ggf. mit Maßen */
   zone?: ProjectZone;
+  /** Projektkosten: geschätzte Arbeitszeit (h) und Stundensatz (€/h) */
+  estHours?: number;
+  hourRate?: number;
 }
 
 export type ProjectStatus = 'anfrage' | 'angebot' | 'auftrag' | 'abgeschlossen';

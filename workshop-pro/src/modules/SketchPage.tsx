@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Copy, FolderPlus, Maximize2, MousePointer2, PenLine, Plus, Printer, Square, Trash2, Undo2, ZoomIn, ZoomOut } from 'lucide-react';
 import { centroid, checkRoom, closingWall, interiorAngles, nextPoint, rectRoom, roomArea, roomPerimeter, setCornerAngle, setWallLength, sketchBounds, snapPoint, wallsOf, type SketchRoom } from '../calc/sketch';
@@ -158,6 +158,18 @@ export default function SketchPage() {
   const [msg, setMsg] = useState<string | null>(null);
   const sel = rooms.find((r) => r.id === selId) ?? null;
 
+  // Laser-Aufmaß: jede Messung im Längenfeld fügt sofort die Wand an (Knick wie eingestellt), der Cursor bleibt im Feld
+  const laserAdd = useRef<(mm: number) => void>(() => {});
+  const [laserWalls, setLaserWalls] = useState(false);
+  useEffect(() => {
+    if (!laserWalls) return;
+    const el = document.querySelector<HTMLInputElement>('input[aria-label="Länge der Wand"]');
+    if (!el) return;
+    const h = (e: Event) => { const mm = (e as CustomEvent<number>).detail; if (Number.isFinite(mm) && mm > 0) { laserAdd.current(mm); window.setTimeout(() => el.focus(), 0); } };
+    el.addEventListener('wp-laser', h);
+    return () => el.removeEventListener('wp-laser', h);
+  }, [laserWalls, floor?.id, selId]);
+
   if (!floor) return <><PageHeader moduleId={SKETCH_MODULE} title="Grundriss" /><Notice>Erst unter <Link to="/raeume">Räume</Link> eine Etage anlegen.</Notice></>;
   const save = (next: SketchRoom[]) => { setHist((h) => [...h.slice(-29), rooms]); setFloorRooms(floor.id, next); };
   const undo = () => { const prev = hist[hist.length - 1]; if (!prev) return; setHist((h) => h.slice(0, -1)); setFloorRooms(floor.id, prev); };
@@ -174,13 +186,14 @@ export default function SketchPage() {
     if (draft.length >= 3 && Math.hypot(p.x - draft[0].x, p.y - draft[0].y) < 1) { finish(draft); return; }
     setDraft((d) => [...d, p]);
   };
-  const addWall = () => safe(() => {
+  const addWall = (length = len) => safe(() => {
     const base = draft.length ? draft : [startPoint()];
-    const p = nextPoint(base, len, turn, dir);
+    const p = nextPoint(base, length, turn, dir);
     setDraft([...base, p]);
     if (!drawing) setDrawing(true);
     setView((v) => { const b = sketchBounds([{ pts: [...base, p] }])!; return b.x1 > v.x + v.w || b.y1 > v.y + v.h || b.x0 < v.x || b.y0 < v.y ? fitView(rooms, [...base, p]) : v; });
   });
+  laserAdd.current = (mm: number) => addWall(mm);
   const close = closingWall(draft);
   const floorRooms = hotel.filter((h) => h.area === floor.name);
   const linked = (r: SketchRoom) => hotel.find((h) => h.id === r.roomId);
@@ -226,11 +239,12 @@ export default function SketchPage() {
             {custom && draft.length >= 2 && <Field label="Knick in Grad (+ rechts, − links)"><NumInput unit="°" ariaLabel="Knick in Grad" value={turn} onChange={setTurn} /></Field>}
           </div>
           <div className="row-actions">
-            <button className="btn primary" onClick={addWall}><Plus size={16} /> Wand anfügen</button>
+            <button className="btn primary" onClick={() => addWall()}><Plus size={16} /> Wand anfügen</button>
             {draft.length > 0 && <button className="btn" onClick={() => setDraft((d) => d.slice(0, -1))}>Letzte Ecke zurück</button>}
             {draft.length >= 3 && <button className="btn" onClick={() => finish(draft)}><Square size={15} /> Raum schließen</button>}
             {draft.length > 0 && <button className="btn ghost" onClick={() => { setDraft([]); setDrawing(false); }}>Abbrechen</button>}
           </div>
+          <label className="check small"><input type="checkbox" checked={laserWalls} onChange={(e) => setLaserWalls(e.target.checked)} /> Laser-Aufmaß: jede Laser-Messung fügt die Wand sofort an – vorher nur den Knick wählen</label>
           {close && <p className="small" data-closing>Schlusswand zurück zur Ecke A: <strong>{m(close.length)}</strong></p>}
           <details className="advanced">
             <summary>Rechteckigen Raum einfügen</summary>

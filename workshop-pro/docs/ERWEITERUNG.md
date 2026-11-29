@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.81.1 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.82.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -376,3 +376,10 @@ Alle 39 Seiten im Browser (Handy hell, Tablet dunkel) geprüft; dazu zwei Code-P
 
 - Boden & Terrasse: Gehört das aktive Projekt zu einem Raum mit Grundriss, zeigt die Seite nur den Grundriss-Planer (Belag und Muster wählt man dort) – die Reiter „Einzelraum: Parkett/Fliesen“ und „Holzterrasse“ entfallen dann. Ohne Projekt („frei rechnen“) bleiben sie.
 - Festool-Akkus: Hinweis zur CSC SYS 50 präzisiert (motorische Verstellung, Positionen per Festool-App; Protokoll nicht offen).
+
+## 0.82.0 – Alles in einem Ablauf: vom Laser bis zu den Kosten
+
+- **Ablauf im Projekt** (`calc/projectFlow.ts`, `modules/ProjectFlow.tsx`): sechs Schritte mit Stand aus den vorhandenen Daten – Raum vermessen (Fläche aus dem Projekt-Grundriss) → Raum im Gebäude speichern (verknüpfter Raum, Etage, gezeichneter Grundriss) → Planen und rechnen (gespeicherte Berechnungen, Listen aus Rechnern) → Zuschnitt optimieren (Boden, Möbel, Zuschnitt, Unterkonstruktion, Trockenbau) → Einkaufsliste (Positionen, davon aus dem Lager) → Projektkosten. Jeder Schritt springt in das passende Modul (und setzt das Projekt aktiv); „als Nächstes“ markiert den ersten offenen Schritt; nicht nötige Schritte (z. B. Reparatur ohne Raum) sind ausgegraut.
+- **Projektkosten (Plan)** im Reiter Kosten: Material laut Einkaufslisten des Projekts nach Lagerabzug (über den Gesamtzettel, gemerkte Preise) + geschätzte Arbeitszeit × Stundensatz (`Project.estHours`, `hourRate`; leer = erfasste Stunden bzw. Satz aus der Kalkulation). Die Nachkalkulation (Ist) bleibt darunter.
+- **Laser-Aufmaß im Grundriss**: Häkchen „jede Laser-Messung fügt die Wand sofort an“ – Knick wählen, messen, nächste Wand; der Cursor bleibt im Längenfeld.
+- **Grundriss geändert?** Der Ablauf merkt, wenn der Raum im Etagenplan inzwischen andere Maße hat, und übernimmt sie mit einem Klick ins Projekt und seine Rechner (der alte Stand wird gesichert).
