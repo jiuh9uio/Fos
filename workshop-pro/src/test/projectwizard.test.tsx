@@ -60,6 +60,7 @@ describe('Projekt-Konfigurator: Ablauf', () => {
     const { container, getByRole, getByText } = render(
       <MemoryRouter initialEntries={['/projekte?neu=1']}><Routes><Route path="/projekte" element={<ProjectsPage />} /><Route path="*" element={<Where />} /></Routes></MemoryRouter>,
     );
+    fireEvent.click(container.querySelector('[data-tile="g-raum"]')!);
     fireEvent.click(container.querySelector('[data-tile="raum"]')!);
     fireEvent.click(getByRole('button', { name: /Weiter/ }));
     // zuerst: was wird saniert?
@@ -90,6 +91,7 @@ describe('Projekt-Konfigurator: Ablauf', () => {
 
   it('Raum nur mit Ausstattung (Türen, Silikon): ohne Vermessen direkt zum Projekt', () => {
     const { container, getByRole } = render(<MemoryRouter initialEntries={['/projekte?neu=1']}><ProjectsPage /></MemoryRouter>);
+    fireEvent.click(container.querySelector('[data-tile="g-raum"]')!);
     fireEvent.click(container.querySelector('[data-tile="raum"]')!);
     fireEvent.click(getByRole('button', { name: /Weiter/ }));
     fireEvent.click(container.querySelector('[data-tile="b-oeffnungen"]')!);
@@ -104,15 +106,22 @@ describe('Projekt-Konfigurator: Ablauf', () => {
     expect(p.tasks!.map((t) => t.title).slice(0, 2)).toEqual(['Türen einstellen oder tauschen', 'Silikonfugen erneuern']);
   });
 
-  it('Möbelstück: Auswahl „Regal“ führt zu Maßen, Zuschnitt, Einkauf', () => {
-    const { container, getByRole } = render(<MemoryRouter initialEntries={['/projekte?neu=1']}><ProjectsPage /></MemoryRouter>);
-    fireEvent.click(container.querySelector('[data-tile="moebel"]')!);
-    fireEvent.click(getByRole('button', { name: /Weiter/ }));
+  it('Holz → Regal: Maße im Assistenten, Teile landen automatisch im Plattenzuschnitt', () => {
+    const { container, getByRole, getByLabelText } = render(<MemoryRouter initialEntries={['/projekte?neu=1']}><ProjectsPage /></MemoryRouter>);
+    fireEvent.click(container.querySelector('[data-tile="g-holz"]')!);
     fireEvent.click(container.querySelector('[data-tile="regal"]')!);
+    fireEvent.click(getByRole('button', { name: /Weiter/ }));
+    expect(container.querySelector('[data-moebel-masse]')).not.toBeNull();
+    fireEvent.change(getByLabelText('Breite des Möbels'), { target: { value: '900' } });
+    fireEvent.change(getByLabelText('Fachböden'), { target: { value: '3' } });
     fireEvent.click(getByRole('button', { name: /Weiter/ }));
     fireEvent.click(getByRole('button', { name: /Projekt anlegen/ }));
     const p = projectStore.get()[0];
     expect(p.name).toBe('Regal');
     expect(p.tasks!.map((t) => t.path)).toEqual(['/moebelbau', '/zuschnitt', '/einkauf', '/bohren', undefined]);
+    expect(readDraft<{ width: number; doors: number }>('moebelbau', { width: 0, doors: -1 })).toMatchObject({ width: 900, doors: 0 });
+    const panel = readDraft<{ parts: { name: string; qty: number }[] }>('zuschnitt-platte', { parts: [] });
+    expect(panel.parts.length).toBeGreaterThan(0);
+    expect(panel.parts.some((x) => /Fachboden/.test(x.name) && x.qty === 3)).toBe(true);
   });
 });

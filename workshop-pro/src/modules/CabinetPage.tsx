@@ -1,12 +1,12 @@
-import { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Ruler, Send } from 'lucide-react';
 import { GuidedMeasure } from './GuidedMeasure';
 import { NICHE_PLAN } from '../calc/guidedMeasure';
 import { cabinet, type BackType, type CabinetConstruction, type CabinetInput, type CabinetResult } from '../calc/cabinet';
-import { CalcError, fmt, uid } from '../core/num';
+import { CalcError, fmt } from '../core/num';
 import { fmtArea, fmtLength } from '../core/units';
-import { readDraft, replaceDraft } from '../store/projects';
+import { readDraft, replaceDraft, writeDraft } from '../store/projects';
 import { useSettings } from '../store/settings';
 import { useModuleState } from '../store/useModuleState';
 import { Card, Errors, Notice, NumField, PageHeader, SaveBar, SelectField, Stat, Steps, Tabs } from '../ui/components';
@@ -77,6 +77,29 @@ export default function CabinetPage() {
   );
 }
 
+/** Plattenzuschnitt-Stand aus den Korpusteilen (Korpus bzw. nur Rückwände); Säge- und Platteneinstellungen bleiben. */
+export function cabinetPanelDraft(s: CabinetState, r: CabinetResult, back: boolean, current: PanelState): PanelState {
+  const list = r.parts.filter((p) => (p.key === 'rueckwand') === back);
+  return {
+    ...PANEL_DEFAULTS, ...current,
+    material: back ? s.backMaterial : s.material,
+    thickness: back ? s.backThickness : s.thickness,
+    parts: list.map((p, k) => ({ id: `k${k}-${p.key}`, name: p.name, length: p.cutLength, width: p.cutWidth, qty: p.qty, grain: p.grain })),
+  };
+}
+/** Fehlertext für Maße eines neuen Möbelstücks (null = rechnet). */
+export function cabinetError(m: { width: number; height: number; depth: number; thickness: number; shelves: number; doors: number }): string | null {
+  try { cabinet({ ...DEFAULTS, ...m }); return null; } catch (e) { return e instanceof CalcError ? e.message : 'Die Maße ergeben kein Möbel.'; }
+}
+/** Neues Möbelstück aus dem Projekt-Assistenten: Maße in den Möbelbau, Teile in den Zuschnitt; Zuschnitt läuft ab jetzt mit. */
+export function startCabinet(m: { width: number; height: number; depth: number; thickness: number; shelves: number; doors: number }) {
+  const st: CabinetState = { ...DEFAULTS, ...m };
+  writeDraft(CABINET_MODULE, st);
+  try { writeDraft(PANEL_MODULE, cabinetPanelDraft(st, cabinet(st), false, readDraft<PanelState | null>(PANEL_MODULE, null) ?? PANEL_DEFAULTS)); writeDraft(SYNC_KEY, true); } catch { /* Maße unvollständig – Zuschnitt später */ }
+}
+/** Merker je Projekt: Plattenzuschnitt folgt dem Korpus automatisch */
+const SYNC_KEY = 'moebelbau-zuschnitt-sync';
+
 function CorpusTab() {
   const { lengthUnit: lu } = useSettings();
   const navigate = useNavigate();
@@ -92,18 +115,22 @@ function CorpusTab() {
     else throw e;
   }
 
+  // Zuschnitt läuft mit: ist er an den Korpus gekoppelt (Projekt-Assistent oder „an Zuschnitt übergeben“), folgt er jeder Änderung
+  const sync = readDraft<boolean>(SYNC_KEY, false);
+  const sig = r ? JSON.stringify([r.parts.map((p) => [p.key, p.cutLength, p.cutWidth, p.qty]), s.material, s.thickness]) : '';
+  useEffect(() => {
+    if (!r || !sync) return;
+    const t = window.setTimeout(() => { writeDraft(PANEL_MODULE, cabinetPanelDraft(s, r!, false, readDraft<PanelState | null>(PANEL_MODULE, null) ?? PANEL_DEFAULTS)); }, 300);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sig, sync]);
+
   /** Übergibt die Zuschnittliste als Arbeitsstand an den Plattenzuschnitt (Säge-/Platteneinstellungen bleiben erhalten). */
   const handOver = (back: boolean) => {
     if (!r) return;
     const current = readDraft<PanelState | null>(PANEL_MODULE, null) ?? PANEL_DEFAULTS;
-    const list = r.parts.filter((p) => (p.key === 'rueckwand') === back);
-    const next: PanelState = {
-      ...PANEL_DEFAULTS,
-      ...current,
-      material: back ? s.backMaterial : s.material,
-      thickness: back ? s.backThickness : s.thickness,
-      parts: list.map((p) => ({ id: uid('p'), name: p.name, length: p.cutLength, width: p.cutWidth, qty: p.qty, grain: p.grain })),
-    };
+    const next = cabinetPanelDraft(s, r, back, current);
+    writeDraft(SYNC_KEY, !back);
     if (!replaceDraft(PANEL_MODULE, next, 'Teile aus dem Korpus übernommen')) {
       setSent('Übergabe fehlgeschlagen: Der lokale Speicher ist nicht verfügbar.');
       return;
@@ -190,7 +217,8 @@ function CorpusTab() {
               <button className="btn primary" onClick={() => handOver(false)}><Send size={16} /> Korpusteile an Zuschnitt übergeben</button>
               {r.areaBack > 0 && <button className="btn" onClick={() => handOver(true)}><Send size={16} /> Rückwand an Zuschnitt übergeben</button>}
             </div>
-            <p className="muted small no-print">Die Übergabe ersetzt die Werkstückliste im Plattenzuschnitt; Rohplatten und Sägeeinstellungen dort bleiben erhalten.</p>
+            {sync ? <p className="small no-print" data-cut-sync>Der Plattenzuschnitt ist an dieses Möbel gekoppelt und rechnet jede Änderung automatisch mit. <Link to="/zuschnitt">Zum Zuschnitt</Link> · <button type="button" className="btn small ghost" onClick={() => { writeDraft(SYNC_KEY, false); setSent(null); }}>Kopplung lösen</button></p>
+              : <p className="muted small no-print">Die Übergabe ersetzt die Werkstückliste im Plattenzuschnitt und koppelt ihn an dieses Möbel; Rohplatten und Sägeeinstellungen dort bleiben erhalten.</p>}
             {sent && <Notice kind="error">{sent}</Notice>}
           </Card>
           <CabinetShop input={s} result={r} material={s.material} backMaterial={s.backMaterial} />

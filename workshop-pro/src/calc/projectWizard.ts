@@ -10,7 +10,7 @@ import { CalcError } from '../core/num';
 import { planGeometry, type FloorPlan } from './floorplan';
 import { wallAreaByHeights, type Survey } from './roomSurvey';
 
-export type ProjectKind = 'raum' | 'streichen' | 'verkleiden' | 'trockenbau' | 'moebel' | 'reparatur' | 'elektro' | 'technik' | 'aussen' | 'sonstiges';
+export type ProjectKind = 'raum' | 'streichen' | 'verkleiden' | 'trockenbau' | 'moebel' | 'zuschnitt' | 'metall' | 'reparatur' | 'elektro' | 'technik' | 'aussen' | 'sonstiges';
 
 /**
  * Projektarten – wenige, die sich nicht überschneiden (wie die Grundausstattung beim Auto-Konfigurator):
@@ -22,6 +22,8 @@ export const PROJECT_KINDS: { id: ProjectKind; label: string; text: string; hidd
   { id: 'raum', label: 'Raum renovieren', text: 'Boden, Wände, Decke, Türen, Bad, Steckdosen & Schalter, Heizkörper – ankreuzen, was gemacht wird.' },
   { id: 'verkleiden', label: 'Verkleiden & Unterkonstruktion', text: 'Paneele oder Fassade auf Latten – innen an einer Wand oder außen an der Hauswand.' },
   { id: 'moebel', label: 'Möbel & Einbauten', text: 'Schrank, Regal, Schubkasten – Korpus berechnen, Platten zuschneiden, bohren.' },
+  { id: 'zuschnitt', label: 'Zuschneiden', text: 'Platten aufteilen oder Leisten ablängen – mit wenig Verschnitt.' },
+  { id: 'metall', label: 'Metallarbeiten', text: 'Profil biegen, Profile ablängen, Gewinde und Schrauben.' },
   { id: 'reparatur', label: 'Etwas reparieren', text: 'Elektrogerät, Armatur, Tür … – Fehler finden, Anleitung, Teile.' },
   { id: 'technik', label: 'Haustechnik', text: 'Heizung, Wasserleitung, neue Stromleitung oder ein Gerät fest anschließen.' },
   { id: 'aussen', label: 'Außenbereich', text: 'Terrasse, Wege, Platten auf Stelzlagern.' },
@@ -30,6 +32,55 @@ export const PROJECT_KINDS: { id: ProjectKind; label: string; text: string; hidd
   { id: 'trockenbau', label: 'Trockenbau', text: 'Jetzt unter „Raum renovieren“ (Wände/Decke).', hidden: true },
   { id: 'elektro', label: 'Elektroarbeiten', text: 'Jetzt unter „Raum renovieren“ (Elektro) bzw. „Haustechnik“.', hidden: true },
 ];
+/**
+ * Einstieg nach Gewerk (wie beim Auto-Konfigurator: erst das Gewerk, dann was genau). Jede Auswahl legt Projektart,
+ * Unterart bzw. Arbeiten fest – dieselben Projektarten wie oben, nur übersichtlich nach Gewerken sortiert.
+ */
+export interface TradeOption { id: string; label: string; text: string; kind: ProjectKind; sub?: string; works?: RoomWork[]; guideTrades?: string[] }
+export const TRADES: { id: string; label: string; text: string; options: TradeOption[] }[] = [
+  { id: 'raum', label: 'Raum & Ausbau', text: 'Renovieren, Trockenbau, verkleiden', options: [
+    { id: 'raum', label: 'Raum renovieren', text: 'Boden, Wände, Decke, Türen, Bad, Elektro, Heizkörper – ankreuzen, was gemacht wird', kind: 'raum' },
+    { id: 'verkleiden-innen', label: 'Wand verkleiden', text: 'Paneele auf Latten, innen', kind: 'verkleiden', sub: 'innen' },
+    { id: 'verkleiden-aussen', label: 'Hauswand verkleiden', text: 'Fassade auf Unterkonstruktion, außen', kind: 'verkleiden', sub: 'aussen' },
+  ] },
+  { id: 'holz', label: 'Holz', text: 'Möbelstück, Zuschnitt, Verbindungen, Reparatur', options: [
+    { id: 'schrank', label: 'Möbelstück bauen', text: 'Maße festlegen – Teile und Zuschnitt entstehen automatisch', kind: 'moebel', sub: 'korpus' },
+    { id: 'regal', label: 'Regal bauen', text: 'Maße festlegen – Zuschnitt automatisch', kind: 'moebel', sub: 'regal' },
+    { id: 'schubkasten', label: 'Schubkasten', text: 'Für einen vorhandenen Korpus', kind: 'moebel', sub: 'schubkasten' },
+    { id: 'platte', label: 'Platten zuschneiden', text: 'Teile auf Platten verteilen', kind: 'zuschnitt', sub: 'platte' },
+    { id: 'leiste', label: 'Leisten ablängen', text: 'Auf Standardlängen verteilen', kind: 'zuschnitt', sub: 'leiste' },
+    { id: 'verbindung', label: 'Holzverbindung', text: 'Zinken, Dübel, Lamellen', kind: 'moebel', sub: 'verbindung' },
+    { id: 'holz-reparatur', label: 'Holz reparieren', text: 'Tür einstellen oder kürzen, Zarge, Sockelleisten', kind: 'reparatur', sub: 'anleitung', guideTrades: ['Türen & Fenster', 'Boden'] },
+  ] },
+  { id: 'metall', label: 'Metall', text: 'Profile biegen und ablängen, Gewinde', options: [
+    { id: 'profil', label: 'Profil biegen', text: 'L- oder U-Profil um die Ecke', kind: 'metall', sub: 'profil' },
+    { id: 'metall-zuschnitt', label: 'Profile ablängen', text: 'Rohre, Winkel, Flachstahl', kind: 'metall', sub: 'zuschnitt' },
+    { id: 'gewinde', label: 'Gewinde und Schrauben', text: 'Kernloch, Anzugsmoment', kind: 'metall', sub: 'gewinde' },
+  ] },
+  { id: 'sanitaer', label: 'Sanitär', text: 'Armatur, WC, Siphon, Fugen, Wasserleitung', options: [
+    { id: 'sanitaer-reparatur', label: 'Armatur, WC, Siphon, Fugen', text: 'Nach Anleitung tauschen oder reparieren', kind: 'reparatur', sub: 'anleitung', guideTrades: ['Sanitär'] },
+    { id: 'wasser', label: 'Wasserleitung berechnen', text: 'Leitungen, Druckverlust', kind: 'technik', sub: 'wasser' },
+  ] },
+  { id: 'heizung', label: 'Heizung', text: 'Heizkörper, Thermostat, Heizlast', options: [
+    { id: 'heizung-reparatur', label: 'Heizkörper und Thermostat', text: 'Entlüften, Thermostatkopf, tauschen', kind: 'reparatur', sub: 'anleitung', guideTrades: ['Heizung'] },
+    { id: 'heizung', label: 'Heizung berechnen', text: 'Heizlast, Heizkörper', kind: 'technik', sub: 'heizung' },
+  ] },
+  { id: 'elektro', label: 'Elektro', text: 'Steckdosen, Leitungen, Geräte', options: [
+    { id: 'schalter', label: 'Steckdosen, Schalter, Leuchten', text: 'Konfigurator mit Preisklasse und Farbe', kind: 'raum', works: ['elektro'] },
+    { id: 'leitung', label: 'Neue Stromleitung', text: 'Querschnitt und Absicherung', kind: 'technik', sub: 'leitung' },
+    { id: 'anschluss', label: 'Gerät fest anschließen', text: 'z. B. Durchlauferhitzer', kind: 'technik', sub: 'anschluss' },
+    { id: 'geraet', label: 'Elektrogerät reparieren', text: 'Kabel, Stecker, Schalter – mit Klemmen und Prüfung', kind: 'reparatur', sub: 'geraet' },
+  ] },
+  { id: 'aussen', label: 'Außenbereich', text: 'Terrasse, Platten, Wege', options: [
+    { id: 'terrasse', label: 'Holzterrasse', text: 'Dielen auf Unterkonstruktion', kind: 'aussen', sub: 'terrasse' },
+    { id: 'platten', label: 'Platten auf Stelzlagern', text: 'Grundriss zeichnen, Platten zählen', kind: 'aussen', sub: 'platten' },
+  ] },
+  { id: 'sonst', label: 'Sonstiges', text: 'Fehler suchen, freies Projekt', options: [
+    { id: 'unklar', label: 'Weiß noch nicht, was kaputt ist', text: 'Erst den Fehler eingrenzen', kind: 'reparatur', sub: 'unklar' },
+    { id: 'frei', label: 'Freies Projekt', text: 'Aufgaben selbst anlegen', kind: 'sonstiges' },
+  ] },
+];
+
 /** Unterarten je Projektart (für die Auswahl „Genauer“). */
 export const KIND_SUBS: Partial<Record<ProjectKind, { id: string; label: string; text: string }[]>> = {
   streichen: [
@@ -65,6 +116,15 @@ export const KIND_SUBS: Partial<Record<ProjectKind, { id: string; label: string;
     { id: 'wasser', label: 'Wasser', text: 'Leitungen, Druckverlust' },
     { id: 'leitung', label: 'Neue Stromleitung', text: 'Querschnitt und Absicherung berechnen' },
     { id: 'anschluss', label: 'Gerät fest anschließen', text: 'z. B. Durchlauferhitzer' },
+  ],
+  zuschnitt: [
+    { id: 'platte', label: 'Platten zuschneiden', text: 'Teile auf Platten verteilen' },
+    { id: 'leiste', label: 'Leisten ablängen', text: 'Längen auf Standardlängen verteilen' },
+  ],
+  metall: [
+    { id: 'profil', label: 'Profil biegen', text: 'L- oder U-Profil ausklinken und biegen' },
+    { id: 'zuschnitt', label: 'Profile ablängen', text: 'Rohre, Winkel, Flachstahl auf Lagerlängen' },
+    { id: 'gewinde', label: 'Gewinde und Schrauben', text: 'Kernloch, Anzugsmoment, Schraubenwahl' },
   ],
   verkleiden: [
     { id: 'innen', label: 'Innen an einer Wand', text: 'z. B. Eingang, Wohnzimmerwand – Paneele auf Latten' },
@@ -320,6 +380,36 @@ function rawSteps(c: WizardChoice): GuidedStep[] {
         { title: 'Prüfen und dokumentieren', hint: 'Messwerte erfassen, Protokoll drucken.', path: '/pruefung' },
       ];
     }
+    case 'zuschnitt':
+      return c.sub === 'leiste' ? [
+        { title: 'Längen eingeben', hint: 'Benötigte Längen und Stückzahl – die App verteilt sie auf Standardlängen.', path: '/zuschnitt?art=leiste' },
+        { title: 'Material einkaufen', hint: '', path: '/einkauf' },
+        { title: 'Ablängen', hint: 'Nach der Schnittliste, Fugenverlust des Sägeblatts ist eingerechnet.' },
+      ] : [
+        { title: 'Teile eingeben', hint: 'Maße, Anzahl, Faserrichtung – die App verteilt sie auf die Platten.', path: '/zuschnitt' },
+        { title: 'Material einkaufen', hint: '', path: '/einkauf' },
+        { title: 'Zuschneiden', hint: 'Schnitt für Schritt nach dem Plan.' },
+        { title: 'Kanten und Reststücke', hint: 'Kanten anleimen, brauchbare Reste ins Lager.' },
+      ];
+    case 'metall':
+      if (c.sub === 'zuschnitt') return [
+        { title: 'Längen eingeben', hint: 'Benötigte Längen auf Lagerlängen verteilen.', path: '/zuschnitt?art=leiste' },
+        { title: 'Gewicht und Material', hint: 'Profilgewichte für Transport und Bestellung.', path: '/metall' },
+        { title: 'Material einkaufen', hint: '', path: '/einkauf' },
+        { title: 'Ablängen und entgraten', hint: '' },
+      ];
+      if (c.sub === 'gewinde') return [
+        { title: 'Gewinde wählen', hint: 'Kernlochbohrer, Steigung, Anzugsmoment.', path: '/gewinde' },
+        { title: 'Kernloch bohren', hint: 'Richtige Drehzahl für Bohrer und Werkstoff.', path: '/bohren' },
+        { title: 'Material einkaufen', hint: '', path: '/einkauf' },
+        { title: 'Gewinde schneiden', hint: 'Mit Schneidöl, Span brechen.' },
+      ];
+      return [
+        { title: 'Profil berechnen', hint: 'Ausklinkung, Biegezone, Zuschnittlänge – mit 1:1-Schablone.', path: '/profil-biegen' },
+        { title: 'Material einkaufen', hint: '', path: '/einkauf' },
+        { title: 'Anreißen und ausklinken', hint: 'Schablone ausdrucken und auflegen.' },
+        { title: 'Biegen und fixieren', hint: '' },
+      ];
     case 'technik': {
       if (c.sub === 'leitung' || c.sub === 'anschluss') return rawSteps({ ...c, kind: 'elektro' });
       const where: Record<string, { label: string; path: string }> = {

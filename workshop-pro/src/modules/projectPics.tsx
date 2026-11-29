@@ -62,6 +62,16 @@ export const PICS: Record<string, ReactNode> = {
 PICS['technik:leitung'] = PICS['elektro:leitung'];
 PICS['technik:anschluss'] = PICS['elektro:anschluss'];
 PICS['verkleiden:innen'] = PICS.verkleiden;
+PICS.zuschnitt = PICS['moebel:korpus'] ?? PICS.moebel;
+PICS['zuschnitt:platte'] = PICS.zuschnitt;
+PICS['zuschnitt:leiste'] = PICS.verkleiden;
+// Metall: L-Profil mit Biegung; Ablängen: Rohr mit Schnittlinie; Gewinde: Schraube
+PICS.metall = <><path d="M10 46 H56 V40 H16 V12 H10 Z" fill="#b8c0c8" stroke="var(--pp-line)" strokeWidth="2" strokeLinejoin="round" /><path d="M56 46 L70 32" stroke="var(--pp-line)" strokeWidth="2" strokeDasharray="3 3" /><path d="M16 40 Q24 32 34 40" fill="none" stroke="#c0392b" strokeWidth="2" /></>;
+PICS['metall:profil'] = PICS.metall;
+PICS['metall:zuschnitt'] = <><rect x="6" y="22" width="68" height="14" rx="7" fill="#b8c0c8" stroke="var(--pp-line)" strokeWidth="2" /><path d="M46 14 V44" stroke="#c0392b" strokeWidth="2.5" strokeDasharray="4 3" /></>;
+PICS['metall:gewinde'] = <><rect x="10" y="22" width="14" height="16" rx="2" fill="#b8c0c8" stroke="var(--pp-line)" strokeWidth="2" /><rect x="24" y="25" width="46" height="10" fill="#cfd5db" stroke="var(--pp-line)" strokeWidth="2" />{[30, 36, 42, 48, 54, 60, 66].map((x) => <path key={x} d={`M${x} 25 L${x - 3} 35`} stroke="var(--pp-line)" strokeWidth="1.2" />)}</>;
+// Sanitär: Wasserhahn mit Tropfen
+PICS.sanitaer = <><path d="M14 20 H44 Q54 20 54 30 V36" fill="none" stroke="#9aa3ad" strokeWidth="8" strokeLinecap="round" /><rect x="22" y="8" width="14" height="10" rx="2" fill="#b8c0c8" stroke="var(--pp-line)" strokeWidth="2" /><path d="M54 42 q4 7 0 10 q-4 -3 0 -10 z" fill="#2f80ed" /></>;
 PICS['verkleiden:aussen'] = <><path d="M6 30 L40 8 L74 30" fill="var(--pp-paper)" stroke="var(--pp-line)" strokeWidth="2" strokeLinejoin="round" /><rect x="12" y="28" width="56" height="26" fill="#c9a36a" stroke="var(--pp-line)" strokeWidth="2" />{[20, 28, 36, 44, 52, 60].map((x) => <line key={x} x1={x} y1="28" x2={x} y2="54" stroke="#8a6a3c" strokeWidth="1.5" />)}<rect x="34" y="38" width="12" height="16" fill="var(--pp-paper)" stroke="var(--pp-line)" strokeWidth="2" /></>;
 
 /** Bild zu Projektart bzw. Unterart (Unterart vor Art). */

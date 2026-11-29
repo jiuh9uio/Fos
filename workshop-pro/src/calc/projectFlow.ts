@@ -124,6 +124,17 @@ export function flowTemplate(kind: ProjectKind | undefined, sub?: string, works:
         T.einkauf(), { id: 'bohren', title: 'Bohren', icon: 'bohrer', href: '/bohren', hint: 'Richtige Drehzahl für Bohrer und Material', tasks: /Bohren/ },
         T.ausfuehren('Zusammenbauen', 'Montieren, ausrichten, Oberfläche'), T.kosten(),
       ];
+    case 'zuschnitt':
+      return [
+        { id: 'planen', title: sub === 'leiste' ? 'Längen eingeben' : 'Teile eingeben', icon: 'planen', href: sub === 'leiste' ? '/zuschnitt?art=leiste' : '/zuschnitt', hint: 'Maße und Stückzahl – die App verteilt sie mit wenig Verschnitt', data: (i) => has(i.saved, 'zuschnitt-platte', 'zuschnitt-leiste'), tasks: /eingeben/ },
+        T.einkauf(), T.ausfuehren('Zuschneiden', 'Schnitt für Schnitt nach dem Plan'), T.kosten(),
+      ];
+    case 'metall':
+      return [
+        { id: 'planen', title: sub === 'zuschnitt' ? 'Längen eingeben' : sub === 'gewinde' ? 'Gewinde wählen' : 'Profil berechnen', icon: 'planen', href: sub === 'zuschnitt' ? '/zuschnitt?art=leiste' : sub === 'gewinde' ? '/gewinde' : '/profil-biegen', hint: 'Maße eintragen – die App rechnet', data: (i) => has(i.saved, 'profilbiegen', 'zuschnitt-leiste', 'gewinde', 'schrauben', 'metall'), tasks: /eingeben|wählen|berechnen/ },
+        ...(sub === 'gewinde' ? [{ id: 'bohren', title: 'Kernloch bohren', icon: 'bohrer' as const, href: '/bohren', hint: 'Drehzahl für Bohrer und Werkstoff', tasks: /Kernloch/ }] : []),
+        T.einkauf(), T.ausfuehren(sub === 'profil' ? 'Ausklinken und biegen' : sub === 'gewinde' ? 'Gewinde schneiden' : 'Ablängen und entgraten', ''), T.kosten(),
+      ];
     case 'reparatur':
       if (sub === 'geraet') return [
         { id: 'sicher', title: 'Sicher machen', icon: 'sicher', hint: 'Stecker ziehen bzw. freischalten', tasks: /Sicher machen/ },

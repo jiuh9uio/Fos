@@ -41,8 +41,10 @@ describe('Konfigurator: Wände und Decke streichen (unter Raum renovieren)', () 
   it('Raum → Wände streichen + Decke streichen → Skizze → Maße → Projekt mit Farb-Schritten', () => {
     const { container, getByRole } = render(<MemoryRouter initialEntries={['/projekte?neu=1']}><ProjectsPage /></MemoryRouter>);
     // nur die Projektarten, die sich nicht überschneiden
-    expect(container.querySelectorAll('.pw-pic svg').length).toBe(PROJECT_KINDS.filter((k) => !k.hidden).length);
+    // Einstieg nach Gewerk
+    expect([...container.querySelectorAll('[data-tile^="g-"]')].map((x) => x.getAttribute('data-tile'))).toEqual(['g-raum', 'g-holz', 'g-metall', 'g-sanitaer', 'g-heizung', 'g-elektro', 'g-aussen', 'g-sonst']);
     expect(container.querySelector('[data-tile="streichen"]')).toBeNull();
+    fireEvent.click(container.querySelector('[data-tile="g-raum"]')!);
     fireEvent.click(container.querySelector('[data-tile="raum"]')!);
     fireEvent.click(getByRole('button', { name: /Weiter/ }));
     fireEvent.click(container.querySelector('[data-tile="b-waende"]')!);
@@ -64,18 +66,24 @@ describe('Konfigurator: Wände und Decke streichen (unter Raum renovieren)', () 
 
   it('Reparatur: „Elektrogerät“ zeigt keine Anleitungsliste, „Nach Anleitung“ schon', () => {
     const { container, getByRole } = render(<MemoryRouter initialEntries={['/projekte?neu=1']}><ProjectsPage /></MemoryRouter>);
-    fireEvent.click(container.querySelector('[data-tile="reparatur"]')!);
-    fireEvent.click(getByRole('button', { name: /Weiter/ }));
+    // Elektro → Gerät reparieren: keine Anleitungsliste; Sanitär → nur Sanitär-Anleitungen
+    fireEvent.click(container.querySelector('[data-tile="g-elektro"]')!);
     fireEvent.click(container.querySelector('[data-tile="geraet"]')!);
+    fireEvent.click(getByRole('button', { name: /Weiter/ }));
     expect(container.querySelector('[data-guide]')).toBeNull();
-    fireEvent.click(container.querySelector('[data-tile="anleitung"]')!);
-    expect(container.querySelector('[data-guide]')).not.toBeNull();
+    fireEvent.click(getByRole('button', { name: /Zurück/ }));
+    fireEvent.click(container.querySelector('[data-tile="g-sanitaer"]')!);
+    fireEvent.click(container.querySelector('[data-tile="sanitaer-reparatur"]')!);
+    fireEvent.click(getByRole('button', { name: /Weiter/ }));
+    expect(container.querySelector('[data-guide="silikonfuge"]')).not.toBeNull();
+    expect(container.querySelector('[data-guide="steckdose"]')).toBeNull();
   });
 });
 
 describe('Konfigurator: Trockenbau im Raum', () => {
   it('Wände → Vorsatzschale wird ein eigener Schritt', () => {
     const { container, getByRole } = render(<MemoryRouter initialEntries={['/projekte?neu=1']}><ProjectsPage /></MemoryRouter>);
+    fireEvent.click(container.querySelector('[data-tile="g-raum"]')!);
     fireEvent.click(container.querySelector('[data-tile="raum"]')!);
     fireEvent.click(getByRole('button', { name: /Weiter/ }));
     fireEvent.click(container.querySelector('[data-tile="b-waende"]')!);
@@ -90,9 +98,8 @@ describe('Konfigurator: Trockenbau im Raum', () => {
 describe('Konfigurator: Wand verkleiden (nur ein Bereich)', () => {
   it('Bereich mit Maßen, Beschreibung als Notiz, „Los“ übergibt die Maße an die Unterkonstruktion', () => {
     const { container, getByRole, getByLabelText } = render(<MemoryRouter initialEntries={['/projekte?neu=1']}><ProjectsPage /></MemoryRouter>);
-    fireEvent.click(container.querySelector('[data-tile="verkleiden"]')!);
-    fireEvent.click(getByRole('button', { name: /Weiter/ }));
-    fireEvent.click(container.querySelector('[data-tile="innen"]')!); // innen oder Hauswand
+    fireEvent.click(container.querySelector('[data-tile="g-raum"]')!);
+    fireEvent.click(container.querySelector('[data-tile="verkleiden-innen"]')!);
     fireEvent.click(getByRole('button', { name: /Weiter/ }));
     fireEvent.change(getByLabelText('Bereich'), { target: { value: 'Eingang' } });
     fireEvent.click(getByRole('button', { name: /Weiter/ }));
@@ -110,6 +117,7 @@ describe('Konfigurator: Wand verkleiden (nur ein Bereich)', () => {
   });
   it('Raum: „nur ein Bereich“ verlangt einen Namen und setzt ihn vor den Projektnamen', () => {
     const { container, getByRole, getByLabelText } = render(<MemoryRouter initialEntries={['/projekte?neu=1']}><ProjectsPage /></MemoryRouter>);
+    fireEvent.click(container.querySelector('[data-tile="g-raum"]')!);
     fireEvent.click(container.querySelector('[data-tile="raum"]')!);
     fireEvent.click(getByRole('button', { name: /Weiter/ }));
     fireEvent.click(container.querySelector('[data-tile="b-waende"]')!);
@@ -126,6 +134,7 @@ describe('Konfigurator: Elektro im Raum', () => {
   it('Raum → Elektro → Steckdosen/Schalter zählen, Preisklasse, Farbe → Stückliste landet im Einkauf des Projekts', async () => {
     const { shoppingStore } = await import('../store/shopping');
     const { container, getByRole } = render(<MemoryRouter initialEntries={['/projekte?neu=1']}><ProjectsPage /></MemoryRouter>);
+    fireEvent.click(container.querySelector('[data-tile="g-raum"]')!);
     fireEvent.click(container.querySelector('[data-tile="raum"]')!);
     fireEvent.click(getByRole('button', { name: /Weiter/ }));
     fireEvent.click(container.querySelector('[data-tile="b-elektro"]')!);
