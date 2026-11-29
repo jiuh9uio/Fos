@@ -109,17 +109,29 @@ export function roomFigures(r: RoomSpec): RoomFigures {
 }
 
 /** Was im Raum gemacht werden soll. */
-export type RoomWork = 'boden' | 'waende' | 'decke' | 'tapete' | 'sockel' | 'verkleiden' | 'abhaengen' | 'trennwand';
-export const ROOM_WORKS: { id: RoomWork; label: string; uses: (f: RoomFigures) => string }[] = [
-  { id: 'boden', label: 'Boden verlegen', uses: (f) => `${round(f.floor)} m² Boden` },
-  { id: 'waende', label: 'Wände streichen', uses: (f) => `${round(f.wall)} m² Wand` },
-  { id: 'decke', label: 'Decke streichen', uses: (f) => `${round(f.ceiling)} m² Decke` },
-  { id: 'tapete', label: 'Tapezieren', uses: (f) => `${round(Math.max(f.perimeter - f.openingWidth, 0))} m Wandlänge` },
-  { id: 'sockel', label: 'Sockelfliesen', uses: (f) => `${round(f.perimeter - f.doorWidth)} m Sockel` },
-  { id: 'verkleiden', label: 'Wand verkleiden (Paneele)', uses: (f) => `${round(f.length)} m längste Wand` },
-  { id: 'abhaengen', label: 'Decke abhängen', uses: (f) => `${round(f.length)} × ${round(f.width)} m` },
-  { id: 'trennwand', label: 'Trennwand einziehen', uses: () => 'Trockenbau' },
+export type RoomWork = 'boden' | 'waende' | 'decke' | 'tapete' | 'sockel' | 'verkleiden' | 'abhaengen' | 'trennwand' | 'wandfliesen' | 'tueren' | 'fenster' | 'silikon' | 'elektro' | 'heizung';
+/**
+ * Was im Raum saniert wird. area = braucht die Raummaße (Grundriss, Höhe, Türen und Fenster); die übrigen
+ * Arbeiten (Türen, Fenster, Fugen, Elektro, Heizkörper) gehen ohne Vermessen nach Anleitung.
+ */
+export const ROOM_WORKS: { id: RoomWork; label: string; text: string; area: boolean; uses: (f: RoomFigures) => string }[] = [
+  { id: 'boden', label: 'Boden verlegen', text: 'Laminat, Vinyl, Parkett, Fliesen', area: true, uses: (f) => `${round(f.floor)} m² Boden` },
+  { id: 'waende', label: 'Wände streichen', text: 'Wandfläche ohne Türen und Fenster', area: true, uses: (f) => `${round(f.wall)} m² Wand` },
+  { id: 'decke', label: 'Decke streichen', text: 'Deckenfläche', area: true, uses: (f) => `${round(f.ceiling)} m² Decke` },
+  { id: 'tapete', label: 'Tapezieren', text: 'Bahnen und Rollen', area: true, uses: (f) => `${round(Math.max(f.perimeter - f.openingWidth, 0))} m Wandlänge` },
+  { id: 'wandfliesen', label: 'Wandfliesen', text: 'z. B. im Bad – Fliesen und Kleber', area: true, uses: (f) => `${round(f.wall)} m² Wand` },
+  { id: 'sockel', label: 'Sockelleisten / -fliesen', text: 'Umfang ohne Türen', area: true, uses: (f) => `${round(f.perimeter - f.doorWidth)} m Sockel` },
+  { id: 'verkleiden', label: 'Wand verkleiden (Paneele)', text: 'Unterkonstruktion und Paneele', area: true, uses: (f) => `${round(f.length)} m längste Wand` },
+  { id: 'abhaengen', label: 'Decke abhängen', text: 'Trockenbau-Decke', area: true, uses: (f) => `${round(f.length)} × ${round(f.width)} m` },
+  { id: 'trennwand', label: 'Trennwand einziehen', text: 'Ständerwand', area: true, uses: () => 'Trockenbau' },
+  { id: 'tueren', label: 'Türen', text: 'Einstellen, kürzen, Zarge tauschen', area: false, uses: () => 'nach Anleitung' },
+  { id: 'fenster', label: 'Fenster', text: 'Dichtungen, Rollladengurt', area: false, uses: () => 'nach Anleitung' },
+  { id: 'silikon', label: 'Silikonfugen', text: 'Dusche, Wanne, Waschtisch, Küche', area: false, uses: () => 'nach Anleitung' },
+  { id: 'elektro', label: 'Steckdosen, Schalter, Leuchten', text: 'Tauschen oder neu anschließen', area: false, uses: () => 'Klemmen und Prüfung' },
+  { id: 'heizung', label: 'Heizkörper', text: 'Entlüften, Thermostat, tauschen', area: false, uses: () => 'nach Anleitung' },
 ];
+/** Brauchen die gewählten Arbeiten die Raummaße? */
+export const worksNeedArea = (works: RoomWork[] = []) => works.some((w) => ROOM_WORKS.find((x) => x.id === w)?.area);
 const round = (v: number) => (Math.round(v * 100) / 100).toLocaleString('de-DE');
 
 /* ---------- geführte Schritte ---------- */
@@ -156,7 +168,7 @@ function rawSteps(c: WizardChoice): GuidedStep[] {
   switch (c.kind) {
     case 'raum': {
       const works = c.works ?? [];
-      const out: GuidedStep[] = [{ title: 'Raum skizziert', hint: 'Grundriss, Höhe, Türen und Fenster sind erfasst.', action: 'skizze' }];
+      const out: GuidedStep[] = worksNeedArea(works) ? [{ title: 'Raum skizziert', hint: 'Grundriss, Höhe, Türen und Fenster sind erfasst.', action: 'skizze' }] : [];
       const map: Record<RoomWork, GuidedStep> = {
         boden: { title: 'Boden planen', hint: 'Belag wählen und Verlegung ausprobieren – der Grundriss ist schon übernommen.', path: '/boden', action: 'boden' },
         waende: { title: 'Wandfarbe berechnen', hint: 'Wandfläche ist eingetragen – Ergiebigkeit vom Eimer übernehmen.', path: '/bau', action: 'waende' },
@@ -166,9 +178,16 @@ function rawSteps(c: WizardChoice): GuidedStep[] {
         verkleiden: { title: 'Wandverkleidung berechnen', hint: 'Längste Wand und Raumhöhe sind eingetragen – Fläche, Türen und Latten-Abstand anpassen.', path: '/unterkonstruktion', action: 'verkleiden' },
         abhaengen: { title: 'Abgehängte Decke planen', hint: 'Raummaße sind als Decke im Trockenbau eingetragen.', path: '/trockenbau', action: 'abhaengen' },
         trennwand: { title: 'Trennwand planen', hint: 'Länge und Höhe der neuen Wand eingeben.', path: '/trockenbau', action: 'trennwand' },
+        wandfliesen: { title: 'Wandfliesen berechnen', hint: 'Wandfläche aus der Skizze – Fliesenmaß und Fuge eingeben.', path: '/bau' },
+        tueren: { title: 'Türen einstellen oder tauschen', hint: 'Schleifen, Schließen, Zarge – Anleitung öffnen.', path: '/anleitungen?id=zimmertuer-einstellen' },
+        fenster: { title: 'Fenster abdichten', hint: 'Dichtungen erneuern, Rollladengurt prüfen.', path: '/anleitungen?id=fensterdichtung' },
+        silikon: { title: 'Silikonfugen erneuern', hint: 'Alte Fuge raus, reinigen, neu ziehen.', path: '/anleitungen?id=silikonfuge' },
+        elektro: { title: 'Steckdosen, Schalter, Leuchten', hint: 'Nur als Elektrofachkraft: freischalten, Klemmen und Aderendhülsen passend zum Querschnitt.', path: '/haustechnik?reiter=verbinden' },
+        heizung: { title: 'Heizkörper prüfen', hint: 'Entlüften, Thermostatkopf, ggf. tauschen.', path: '/anleitungen?id=heizkoerper-entlueften' },
       };
       for (const w of works) out.push(map[w]);
       out.push({ title: 'Material einkaufen', hint: 'Alle Listen aus den Rechnern landen zusammengefasst im Einkauf.', path: '/einkauf' });
+      if (works.includes('elektro')) out.push({ title: 'Elektro prüfen und dokumentieren', hint: 'Messwerte erfassen, Protokoll drucken.', path: '/pruefung' });
       if (works.includes('waende') || works.includes('decke') || works.includes('tapete')) out.push({ title: 'Raum vorbereiten', hint: 'Abdecken, abkleben, Untergrund prüfen.', path: '/anleitungen?id=wand-streichen' });
       out.push({ title: 'Ausführen und abnehmen', hint: 'Arbeiten erledigen, Fotos machen, Projekt abschließen.' });
       return out;

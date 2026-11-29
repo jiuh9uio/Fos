@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.83.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.84.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -388,3 +388,8 @@ Alle 39 Seiten im Browser (Handy hell, Tablet dunkel) geprüft; dazu zwei Code-P
 
 - Der Ablauf im Projekt richtet sich jetzt nach dem, was man machen will (`flowTemplate`): Raum sanieren (vermessen → Raum speichern → planen je Arbeit → Zuschnitt nur bei Boden/Verkleidung/Trockenbau → Einkauf → ausführen → Kosten), Streichen (… Farbe → Material → ausbessern/vorbereiten → streichen), Wand verkleiden (Fläche → Latten in Standardlängen → Dübel → Material → montieren), Trockenbau, Möbel (planen → Lochreihe/Scharniere → Zuschnitt → Einkauf → Bohren → Zusammenbauen), Elektrogerät reparieren (sicher machen → Fehler eingrenzen → nachschlagen → Klemmen → Teile → reparieren → prüfen), Reparatur nach Anleitung (Anleitung → Material → Schritt für Schritt), Elektroarbeiten (freischalten → ggf. Leitung berechnen → Anleitung → Klemmen → Material → anschließen → prüfen), Heizung & Wasser, Außenbereich, freie Projekte. Jeder endet mit den Projektkosten; Schritte, die nicht passen (z. B. Raum vermessen bei einer Heizungsreparatur), gibt es dort gar nicht.
 - Stand je Schritt aus Daten (Grundriss, gespeicherte Berechnungen, Einkaufslisten, Kosten) oder aus den abgehakten Aufgaben des geführten Ablaufs („2 von 5 erledigt“); Schritte ohne eigenes Modul springen zu den Aufgaben.
+
+## 0.84.0 – Raum sanieren: erst wählen, was saniert wird
+
+- Konfigurator „Raum sanieren“: Die Auswahl „Was willst du sanieren?“ kommt direkt nach der Projektart. Flächen (Boden, Wände, Decke, Tapete, **Wandfliesen**, Sockel, Verkleidung, abgehängte Decke, Trennwand) und **Ausstattung** ohne Vermessen (Türen, Fenster, Silikonfugen, Steckdosen/Schalter/Leuchten, Heizkörper – je mit Anleitung bzw. Klemmen und Elektroprüfung). Bereich, Skizze und Maße folgen nur, wenn eine Flächenarbeit dabei ist (`worksNeedArea`); sonst hat das Projekt keinen Raum-Grundriss.
+- Ablauf: jede gewählte Arbeit ist ein eigener Schritt (z. B. Boden planen, Wandfarbe berechnen, Steckdosen …), Stand aus Rechner/Einkaufsliste oder der abgehakten Aufgabe; Vermessen und Raum speichern nur bei Flächenarbeiten, Zuschnitt nur bei Boden, Verkleidung, Decke abhängen, Trennwand.

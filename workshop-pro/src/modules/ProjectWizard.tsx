@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
-import { AppWindow, ArrowLeft, ArrowRight, Armchair, BrickWall, Check, DoorOpen, Fence, Flame, Grid2x2, House, Layers, PaintRoller, Plus, Rows3, Search, Sparkles, Trash2, Trees, Wrench, Zap, type LucideIcon } from 'lucide-react';
+import { AppWindow, ArrowLeft, ArrowRight, Armchair, BrickWall, Check, DoorOpen, Droplets, Fence, Flame, Grid2x2, House, Layers, PaintRoller, Plus, Rows3, Search, Sparkles, Trash2, Trees, Wrench, Zap, type LucideIcon } from 'lucide-react';
 import { attempt } from './FloorShared';
 import { PlanSvg, type PlanEdit } from './FloorPlanner';
 import { planGeometry, PLAN_TEMPLATES, type FloorPlan, type PlanRect } from '../calc/floorplan';
-import { draftsFor, type StepAction, ELEKTRO_GUIDE, guidedSteps, KIND_SUBS, kindHasRoom, paintWorks, PROJECT_KINDS, roomFigures, ROOM_WORKS, type Opening, type ProjectKind, type RoomSpec, type RoomWork, type WizardChoice } from '../calc/projectWizard';
+import { draftsFor, worksNeedArea, type StepAction, ELEKTRO_GUIDE, guidedSteps, KIND_SUBS, kindHasRoom, paintWorks, PROJECT_KINDS, roomFigures, ROOM_WORKS, type Opening, type ProjectKind, type RoomSpec, type RoomWork, type WizardChoice } from '../calc/projectWizard';
 import { ProjectPic } from './projectPics';
 import type { ReactNode } from 'react';
 import { fmt, uid } from '../core/num';
@@ -17,7 +17,7 @@ import { defaultSurvey, surveyPolygon } from '../calc/roomSurvey';
 import './projectwizard.css';
 
 const KIND_ICON: Record<ProjectKind, LucideIcon> = { raum: House, streichen: PaintRoller, verkleiden: Rows3, moebel: Armchair, reparatur: Wrench, elektro: Zap, trockenbau: BrickWall, aussen: Trees, technik: Flame, sonstiges: Sparkles };
-const WORK_ICON: Record<RoomWork, LucideIcon> = { boden: Grid2x2, waende: PaintRoller, decke: Layers, tapete: Rows3, sockel: Fence, verkleiden: Rows3, abhaengen: Layers, trennwand: BrickWall };
+const WORK_ICON: Record<RoomWork, LucideIcon> = { boden: Grid2x2, waende: PaintRoller, decke: Layers, tapete: Rows3, sockel: Fence, verkleiden: Rows3, abhaengen: Layers, trennwand: BrickWall, wandfliesen: Grid2x2, tueren: DoorOpen, fenster: AppWindow, silikon: Droplets, elektro: Zap, heizung: Flame };
 const SKETCH_TEMPLATES = PLAN_TEMPLATES.filter((t) => ['rechteck', 'l', 'bad', 'schraeg'].includes(t.key));
 const clonePlan = (p: FloorPlan): FloorPlan => ({ rooms: p.rooms.map((r) => ({ ...r, id: uid('r'), pts: r.pts?.map((q) => ({ ...q })) })), cutouts: p.cutouts.map((r) => ({ ...r, id: uid('c'), pts: r.pts?.map((q) => ({ ...q })) })) });
 
@@ -25,8 +25,9 @@ const HOTEL_KINDS: ProjectKind[] = ['raum', 'streichen', 'verkleiden', 'reparatu
 const GENAUER_TITLE: Partial<Record<ProjectKind, string>> = { streichen: 'Was wird gestrichen?', trockenbau: 'Was wird gebaut?', moebel: 'Welches Möbel?', reparatur: 'Was ist kaputt?', elektro: 'Was ist zu tun?', technik: 'Welcher Bereich?', aussen: 'Was für eine Fläche?' };
 type StepId = 'art' | 'bereich' | 'skizze' | 'masse' | 'arbeiten' | 'genauer' | 'fertig';
 const STEP_LABEL: Record<StepId, string> = { art: 'Was ist es?', bereich: 'Welcher Bereich?', skizze: 'Raum skizzieren', masse: 'Höhe, Türen, Fenster', arbeiten: 'Was wird gemacht?', genauer: 'Genauer', fertig: 'Fertig' };
-export function wizardSteps(kind: ProjectKind | null): StepId[] {
-  if (kind === 'raum') return ['art', 'bereich', 'skizze', 'masse', 'arbeiten', 'fertig'];
+export function wizardSteps(kind: ProjectKind | null, works: RoomWork[] = []): StepId[] {
+  // erst festlegen, was saniert wird – vermessen nur, wenn eine Flächenarbeit dabei ist
+  if (kind === 'raum') return worksNeedArea(works) || works.length === 0 ? ['art', 'arbeiten', 'bereich', 'skizze', 'masse', 'fertig'] : ['art', 'arbeiten', 'fertig'];
   if (kind === 'streichen') return ['art', 'genauer', 'bereich', 'skizze', 'masse', 'fertig'];
   if (kind === 'verkleiden') return ['art', 'bereich', 'fertig'];
   if (kind === 'sonstiges') return ['art', 'fertig'];
@@ -141,7 +142,7 @@ export function ProjectWizard({ onDone, onCancel, preset }: { onDone: (p: Projec
   const [zoneH, setZoneH] = useState(2500);
   const [notes, setNotes] = useState('');
   const isZone = kind === 'verkleiden' || scope === 'zone';
-  const steps = wizardSteps(kind);
+  const steps = wizardSteps(kind, works);
   const step = steps[at];
   const figs = useMemo(() => attempt(() => roomFigures(room)), [room]);
   const guide = GUIDES.find((g) => g.id === guideId) ?? null;
@@ -167,7 +168,7 @@ export function ProjectWizard({ onDone, onCancel, preset }: { onDone: (p: Projec
   const next = () => { if (canNext && at < steps.length - 1) { setAt(at + 1); reward('tick'); window.scrollTo({ top: 0 }); } };
   const back = () => { if (at > 0) setAt(at - 1); else onCancel(); };
   const create = () => {
-    const p = createGuidedProject(name.trim() || suggested, choice, { room: kindHasRoom(kind) ? room : undefined, hotelRoomId: HOTEL_KINDS.includes(kind!) && hotelRoomId ? hotelRoomId : undefined, notes: notes.trim() });
+    const p = createGuidedProject(name.trim() || suggested, choice, { room: kindHasRoom(kind) && (kind !== 'raum' || worksNeedArea(works)) ? room : undefined, hotelRoomId: HOTEL_KINDS.includes(kind!) && hotelRoomId ? hotelRoomId : undefined, notes: notes.trim() });
     // Rechner dieses Projekts gleich mit den Raummaßen füllen – egal, ob man über den Schritt oder direkt hineingeht
     for (const t of p.tasks ?? []) if (t.action && t.action !== 'skizze') for (const [moduleId, draft] of draftsFor(t.action as StepAction, p.room, (m) => readDraft(m, null), p.zone)) writeDraft(moduleId, draft);
     reward('big', 'Projekt angelegt – los geht’s!');
@@ -221,10 +222,13 @@ export function ProjectWizard({ onDone, onCancel, preset }: { onDone: (p: Projec
         </Card>
       )}
 
-      {step === 'arbeiten' && figs.value && (
-        <Card title="Was soll im Raum gemacht werden?">
-          <p className="muted">Mehrere antippen. Die Maße aus der Skizze werden in die Rechner übernommen.</p>
-          <Tiles multi items={ROOM_WORKS.map((w) => ({ id: w.id, label: w.label, icon: WORK_ICON[w.id], extra: w.uses(figs.value!) }))} value={works} onPick={(id) => setWorks((ws) => (ws.includes(id) ? ws.filter((x) => x !== id) : [...ws, id]))} />
+      {step === 'arbeiten' && (
+        <Card title="Was willst du sanieren?">
+          <p className="muted">Mehrere antippen – jede Arbeit bekommt im Ablauf ihren eigenen Schritt.</p>
+          <h3 className="sub-h">Flächen <span className="muted small">– dafür wird der Raum einmal vermessen, die Maße gehen in die Rechner</span></h3>
+          <Tiles multi items={ROOM_WORKS.filter((w) => w.area).map((w) => ({ id: w.id, label: w.label, text: w.text, icon: WORK_ICON[w.id], extra: preset?.plan && figs.value ? w.uses(figs.value) : undefined }))} value={works} onPick={(id) => setWorks((ws) => (ws.includes(id) ? ws.filter((x) => x !== id) : [...ws, id]))} />
+          <h3 className="sub-h">Ausstattung <span className="muted small">– ohne Vermessen, nach Anleitung</span></h3>
+          <Tiles multi items={ROOM_WORKS.filter((w) => !w.area).map((w) => ({ id: w.id, label: w.label, text: w.text, icon: WORK_ICON[w.id] }))} value={works} onPick={(id) => setWorks((ws) => (ws.includes(id) ? ws.filter((x) => x !== id) : [...ws, id]))} />
         </Card>
       )}
 

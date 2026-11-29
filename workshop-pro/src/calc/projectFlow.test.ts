@@ -7,7 +7,10 @@ const ids = (kind: ProjectKind, sub?: string, works?: Parameters<typeof projectF
 
 describe('Ablauf je Projektart', () => {
   it('Boden im Raum: vermessen, Raum, planen, Zuschnitt, Einkauf, ausführen, Kosten', () => {
-    expect(ids('raum', undefined, ['boden'])).toEqual(['aufmass', 'raum', 'planen', 'zuschnitt', 'einkauf', 'ausfuehren', 'kosten']);
+    expect(ids('raum', undefined, ['boden'])).toEqual(['aufmass', 'raum', 'w-boden', 'zuschnitt', 'einkauf', 'ausfuehren', 'kosten']);
+    // mehrere Arbeiten: je eine eigene Station; nur Ausstattung → nichts vermessen
+    expect(ids('raum', undefined, ['boden', 'waende', 'elektro'])).toEqual(['aufmass', 'raum', 'w-boden', 'w-waende', 'w-elektro', 'zuschnitt', 'einkauf', 'ausfuehren', 'kosten']);
+    expect(ids('raum', undefined, ['tueren', 'silikon'])).toEqual(['w-tueren', 'w-silikon', 'einkauf', 'ausfuehren', 'kosten']);
   });
   it('Wände streichen: kein Zuschnitt', () => {
     expect(ids('streichen', 'waende')).toEqual(['aufmass', 'raum', 'farbe', 'einkauf', 'vorbereiten', 'ausfuehren', 'kosten']);
@@ -42,7 +45,7 @@ describe('Ablauf je Projektart', () => {
   });
   it('Stand aus Daten: Fläche, Raum, Liste aus dem Bodenrechner, Kosten', () => {
     const s = projectFlow('raum', undefined, ['boden'], undefined, { ...base, floorArea: 41.5, hotelRoom: { name: 'Wohnung 4.1', floor: '4. OG' }, sketched: true, sources: ['Boden'], lists: 1, positions: 6, fromStock: 2, material: 812.4, hours: 10, rate: 45 });
-    expect(s.filter((x) => x.state === 'fertig').map((x) => x.id)).toEqual(['aufmass', 'raum', 'planen', 'zuschnitt', 'einkauf', 'kosten']);
+    expect(s.filter((x) => x.state === 'fertig').map((x) => x.id)).toEqual(['aufmass', 'raum', 'w-boden', 'zuschnitt', 'einkauf', 'kosten']);
     expect(s[0].text).toContain('41,5 m²');
     expect(s.find((x) => x.id === 'einkauf')!.text).toBe('6 Positionen, 2 aus dem Lager');
     expect(s.find((x) => x.id === 'kosten')!.text).toContain('1.262,40 €');

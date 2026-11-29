@@ -52,13 +52,24 @@ const T = {
 /** Planungsschritt eines Raumprojekts je nach gewählten Arbeiten. */
 const ROOM_PLAN: Record<RoomWork, { label: string; href: string; modules: string[]; sources: string[] }> = {
   boden: { label: 'Boden planen', href: '/boden', modules: ['boden', 'boden-planer'], sources: ['Boden', 'Fliesen'] },
-  waende: { label: 'Wandfarbe', href: '/bau', modules: ['bau'], sources: [] },
-  decke: { label: 'Deckenfarbe', href: '/bau', modules: ['bau'], sources: [] },
-  tapete: { label: 'Tapete', href: '/bau', modules: ['bau'], sources: [] },
-  sockel: { label: 'Sockel', href: '/bau', modules: ['bau'], sources: [] },
-  verkleiden: { label: 'Wandverkleidung', href: '/unterkonstruktion', modules: ['unterkonstruktion'], sources: ['Unterkonstruktion'] },
+  waende: { label: 'Wandfarbe berechnen', href: '/bau', modules: ['bau'], sources: [] },
+  decke: { label: 'Deckenfarbe berechnen', href: '/bau', modules: ['bau'], sources: [] },
+  tapete: { label: 'Tapete berechnen', href: '/bau', modules: ['bau'], sources: [] },
+  sockel: { label: 'Sockel berechnen', href: '/bau', modules: ['bau'], sources: [] },
+  verkleiden: { label: 'Wandverkleidung planen', href: '/unterkonstruktion', modules: ['unterkonstruktion'], sources: ['Unterkonstruktion'] },
   abhaengen: { label: 'Abgehängte Decke', href: '/trockenbau', modules: ['trockenbau'], sources: ['Trockenbau'] },
-  trennwand: { label: 'Trennwand', href: '/trockenbau', modules: ['trockenbau'], sources: ['Trockenbau'] },
+  trennwand: { label: 'Trennwand planen', href: '/trockenbau', modules: ['trockenbau'], sources: ['Trockenbau'] },
+  wandfliesen: { label: 'Wandfliesen berechnen', href: '/bau', modules: ['bau'], sources: [] },
+  tueren: { label: 'Türen', href: '/anleitungen?id=zimmertuer-einstellen', modules: [], sources: [] },
+  fenster: { label: 'Fenster abdichten', href: '/anleitungen?id=fensterdichtung', modules: [], sources: [] },
+  silikon: { label: 'Silikonfugen erneuern', href: '/anleitungen?id=silikonfuge', modules: [], sources: [] },
+  elektro: { label: 'Steckdosen, Schalter, Leuchten', href: '/haustechnik?reiter=verbinden', modules: ['klemmen'], sources: [] },
+  heizung: { label: 'Heizkörper prüfen', href: '/anleitungen?id=heizkoerper-entlueften', modules: [], sources: [] },
+};
+/** Aufgabentitel des geführten Ablaufs je Arbeit (für den Stand aus abgehakten Aufgaben). */
+const ROOM_TASK: Record<RoomWork, RegExp> = {
+  boden: /^Boden planen/, waende: /^Wandfarbe/, decke: /^Deckenfarbe/, tapete: /^Tapete/, sockel: /^Sockel/, verkleiden: /^Wandverkleidung/, abhaengen: /^Abgehängte Decke/, trennwand: /^Trennwand/,
+  wandfliesen: /^Wandfliesen/, tueren: /^Türen/, fenster: /^Fenster/, silikon: /^Silikon/, elektro: /^Steckdosen|^Elektro prüfen/, heizung: /^Heizkörper/,
 };
 
 /** Ablauf je Projektart (Unterart, Arbeiten im Raum, Anleitung). */
@@ -66,13 +77,18 @@ export function flowTemplate(kind: ProjectKind | undefined, sub?: string, works:
   const guide = guideId ? `/anleitungen?id=${guideId}` : '/anleitungen';
   switch (kind) {
     case 'raum': {
-      const plans = works.map((w) => ROOM_PLAN[w]).filter(Boolean);
-      const mods = plans.flatMap((p) => p.modules), srcs = plans.flatMap((p) => p.sources);
+      // je gewählter Arbeit ein eigener Schritt; vermessen nur bei Flächenarbeiten
+      const area = works.some((w) => !['tueren', 'fenster', 'silikon', 'elektro', 'heizung'].includes(w));
       const cut = works.some((w) => ['boden', 'verkleiden', 'abhaengen', 'trennwand'].includes(w));
+      const cutSrc = works.flatMap((w) => ROOM_PLAN[w]?.sources ?? []);
       return [
-        T.aufmass(), T.raum(),
-        { id: 'planen', title: plans.length === 1 ? plans[0].label : 'Arbeiten planen', icon: 'planen', href: plans[0]?.href, hint: plans.length > 1 ? plans.map((p) => p.label).join(', ') : 'Rechner öffnen – die Raummaße sind schon eingetragen', data: (i) => has(i.saved, ...mods) || has(i.sources, ...srcs), tasks: /planen|berechnen/ },
-        ...(cut ? [{ id: 'zuschnitt', title: 'Zuschnitt optimieren', icon: 'zuschnitt' as const, href: plans.find((p) => p.sources.length)?.href, hint: 'Belag, Latten oder Platten mit wenig Verschnitt aufteilen', data: (i: FlowInput) => has(i.sources, ...srcs) || has(i.saved, 'zuschnitt-platte', 'zuschnitt-leiste', 'boden-planer') }] : []),
+        ...(area ? [T.aufmass(), T.raum()] : []),
+        ...works.filter((w) => ROOM_PLAN[w]).map((w): Tpl => {
+          const p = ROOM_PLAN[w];
+          const icon: FlowIcon = w === 'elektro' ? 'blitz' : ['tueren', 'fenster', 'silikon', 'heizung'].includes(w) ? 'werkzeug' : 'planen';
+          return { id: `w-${w}`, title: p.label, icon, href: p.href, hint: area && p.modules.length ? 'Rechner öffnen – die Raummaße sind schon eingetragen' : 'Anleitung öffnen und abhaken', data: (i) => (p.modules.length ? has(i.saved, ...p.modules) : false) || (p.sources.length ? has(i.sources, ...p.sources) : false), tasks: ROOM_TASK[w] };
+        }),
+        ...(cut ? [{ id: 'zuschnitt', title: 'Zuschnitt optimieren', icon: 'zuschnitt' as const, href: works.map((w) => ROOM_PLAN[w]).find((p) => p?.sources.length)?.href, hint: 'Belag, Latten oder Platten mit wenig Verschnitt aufteilen', data: (i: FlowInput) => has(i.sources, ...cutSrc) || has(i.saved, 'zuschnitt-platte', 'zuschnitt-leiste', 'boden-planer') }] : []),
         T.einkauf(), T.ausfuehren(), T.kosten(),
       ];
     }

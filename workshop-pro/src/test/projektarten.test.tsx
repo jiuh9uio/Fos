@@ -107,6 +107,8 @@ describe('Konfigurator: Wand verkleiden (nur ein Bereich)', () => {
     const { container, getByRole, getByLabelText } = render(<MemoryRouter initialEntries={['/projekte?neu=1']}><ProjectsPage /></MemoryRouter>);
     fireEvent.click(container.querySelector('[data-tile="raum"]')!);
     fireEvent.click(getByRole('button', { name: /Weiter/ }));
+    fireEvent.click(container.querySelector('[data-tile="waende"]')!);
+    fireEvent.click(getByRole('button', { name: /Weiter/ }));
     fireEvent.click(container.querySelector('[data-scope="zone"]')!);
     expect((getByRole('button', { name: /Weiter/ }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.change(getByLabelText('Bereich'), { target: { value: 'Fensterwand' } });

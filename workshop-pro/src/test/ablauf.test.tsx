@@ -24,7 +24,7 @@ describe('Ablauf im Projekt: vom Laser bis zu den Kosten', () => {
     projectStore.set((all) => all.map((x) => (x.id === p.id ? { ...x, estHours: 6, hourRate: 50 } : x)));
     const { container, getByRole } = render(<MemoryRouter><ProjectDetail p={projectStore.get().find((x) => x.id === p.id)!} onBack={() => {}} /></MemoryRouter>);
     const state = (id: string) => container.querySelector(`[data-flow-step="${id}"]`)!.getAttribute('data-state');
-    expect(['aufmass', 'raum', 'planen', 'zuschnitt', 'einkauf', 'kosten'].map(state)).toEqual(['fertig', 'fertig', 'fertig', 'fertig', 'fertig', 'fertig']);
+    expect(['aufmass', 'raum', 'w-boden', 'zuschnitt', 'einkauf', 'kosten'].map(state)).toEqual(['fertig', 'fertig', 'fertig', 'fertig', 'fertig', 'fertig']);
     expect(container.querySelector('[data-flow-step="aufmass"]')!.textContent).toContain('20 m²');
     expect(container.querySelector('[data-flow-step="einkauf"]')!.textContent).toContain('2 Positionen, 1 aus dem Lager');
     // 10 Pakete × 30 € (Sockelleisten kommen aus dem Lager) + 6 h × 50 €

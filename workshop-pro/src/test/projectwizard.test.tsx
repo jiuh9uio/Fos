@@ -56,21 +56,23 @@ describe('Projekt-Konfigurator: Logik', () => {
 function Where() { const l = useLocation(); return <span data-where>{l.pathname}{l.search}</span>; }
 
 describe('Projekt-Konfigurator: Ablauf', () => {
-  it('Raum anlegen: Art → Skizze → Maße → Arbeiten → Projekt; „Los“ trägt die Wandfläche in den Farbrechner ein', () => {
+  it('Raum anlegen: Art → Arbeiten → Bereich → Skizze → Maße → Projekt; „Los“ trägt die Wandfläche in den Farbrechner ein', () => {
     const { container, getByRole, getByText } = render(
       <MemoryRouter initialEntries={['/projekte?neu=1']}><Routes><Route path="/projekte" element={<ProjectsPage />} /><Route path="*" element={<Where />} /></Routes></MemoryRouter>,
     );
     fireEvent.click(container.querySelector('[data-tile="raum"]')!);
+    fireEvent.click(getByRole('button', { name: /Weiter/ }));
+    // zuerst: was wird saniert?
+    expect(container.querySelector('[data-step="arbeiten"]')).not.toBeNull();
+    expect((getByRole('button', { name: /Weiter/ }) as HTMLButtonElement).disabled).toBe(true); // erst etwas auswählen
+    fireEvent.click(container.querySelector('[data-tile="waende"]')!);
+    fireEvent.click(container.querySelector('[data-tile="boden"]')!);
     fireEvent.click(getByRole('button', { name: /Weiter/ }));
     expect(container.querySelector('[data-step="bereich"]')).not.toBeNull(); // ganzer Raum ist vorgewählt
     fireEvent.click(getByRole('button', { name: /Weiter/ }));
     expect(container.querySelector('[data-step="skizze"]')).not.toBeNull();
     fireEvent.click(getByRole('button', { name: /Weiter/ }));
     expect(container.querySelector('[data-figs]')!.textContent).toContain('16,2 m²');
-    fireEvent.click(getByRole('button', { name: /Weiter/ }));
-    expect((getByRole('button', { name: /Weiter/ }) as HTMLButtonElement).disabled).toBe(true); // erst etwas auswählen
-    fireEvent.click(container.querySelector('[data-tile="waende"]')!);
-    fireEvent.click(container.querySelector('[data-tile="boden"]')!);
     fireEvent.click(getByRole('button', { name: /Weiter/ }));
     fireEvent.click(getByRole('button', { name: /Projekt anlegen/ }));
     const p = projectStore.get()[0];
@@ -82,6 +84,20 @@ describe('Projekt-Konfigurator: Ablauf', () => {
     expect(container.querySelector('[data-where]')!.textContent).toBe('/bau');
     expect(readDraft<{ calcId: string; values: Record<string, Record<string, number>> }>('bau', { calcId: '', values: {} })).toMatchObject({ calcId: 'farbe', values: { farbe: { a: 37.26 } } });
     expect(projectStore.get()[0].tasks![1].status).toBe('laeuft');
+  });
+
+  it('Raum nur mit Ausstattung (Türen, Silikon): ohne Vermessen direkt zum Projekt', () => {
+    const { container, getByRole } = render(<MemoryRouter initialEntries={['/projekte?neu=1']}><ProjectsPage /></MemoryRouter>);
+    fireEvent.click(container.querySelector('[data-tile="raum"]')!);
+    fireEvent.click(getByRole('button', { name: /Weiter/ }));
+    fireEvent.click(container.querySelector('[data-tile="tueren"]')!);
+    fireEvent.click(container.querySelector('[data-tile="silikon"]')!);
+    fireEvent.click(getByRole('button', { name: /Weiter/ }));
+    expect(container.querySelector('[data-step="fertig"]')).not.toBeNull();
+    fireEvent.click(getByRole('button', { name: /Projekt anlegen/ }));
+    const p = projectStore.get()[0];
+    expect(p.room).toBeUndefined();
+    expect(p.tasks!.map((t) => t.title).slice(0, 2)).toEqual(['Türen einstellen oder tauschen', 'Silikonfugen erneuern']);
   });
 
   it('Möbelstück: Auswahl „Regal“ führt zu Maßen, Zuschnitt, Einkauf', () => {
