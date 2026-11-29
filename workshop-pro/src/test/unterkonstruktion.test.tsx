@@ -143,7 +143,7 @@ describe('Unterkonstruktion – mehrere Wände', () => {
   it('Fehler einer Wand nennen die Wand', () => {
     const { container } = page();
     fireEvent.click(screen.getByRole('button', { name: /^Wand$/ }));
-    fireEvent.click(screen.getByRole('button', { name: /Fenster/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Fenster$/ }));
     fireEvent.change(screen.getByLabelText('Abstand links Öffnung 1'), { target: { value: '2500' } });
     expect(screen.getAllByRole('alert')[0].textContent).toMatch(/Wand 2: Fenster 1 liegt/);
     expect(container.querySelector('[data-cutlist]')).toBeNull();

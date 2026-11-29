@@ -6,7 +6,9 @@
  */
 import { useId, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Copy, Minus, Plus, ShoppingCart, Trash2 } from 'lucide-react';
+import { Copy, Minus, Plus, Ruler, ShoppingCart, Trash2 } from 'lucide-react';
+import { GuidedMeasure } from './GuidedMeasure';
+import { DOOR_PLAN, WALL_PLAN, WINDOW_PLAN } from '../calc/guidedMeasure';
 import {
   anchorAdvice, cutList, cutListByWall, JOIN_LABEL, JOINS, layoutWalls, OPENING_LABEL, panelCountWalls, purchaseBattens, ROLE_LABEL, screwLength,
   validateWalls, wallName, withReserve,
@@ -233,6 +235,7 @@ export default function BattenPage() {
   const { lengthUnit: lu } = useSettings();
   const { state: s, patch } = useModuleState<BattenState>(BATTEN_MODULE, BATTEN_DEFAULTS, sanitizeBattens);
   const [shopped, setShopped] = useState<string | null>(null);
+  const [guide, setGuide] = useState<null | 'wand' | 'tuer' | 'fenster'>(null);
   const [selId, setSelId] = useState<string>(() => s.walls[0]?.id ?? '');
   const sec = SECTIONS.find((x) => x.id === s.section)!;
   const t = s.section === 'eigen' ? s.customT : sec.t;
@@ -362,6 +365,13 @@ export default function BattenPage() {
             <Field label="Breite der Fläche"><NumInput length ariaLabel="Breite der Fläche" value={cur.width} onChange={(v) => patchWall(cur.id, { width: v })} /></Field>
             <Field label="Höhe der Fläche"><NumInput length ariaLabel="Höhe der Fläche" value={cur.height} onChange={(v) => patchWall(cur.id, { height: v })} /></Field>
           </div>
+          {guide ? <GuidedMeasure plan={guide === 'wand' ? WALL_PLAN : guide === 'tuer' ? DOOR_PLAN : WINDOW_PLAN} onCancel={() => setGuide(null)} onDone={(r) => {
+            if (guide === 'wand') patchWall(cur.id, { width: r.width ?? cur.width, height: r.height ?? cur.height });
+            else patchWall(cur.id, { openings: [...cur.openings, { id: uid('op'), kind: guide, width: r.width ?? 0, height: r.height ?? 0, x: r.x ?? 0, y: r.y ?? 0 }] });
+            setGuide(null);
+          }} /> : (
+            <div className="row-actions no-print"><button type="button" className="btn small" data-guide="wand" onClick={() => setGuide('wand')}><Ruler size={15} /> Wand geführt messen</button><button type="button" className="btn small" onClick={() => setGuide('tuer')}><Ruler size={15} /> Tür geführt messen</button><button type="button" className="btn small" onClick={() => setGuide('fenster')}><Ruler size={15} /> Fenster geführt messen</button></div>
+          )}
           <h3 className="sub-h">Öffnungen (bleiben frei){multi ? ` – ${wallName(cur, selIdx)}` : ''}</h3>
           <p className="small muted">Türen, Fenster, Durchbrüche. Links = Abstand vom linken Rand, unten = Abstand vom Boden (beim Fenster die Brüstungshöhe). Steckdosen nicht eintragen – die werden später ausgeschnitten.</p>
           {cur.openings.length > 0 && (

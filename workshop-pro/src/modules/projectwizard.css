@@ -175,3 +175,7 @@
 .gs-label { margin: 0.2rem 0 0.3rem; font-size: 1.35rem; }
 .gs-ask .num input { font-size: 1.3rem; }
 .pw:has([data-guided-survey]) .pw-nav { display: none; }
+.gs-part { fill: var(--surface); stroke: var(--text); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.gs-depth { fill: color-mix(in srgb, var(--text) 8%, transparent); stroke: var(--text); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.gs-edge { stroke: var(--text); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.gs-floor { stroke: var(--muted); stroke-width: 2; stroke-dasharray: 2 4; vector-effect: non-scaling-stroke; }

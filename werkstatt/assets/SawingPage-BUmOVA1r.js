@@ -1,1 +1,0 @@
-export{n as default}from"./MachiningPage-sqUvG2DS.js";

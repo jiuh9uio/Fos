@@ -48,3 +48,24 @@ describe('Raum genau vermessen – Schritt für Schritt', () => {
     expect(container.querySelectorAll('[data-guided-survey="ergebnis"] li').length).toBe(7);
   });
 });
+
+describe('Geführt messen in den Rechnern', () => {
+  it('Unterkonstruktion: Wand geführt messen übernimmt das größte Maß; Tür kommt als Öffnung dazu', async () => {
+    const { MemoryRouter } = await import('react-router-dom');
+    const BattenPage = (await import('../modules/BattenPage')).default;
+    const { readDraft } = await import('../store/projects');
+    const { container, getByRole } = render(<MemoryRouter><BattenPage /></MemoryRouter>);
+    const go = (v: string) => { fireEvent.change(container.querySelector('.gs-ask input')!, { target: { value: v } }); fireEvent.click(getByRole('button', { name: /Nächstes Maß|Fertig/ })); };
+    fireEvent.click(container.querySelector('[data-guide="wand"]')!);
+    for (const v of ['3480', '3492', '3486', '2510', '2505', '2521']) go(v);
+    expect(container.textContent).toContain('weichen bis zu 16 mm');
+    fireEvent.click(container.querySelector('[data-measure-done]')!);
+    const w = readDraft<{ walls: { width: number; height: number; openings: unknown[] }[] }>('unterkonstruktion', { walls: [] }).walls[0];
+    expect(w).toMatchObject({ width: 3492, height: 2521 });
+    fireEvent.click(getByRole('button', { name: /Tür geführt messen/ }));
+    for (const v of ['885', '2010', '640']) go(v);
+    fireEvent.click(container.querySelector('[data-measure-done]')!);
+    const w2 = readDraft<{ walls: { openings: { kind: string; width: number; x: number; y: number }[] }[] }>('unterkonstruktion', { walls: [] }).walls[0];
+    expect(w2.openings.at(-1)).toMatchObject({ kind: 'tuer', width: 885, x: 640, y: 0 });
+  });
+});

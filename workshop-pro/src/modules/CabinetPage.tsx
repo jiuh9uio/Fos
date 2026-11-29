@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Send } from 'lucide-react';
+import { Ruler, Send } from 'lucide-react';
+import { GuidedMeasure } from './GuidedMeasure';
+import { NICHE_PLAN } from '../calc/guidedMeasure';
 import { cabinet, type BackType, type CabinetConstruction, type CabinetInput, type CabinetResult } from '../calc/cabinet';
 import { CalcError, fmt, uid } from '../core/num';
 import { fmtArea, fmtLength } from '../core/units';
@@ -79,6 +81,7 @@ function CorpusTab() {
   const { lengthUnit: lu } = useSettings();
   const navigate = useNavigate();
   const { state: s, patch } = useModuleState<CabinetState>(CABINET_MODULE, DEFAULTS);
+  const [niche, setNiche] = useState(false);
   const [sent, setSent] = useState<string | null>(null);
   let r: CabinetResult | null = null;
   let error: string | null = null;
@@ -111,7 +114,9 @@ function CorpusTab() {
   return (
     <>
       <Card title={stepTitle(1, 'Maße und Aufbau des Korpus')}>
-        <div className="form-grid">
+        {niche ? <GuidedMeasure plan={NICHE_PLAN} onCancel={() => setNiche(false)} onDone={(r) => { patch({ width: r.width ?? s.width, height: r.height ?? s.height, depth: r.depth ?? s.depth }); setNiche(false); }} />
+          : <p className="no-print"><button type="button" className="btn small" data-guide="nische" onClick={() => setNiche(true)}><Ruler size={15} /> Nische geführt messen</button> <span className="small muted">Für Einbauten: misst an mehreren Stellen und übernimmt das kleinste Maß – die Luft zum Einbauen ziehst du selbst ab.</span></p>}
+          <div className="form-grid">
           <NumField label="Gesamtbreite B" length value={s.width} onChange={(v) => patch({ width: v })} />
           <NumField label="Gesamthöhe H" length value={s.height} onChange={(v) => patch({ height: v })} help="inkl. Sockel" />
           <NumField label="Korpustiefe T" length value={s.depth} onChange={(v) => patch({ depth: v })} help="ohne Türen" />
