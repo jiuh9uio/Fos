@@ -61,7 +61,7 @@ describe('Projekte gliedern: Bereiche, Stand, Unteraufgaben', () => {
     projectStore.set((l) => l.map((p) => (p.id === r.id ? { ...p, status: 'abgeschlossen' as const } : p)));
     const { container, getByRole } = render(<MemoryRouter initialEntries={['/projekte']}><ProjectsPage /></MemoryRouter>);
     expect(container.querySelectorAll('[aria-label="Projektname"]')).toHaveLength(2);
-    fireEvent.click(getByRole('button', { name: /^Möbel bauen/ }));
+    fireEvent.click(getByRole('button', { name: /^Möbel & Einbauten/ }));
     expect(container.querySelectorAll('[aria-label="Projektname"]')).toHaveLength(1);
     expect(container.textContent).toContain('Als Nächstes: Maße festlegen');
     fireEvent.click(getByRole('button', { name: /^Alle Arten/ }));

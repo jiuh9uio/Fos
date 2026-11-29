@@ -12,17 +12,23 @@ import { wallAreaByHeights, type Survey } from './roomSurvey';
 
 export type ProjectKind = 'raum' | 'streichen' | 'verkleiden' | 'trockenbau' | 'moebel' | 'reparatur' | 'elektro' | 'technik' | 'aussen' | 'sonstiges';
 
-export const PROJECT_KINDS: { id: ProjectKind; label: string; text: string }[] = [
-  { id: 'raum', label: 'Raum sanieren', text: 'Renovieren oder ausbauen: Boden, Wände, Decke – erst den Raum einzeichnen, dann rechnet die App alle Flächen.' },
-  { id: 'streichen', label: 'Wand oder Decke streichen', text: 'Raum einzeichnen, Farbe für Wände und Decke berechnen, vorbereiten, streichen.' },
-  { id: 'verkleiden', label: 'Wand verkleiden', text: 'Paneele auf Unterkonstruktion – Fläche vermessen, Latten, Dübel und Holz in Standardlängen berechnen.' },
-  { id: 'trockenbau', label: 'Trockenbau', text: 'Ständerwand, Vorsatzschale oder abgehängte Decke – Profile, Platten, Schrauben.' },
-  { id: 'moebel', label: 'Möbel bauen', text: 'Schrank, Regal, Schubkasten – Korpus berechnen, Platten zuschneiden, bohren.' },
+/**
+ * Projektarten – wenige, die sich nicht überschneiden (wie die Grundausstattung beim Auto-Konfigurator):
+ * alles, was in einem Innenraum gemacht wird, steckt unter „Raum renovieren“ (Boden, Wände, Decke, Türen, Bad,
+ * Steckdosen/Schalter, Heizkörper, Trockenbau). Streichen, Trockenbau und Elektro-Kleinarbeiten waren früher eigene
+ * Arten – sie bleiben für alte Projekte gültig (hidden), werden aber nicht mehr angeboten.
+ */
+export const PROJECT_KINDS: { id: ProjectKind; label: string; text: string; hidden?: boolean }[] = [
+  { id: 'raum', label: 'Raum renovieren', text: 'Boden, Wände, Decke, Türen, Bad, Steckdosen & Schalter, Heizkörper – ankreuzen, was gemacht wird.' },
+  { id: 'verkleiden', label: 'Verkleiden & Unterkonstruktion', text: 'Paneele oder Fassade auf Latten – innen an einer Wand oder außen an der Hauswand.' },
+  { id: 'moebel', label: 'Möbel & Einbauten', text: 'Schrank, Regal, Schubkasten – Korpus berechnen, Platten zuschneiden, bohren.' },
   { id: 'reparatur', label: 'Etwas reparieren', text: 'Elektrogerät, Armatur, Tür … – Fehler finden, Anleitung, Teile.' },
-  { id: 'elektro', label: 'Elektroarbeiten', text: 'Steckdose, Schalter, Leuchte, neue Leitung – Klemmen, Aderendhülsen, Prüfung.' },
-  { id: 'technik', label: 'Heizung & Wasser', text: 'Heizung oder Wasserleitungen berechnen und ausführen.' },
+  { id: 'technik', label: 'Haustechnik', text: 'Heizung, Wasserleitung, neue Stromleitung oder ein Gerät fest anschließen.' },
   { id: 'aussen', label: 'Außenbereich', text: 'Terrasse, Wege, Platten auf Stelzlagern.' },
   { id: 'sonstiges', label: 'Etwas anderes', text: 'Freies Projekt – Aufgaben selbst anlegen.' },
+  { id: 'streichen', label: 'Wand oder Decke streichen', text: 'Jetzt unter „Raum renovieren“.', hidden: true },
+  { id: 'trockenbau', label: 'Trockenbau', text: 'Jetzt unter „Raum renovieren“ (Wände/Decke).', hidden: true },
+  { id: 'elektro', label: 'Elektroarbeiten', text: 'Jetzt unter „Raum renovieren“ (Elektro) bzw. „Haustechnik“.', hidden: true },
 ];
 /** Unterarten je Projektart (für die Auswahl „Genauer“). */
 export const KIND_SUBS: Partial<Record<ProjectKind, { id: string; label: string; text: string }[]>> = {
@@ -57,6 +63,12 @@ export const KIND_SUBS: Partial<Record<ProjectKind, { id: string; label: string;
   technik: [
     { id: 'heizung', label: 'Heizung', text: 'Heizlast, Heizkörper' },
     { id: 'wasser', label: 'Wasser', text: 'Leitungen, Druckverlust' },
+    { id: 'leitung', label: 'Neue Stromleitung', text: 'Querschnitt und Absicherung berechnen' },
+    { id: 'anschluss', label: 'Gerät fest anschließen', text: 'z. B. Durchlauferhitzer' },
+  ],
+  verkleiden: [
+    { id: 'innen', label: 'Innen an einer Wand', text: 'z. B. Eingang, Wohnzimmerwand – Paneele auf Latten' },
+    { id: 'aussen', label: 'Außen an der Hauswand', text: 'Fassade, Holzverschalung – Latten, Dübel für Außenwand' },
   ],
   aussen: [
     { id: 'terrasse', label: 'Holzterrasse', text: 'Dielen auf Unterkonstruktion' },
@@ -109,7 +121,7 @@ export function roomFigures(r: RoomSpec): RoomFigures {
 }
 
 /** Was im Raum gemacht werden soll. */
-export type RoomWork = 'boden' | 'waende' | 'decke' | 'tapete' | 'sockel' | 'verkleiden' | 'abhaengen' | 'trennwand' | 'wandfliesen' | 'tueren' | 'fenster' | 'silikon' | 'elektro' | 'heizung' | 'spachteln';
+export type RoomWork = 'boden' | 'waende' | 'decke' | 'tapete' | 'sockel' | 'verkleiden' | 'abhaengen' | 'trennwand' | 'wandfliesen' | 'tueren' | 'fenster' | 'silikon' | 'elektro' | 'heizung' | 'spachteln' | 'vorsatz' | 'tapeteDecke';
 /**
  * Was im Raum saniert wird. area = braucht die Raummaße (Grundriss, Höhe, Türen und Fenster); die übrigen
  * Arbeiten (Türen, Fenster, Fugen, Elektro, Heizkörper) gehen ohne Vermessen nach Anleitung.
@@ -118,10 +130,12 @@ export const ROOM_WORKS: { id: RoomWork; label: string; text: string; area: bool
   { id: 'boden', label: 'Boden verlegen', text: 'Laminat, Vinyl, Parkett, Fliesen', area: true, uses: (f) => `${round(f.floor)} m² Boden` },
   { id: 'waende', label: 'Wände streichen', text: 'Wandfläche ohne Türen und Fenster', area: true, uses: (f) => `${round(f.wall)} m² Wand` },
   { id: 'decke', label: 'Decke streichen', text: 'Deckenfläche', area: true, uses: (f) => `${round(f.ceiling)} m² Decke` },
-  { id: 'tapete', label: 'Tapezieren', text: 'Bahnen und Rollen', area: true, uses: (f) => `${round(Math.max(f.perimeter - f.openingWidth, 0))} m Wandlänge` },
+  { id: 'tapete', label: 'Wände tapezieren', text: 'Bahnen und Rollen', area: true, uses: (f) => `${round(Math.max(f.perimeter - f.openingWidth, 0))} m Wandlänge` },
   { id: 'wandfliesen', label: 'Wandfliesen', text: 'z. B. im Bad – Fliesen und Kleber', area: true, uses: (f) => `${round(f.wall)} m² Wand` },
   { id: 'sockel', label: 'Sockelleisten / -fliesen', text: 'Umfang ohne Türen', area: true, uses: (f) => `${round(f.perimeter - f.doorWidth)} m Sockel` },
   { id: 'verkleiden', label: 'Wand verkleiden (Paneele)', text: 'Unterkonstruktion und Paneele', area: true, uses: (f) => `${round(f.length)} m längste Wand` },
+  { id: 'tapeteDecke', label: 'Decke tapezieren', text: 'z. B. Raufaser – Deckenfläche', area: true, uses: (f) => `${round(f.ceiling)} m² Decke` },
+  { id: 'vorsatz', label: 'Vorsatzschale', text: 'Trockenbau vor der Wand, z. B. für Leitungen', area: true, uses: () => 'Trockenbau' },
   { id: 'abhaengen', label: 'Decke abhängen', text: 'Trockenbau-Decke', area: true, uses: (f) => `${round(f.length)} × ${round(f.width)} m` },
   { id: 'trennwand', label: 'Trennwand einziehen', text: 'Ständerwand', area: true, uses: () => 'Trockenbau' },
   { id: 'spachteln', label: 'Löcher und Risse spachteln', text: 'Vor dem Streichen oder Tapezieren', area: false, uses: () => 'nach Anleitung' },
@@ -137,11 +151,11 @@ export const ROOM_WORKS: { id: RoomWork; label: string; text: string; area: bool
  */
 export const ROOM_AREAS: { id: string; label: string; text: string; question: string; works: RoomWork[] }[] = [
   { id: 'boden', label: 'Boden', text: 'Neuer Belag, Sockelleisten', question: 'Was wird am Boden gemacht?', works: ['boden', 'sockel'] },
-  { id: 'waende', label: 'Wände', text: 'Streichen, tapezieren, fliesen, verkleiden', question: 'Was wird an den Wänden gemacht?', works: ['waende', 'tapete', 'wandfliesen', 'verkleiden', 'spachteln', 'trennwand'] },
-  { id: 'decke', label: 'Decke', text: 'Streichen oder abhängen', question: 'Was wird an der Decke gemacht?', works: ['decke', 'abhaengen'] },
+  { id: 'waende', label: 'Wände', text: 'Streichen, tapezieren, fliesen, Trockenbau', question: 'Was wird an den Wänden gemacht?', works: ['waende', 'tapete', 'wandfliesen', 'spachteln', 'vorsatz', 'trennwand'] },
+  { id: 'decke', label: 'Decke', text: 'Streichen, tapezieren, abhängen', question: 'Was wird an der Decke gemacht?', works: ['decke', 'tapeteDecke', 'abhaengen'] },
   { id: 'oeffnungen', label: 'Türen & Fenster', text: 'Einstellen, abdichten, tauschen', question: 'Was wird an Türen und Fenstern gemacht?', works: ['tueren', 'fenster'] },
   { id: 'bad', label: 'Bad & Fugen', text: 'Silikonfugen erneuern', question: '', works: ['silikon'] },
-  { id: 'elektro', label: 'Elektro', text: 'Steckdosen, Schalter, Leuchten', question: '', works: ['elektro'] },
+  { id: 'elektro', label: 'Elektro', text: 'Steckdosen, Schalter, Leuchten – mit Preisklasse und Farbe', question: '', works: ['elektro'] },
   { id: 'heizung', label: 'Heizung', text: 'Heizkörper entlüften oder tauschen', question: '', works: ['heizung'] },
 ];
 
@@ -197,7 +211,9 @@ function rawSteps(c: WizardChoice): GuidedStep[] {
         tueren: { title: 'Türen einstellen oder tauschen', hint: 'Schleifen, Schließen, Zarge – Anleitung öffnen.', path: '/anleitungen?id=zimmertuer-einstellen' },
         fenster: { title: 'Fenster abdichten', hint: 'Dichtungen erneuern, Rollladengurt prüfen.', path: '/anleitungen?id=fensterdichtung' },
         silikon: { title: 'Silikonfugen erneuern', hint: 'Alte Fuge raus, reinigen, neu ziehen.', path: '/anleitungen?id=silikonfuge' },
-        elektro: { title: 'Steckdosen, Schalter, Leuchten', hint: 'Nur als Elektrofachkraft: freischalten, Klemmen und Aderendhülsen passend zum Querschnitt.', path: '/haustechnik?reiter=verbinden' },
+        elektro: { title: 'Steckdosen, Schalter, Leuchten', hint: 'Stückliste aus dem Elektro-Konfigurator liegt im Einkauf. Nur als Elektrofachkraft: freischalten, sichern; Klemmen passend zum Querschnitt.', path: '/haustechnik?reiter=verbinden' },
+        tapeteDecke: { title: 'Deckentapete berechnen', hint: 'Deckenfläche aus der Skizze – Rollenmaß vom Etikett.', path: '/bau' },
+        vorsatz: { title: 'Vorsatzschale planen', hint: 'Länge, Höhe, Abstand zur Wand – Profile und Platten werden gerechnet.', path: '/trockenbau' },
         spachteln: { title: 'Löcher und Risse spachteln', hint: 'Spachteln, schleifen, grundieren.', path: '/anleitungen?id=loch-spachteln' },
         heizung: { title: 'Heizkörper prüfen', hint: 'Entlüften, Thermostatkopf, ggf. tauschen.', path: '/anleitungen?id=heizkoerper-entlueften' },
       };
@@ -223,7 +239,9 @@ function rawSteps(c: WizardChoice): GuidedStep[] {
     }
     case 'verkleiden': {
       const z = c.zone?.name ? ` (${c.zone.name})` : '';
+      const aussen = c.sub === 'aussen';
       return [
+        ...(aussen ? [{ title: 'Außenwand prüfen', hint: 'Untergrund und Dämmung prüfen; Holzschutz, Hinterlüftung und Befestigung nach Angaben der Hersteller von Verkleidung und Dübeln.', category: 'Vorbereitung' }] : []),
         { title: `Fläche vermessen und Unterkonstruktion berechnen${z}`, hint: 'Breite, Höhe, Türen und Fenster eintragen – Latten, Zuschnitt, Dübel und Holz in Standardlängen werden gerechnet.', path: '/unterkonstruktion', action: 'verkleiden' },
         { title: 'Material einkaufen', hint: 'Latten, Paneele, Dübel, Schrauben, Abschlussleisten – die Liste kommt aus dem Rechner.', path: '/einkauf' },
         { title: 'Dübel prüfen', hint: 'Passender Dübel für die Wand und Schraubenlänge.', path: '/gewinde?teil=duebel' },
@@ -303,6 +321,7 @@ function rawSteps(c: WizardChoice): GuidedStep[] {
       ];
     }
     case 'technik': {
+      if (c.sub === 'leitung' || c.sub === 'anschluss') return rawSteps({ ...c, kind: 'elektro' });
       const where: Record<string, { label: string; path: string }> = {
         heizung: { label: 'Heizung berechnen', path: '/haustechnik' },
         wasser: { label: 'Leitungen berechnen', path: '/haustechnik?reiter=leitung' },

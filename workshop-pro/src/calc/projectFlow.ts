@@ -66,11 +66,13 @@ const ROOM_PLAN: Record<RoomWork, { label: string; href: string; modules: string
   elektro: { label: 'Steckdosen, Schalter, Leuchten', href: '/haustechnik?reiter=verbinden', modules: ['klemmen'], sources: [] },
   heizung: { label: 'Heizkörper prüfen', href: '/anleitungen?id=heizkoerper-entlueften', modules: [], sources: [] },
   spachteln: { label: 'Löcher und Risse spachteln', href: '/anleitungen?id=loch-spachteln', modules: [], sources: [] },
+  tapeteDecke: { label: 'Deckentapete berechnen', href: '/bau', modules: ['bau'], sources: [] },
+  vorsatz: { label: 'Vorsatzschale planen', href: '/trockenbau', modules: ['trockenbau'], sources: ['Trockenbau'] },
 };
 /** Aufgabentitel des geführten Ablaufs je Arbeit (für den Stand aus abgehakten Aufgaben). */
 const ROOM_TASK: Record<RoomWork, RegExp> = {
   boden: /^Boden planen/, waende: /^Wandfarbe/, decke: /^Deckenfarbe/, tapete: /^Tapete/, sockel: /^Sockel/, verkleiden: /^Wandverkleidung/, abhaengen: /^Abgehängte Decke/, trennwand: /^Trennwand/,
-  wandfliesen: /^Wandfliesen/, tueren: /^Türen/, fenster: /^Fenster/, silikon: /^Silikon/, elektro: /^Steckdosen|^Elektro prüfen/, heizung: /^Heizkörper/, spachteln: /^Löcher und Risse/,
+  wandfliesen: /^Wandfliesen/, tueren: /^Türen/, fenster: /^Fenster/, silikon: /^Silikon/, elektro: /^Steckdosen|^Elektro prüfen/, heizung: /^Heizkörper/, spachteln: /^Löcher und Risse/, tapeteDecke: /^Deckentapete/, vorsatz: /^Vorsatzschale/,
 };
 
 /** Ablauf je Projektart (Unterart, Arbeiten im Raum, Anleitung). */
@@ -80,7 +82,7 @@ export function flowTemplate(kind: ProjectKind | undefined, sub?: string, works:
     case 'raum': {
       // je gewählter Arbeit ein eigener Schritt; vermessen nur bei Flächenarbeiten
       const area = works.some((w) => !['tueren', 'fenster', 'silikon', 'elektro', 'heizung', 'spachteln'].includes(w));
-      const cut = works.some((w) => ['boden', 'verkleiden', 'abhaengen', 'trennwand'].includes(w));
+      const cut = works.some((w) => ['boden', 'verkleiden', 'abhaengen', 'trennwand', 'vorsatz'].includes(w));
       const cutSrc = works.flatMap((w) => ROOM_PLAN[w]?.sources ?? []);
       return [
         ...(area ? [T.aufmass(), T.raum()] : []),
@@ -103,6 +105,7 @@ export function flowTemplate(kind: ProjectKind | undefined, sub?: string, works:
       ];
     case 'verkleiden':
       return [
+        ...(sub === 'aussen' ? [{ id: 'aussenwand', title: 'Außenwand prüfen', icon: 'sicher' as const, hint: 'Untergrund, Holzschutz, Hinterlüftung, Dübel für die Außenwand', tasks: /Außenwand prüfen/ }] : []),
         { id: 'flaeche', title: 'Fläche vermessen', icon: 'laser', href: '/unterkonstruktion', hint: 'Breite, Höhe, Türen und Fenster – auch mit dem Laser', data: (i) => has(i.saved, 'unterkonstruktion') || has(i.sources, 'Unterkonstruktion'), tasks: /vermessen/ },
         { id: 'zuschnitt', title: 'Latten in Standardlängen', icon: 'zuschnitt', href: '/unterkonstruktion', hint: 'Zuschnitt aus möglichst wenigen Latten', data: (i) => has(i.sources, 'Unterkonstruktion'), tasks: /zuschneiden/ },
         { id: 'duebel', title: 'Dübel wählen', icon: 'bohrer', href: '/gewinde?teil=duebel', hint: 'Passend zur Wand, mit Schraubenlänge', data: (i) => has(i.saved, 'duebel-berater'), tasks: /Dübel/ },
@@ -150,6 +153,7 @@ export function flowTemplate(kind: ProjectKind | undefined, sub?: string, works:
         T.kosten(),
       ];
     case 'technik':
+      if (sub === 'leitung' || sub === 'anschluss') return flowTemplate('elektro', sub, works, guideId);
       return [
         { id: 'planen', title: sub === 'wasser' ? 'Leitungen berechnen' : 'Heizung berechnen', icon: 'planen', href: sub === 'wasser' ? '/haustechnik?reiter=leitung' : '/haustechnik', hint: 'Vorabschätzung – ersetzt keine Fachplanung', data: (i) => has(i.saved, 'haustechnik', 'leitung'), tasks: /berechnen/ },
         T.einkauf(), T.ausfuehren('Ausführen', 'Im Rahmen der eigenen Qualifikation'), T.kosten(),

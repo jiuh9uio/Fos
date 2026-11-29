@@ -8,7 +8,10 @@ import { ProjectPic } from './projectPics';
 import type { ReactNode } from 'react';
 import { fmt, uid } from '../core/num';
 import { GUIDES, GUIDE_TRADES } from '../data/guides';
-import { createGuidedProject, readDraft, writeDraft, type Project } from '../store/projects';
+import { createGuidedProject, readDraft, updateProject, writeDraft, type Project } from '../store/projects';
+import { putOnShoppingList } from '../store/shopping';
+import { ELEKTRO_DEFAULT, elektroBom, elektroChecks, type ElektroConfig } from '../calc/elektroConfig';
+import { ElektroConfigurator } from './ElektroConfigurator';
 import { useRooms } from '../store/rooms';
 import { Card, Field, Notice, NumInput, Stat } from '../ui/components';
 import { reward } from '../ui/reward';
@@ -19,19 +22,22 @@ import './projectwizard.css';
 
 const KIND_ICON: Record<ProjectKind, LucideIcon> = { raum: House, streichen: PaintRoller, verkleiden: Rows3, moebel: Armchair, reparatur: Wrench, elektro: Zap, trockenbau: BrickWall, aussen: Trees, technik: Flame, sonstiges: Sparkles };
 const AREA_ICON: Record<string, LucideIcon> = { boden: Grid2x2, waende: PaintRoller, decke: Layers, oeffnungen: DoorOpen, bad: Droplets, elektro: Zap, heizung: Flame };
-const WORK_ICON: Record<RoomWork, LucideIcon> = { boden: Grid2x2, waende: PaintRoller, decke: Layers, tapete: Rows3, sockel: Fence, verkleiden: Rows3, abhaengen: Layers, trennwand: BrickWall, wandfliesen: Grid2x2, tueren: DoorOpen, fenster: AppWindow, silikon: Droplets, elektro: Zap, heizung: Flame, spachteln: PaintRoller };
+const WORK_ICON: Record<RoomWork, LucideIcon> = { boden: Grid2x2, waende: PaintRoller, decke: Layers, tapete: Rows3, sockel: Fence, verkleiden: Rows3, abhaengen: Layers, trennwand: BrickWall, wandfliesen: Grid2x2, tueren: DoorOpen, fenster: AppWindow, silikon: Droplets, elektro: Zap, heizung: Flame, spachteln: PaintRoller, tapeteDecke: Rows3, vorsatz: BrickWall };
 const SKETCH_TEMPLATES = PLAN_TEMPLATES.filter((t) => ['rechteck', 'l', 'bad', 'schraeg'].includes(t.key));
 const clonePlan = (p: FloorPlan): FloorPlan => ({ rooms: p.rooms.map((r) => ({ ...r, id: uid('r'), pts: r.pts?.map((q) => ({ ...q })) })), cutouts: p.cutouts.map((r) => ({ ...r, id: uid('c'), pts: r.pts?.map((q) => ({ ...q })) })) });
 
 const HOTEL_KINDS: ProjectKind[] = ['raum', 'streichen', 'verkleiden', 'reparatur', 'elektro', 'trockenbau', 'moebel', 'technik'];
 const GENAUER_TITLE: Partial<Record<ProjectKind, string>> = { streichen: 'Was wird gestrichen?', trockenbau: 'Was wird gebaut?', moebel: 'Welches Möbel?', reparatur: 'Was ist kaputt?', elektro: 'Was ist zu tun?', technik: 'Welcher Bereich?', aussen: 'Was für eine Fläche?' };
-type StepId = 'art' | 'bereich' | 'skizze' | 'masse' | 'arbeiten' | 'genauer' | 'fertig';
-const STEP_LABEL: Record<StepId, string> = { art: 'Was ist es?', bereich: 'Welcher Bereich?', skizze: 'Raum skizzieren', masse: 'Höhe, Türen, Fenster', arbeiten: 'Was wird gemacht?', genauer: 'Genauer', fertig: 'Fertig' };
+type StepId = 'art' | 'elektro' | 'bereich' | 'skizze' | 'masse' | 'arbeiten' | 'genauer' | 'fertig';
+const STEP_LABEL: Record<StepId, string> = { art: 'Was ist es?', elektro: 'Elektro zusammenstellen', bereich: 'Welcher Bereich?', skizze: 'Raum skizzieren', masse: 'Höhe, Türen, Fenster', arbeiten: 'Was wird gemacht?', genauer: 'Genauer', fertig: 'Fertig' };
 export function wizardSteps(kind: ProjectKind | null, works: RoomWork[] = []): StepId[] {
   // erst festlegen, was saniert wird – vermessen nur, wenn eine Flächenarbeit dabei ist
-  if (kind === 'raum') return worksNeedArea(works) || works.length === 0 ? ['art', 'arbeiten', 'bereich', 'skizze', 'masse', 'fertig'] : ['art', 'arbeiten', 'fertig'];
+  if (kind === 'raum') {
+    const ek: StepId[] = works.includes('elektro') ? ['elektro'] : [];
+    return worksNeedArea(works) || works.length === 0 ? ['art', 'arbeiten', ...ek, 'bereich', 'skizze', 'masse', 'fertig'] : ['art', 'arbeiten', ...ek, 'fertig'];
+  }
+  if (kind === 'verkleiden') return ['art', 'genauer', 'bereich', 'fertig'];
   if (kind === 'streichen') return ['art', 'genauer', 'bereich', 'skizze', 'masse', 'fertig'];
-  if (kind === 'verkleiden') return ['art', 'bereich', 'fertig'];
   if (kind === 'sonstiges') return ['art', 'fertig'];
   return ['art', 'genauer', 'fertig'];
 }
@@ -149,6 +155,7 @@ export function ProjectWizard({ onDone, onCancel, preset }: { onDone: (p: Projec
   // Grundriss aus dem Etagenplan übernehmen, sonst Vorlage; Türen/Fenster sind Platzhalter zum Nachmessen
   const [room, setRoom] = useState<RoomSpec>(() => ({ plan: preset?.plan ? clonePlan(preset.plan) : clonePlan(PLAN_TEMPLATES[0].plan), height: preset?.height ?? 2500, openings: [{ id: uid('o'), kind: 'tuer', w: 900, h: 2000, count: 1 }, { id: uid('o'), kind: 'fenster', w: 1200, h: 1200, count: 1 }] }));
   const [name, setName] = useState('');
+  const [ek, setEk] = useState<ElektroConfig>(ELEKTRO_DEFAULT);
   const [hotelRoomId, setHotelRoomId] = useState(preset?.hotelRoomId ?? '');
   const [guideId, setGuideId] = useState(preset?.guideId ?? '');
   const [q, setQ] = useState('');
@@ -163,7 +170,7 @@ export function ProjectWizard({ onDone, onCancel, preset }: { onDone: (p: Projec
   const step = steps[at];
   const figs = useMemo(() => attempt(() => roomFigures(room)), [room]);
   const guide = GUIDES.find((g) => g.id === guideId) ?? null;
-  const elGuide = kind === 'elektro' ? GUIDES.find((g) => g.id === ELEKTRO_GUIDE[sub]) ?? null : null;
+  const elGuide = kind === 'elektro' || (kind === 'technik' && (sub === 'anschluss' || sub === 'leitung')) ? GUIDES.find((g) => g.id === ELEKTRO_GUIDE[sub]) ?? null : null;
   const useGuide = kind === 'reparatur' && sub === 'anleitung' ? guide : elGuide;
   const choice: WizardChoice = { kind: kind ?? 'sonstiges', works: kind === 'streichen' ? paintWorks(sub) : works, sub: sub || undefined, guide: useGuide ? { id: useGuide.id, title: useGuide.title, steps: useGuide.steps.map((s) => s.title) } : null, zone: isZone ? { name: zoneName.trim() || (kind === 'verkleiden' ? 'Wand' : 'Bereich'), ...(kind === 'verkleiden' ? { width: zoneW, height: zoneH } : {}) } : undefined };
   const subLabel = KIND_SUBS[kind ?? 'sonstiges']?.find((x) => x.id === sub)?.label;
@@ -181,13 +188,18 @@ export function ProjectWizard({ onDone, onCancel, preset }: { onDone: (p: Projec
   })();
   const suggested = zonePrefix + suggestedBase;
 
-  const canNext = step === 'bereich' ? (kind === 'verkleiden' ? zoneW > 0 && zoneH > 0 : scope === 'ganz' || !!zoneName.trim()) : step === 'art' ? !!kind : step === 'skizze' ? (room.survey ? !attempt(() => surveyPolygon(room.survey!)).error : !!attempt(() => planGeometry(room.plan, 0)).value) : step === 'masse' ? !!figs.value : step === 'arbeiten' ? (kind === 'raum' ? areasOk : works.length > 0) : step === 'genauer' ? !!sub : true;
+  const canNext = step === 'bereich' ? (kind === 'verkleiden' ? zoneW > 0 && zoneH > 0 : scope === 'ganz' || !!zoneName.trim()) : step === 'art' ? !!kind : step === 'skizze' ? (room.survey ? !attempt(() => surveyPolygon(room.survey!)).error : !!attempt(() => planGeometry(room.plan, 0)).value) : step === 'masse' ? !!figs.value : step === 'arbeiten' ? (kind === 'raum' ? areasOk : works.length > 0) : step === 'genauer' ? !!sub : step === 'elektro' ? !elektroChecks(ek).some((x) => x.kind === 'error') : true;
   const next = () => { if (canNext && at < steps.length - 1) { setAt(at + 1); reward('tick'); window.scrollTo({ top: 0 }); } };
   const back = () => { if (at > 0) setAt(at - 1); else onCancel(); };
   const create = () => {
     const p = createGuidedProject(name.trim() || suggested, choice, { room: kindHasRoom(kind) && (kind !== 'raum' || worksNeedArea(works)) ? room : undefined, hotelRoomId: HOTEL_KINDS.includes(kind!) && hotelRoomId ? hotelRoomId : undefined, notes: notes.trim() });
     // Rechner dieses Projekts gleich mit den Raummaßen füllen – egal, ob man über den Schritt oder direkt hineingeht
     for (const t of p.tasks ?? []) if (t.action && t.action !== 'skizze') for (const [moduleId, draft] of draftsFor(t.action as StepAction, p.room, (m) => readDraft(m, null), p.zone)) writeDraft(moduleId, draft);
+    // Elektro: Auswahl am Projekt merken und die Stückliste auf den Einkaufszettel des Projekts
+    if (kind === 'raum' && works.includes('elektro')) {
+      updateProject(p.id, { elektro: ek });
+      putOnShoppingList(`${p.name}: Elektro`, 'Elektro', elektroBom(ek).map((l, k) => ({ key: `ek${k}`, ...l })));
+    }
     reward('big', 'Projekt angelegt – los geht’s!');
     onDone(p);
   };
@@ -203,7 +215,7 @@ export function ProjectWizard({ onDone, onCancel, preset }: { onDone: (p: Projec
 
       {step === 'art' && (
         <Card title="Was möchtest du machen?">
-          <Tiles items={PROJECT_KINDS.map((k) => ({ ...k, icon: KIND_ICON[k.id], pic: <ProjectPic kind={k.id} size={88} /> }))} value={kind ? [kind] : []} onPick={(id) => { setKind(id); setSub(''); setWorks([]); setGuideId(''); setScope('ganz'); }} />
+          <Tiles items={PROJECT_KINDS.filter((k) => !k.hidden).map((k) => ({ ...k, icon: KIND_ICON[k.id], pic: <ProjectPic kind={k.id} size={88} /> }))} value={kind ? [kind] : []} onPick={(id) => { setKind(id); setSub(''); setWorks([]); setGuideId(''); setScope('ganz'); }} />
         </Card>
       )}
 
@@ -251,6 +263,13 @@ export function ProjectWizard({ onDone, onCancel, preset }: { onDone: (p: Projec
             </section>
           ))}
           {works.length > 0 && <p className="small muted" data-works-summary>Gewählt: {works.map((w) => ROOM_WORKS.find((x) => x.id === w)!.label).join(', ')}{worksNeedArea(works) ? ' – als Nächstes wird der Raum vermessen.' : ' – ohne Vermessen.'}</p>}
+        </Card>
+      )}
+
+      {step === 'elektro' && (
+        <Card title="Elektro zusammenstellen">
+          <p className="muted">Wie viele Steckdosen, Schalter und Leuchten? Dazu Preisklasse und Farbe – die App macht daraus die Stückliste und prüft, ob alles zusammenpasst.</p>
+          <ElektroConfigurator c={ek} onChange={setEk} />
         </Card>
       )}
 

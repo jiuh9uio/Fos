@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.87.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.88.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -410,3 +410,9 @@ Alle 39 Seiten im Browser (Handy hell, Tablet dunkel) geprüft; dazu zwei Code-P
 
 - Projekt-Assistent, Raum skizzieren: „Genau: Wand für Wand“ startet sofort das geführte Aufmaß (Form wählen, dann A→B, B→C …, Diagonalen, Kontrolle, Höhe) – kein Extra-Knopf mehr. Danach erscheint die Aufmaß-Tabelle zum Korrigieren einzelner Maße, plus „Noch einmal Schritt für Schritt messen“.
 - Grundriss-Zeichner: Karte „Raum hinzufügen“ mit drei Wegen – **Genau vermessen** (Standard, geführt, danach gleich bereit für den nächsten Raum), **Wand + Winkel** (für bekannte Winkel, mit Laser-Aufmaß) und **Rechteck**.
+
+## 0.88.0 – Projektarten ohne Doppelungen, Elektro-Konfigurator
+
+- **Projektarten aufgeräumt** (Konfigurator wie beim Auto – wenige Grundarten, darunter abhaken): Raum renovieren · Verkleiden & Unterkonstruktion (innen an einer Wand oder außen an der Hauswand, außen mit Schritt „Außenwand prüfen“) · Möbel & Einbauten · Etwas reparieren · Haustechnik (Heizung, Wasser, neue Stromleitung, Gerät fest anschließen) · Außenbereich · Etwas anderes. „Wand/Decke streichen“, „Trockenbau“ und „Elektroarbeiten“ waren Doppelungen – sie sind in „Raum renovieren“ (bzw. Haustechnik) aufgegangen; alte Projekte dieser Arten bleiben unverändert gültig. Die Wandverkleidung gibt es nur noch als eigene Art (nicht zusätzlich im Raum).
+- **Raum renovieren**: Wände = streichen, tapezieren, Wandfliesen, spachteln, Vorsatzschale, Trennwand; Decke = streichen, **tapezieren**, abhängen; dazu Boden, Türen & Fenster, Bad & Fugen, Elektro, Heizung. Die Raum-Arbeitsliste („Was willst du hier machen?“) führt entsprechend in die neuen Arten.
+- **Elektro-Konfigurator** (`calc/elektroConfig.ts`, Schritt „Elektro zusammenstellen“): Anzahl je Steckdose (einfach, Doppel-, Dreifach-, Schalter + Steckdose), Lichtschalter, Wechselschaltung, zusätzliche Schaltstelle (Kreuzschalter), Serienschalter, Leuchtenanschluss; Preisklasse günstig / Mittelklasse / hochwertig mit Beispiel-Serien (keine Preise – im Handel vergleichen); Farbe; neue Unterputzdosen ja/nein. Daraus die Stückliste (Einsätze, Abdeckrahmen nach Fachzahl, Dosen, Klemmen) – sie landet beim Anlegen auf dem Einkaufszettel des Projekts. Prüfungen: nichts gewählt, Kreuzschalter ohne Wechselschaltung; Hinweise zu Durchschleifen bei Mehrfachsteckdosen, Adern bei Wechsel-/Serienschaltung, gleiche Serie und Farbe, nur Elektrofachkraft.

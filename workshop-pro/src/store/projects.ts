@@ -53,6 +53,8 @@ export interface Project {
   /** Projektkosten: geschätzte Arbeitszeit (h) und Stundensatz (€/h) */
   estHours?: number;
   hourRate?: number;
+  /** Elektro-Konfigurator (Raum renovieren → Elektro) */
+  elektro?: import('../calc/elektroConfig').ElektroConfig;
 }
 
 export type ProjectStatus = 'anfrage' | 'angebot' | 'auftrag' | 'abgeschlossen';

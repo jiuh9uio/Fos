@@ -58,6 +58,11 @@ export const PICS: Record<string, ReactNode> = {
   'aussen:platten': <><path d="M4 40 L40 50 L76 40 L40 30 Z" fill="#c9c4bb" {...S} /><path d="M22 45 L58 35 M22 35 L58 45" stroke="var(--pp-line)" strokeWidth="1" />{[22, 40, 58].map((x) => <rect key={x} x={x - 3} y="46" width="6" height="5" fill={MET} {...S} />)}</>,
   sonstiges: <><rect x="12" y="10" width="40" height="40" rx="5" fill="var(--pp-paper)" {...S} />{[20, 30, 40].map((y) => <path key={y} d={`M20 ${y} H44`} {...S} />)}<path d="M60 10 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3 z" fill={ACC} /></>,
 };
+// neue Unterarten nutzen vorhandene Bilder
+PICS['technik:leitung'] = PICS['elektro:leitung'];
+PICS['technik:anschluss'] = PICS['elektro:anschluss'];
+PICS['verkleiden:innen'] = PICS.verkleiden;
+PICS['verkleiden:aussen'] = <><path d="M6 30 L40 8 L74 30" fill="var(--pp-paper)" stroke="var(--pp-line)" strokeWidth="2" strokeLinejoin="round" /><rect x="12" y="28" width="56" height="26" fill="#c9a36a" stroke="var(--pp-line)" strokeWidth="2" />{[20, 28, 36, 44, 52, 60].map((x) => <line key={x} x1={x} y1="28" x2={x} y2="54" stroke="#8a6a3c" strokeWidth="1.5" />)}<rect x="34" y="38" width="12" height="16" fill="var(--pp-paper)" stroke="var(--pp-line)" strokeWidth="2" /></>;
 
 /** Bild zu Projektart bzw. Unterart (Unterart vor Art). */
 export function ProjectPic({ kind, sub, size = 64 }: { kind?: string; sub?: string; size?: number }) {

@@ -37,23 +37,26 @@ describe('Projektarten', () => {
   });
 });
 
-describe('Konfigurator: Wand streichen', () => {
-  it('Was? → Decke und Wände → Raum skizzieren → Maße → Projekt mit Farb-Schritten und Raum', () => {
+describe('Konfigurator: Wände und Decke streichen (unter Raum renovieren)', () => {
+  it('Raum → Wände streichen + Decke streichen → Skizze → Maße → Projekt mit Farb-Schritten', () => {
     const { container, getByRole } = render(<MemoryRouter initialEntries={['/projekte?neu=1']}><ProjectsPage /></MemoryRouter>);
-    expect(container.querySelectorAll('.pw-pic svg').length).toBe(PROJECT_KINDS.length);
-    fireEvent.click(container.querySelector('[data-tile="streichen"]')!);
+    // nur die Projektarten, die sich nicht überschneiden
+    expect(container.querySelectorAll('.pw-pic svg').length).toBe(PROJECT_KINDS.filter((k) => !k.hidden).length);
+    expect(container.querySelector('[data-tile="streichen"]')).toBeNull();
+    fireEvent.click(container.querySelector('[data-tile="raum"]')!);
     fireEvent.click(getByRole('button', { name: /Weiter/ }));
-    expect((getByRole('button', { name: /Weiter/ }) as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.click(container.querySelector('[data-tile="beides"]')!);
+    fireEvent.click(container.querySelector('[data-tile="b-waende"]')!);
+    fireEvent.click(container.querySelector('[data-tile="waende"]')!);
+    fireEvent.click(container.querySelector('[data-tile="b-decke"]')!);
+    fireEvent.click(container.querySelector('[data-tile="decke"]')!);
     fireEvent.click(getByRole('button', { name: /Weiter/ })); // Bereich
     fireEvent.click(getByRole('button', { name: /Weiter/ })); // Skizze
     fireEvent.click(getByRole('button', { name: /Weiter/ })); // Maße
     fireEvent.click(getByRole('button', { name: /Weiter/ })); // Fertig
     fireEvent.click(getByRole('button', { name: /Projekt anlegen/ }));
     const p = projectStore.get()[0];
-    expect(p.kind).toBe('streichen');
+    expect(p.kind).toBe('raum');
     expect(p.room).toBeTruthy();
-    expect(p.name).toMatch(/Wände und Decke streichen/);
     expect(p.tasks!.map((t) => t.action).filter(Boolean)).toEqual(['skizze', 'waende', 'decke']);
     fireEvent.click(container.querySelector('[data-next]')!);
     expect(readDraft<{ calcId: string }>('bau', { calcId: '' }).calcId).toBe('farbe');
@@ -70,17 +73,17 @@ describe('Konfigurator: Wand streichen', () => {
   });
 });
 
-describe('Konfigurator: Trockenbau', () => {
-  it('fragt nach der Art und übernimmt sie', () => {
+describe('Konfigurator: Trockenbau im Raum', () => {
+  it('Wände → Vorsatzschale wird ein eigener Schritt', () => {
     const { container, getByRole } = render(<MemoryRouter initialEntries={['/projekte?neu=1']}><ProjectsPage /></MemoryRouter>);
-    fireEvent.click(container.querySelector('[data-tile="trockenbau"]')!);
+    fireEvent.click(container.querySelector('[data-tile="raum"]')!);
     fireEvent.click(getByRole('button', { name: /Weiter/ }));
+    fireEvent.click(container.querySelector('[data-tile="b-waende"]')!);
     fireEvent.click(container.querySelector('[data-tile="vorsatz"]')!);
-    fireEvent.click(getByRole('button', { name: /Weiter/ }));
+    for (let i = 0; i < 4; i++) fireEvent.click(getByRole('button', { name: /Weiter/ }));
     fireEvent.click(getByRole('button', { name: /Projekt anlegen/ }));
     const p = projectStore.get()[0];
-    expect(p.name).toBe('Vorsatzschale');
-    expect(p.tasks![0].title).toBe('Vorsatzschale eingeben');
+    expect(p.tasks!.map((t) => t.title)).toContain('Vorsatzschale planen');
   });
 });
 
@@ -88,6 +91,8 @@ describe('Konfigurator: Wand verkleiden (nur ein Bereich)', () => {
   it('Bereich mit Maßen, Beschreibung als Notiz, „Los“ übergibt die Maße an die Unterkonstruktion', () => {
     const { container, getByRole, getByLabelText } = render(<MemoryRouter initialEntries={['/projekte?neu=1']}><ProjectsPage /></MemoryRouter>);
     fireEvent.click(container.querySelector('[data-tile="verkleiden"]')!);
+    fireEvent.click(getByRole('button', { name: /Weiter/ }));
+    fireEvent.click(container.querySelector('[data-tile="innen"]')!); // innen oder Hauswand
     fireEvent.click(getByRole('button', { name: /Weiter/ }));
     fireEvent.change(getByLabelText('Bereich'), { target: { value: 'Eingang' } });
     fireEvent.click(getByRole('button', { name: /Weiter/ }));
@@ -114,5 +119,32 @@ describe('Konfigurator: Wand verkleiden (nur ein Bereich)', () => {
     expect((getByRole('button', { name: /Weiter/ }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.change(getByLabelText('Bereich'), { target: { value: 'Fensterwand' } });
     expect((getByRole('button', { name: /Weiter/ }) as HTMLButtonElement).disabled).toBe(false);
+  });
+});
+
+describe('Konfigurator: Elektro im Raum', () => {
+  it('Raum → Elektro → Steckdosen/Schalter zählen, Preisklasse, Farbe → Stückliste landet im Einkauf des Projekts', async () => {
+    const { shoppingStore } = await import('../store/shopping');
+    const { container, getByRole } = render(<MemoryRouter initialEntries={['/projekte?neu=1']}><ProjectsPage /></MemoryRouter>);
+    fireEvent.click(container.querySelector('[data-tile="raum"]')!);
+    fireEvent.click(getByRole('button', { name: /Weiter/ }));
+    fireEvent.click(container.querySelector('[data-tile="b-elektro"]')!);
+    fireEvent.click(getByRole('button', { name: /Weiter/ }));
+    expect(container.querySelector('[data-step="elektro"]')).not.toBeNull();
+    expect((getByRole('button', { name: /Weiter/ }) as HTMLButtonElement).disabled).toBe(true); // noch nichts gewählt
+    fireEvent.click(getByRole('button', { name: 'Doppelsteckdose mehr' }));
+    fireEvent.click(getByRole('button', { name: 'Doppelsteckdose mehr' }));
+    fireEvent.click(getByRole('button', { name: 'Wechselschaltung mehr' }));
+    fireEvent.click(container.querySelector('[data-tier="hochwertig"]')!);
+    fireEvent.change(container.querySelector('[data-elektro] select')!, { target: { value: 'Anthrazit' } });
+    expect(container.querySelector('[data-ek-bom]')!.textContent).toContain('4 Stück Steckdose mit Schutzkontakt');
+    fireEvent.click(getByRole('button', { name: /Weiter/ }));
+    fireEvent.click(getByRole('button', { name: /Projekt anlegen/ }));
+    const p = projectStore.get()[0];
+    expect(p.elektro).toMatchObject({ tier: 'hochwertig', color: 'Anthrazit', items: { steckdose2: 2, wechsel: 1 } });
+    const list = shoppingStore.get().find((l) => l.projectId === p.id)!;
+    expect(list.source).toBe('Elektro');
+    expect(list.items.find((i) => i.name.startsWith('Abdeckrahmen 2-fach'))!.qty).toBe(2);
+    expect(list.items[0].detail).toContain('Hochwertig · Anthrazit');
   });
 });

@@ -80,7 +80,7 @@ describe('Projekt-Konfigurator: Ablauf', () => {
     const p = projectStore.get()[0];
     expect(p.kind).toBe('raum');
     expect(p.tasks![0]).toMatchObject({ title: 'Raum skizziert', status: 'erledigt' });
-    expect(getByText('So geht es weiter – Raum sanieren')).toBeTruthy();
+    expect(getByText('So geht es weiter – Raum renovieren')).toBeTruthy();
     // Reihenfolge der Auswahl: zuerst Wände, dann Boden
     fireEvent.click(container.querySelector('[data-next]')!);
     expect(container.querySelector('[data-where]')!.textContent).toBe('/bau');
