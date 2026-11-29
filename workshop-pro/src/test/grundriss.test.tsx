@@ -12,6 +12,7 @@ const page = () => render(<MemoryRouter initialEntries={['/grundriss?etage=et-4'
 describe('Grundriss-Zeichner', () => {
   it('Wand für Wand: Raum mit schräger Wand entsteht, Fläche stimmt', () => {
     const { getByLabelText, getByRole, container } = page();
+    fireEvent.click(container.querySelector('[data-method="knick"]')!);
     const len = getByLabelText('Länge der Wand') as HTMLInputElement;
     const add = () => fireEvent.click(getByRole('button', { name: /Wand anfügen/ }));
     fireEvent.change(len, { target: { value: '5000' } }); add();
@@ -94,6 +95,7 @@ describe('Laser-Aufmaß im Grundriss', () => {
   it('Messung ins Längenfeld fügt sofort eine Wand an', async () => {
     const { applyMeasurement } = await import('../ui/laser');
     const { getByLabelText, getByRole, container } = render(<MemoryRouter initialEntries={['/grundriss?etage=et-2']}><SketchPage /></MemoryRouter>);
+    fireEvent.click(container.querySelector('[data-method="knick"]')!);
     fireEvent.click(getByLabelText(/Laser-Aufmaß/));
     const len = getByLabelText('Länge der Wand') as HTMLInputElement;
     act(() => { len.focus(); });
@@ -103,5 +105,19 @@ describe('Laser-Aufmaß im Grundriss', () => {
     expect(container.querySelector('[data-closing]')).toBeTruthy();
     expect(getByRole('button', { name: /Letzte Ecke zurück/ })).toBeTruthy();
     expect(container.textContent).toContain('3 Ecken');
+  });
+});
+
+describe('Grundriss: genau vermessen ist geführt', () => {
+  it('ohne Extra-Knopf: die Form-Auswahl des geführten Aufmaßes ist gleich da, Ergebnis landet auf der Etage', () => {
+    const { container, getByRole } = page();
+    expect(container.querySelector('[data-guided-survey="form"]')).toBeTruthy();
+    fireEvent.click(container.querySelector('[data-shape="rechteck"]')!);
+    const go = (v: string) => { fireEvent.change(container.querySelector('.gs-ask input')!, { target: { value: v } }); fireEvent.click(getByRole('button', { name: /Nächstes Maß|Fertig|Überspringen/ })); };
+    for (const v of ['4000', '3000', '4000', '3000', '5000', '', '2600']) go(v);
+    fireEvent.click(container.querySelector('[data-survey-done]')!);
+    const r = sketchStore.get()['et-4'].rooms[0];
+    expect(Math.round(roomArea(r.pts) / 1e4) / 100).toBe(12);
+    expect(container.querySelector('[data-guided-survey="form"]')).toBeTruthy(); // bereit für den nächsten Raum
   });
 });

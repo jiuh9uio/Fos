@@ -14,7 +14,7 @@ import { Card, Field, Notice, NumInput, Stat } from '../ui/components';
 import { reward } from '../ui/reward';
 import { RoomSurvey, surveyPlan } from './RoomSurvey';
 import { GuidedSurvey } from './GuidedSurvey';
-import { defaultSurvey, surveyPolygon } from '../calc/roomSurvey';
+import { surveyPolygon } from '../calc/roomSurvey';
 import './projectwizard.css';
 
 const KIND_ICON: Record<ProjectKind, LucideIcon> = { raum: House, streichen: PaintRoller, verkleiden: Rows3, moebel: Armchair, reparatur: Wrench, elektro: Zap, trockenbau: BrickWall, aussen: Trees, technik: Flame, sonstiges: Sparkles };
@@ -39,19 +39,22 @@ export function wizardSteps(kind: ProjectKind | null, works: RoomWork[] = []): S
 /** Raum erfassen: schnell über Vorlage + Maße, oder genau Wand für Wand mit Diagonalen (schiefe Räume). */
 export function RoomSketch({ room, onChange }: { room: RoomSpec; onChange: (r: RoomSpec) => void }) {
   const exact = !!room.survey;
+  // „Genau“ heißt immer geführt: Maß für Maß A→B, B→C … mit Skizze – danach lässt sich jedes Maß in der Tabelle korrigieren
   const [guided, setGuided] = useState(false);
-  if (guided) return <GuidedSurvey height={room.height} onCancel={() => setGuided(false)} onDone={(r) => { onChange({ ...room, survey: r.survey, height: r.height, plan: surveyPlan(surveyPolygon(r.survey)) }); setGuided(false); }} />;
   return (
     <>
-      <button type="button" className="btn primary gs-start" data-guided-start onClick={() => setGuided(true)}><Ruler size={16} /> Raum genau vermessen – Schritt für Schritt</button>
-      <p className="small muted">Die App sagt dir Maß für Maß, was du messen sollst, mit Beispielskizze. Oder selbst eintragen:</p>
       <div className="choice-row" role="group" aria-label="Art der Erfassung">
-        <button type="button" className={`choice-btn ${!exact ? 'on' : ''}`} aria-pressed={!exact} onClick={() => { if (!exact) return; onChange({ ...room, survey: undefined, plan: clonePlan(PLAN_TEMPLATES[0].plan) }); }}>Schnell: Form + Maße</button>
-        <button type="button" className={`choice-btn ${exact ? 'on' : ''}`} aria-pressed={exact} data-exact onClick={() => { if (exact) return; const sv = defaultSurvey(4); onChange({ ...room, survey: sv, plan: surveyPlan(surveyPolygon(sv)) }); }}>Genau: Wand für Wand (schiefe Wände)</button>
+        <button type="button" className={`choice-btn ${!exact && !guided ? 'on' : ''}`} aria-pressed={!exact && !guided} onClick={() => { setGuided(false); if (exact) onChange({ ...room, survey: undefined, plan: clonePlan(PLAN_TEMPLATES[0].plan) }); }}>Schnell: Form + Maße</button>
+        <button type="button" className={`choice-btn ${exact || guided ? 'on' : ''}`} aria-pressed={exact || guided} data-exact onClick={() => { if (!exact) setGuided(true); }}>Genau: Wand für Wand (schiefe Wände)</button>
       </div>
-      {exact
-        ? <RoomSurvey survey={room.survey!} height={room.height} onChange={(sv, plan) => onChange({ ...room, survey: sv, plan: plan ?? room.plan })} />
-        : <QuickSketch plan={room.plan} onChange={(plan) => onChange({ ...room, plan })} />}
+      {guided
+        ? <GuidedSurvey height={room.height} onCancel={() => setGuided(false)} onDone={(r) => { onChange({ ...room, survey: r.survey, height: r.height, plan: surveyPlan(surveyPolygon(r.survey)) }); setGuided(false); }} />
+        : exact
+          ? <>
+              <RoomSurvey survey={room.survey!} height={room.height} onChange={(sv, plan) => onChange({ ...room, survey: sv, plan: plan ?? room.plan })} />
+              <p className="no-print"><button type="button" className="btn small" data-guided-start onClick={() => setGuided(true)}><Ruler size={15} /> Noch einmal Schritt für Schritt messen</button></p>
+            </>
+          : <QuickSketch plan={room.plan} onChange={(plan) => onChange({ ...room, plan })} />}
     </>
   );
 }

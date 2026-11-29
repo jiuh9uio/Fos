@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.86.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.87.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -405,3 +405,8 @@ Alle 39 Seiten im Browser (Handy hell, Tablet dunkel) geprüft; dazu zwei Code-P
   - **Wandfläche** (Unterkonstruktion): Breite unten/Mitte/oben, Höhe links/Mitte/rechts – das größte Maß wird übernommen, Abweichungen über 1 cm werden gemeldet (Latten unterfüttern).
   - **Tür / Fenster** (Unterkonstruktion): Breite, Höhe, Abstand von links, beim Fenster Brüstungshöhe – kommt als Öffnung dazu.
   - **Nische** (Möbelbau): Breite und Höhe je dreimal, Tiefe zweimal – das kleinste Maß wird übernommen; die Luft zum Einbauen zieht man selbst ab.
+
+## 0.87.0 – „Genau vermessen“ ist immer geführt
+
+- Projekt-Assistent, Raum skizzieren: „Genau: Wand für Wand“ startet sofort das geführte Aufmaß (Form wählen, dann A→B, B→C …, Diagonalen, Kontrolle, Höhe) – kein Extra-Knopf mehr. Danach erscheint die Aufmaß-Tabelle zum Korrigieren einzelner Maße, plus „Noch einmal Schritt für Schritt messen“.
+- Grundriss-Zeichner: Karte „Raum hinzufügen“ mit drei Wegen – **Genau vermessen** (Standard, geführt, danach gleich bereit für den nächsten Raum), **Wand + Winkel** (für bekannte Winkel, mit Laser-Aufmaß) und **Rechteck**.

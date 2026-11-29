@@ -61,6 +61,13 @@ describe('Genaues Raumaufmaß', () => {
     fireEvent.click(getByRole('button', { name: /Weiter/ })); // Bereich: ganzer Raum
     fireEvent.click(getByRole('button', { name: /Weiter/ }));
     fireEvent.click(container.querySelector('[data-exact]')!);
+    // „Genau“ führt sofort Maß für Maß
+    expect(container.querySelector('[data-guided-survey="form"]')).not.toBeNull();
+    fireEvent.click(container.querySelector('[data-shape="rechteck"]')!);
+    expect(container.querySelector('.gs-label')!.textContent).toBe('Wand von A nach B');
+    const go = (v: string) => { fireEvent.change(container.querySelector('.gs-ask input')!, { target: { value: v } }); fireEvent.click(getByRole('button', { name: /Nächstes Maß|Fertig|Überspringen/ })); };
+    for (const v of ['4500', '3600', '4500', '3600', '5762', '', '2500']) go(v);
+    fireEvent.click(container.querySelector('[data-survey-done]')!);
     expect(container.querySelector('.rs-svg')).not.toBeNull();
     const diag = getByLabelText('Diagonale A–C') as HTMLInputElement;
     fireEvent.change(diag, { target: { value: '5900' } });

@@ -157,7 +157,9 @@ export default function SketchPage() {
   const [len, setLen] = useState(4000), [turn, setTurn] = useState(90), [dir, setDir] = useState(0), [custom, setCustom] = useState(false);
   const [rw, setRw] = useState(4000), [rd, setRd] = useState(3000);
   const [msg, setMsg] = useState<string | null>(null);
-  const [guided, setGuided] = useState(false);
+  // Genau vermessen ist immer geführt (A→B, B→C …); „Wand + Winkel“ für Räume mit bekannten Winkeln
+  const [method, setMethod] = useState<'genau' | 'knick' | 'rechteck'>('genau');
+  const [guideRun, setGuideRun] = useState(0);
   const sel = rooms.find((r) => r.id === selId) ?? null;
 
   // Laser-Aufmaß: jede Messung im Längenfeld fügt sofort die Wand an (Knick wie eingestellt), der Cursor bleibt im Feld
@@ -170,7 +172,7 @@ export default function SketchPage() {
     const h = (e: Event) => { const mm = (e as CustomEvent<number>).detail; if (Number.isFinite(mm) && mm > 0) { laserAdd.current(mm); window.setTimeout(() => el.focus(), 0); } };
     el.addEventListener('wp-laser', h);
     return () => el.removeEventListener('wp-laser', h);
-  }, [laserWalls, floor?.id, selId]);
+  }, [laserWalls, floor?.id, selId, method]);
 
   if (!floor) return <><PageHeader moduleId={SKETCH_MODULE} title="Grundriss" /><Notice>Erst unter <Link to="/raeume">Räume</Link> eine Etage anlegen.</Notice></>;
   const save = (next: SketchRoom[]) => { setHist((h) => [...h.slice(-29), rooms]); setFloorRooms(floor.id, next); };
@@ -225,10 +227,22 @@ export default function SketchPage() {
       </Card>
 
       <div className="sk-panels no-print">
-        <Card title={draft.length ? `Neuer Raum – ${draft.length} ${draft.length === 1 ? 'Ecke' : 'Ecken'}` : 'Wand für Wand eingeben'}>
-          {guided ? <GuidedSurvey onCancel={() => setGuided(false)} onDone={(r) => { const p0 = startPoint(); const x0 = Math.min(...r.pts.map((q) => q.x)), y0 = Math.min(...r.pts.map((q) => q.y)); const pts = r.pts.map((q) => ({ x: q.x - x0 + p0.x, y: q.y - y0 + p0.y })); setGuided(false); finish(pts); setView(fitView([...rooms, { pts }])); }} /> : <>
-          <button type="button" className="btn primary" data-guided-start onClick={() => { setGuided(true); setDraft([]); }}>Raum genau vermessen – Schritt für Schritt</button>
-          <p className="small muted">Genau wie beim Aufmaß: an einer Ecke anfangen, Wand messen (auch mit dem Laser), Knick zur nächsten Wand angeben, weiter. Die letzte Wand schließt der Raum selbst.</p>
+        <Card title={draft.length ? `Neuer Raum – ${draft.length} ${draft.length === 1 ? 'Ecke' : 'Ecken'}` : 'Raum hinzufügen'}>
+          {!draft.length && (
+            <div className="choice-row" role="group" aria-label="Wie wird der Raum erfasst?">
+              <button type="button" className={`choice-btn ${method === 'genau' ? 'on' : ''}`} aria-pressed={method === 'genau'} data-method="genau" onClick={() => setMethod('genau')}>Genau vermessen</button>
+              <button type="button" className={`choice-btn ${method === 'knick' ? 'on' : ''}`} aria-pressed={method === 'knick'} data-method="knick" onClick={() => setMethod('knick')}>Wand + Winkel</button>
+              <button type="button" className={`choice-btn ${method === 'rechteck' ? 'on' : ''}`} aria-pressed={method === 'rechteck'} data-method="rechteck" onClick={() => setMethod('rechteck')}>Rechteck</button>
+            </div>
+          )}
+          {method === 'genau' && !draft.length ? <GuidedSurvey key={guideRun} onCancel={() => setMethod('knick')} onDone={(r) => { const p0 = startPoint(); const x0 = Math.min(...r.pts.map((q) => q.x)), y0 = Math.min(...r.pts.map((q) => q.y)); const pts = r.pts.map((q) => ({ x: q.x - x0 + p0.x, y: q.y - y0 + p0.y })); finish(pts); setView(fitView([...rooms, { pts }])); setGuideRun((n) => n + 1); }} /> : method === 'rechteck' && !draft.length ? <>
+            <div className="form-grid">
+              <Field label="Breite"><NumInput length ariaLabel="Breite des Rechtecks" value={rw} onChange={setRw} /></Field>
+              <Field label="Tiefe"><NumInput length ariaLabel="Tiefe des Rechtecks" value={rd} onChange={setRd} /></Field>
+            </div>
+            <button className="btn primary" disabled={!(rw > 0 && rd > 0)} onClick={() => { const p = startPoint(); finish(rectRoom(p.x, p.y, rw, rd)); setView(fitView([...rooms, { pts: rectRoom(p.x, p.y, rw, rd) }])); }}><Plus size={16} /> Rechteck einfügen</button>
+          </> : <>
+          <p className="small muted">Für Räume, deren Winkel du kennst: an einer Ecke anfangen, Wand messen (auch mit dem Laser), Knick zur nächsten Wand angeben, weiter. Die letzte Wand schließt der Raum selbst.</p>
           <div className="form-grid">
             <Field label="Länge der Wand"><NumInput length ariaLabel="Länge der Wand" value={len} onChange={setLen} /></Field>
             {draft.length < 2 ? (
@@ -250,14 +264,6 @@ export default function SketchPage() {
           </div>
           <label className="check small"><input type="checkbox" checked={laserWalls} onChange={(e) => setLaserWalls(e.target.checked)} /> Laser-Aufmaß: jede Laser-Messung fügt die Wand sofort an – vorher nur den Knick wählen</label>
           {close && <p className="small" data-closing>Schlusswand zurück zur Ecke A: <strong>{m(close.length)}</strong></p>}
-          <details className="advanced">
-            <summary>Rechteckigen Raum einfügen</summary>
-            <div className="form-grid">
-              <Field label="Breite"><NumInput length ariaLabel="Breite des Rechtecks" value={rw} onChange={setRw} /></Field>
-              <Field label="Tiefe"><NumInput length ariaLabel="Tiefe des Rechtecks" value={rd} onChange={setRd} /></Field>
-            </div>
-            <button className="btn" disabled={!(rw > 0 && rd > 0)} onClick={() => { const p = startPoint(); finish(rectRoom(p.x, p.y, rw, rd)); setView(fitView([...rooms, { pts: rectRoom(p.x, p.y, rw, rd) }])); }}><Plus size={16} /> Rechteck einfügen</button>
-          </details>
           </>}
         </Card>
 
