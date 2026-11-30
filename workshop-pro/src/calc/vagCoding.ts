@@ -67,3 +67,55 @@ export function codingDiff(now: CodingBackup, before: CodingBackup | undefined):
 export function backupFile(b: CodingBackup, brand: string): string {
   return JSON.stringify({ format: BACKUP_FORMAT, version: 1, brand, ...b, modules: b.modules.map((m) => ({ ...m, anfrageId: '0x' + hex3(m.tx), antwortId: '0x' + hex3(m.tx === 0x7e0 || m.tx === 0x7e1 ? m.tx + 8 : m.tx + VAG_OFFSET) })) }, null, 1);
 }
+
+// ── Schreiben (experimentell) ─────────────────────────────────────────────────────────────────────────────
+// Dienst 0x2E „WriteDataByIdentifier“ auf die Kennung 0x0600 in der erweiterten Sitzung (0x10 0x03), beides
+// ISO 14229. Lange Codierungen passen nicht in einen CAN-Rahmen; der ELM327 kann mehrteilige Nachrichten nicht
+// selbst senden, darum werden sie hier nach ISO 15765-2 von Hand zerlegt (erster Rahmen, Flusskontrolle abwarten,
+// Folgerahmen). Kommt eine Nachricht unvollständig an, verwirft das Steuergerät sie – es gibt kein „halb geschrieben“.
+
+export const hexBytes = (h: string): number[] | null => { const c = h.replace(/[\s:]/g, '').toUpperCase(); return c.length && c.length % 2 === 0 && /^[0-9A-F]+$/.test(c) ? (c.match(/../g) as string[]).map((x) => parseInt(x, 16)) : null; };
+export const writePayload = (coding: number[]): number[] => [0x2e, 0x06, 0x00, ...coding];
+const h2 = (b: number) => b.toString(16).toUpperCase().padStart(2, '0');
+
+/** Nachricht in CAN-Rahmen zerlegen (je 8 Byte, aufgefüllt). ≤ 7 Byte: ein Einzelrahmen. */
+export function isoTpFrames(payload: number[], pad = 0xaa): string[] {
+  const fill = (b: number[]) => [...b, ...Array(8 - b.length).fill(pad)].map(h2).join('');
+  if (payload.length <= 7) return [fill([payload.length, ...payload])];
+  if (payload.length > 4095) throw new Error('Nachricht zu lang.');
+  const out = [fill([0x10 | (payload.length >> 8), payload.length & 0xff, ...payload.slice(0, 6)])];
+  for (let i = 6, n = 1; i < payload.length; i += 7, n = (n + 1) & 0x0f) out.push(fill([0x20 | n, ...payload.slice(i, i + 7)]));
+  return out;
+}
+/** Rohrahmen aus der Antwort (ATCAF0, ohne Kopfzeilen): je Zeile bis zu 16 Hex-Zeichen. */
+export const rawFrames = (raw: string): number[][] => raw.replace(/>/g, '').split(/[\r\n]+/).map((l) => l.replace(/\s/g, '').toUpperCase()).filter((l) => /^[0-9A-F]{2,16}$/.test(l) && l.length % 2 === 0).map((l) => (l.match(/../g) as string[]).map((x) => parseInt(x, 16)));
+/** Flusskontrolle des Steuergeräts: weiter senden (Blockgröße, Mindestabstand in ms), warten oder Abbruch. */
+export function flowControl(raw: string): { kind: 'weiter'; block: number; gapMs: number } | { kind: 'warten' } | { kind: 'abbruch' } | null {
+  const f = rawFrames(raw).find((x) => (x[0] & 0xf0) === 0x30);
+  if (!f) return null;
+  if ((f[0] & 0x0f) === 1) return { kind: 'warten' };
+  if ((f[0] & 0x0f) !== 0) return { kind: 'abbruch' };
+  const st = f[2] ?? 0;
+  return { kind: 'weiter', block: f[1] ?? 0, gapMs: st <= 0x7f ? st : 1 };
+}
+export type UdsAck = { kind: 'ok' } | { kind: 'nein'; nrc: number; text: string } | { kind: 'stumm' };
+/** Antwort auf einen Dienst aus Rohrahmen ODER aus zusammengesetzten Zeilen: positiv = Dienst + 0x40. */
+export function parseAck(raw: string, service: number): UdsAck {
+  const pos = h2(service + 0x40), negHead = '7F' + h2(service);
+  let neg: UdsAck | null = null;
+  const lines = raw.replace(/>/g, '').split(/[\r\n]+/).map((l) => l.replace(/\s/g, '').toUpperCase()).filter((l) => /^[0-9A-F]+$/.test(l));
+  for (const l of lines) {
+    // mit oder ohne vorangestelltes Längenbyte des Einzelrahmens
+    for (const body of [l, l.slice(2)]) {
+      if (body.startsWith(pos)) return { kind: 'ok' };
+      if (body.startsWith(negHead)) { const nrc = parseInt(body.slice(4, 6), 16); if (nrc !== 0x78) neg = { kind: 'nein', nrc, text: NRC[nrc] ?? `Ablehnung 0x${h2(nrc)}` }; }
+    }
+  }
+  return neg ?? { kind: 'stumm' };
+}
+/** Welche Bytes ändern sich? (für die Anzeige vor dem Schreiben) */
+export function byteDiff(from: number[], to: number[]): { index: number; from: number; to: number }[] {
+  const out: { index: number; from: number; to: number }[] = [];
+  for (let i = 0; i < Math.max(from.length, to.length); i++) if (from[i] !== to[i]) out.push({ index: i, from: from[i], to: to[i] });
+  return out;
+}

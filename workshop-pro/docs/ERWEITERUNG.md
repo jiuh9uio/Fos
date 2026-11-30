@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.101.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.102.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -506,3 +506,10 @@ Orientiert am Funktionsumfang verbreiteter OBD-Apps, soweit er über die **genor
 - Risikohinweis auf der Seite und Bestätigung vor dem Start; nur bei 11-Bit-CAN und Marke des VW-Konzerns (oder ausdrücklich bestätigt).
 - Quellenlage: Adressregel, Kennung 0x0600 und die ELM327-Befehlsfolge (ATSH/ATCRA/ATFCSH/ATFCSD/ATFCSM) stammen aus den offenen Projekten ecu-werkbank und OBD-Reader; Lesen über ELM327 ist dort am Golf 6 geprüft, Schreiben nicht. Eine vollständige Tabelle der Steuergeräte-Adressen war dort nicht belegt – darum wird abgesucht und der Name vom Steuergerät selbst gelesen. Schreiben braucht bei vielen Steuergeräten Werkstattcode und Freischaltung (nicht offen dokumentiert) und ist deshalb nicht eingebaut.
 - Am echten Fahrzeug noch nicht erprobt.
+
+## 0.102.0 – Codierung ändern (VW-Konzern, experimentell) mit Vorab-Tests
+
+- Je Steuergerät „Ändern (experimentell) …“ (`ui/vagWrite.ts`, `VagWritePanel.tsx`). Freigabe erst nach drei Bestätigungen und fünf bestandenen **Vorab-Tests an genau diesem Steuergerät**: Codierung zweimal gleich gelesen und identisch mit der Sicherung · Bordspannung ≥ 12,0 V · Motor aus · erweiterte Sitzung (0x10 0x03) öffnet · Probe: die **unveränderte** Codierung zurückschreiben (0x2E 0x0600) und rücklesen. Scheitert ein Test, bleibt das Ändern gesperrt.
+- Schreiben: nur gleiche Länge, Anzeige der geänderten Bytes, Bestätigungswort, danach Rücklesen; Ergebnis „bestätigt / abgelehnt / unverändert / unklar“; „Sicherung zurückschreiben“. Vor dem Schreiben wird geprüft, dass das Fahrzeug noch zur Sicherung passt.
+- Lange Codierungen werden nach ISO 15765-2 von Hand in CAN-Rahmen zerlegt (ELM327 kann das nicht selbst), mit Beachtung von Flusskontrolle, Blockgröße und Mindestabstand.
+- Grenzen, auf der Seite genannt: kein Werkstattcode, keine Freischaltung (Security Access) – Steuergeräte, die das verlangen, lehnen schon die Probe ab; keine Bedeutung der Bits, keine fertigen Schalter. Über ELM327 an keinem echten Fahrzeug erprobt; getestet gegen ein nachgebautes Steuergerät (auch gesperrt, mit Blockgröße, mit verfälschtem Rücklesen).

@@ -1813,3 +1813,5 @@ a.flow-row:hover, button.flow-row:hover { border-color: var(--border); backgroun
 .obd-chip { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.3rem 0.7rem; border: 1px solid var(--border); border-radius: 999px; font-size: 0.85rem; cursor: pointer; background: var(--surface); }
 .obd-chip.on { border-color: var(--accent); background: var(--accent-bg); }
 .obd-coding { word-break: break-all; max-width: 28rem; font-size: 0.82rem; }
+.vag-write { border: 2px solid var(--danger); border-radius: 12px; padding: 1rem; margin: 1rem 0; display: grid; gap: 0.6rem; }
+.vag-write textarea { width: 100%; }
