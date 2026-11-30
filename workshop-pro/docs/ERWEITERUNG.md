@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.97.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.98.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -477,3 +477,8 @@ Alle 39 Seiten im Browser (Handy hell, Tablet dunkel) geprüft; dazu zwei Code-P
 - Windows-Programm: Auswahl des seriellen Anschlusses (`select-serial-port`: gewählter → einziger → bekannter USB-Seriell-Wandler; sonst Liste in der App).
 - Startseite: neue Aufgabe „Elektro & Fahrzeug“.
 - Getestet gegen einen nachgebauten Adapter; am echten Fahrzeug noch nicht.
+
+## 0.98.0 – Menü nach Gewerken sortiert
+
+- Abschnitte neu: **Haus & Renovierung** (Räume & Mängel, Grundriss, Rundgang, Hausmeister-Plan, Anleitungen, Fehlersuche) · **Holz** (Zuschnitt, Sägen, Bohren, Fräsen, Holzverbindungen, Möbelbau, Werkstückprogramme) · **Boden, Wand & Decke** (Boden & Terrasse, Trockenbau, Unterkonstruktion, Bau & Ausbau) · **Elektro** (Elektro, Elektroprüfung, Internet & Hausnetz) · **Sanitär & Heizung** (Haustechnik, Zählerstände) · **Metall & Fahrzeug** (Metall & Mechanik, Profil biegen, Gewinde & Schrauben, Fahrzeug-Diagnose) · **Geräte, Lager & Betrieb** (Meine Geräte, Festool-Akkus, Inventar, Ausleihe, Lager, Einkauf, Kalkulation, Projekte) · Wissen · System.
+- Reihenfolge innerhalb der Abschnitte fest (`MODULE_ORDER`). Adressen, gespeicherte Daten und Favoriten bleiben unverändert; nur die Einordnung im Menü, in der Brotkrumenzeile und auf der Startseite ändert sich.

@@ -302,9 +302,9 @@ describe('Oberfläche', () => {
     expect(container.querySelectorAll('nav.sidebar ul a')).toHaveLength(MODULES.length);
     expect(container.querySelectorAll('nav.sidebar ul:not([hidden]) a')).toHaveLength(1);
     expect(container.querySelectorAll('.task')).toHaveLength(TASKS.length);
-    fireEvent.click(getByRole('button', { name: /Boden, Wand & Decke/ }));
+    fireEvent.click([...container.querySelectorAll('.task')].find((t) => /Boden, Wand & Decke/.test(t.textContent ?? ''))!);
     expect(container.querySelectorAll('.task-panel .choice')).toHaveLength(5);
-    fireEvent.click(getByRole('button', { name: 'Bau & Technik' }));
+    fireEvent.click(getByRole('button', { name: 'Geräte, Lager & Betrieb' }));
     expect(container.querySelectorAll('nav.sidebar ul:not([hidden]) a').length).toBeGreaterThan(5);
   });
 

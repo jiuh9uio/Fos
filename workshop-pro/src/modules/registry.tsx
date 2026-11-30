@@ -7,7 +7,7 @@ import { Car, Zap, Spline, Rows3, Trophy, Cpu, BookMarked, CalendarCheck, Gauge,
  */
 export type ModuleStatus = 'fertig' | 'teilweise' | 'geplant' | 'system';
 
-export type ModuleSection = 'Start' | 'Haus' | 'Holz & Werkstatt' | 'Bau & Technik' | 'Betrieb' | 'Wissen' | 'System';
+export type ModuleSection = 'Start' | 'Haus & Renovierung' | 'Holz' | 'Boden, Wand & Decke' | 'Elektro' | 'Sanitär & Heizung' | 'Metall & Fahrzeug' | 'Geräte, Lager & Betrieb' | 'Wissen' | 'System';
 
 export interface ModuleDef {
   id: string;
@@ -25,60 +25,60 @@ export interface ModuleDef {
 export const MODULES: ModuleDef[] = [
   { id: 'dashboard', section: 'Start', path: '/', title: 'Start', icon: LayoutDashboard, status: 'system', description: 'Übersicht', component: lazy(() => import('./DashboardPage')) },
   {
-    id: 'zuschnitt', section: 'Holz & Werkstatt', path: '/zuschnitt', title: 'Zuschnitt', icon: Grid2x2, status: 'fertig',
+    id: 'zuschnitt', section: 'Holz', path: '/zuschnitt', title: 'Zuschnitt', icon: Grid2x2, status: 'fertig',
     description: 'Platten- und Leistenzuschnitt optimieren, Verschnitt und Reststücke',
     planned: ['Freies Nesting ohne Guillotine-Beschränkung', 'Direkter PDF-Export (derzeit über den Druckdialog „Als PDF speichern“)'],
     component: lazy(() => import('./cutting/CuttingPage')),
   },
-  { id: 'bohren', section: 'Holz & Werkstatt', path: '/bohren', title: 'Bohren', icon: Drill, status: 'fertig', description: 'Drehzahl, Vorschub, Zeit, Senktiefe, Volumen', component: lazy(() => import('./DrillingPage')) },
+  { id: 'bohren', section: 'Holz', path: '/bohren', title: 'Bohren', icon: Drill, status: 'fertig', description: 'Drehzahl, Vorschub, Zeit, Senktiefe, Volumen', component: lazy(() => import('./DrillingPage')) },
   {
-    id: 'fraesen', section: 'Holz & Werkstatt', path: '/fraesen', title: 'Fräsen', icon: Cog, status: 'fertig', description: 'Drehzahl mit Höchstdrehzahl-Grenze, Zahnvorschub, Zustellung, Fräsertypen',
+    id: 'fraesen', section: 'Holz', path: '/fraesen', title: 'Fräsen', icon: Cog, status: 'fertig', description: 'Drehzahl mit Höchstdrehzahl-Grenze, Zahnvorschub, Zustellung, Fräsertypen',
     component: lazy(() => import('./MillingPage')),
   },
   {
-    id: 'saegen', section: 'Holz & Werkstatt', path: '/saegen', title: 'Sägen', icon: Axe, status: 'fertig', description: 'Schnittgeschwindigkeit, Zähne im Eingriff, Zahnformen, Fugenverlust, Gehrungslängen',
+    id: 'saegen', section: 'Holz', path: '/saegen', title: 'Sägen', icon: Axe, status: 'fertig', description: 'Schnittgeschwindigkeit, Zähne im Eingriff, Zahnformen, Fugenverlust, Gehrungslängen',
     component: lazy(() => import('./SawingPage')),
   },
-  { id: 'profilbiegen', section: 'Holz & Werkstatt', path: '/profil-biegen', title: 'Profil biegen', icon: Spline, status: 'fertig', description: 'L- und U-Profile um die Ecke biegen: Ausklinkung, Biegezone, Zuschnitt, 3D-Ansicht und 1:1-Schablone', component: lazy(() => import('./ProfileBendPage')) },
-  { id: 'programme', section: 'Holz & Werkstatt', path: '/programme', title: 'Werkstückprogramme', icon: ListChecks, status: 'fertig', description: 'Bohrungen, Lochreihen, Nuten, Falze, Taschen: Programme speichern, hochladen, Schritt für Schritt abarbeiten', component: lazy(() => import('./ProgramsPage')) },
-  { id: 'geraete', section: 'Holz & Werkstatt', path: '/geraete', title: 'Meine Geräte', icon: Cpu, status: 'fertig', description: 'Eigene Sägen, Fräsen und Bohrmaschinen mit Grenzwerten für die Gerätevorschläge', component: lazy(() => import('./DevicesPage')) },
+  { id: 'profilbiegen', section: 'Metall & Fahrzeug', path: '/profil-biegen', title: 'Profil biegen', icon: Spline, status: 'fertig', description: 'L- und U-Profile um die Ecke biegen: Ausklinkung, Biegezone, Zuschnitt, 3D-Ansicht und 1:1-Schablone', component: lazy(() => import('./ProfileBendPage')) },
+  { id: 'programme', section: 'Holz', path: '/programme', title: 'Werkstückprogramme', icon: ListChecks, status: 'fertig', description: 'Bohrungen, Lochreihen, Nuten, Falze, Taschen: Programme speichern, hochladen, Schritt für Schritt abarbeiten', component: lazy(() => import('./ProgramsPage')) },
+  { id: 'geraete', section: 'Geräte, Lager & Betrieb', path: '/geraete', title: 'Meine Geräte', icon: Cpu, status: 'fertig', description: 'Eigene Sägen, Fräsen und Bohrmaschinen mit Grenzwerten für die Gerätevorschläge', component: lazy(() => import('./DevicesPage')) },
   {
-    id: 'verbindungen', section: 'Holz & Werkstatt', path: '/holzverbindungen', title: 'Holzverbindungen', icon: Puzzle, status: 'teilweise', description: 'Zinkenrechner mit Zeichnung, Katalog mit 16 Verbindungen',
+    id: 'verbindungen', section: 'Holz', path: '/holzverbindungen', title: 'Holzverbindungen', icon: Puzzle, status: 'teilweise', description: 'Zinkenrechner mit Zeichnung, Katalog mit 16 Verbindungen',
     planned: ['Zeichnungen und Maßrechner für die übrigen Verbindungen (Schlitz und Zapfen, Dübel, Überblattung …)'],
     component: lazy(() => import('./JointsPage')),
   },
   {
-    id: 'gewinde', section: 'Holz & Werkstatt', path: '/gewinde', title: 'Gewinde & Schrauben', icon: Ruler, status: 'fertig', description: 'ISO-Gewinde, Schrauben, Dübel- und Ankerkatalog, Etikettendruck',
+    id: 'gewinde', section: 'Metall & Fahrzeug', path: '/gewinde', title: 'Gewinde & Schrauben', icon: Ruler, status: 'fertig', description: 'ISO-Gewinde, Schrauben, Dübel- und Ankerkatalog, Etikettendruck',
     planned: ['Gewindetoleranzen'],
     component: lazy(() => import('./ThreadsPage')),
   },
   {
-    id: 'moebelbau', section: 'Holz & Werkstatt', path: '/moebelbau', title: 'Möbelbau', icon: Boxes, status: 'fertig', description: 'Korpus mit Zuschnitt- und Einkaufsliste, Schubkästen, Lochreihen, Scharniere',
+    id: 'moebelbau', section: 'Holz', path: '/moebelbau', title: 'Möbelbau', icon: Boxes, status: 'fertig', description: 'Korpus mit Zuschnitt- und Einkaufsliste, Schubkästen, Lochreihen, Scharniere',
     planned: ['Korpusverbinder und Systemzargen (herstellerspezifische Bohrbilder)'],
     component: lazy(() => import('./CabinetPage')),
   },
-  { id: 'boden', section: 'Bau & Technik', path: '/boden', title: 'Boden & Terrasse', icon: LayoutGrid, status: 'fertig', description: 'Grundriss-Planer für Fliesen, Parkett, Laminat und Terrassenplatten mit Materialliste', component: lazy(() => import('./FloorPage')) },
-  { id: 'trockenbau', section: 'Bau & Technik', path: '/trockenbau', title: 'Trockenbau', icon: PanelsTopLeft, status: 'fertig', description: 'Wände und Decken: Einkaufsliste mit Platten, Profilen, Schrauben, Dübeln, Spachtel', component: lazy(() => import('./DrywallPage')) },
-  { id: 'unterkonstruktion', section: 'Bau & Technik', path: '/unterkonstruktion', title: 'Unterkonstruktion', icon: Rows3, status: 'fertig', description: 'Wand verkleiden: vermessen, Latten-Raster mit Skizze, Zuschnitt, Holz in Standardlängen, Dübel und Paneele', component: lazy(() => import('./BattenPage')) },
-  { id: 'haustechnik', section: 'Bau & Technik', path: '/haustechnik', title: 'Haustechnik', icon: Wrench, status: 'fertig', description: 'Sanitär, Heizung, Lüftung, Anzugsmomente, Energie', component: lazy(() => import('./TechnikPage')) },
-  { id: 'elektro', section: 'Bau & Technik', path: '/elektro', title: 'Elektro', icon: Zap, status: 'fertig', description: 'Messwerte prüfen: i. O. / n. i. O. für Installation und Geräte, Elektro-Rechner, Leitungsdimensionierung, Klemmen', component: lazy(() => import('./ElektroPage')) },
-  { id: 'obd', section: 'Bau & Technik', path: '/fahrzeug', title: 'Fahrzeug-Diagnose', icon: Car, status: 'fertig', description: 'OBD2: Fehlerspeicher lesen und verstehen, Live-Werte, Prüfbereitschaft – mit ELM327-Adapter am USB-Anschluss', component: lazy(() => import('./ObdPage')) },
-  { id: 'bau', section: 'Bau & Technik', path: '/bau', title: 'Bau & Ausbau', icon: Hammer, status: 'fertig', description: 'Rohbau, Maler, Fliesen, Dach, Türen und Fenster, Garten', component: lazy(() => import('./BauPage')) },
-  { id: 'metall', section: 'Bau & Technik', path: '/metall', title: 'Metall & Mechanik', icon: Anvil, status: 'fertig', description: 'Profilgewichte, Zerspanung, Schweißen, Mechanik, Hydraulik, Druckluft', component: lazy(() => import('./MetallPage')) },
-  { id: 'rundgang', section: 'Haus', path: '/rundgang', title: 'Rundgang', icon: Footprints, status: 'fertig', description: 'Raum für Raum durchgehen: mit einem Tipp „in Ordnung“ oder Mangel melden – fürs Tablet', component: lazy(() => import('./RundgangPage')) },
-  { id: 'plan', section: 'Haus', path: '/plan', title: 'Hausmeister-Plan', icon: CalendarCheck, status: 'fertig', description: 'Wiederkehrende Aufgaben: heute fällig abhaken, Wochenplan drucken, Vorlagen wie Müll, Heizungsdruck, Außenbereich', component: lazy(() => import('./PlanPage')) },
-  { id: 'raeume', section: 'Haus', path: '/raeume', title: 'Räume & Mängel', icon: DoorOpen, status: 'fertig', description: 'Zimmer und Bereiche, offene Mängel mit passender Anleitung, Material, Kosten, Fotos', component: lazy(() => import('./RoomsPage')) },
-  { id: 'internet', section: 'Haus', path: '/internet', title: 'Internet & Hausnetz', icon: Wifi, status: 'fertig', description: 'Internetverbindung und Ausfallprotokoll, FRITZ!Box, Geräte im Netz, Gäste-WLAN-Aushang (aus dem PMS)', component: lazy(() => import('./InternetPage')) },
-  { id: 'festool', section: 'Holz & Werkstatt', path: '/festool', title: 'Festool-Akkus', icon: BatteryCharging, status: 'fertig', description: 'Ladestand der Festool-Bluetooth-Akkus und Festool-Geräte in der Nähe (Windows-Programm, nur mithören)', component: lazy(() => import('./FestoolPage')) },
-  { id: 'grundriss', section: 'Haus', path: '/grundriss', title: 'Grundriss', icon: DraftingCompass, status: 'fertig', description: 'Etagen zeichnen: Räume mit beliebig vielen Wänden und Winkeln, Maße Wand für Wand, Fläche und Umfang', component: lazy(() => import('./SketchPage')) },
-  { id: 'inventar', section: 'Haus', path: '/inventar', title: 'Inventar & Wartung', icon: ClipboardList, status: 'fertig', description: 'Objekte, Anlagen, Werkzeuge, Messgeräte, Wartungsfristen, QR-Codes', component: lazy(() => import('./InventoryPage')) },
-  { id: 'zaehler', section: 'Haus', path: '/zaehler', title: 'Zählerstände', icon: Gauge, status: 'fertig', description: 'Strom, Wasser, Gas, Wärme, Öl ablesen – Ablese-Runde, Verbrauch je Monat, Vorjahresvergleich, CSV-Export', component: lazy(() => import('./MetersPage')) },
-  { id: 'ausleihe', section: 'Haus', path: '/ausleihe', title: 'Schlüssel & Ausleihe', icon: KeyRound, status: 'fertig', description: 'Schlüssel, Transponder, Werkzeug und Geräte ausgeben und zurücknehmen: wer hat was bis wann, Quittung, Schlüsselbuch', component: lazy(() => import('./LoansPage')) },
-  { id: 'anleitungen', section: 'Haus', path: '/anleitungen', title: 'Arbeitsanleitungen', icon: BookMarked, status: 'fertig', description: 'Tausch- und Renovierungsarbeiten Schritt für Schritt: Sanitär, Heizung, Elektro, Wand, Boden, Türen', component: lazy(() => import('./GuidesPage')) },
-  { id: 'diagnose', section: 'Haus', path: '/diagnose', title: 'Fehlersuche', icon: Stethoscope, status: 'fertig', description: 'Was ist kaputt? Strom, Wasser, Bad, Zimmergeräte, WLAN, Türen – Schritt für Schritt zur Ursache', component: lazy(() => import('./DiagnosisPage')) },
-  { id: 'pruefung', section: 'Haus', path: '/pruefung', title: 'Elektroprüfung', icon: ShieldCheck, status: 'fertig', description: 'Messprotokolle: Sichtprüfung, Messwerte je Stromkreis, Auswertung, Druck', component: lazy(() => import('./InspectionPage')) },
-  { id: 'lager', section: 'Betrieb', path: '/lager', title: 'Material & Lager', icon: Package, status: 'fertig', description: 'Artikel, Bestände, Mindestbestand, Bestellliste', component: lazy(() => import('./StockPage')) },
-  { id: 'kalkulation', section: 'Betrieb', path: '/kalkulation', title: 'Kalkulation', icon: Calculator, status: 'fertig', description: 'Projektkosten, Angebotspreis netto/brutto, Stundensatz', component: lazy(() => import('./CostingPage')) },
+  { id: 'boden', section: 'Boden, Wand & Decke', path: '/boden', title: 'Boden & Terrasse', icon: LayoutGrid, status: 'fertig', description: 'Grundriss-Planer für Fliesen, Parkett, Laminat und Terrassenplatten mit Materialliste', component: lazy(() => import('./FloorPage')) },
+  { id: 'trockenbau', section: 'Boden, Wand & Decke', path: '/trockenbau', title: 'Trockenbau', icon: PanelsTopLeft, status: 'fertig', description: 'Wände und Decken: Einkaufsliste mit Platten, Profilen, Schrauben, Dübeln, Spachtel', component: lazy(() => import('./DrywallPage')) },
+  { id: 'unterkonstruktion', section: 'Boden, Wand & Decke', path: '/unterkonstruktion', title: 'Unterkonstruktion', icon: Rows3, status: 'fertig', description: 'Wand verkleiden: vermessen, Latten-Raster mit Skizze, Zuschnitt, Holz in Standardlängen, Dübel und Paneele', component: lazy(() => import('./BattenPage')) },
+  { id: 'haustechnik', section: 'Sanitär & Heizung', path: '/haustechnik', title: 'Haustechnik', icon: Wrench, status: 'fertig', description: 'Sanitär, Heizung, Lüftung, Anzugsmomente, Energie', component: lazy(() => import('./TechnikPage')) },
+  { id: 'elektro', section: 'Elektro', path: '/elektro', title: 'Elektro', icon: Zap, status: 'fertig', description: 'Messwerte prüfen: i. O. / n. i. O. für Installation und Geräte, Elektro-Rechner, Leitungsdimensionierung, Klemmen', component: lazy(() => import('./ElektroPage')) },
+  { id: 'obd', section: 'Metall & Fahrzeug', path: '/fahrzeug', title: 'Fahrzeug-Diagnose', icon: Car, status: 'fertig', description: 'OBD2: Fehlerspeicher lesen und verstehen, Live-Werte, Prüfbereitschaft – mit ELM327-Adapter am USB-Anschluss', component: lazy(() => import('./ObdPage')) },
+  { id: 'bau', section: 'Boden, Wand & Decke', path: '/bau', title: 'Bau & Ausbau', icon: Hammer, status: 'fertig', description: 'Rohbau, Maler, Fliesen, Dach, Türen und Fenster, Garten', component: lazy(() => import('./BauPage')) },
+  { id: 'metall', section: 'Metall & Fahrzeug', path: '/metall', title: 'Metall & Mechanik', icon: Anvil, status: 'fertig', description: 'Profilgewichte, Zerspanung, Schweißen, Mechanik, Hydraulik, Druckluft', component: lazy(() => import('./MetallPage')) },
+  { id: 'rundgang', section: 'Haus & Renovierung', path: '/rundgang', title: 'Rundgang', icon: Footprints, status: 'fertig', description: 'Raum für Raum durchgehen: mit einem Tipp „in Ordnung“ oder Mangel melden – fürs Tablet', component: lazy(() => import('./RundgangPage')) },
+  { id: 'plan', section: 'Haus & Renovierung', path: '/plan', title: 'Hausmeister-Plan', icon: CalendarCheck, status: 'fertig', description: 'Wiederkehrende Aufgaben: heute fällig abhaken, Wochenplan drucken, Vorlagen wie Müll, Heizungsdruck, Außenbereich', component: lazy(() => import('./PlanPage')) },
+  { id: 'raeume', section: 'Haus & Renovierung', path: '/raeume', title: 'Räume & Mängel', icon: DoorOpen, status: 'fertig', description: 'Zimmer und Bereiche, offene Mängel mit passender Anleitung, Material, Kosten, Fotos', component: lazy(() => import('./RoomsPage')) },
+  { id: 'internet', section: 'Elektro', path: '/internet', title: 'Internet & Hausnetz', icon: Wifi, status: 'fertig', description: 'Internetverbindung und Ausfallprotokoll, FRITZ!Box, Geräte im Netz, Gäste-WLAN-Aushang (aus dem PMS)', component: lazy(() => import('./InternetPage')) },
+  { id: 'festool', section: 'Geräte, Lager & Betrieb', path: '/festool', title: 'Festool-Akkus', icon: BatteryCharging, status: 'fertig', description: 'Ladestand der Festool-Bluetooth-Akkus und Festool-Geräte in der Nähe (Windows-Programm, nur mithören)', component: lazy(() => import('./FestoolPage')) },
+  { id: 'grundriss', section: 'Haus & Renovierung', path: '/grundriss', title: 'Grundriss', icon: DraftingCompass, status: 'fertig', description: 'Etagen zeichnen: Räume mit beliebig vielen Wänden und Winkeln, Maße Wand für Wand, Fläche und Umfang', component: lazy(() => import('./SketchPage')) },
+  { id: 'inventar', section: 'Geräte, Lager & Betrieb', path: '/inventar', title: 'Inventar & Wartung', icon: ClipboardList, status: 'fertig', description: 'Objekte, Anlagen, Werkzeuge, Messgeräte, Wartungsfristen, QR-Codes', component: lazy(() => import('./InventoryPage')) },
+  { id: 'zaehler', section: 'Sanitär & Heizung', path: '/zaehler', title: 'Zählerstände', icon: Gauge, status: 'fertig', description: 'Strom, Wasser, Gas, Wärme, Öl ablesen – Ablese-Runde, Verbrauch je Monat, Vorjahresvergleich, CSV-Export', component: lazy(() => import('./MetersPage')) },
+  { id: 'ausleihe', section: 'Geräte, Lager & Betrieb', path: '/ausleihe', title: 'Schlüssel & Ausleihe', icon: KeyRound, status: 'fertig', description: 'Schlüssel, Transponder, Werkzeug und Geräte ausgeben und zurücknehmen: wer hat was bis wann, Quittung, Schlüsselbuch', component: lazy(() => import('./LoansPage')) },
+  { id: 'anleitungen', section: 'Haus & Renovierung', path: '/anleitungen', title: 'Arbeitsanleitungen', icon: BookMarked, status: 'fertig', description: 'Tausch- und Renovierungsarbeiten Schritt für Schritt: Sanitär, Heizung, Elektro, Wand, Boden, Türen', component: lazy(() => import('./GuidesPage')) },
+  { id: 'diagnose', section: 'Haus & Renovierung', path: '/diagnose', title: 'Fehlersuche', icon: Stethoscope, status: 'fertig', description: 'Was ist kaputt? Strom, Wasser, Bad, Zimmergeräte, WLAN, Türen – Schritt für Schritt zur Ursache', component: lazy(() => import('./DiagnosisPage')) },
+  { id: 'pruefung', section: 'Elektro', path: '/pruefung', title: 'Elektroprüfung', icon: ShieldCheck, status: 'fertig', description: 'Messprotokolle: Sichtprüfung, Messwerte je Stromkreis, Auswertung, Druck', component: lazy(() => import('./InspectionPage')) },
+  { id: 'lager', section: 'Geräte, Lager & Betrieb', path: '/lager', title: 'Material & Lager', icon: Package, status: 'fertig', description: 'Artikel, Bestände, Mindestbestand, Bestellliste', component: lazy(() => import('./StockPage')) },
+  { id: 'kalkulation', section: 'Geräte, Lager & Betrieb', path: '/kalkulation', title: 'Kalkulation', icon: Calculator, status: 'fertig', description: 'Projektkosten, Angebotspreis netto/brutto, Stundensatz', component: lazy(() => import('./CostingPage')) },
   { id: 'assistent', section: 'Wissen', path: '/assistent', title: 'KI-Assistent', icon: Bot, status: 'fertig', description: 'Fragen in normaler Sprache; rechnet mit den Rechnern der App (eigener API-Schlüssel nötig)', component: lazy(() => import('./AssistantPage')) },
   { id: 'nachschlagen', section: 'Wissen', path: '/nachschlagen', title: 'Nachschlagen', icon: Globe, status: 'fertig', description: 'Gerätesuche (Anleitung, Ersatzteile, Fehler), Websuche, eigene Werte-Datenbank mit Quellen', component: lazy(() => import('./LookupPage')) },
   { id: 'geometrie', section: 'Wissen', path: '/geometrie', title: 'Geometrie', icon: Shapes, status: 'fertig', description: 'Flächen, Körper, Winkel, Gehrung, Schifter, Gewicht, Einheiten', component: lazy(() => import('./GeometryPage')) },
@@ -90,15 +90,17 @@ export const MODULES: ModuleDef[] = [
     id: 'normen', section: 'Wissen', path: '/normen', title: 'Normen & Tabellen', icon: BookOpen, status: 'fertig', description: 'Normenverzeichnis als Wegweiser, Werkstatt-Tabellen',
     component: lazy(() => import('./NormsPage')),
   },
-  { id: 'einkauf', section: 'Betrieb', path: '/einkauf', title: 'Einkaufszettel', icon: ShoppingCart, status: 'fertig', description: 'Einkaufslisten aus allen Modulen gesammelt, abhaken, drucken, teilen', component: lazy(() => import('./ShoppingPage')) },
-  { id: 'projekte', section: 'Betrieb', path: '/projekte', title: 'Projektverwaltung', icon: FolderKanban, status: 'system', description: 'Projekte, gespeicherte Berechnungen, Export und Import', component: lazy(() => import('./ProjectsPage')) },
+  { id: 'einkauf', section: 'Geräte, Lager & Betrieb', path: '/einkauf', title: 'Einkaufszettel', icon: ShoppingCart, status: 'fertig', description: 'Einkaufslisten aus allen Modulen gesammelt, abhaken, drucken, teilen', component: lazy(() => import('./ShoppingPage')) },
+  { id: 'projekte', section: 'Geräte, Lager & Betrieb', path: '/projekte', title: 'Projektverwaltung', icon: FolderKanban, status: 'system', description: 'Projekte, gespeicherte Berechnungen, Export und Import', component: lazy(() => import('./ProjectsPage')) },
   { id: 'favoriten', section: 'System', path: '/favoriten', title: 'Favoriten', icon: Star, status: 'system', description: 'Häufig genutzte Rechner', component: lazy(() => import('./FavoritesPage')) },
   { id: 'erfolge', section: 'System', path: '/erfolge', title: 'Erfolge', icon: Trophy, status: 'system', description: 'Punkte, Stufen, Serie und Abzeichen', component: lazy(() => import('../ui/ProgressWidgets')) },
   { id: 'einstellungen', section: 'System', path: '/einstellungen', title: 'Einstellungen', icon: Settings, status: 'system', description: 'Darstellung, Einheiten, Daten', component: lazy(() => import('./SettingsPage')) },
 ];
 
-const SECTION_ORDER: ModuleSection[] = ['Start', 'Haus', 'Holz & Werkstatt', 'Bau & Technik', 'Betrieb', 'Wissen', 'System'];
-MODULES.sort((a, b) => SECTION_ORDER.indexOf(a.section) - SECTION_ORDER.indexOf(b.section));
+/** Sortierung nach Gewerk: oben Haus und Renovierung, dann je Gewerk ein Abschnitt, unten Betrieb und Wissen. */
+const SECTION_ORDER: ModuleSection[] = ['Start', 'Haus & Renovierung', 'Holz', 'Boden, Wand & Decke', 'Elektro', 'Sanitär & Heizung', 'Metall & Fahrzeug', 'Geräte, Lager & Betrieb', 'Wissen', 'System'];
+const MODULE_ORDER = ['raeume', 'grundriss', 'rundgang', 'plan', 'anleitungen', 'diagnose', 'zuschnitt', 'saegen', 'bohren', 'fraesen', 'verbindungen', 'moebelbau', 'programme', 'boden', 'trockenbau', 'unterkonstruktion', 'bau', 'elektro', 'pruefung', 'internet', 'haustechnik', 'zaehler', 'metall', 'profilbiegen', 'gewinde', 'obd', 'geraete', 'festool', 'inventar', 'ausleihe', 'lager', 'einkauf', 'kalkulation', 'projekte'];
+MODULES.sort((a, b) => SECTION_ORDER.indexOf(a.section) - SECTION_ORDER.indexOf(b.section) || MODULE_ORDER.indexOf(a.id) - MODULE_ORDER.indexOf(b.id));
 export const SECTIONS = SECTION_ORDER;
 
 export const CALC_MODULES = MODULES.filter((m) => m.status !== 'system' || m.id === 'projekte');
