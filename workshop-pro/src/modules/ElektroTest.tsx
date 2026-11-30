@@ -19,7 +19,7 @@ const fill = <T extends object>(d: T, raw: unknown): T => {
 };
 
 const TEXT: Record<IoVerdict, string> = { io: 'i. O.', nio: 'n. i. O.', offen: 'offen' };
-function Badge({ v, big }: { v: IoVerdict; big?: boolean }) {
+export function Badge({ v, big }: { v: IoVerdict; big?: boolean }) {
   const Icon = v === 'io' ? CircleCheck : v === 'nio' ? CircleX : CircleHelp;
   return <span className={`io-badge ${v} ${big ? 'big' : ''}`} data-io={v}><Icon size={big ? 26 : 16} /> {TEXT[v]}</span>;
 }

@@ -32,6 +32,8 @@ export interface InstallInput {
   u0: number; zsFactor: number;
   /** RCD-Bemessungsfehlerstrom in mA; 0 = kein RCD */ rcdRated: number;
   dropMax: number;
+  /** abweichende Grenzwerte (Messprotokoll); leer = Vorgabe */
+  risoMin?: number; rcdTimeMax?: number;
   /** Messwerte; NaN = nicht gemessen */
   rpe: number; riso: number; zs: number; rcdTime: number; rcdCurrent: number; touch: number; ra: number; voltage: number; drop: number;
 }
@@ -39,7 +41,8 @@ export const INSTALL_DEFAULTS: InstallInput = { circuit: 'normal', characteristi
 const TRIP = { B: 5, C: 10, D: 20 } as const;
 
 export function checkInstall(i: InstallInput): IoRow[] {
-  const risoMin = i.circuit === 'selv' ? 0.5 : 1;
+  const risoMin = isNum(i.risoMin ?? NaN) ? i.risoMin! : i.circuit === 'selv' ? 0.5 : 1;
+  const tMax = isNum(i.rcdTimeMax ?? NaN) ? i.rcdTimeMax! : 300;
   const zsLimit = isNum(i.rated) && i.rated > 0 && i.u0 > 0 && i.zsFactor > 0 ? (i.zsFactor * i.u0) / (TRIP[i.characteristic] * i.rated) : NaN;
   const hasRcd = isNum(i.rcdRated) && i.rcdRated > 0;
   const raLimit = hasRcd ? 50 / (i.rcdRated / 1000) : NaN;
@@ -51,7 +54,7 @@ export function checkInstall(i: InstallInput): IoRow[] {
     { key: 'drop', label: 'Spannungsfall', verdict: judge(i.drop, (v) => v >= 0 && v <= i.dropMax + 1e-9), measured: isNum(i.drop) ? `${f(i.drop, 1)} %` : '–', limit: `≤ ${f(i.dropMax, 1)} %`, source: 'üblich 3 % hinter dem Zähler (DIN 18015-1) – einstellbar' },
   ];
   if (hasRcd) rows.push(
-    { key: 'rcdTime', label: 'RCD-Auslösezeit', verdict: judge(i.rcdTime, (v) => v > 0 && v <= 300), measured: isNum(i.rcdTime) ? `${f(i.rcdTime, 0)} ms` : '–', limit: '≤ 300 ms', source: S_ANLAGE, note: 'Bei einfachem Bemessungsfehlerstrom, unverzögerter RCD. Selektive RCD (S) haben andere Werte.' },
+    { key: 'rcdTime', label: 'RCD-Auslösezeit', verdict: judge(i.rcdTime, (v) => v > 0 && v <= tMax), measured: isNum(i.rcdTime) ? `${f(i.rcdTime, 0)} ms` : '–', limit: `≤ ${f(tMax, 0)} ms`, source: S_ANLAGE, note: 'Bei einfachem Bemessungsfehlerstrom, unverzögerter RCD. Selektive RCD (S) haben andere Werte.' },
     { key: 'rcdCurrent', label: 'RCD-Auslösestrom', verdict: judge(i.rcdCurrent, (v) => v > 0.5 * i.rcdRated && v <= i.rcdRated + 1e-9), measured: isNum(i.rcdCurrent) ? `${f(i.rcdCurrent, 1)} mA` : '–', limit: `über ${f(0.5 * i.rcdRated, 1)} bis ${f(i.rcdRated, 0)} mA`, source: S_ANLAGE },
     { key: 'touch', label: 'Berührungsspannung', verdict: judge(i.touch, (v) => v >= 0 && v <= 50), measured: isNum(i.touch) ? `${f(i.touch, 1)} V` : '–', limit: '≤ 50 V', source: S_ANLAGE },
     { key: 'ra', label: 'Erdungswiderstand (nur TT-System)', verdict: judge(i.ra, (v) => v > 0 && v <= raLimit + 1e-9), measured: isNum(i.ra) ? `${f(i.ra, 0)} Ω` : '–', limit: `≤ ${f(raLimit, 0)} Ω`, source: S_ANLAGE, note: `50 V / ${f(i.rcdRated, 0)} mA` },

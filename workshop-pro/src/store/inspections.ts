@@ -63,7 +63,7 @@ export function duplicateInspection(id: string): Inspection | null {
   const copy: Inspection = {
     ...structuredClone(src), id: uid('prf'), title: `${src.title} (neu)`, date: today(), kind: 'wiederholung', result: '', notes: '',
     visual: src.visual.map((v) => ({ ...v, id: uid('sp'), state: '' as const })),
-    circuits: src.circuits.map((c) => ({ ...c, id: uid('sk'), rpe: NaN, riso: NaN, zs: NaN, rcdTime: NaN, rcdCurrent: NaN })),
+    circuits: src.circuits.map((c) => ({ ...c, id: uid('sk'), rpe: NaN, riso: NaN, zs: NaN, rcdTime: NaN, rcdCurrent: NaN, touch: NaN, voltage: NaN, drop: NaN, ra: NaN, polarity: '' as const, rcdButton: '' as const, funktion: '' as const })),
   };
   inspectionStore.set((l) => [copy, ...l]);
   return copy;

@@ -1753,3 +1753,15 @@ a.flow-row:hover, button.flow-row:hover { border-color: var(--border); backgroun
 .io-badge.big { font-size: 1.25rem; padding: 0.4rem 0.9rem; }
 .io-total { display: flex; align-items: center; gap: 0.9rem; flex-wrap: wrap; margin: 0 0 1rem; }
 .io-table td { vertical-align: top; }
+
+/* Geführte Prüfung im Messprotokoll */
+.guided-check { border: 1px solid var(--border); border-radius: 12px; padding: 1rem; margin: 1rem 0; background: var(--surface-2); }
+.guided-steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.9rem; }
+.guided-steps > li { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 0.8rem 1rem; }
+.guided-steps h4 { margin: 0 0 0.3rem; display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+.live-tag { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.75rem; font-weight: 600; padding: 0.1rem 0.5rem; border-radius: 999px; }
+.live-tag.on { color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, transparent); }
+.live-tag.off { color: var(--ok); background: color-mix(in srgb, var(--ok) 10%, transparent); }
+.guided-row { display: grid; grid-template-columns: minmax(10rem, 16rem) minmax(7rem, auto) auto; gap: 0.5rem 1rem; align-items: end; margin-top: 0.6rem; }
+.guided-row .guided-note { grid-column: 1 / -1; }
+.guided-row .io-badge { justify-self: start; }

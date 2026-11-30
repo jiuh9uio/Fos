@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.94.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.95.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -456,3 +456,9 @@ Alle 39 Seiten im Browser (Handy hell, Tablet dunkel) geprüft; dazu zwei Code-P
   - Installation: Schutzleiter (Praxis-Richtwert ≤ 1 Ω, als solcher gekennzeichnet), Isolationswiderstand (≥ 1 MΩ, SELV/PELV ≥ 0,5 MΩ), Schleifenimpedanz (Faktor · U0 / (k · In)), Netzspannung 230 V ± 10 %, Spannungsfall (einstellbar, Vorgabe 3 %), RCD-Zeit ≤ 300 ms, RCD-Strom 50–100 %, Berührungsspannung ≤ 50 V, Erdungswiderstand TT ≤ 50 V / I_Δn.
   - Gerät: Schutzklasse I/II/III, Sichtprüfung, Schutzleiterwiderstand nach Leitungslänge (0,3 Ω bis 5 m, + 0,1 Ω je 7,5 m, höchstens 1 Ω), Isolationswiderstand (1 / 0,3 mit Heizelementen / 2 / 0,25 MΩ), Schutzleiterstrom ≤ 3,5 mA (Heizgeräte über 3,5 kW: 1 mA je kW, höchstens 10 mA), Berührungsstrom ≤ 0,5 mA, Funktionsprüfung.
 - Die Grenzwerte sind verbreitete Werte der Prüfpraxis (DIN VDE 0100-600, DIN EN 50678/50699) und **nicht am Normtext geprüft**; die Seite sagt das und beurteilt weder Anlage noch Gerät.
+
+## 0.95.0 – Messprotokoll mit geführter Prüfung je Stromkreis
+
+- Für Prüfer ohne Installationstester mit automatischer Auswertung: Knopf **„Geführt“** je Stromkreis (`guideSteps`, `circuitVerdict` in `calc/inspection.ts`). Sechs Schritte in Prüfreihenfolge – spannungsfrei: Schutzleiter, Isolationswiderstand; unter Spannung: Spannung/Polarität, Schleifenimpedanz (+ Spannungsfall), RCD (Prüftaste, Zeit, Strom, Berührungsspannung; im TT-System Erdungswiderstand), Funktion – jeweils mit kurzer Messanleitung, berechnetem Grenzwert und sofortigem i. O. / n. i. O.
+- Dieselbe Grenzwert-Logik wie im Schnelltest (`checkInstall`), mit den im Protokoll eingestellten Grenzwerten. Neue Felder je Stromkreis (Spannung, Spannungsfall, Berührungsspannung, Erdungswiderstand, Polarität, Prüftaste, Funktion); ältere Protokolle bleiben gültig.
+- Gesamtergebnis je Stromkreis (i. O. erst, wenn alle Pflichtschritte vorliegen), im Ausdruck als Spalte „Ergebnis“ plus Zeile mit den weiteren Prüfschritten; Vorschlag für die Gesamtbeurteilung zum Übernehmen – das Urteil bleibt beim Prüfer.
