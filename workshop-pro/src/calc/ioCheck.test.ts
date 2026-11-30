@@ -42,3 +42,24 @@ describe('Elektro-Schnelltest', () => {
     expect(row(checkDevice({ ...DEVICE_DEFAULTS, visual: false }), 'visual').verdict).toBe('nio');
   });
 });
+
+import { checkSimple, SIMPLE_DEFAULTS, NOT_POSSIBLE } from './ioCheck';
+describe('Vereinfachte Prüfung mit Spannungsprüfer und Multimeter', () => {
+  const all = (i: Parameters<typeof checkSimple>[0]) => checkSimple(i).flatMap((s) => s.rows);
+  it('Schritte: erst spannungsfrei; Drehstrom und RCD nur wenn gewählt', () => {
+    expect(checkSimple(SIMPLE_DEFAULTS).map((s) => s.key)).toEqual(['frei', 'pe', 'spannung', 'polaritaet', 'rcd', 'last', 'funktion']);
+    expect(checkSimple({ ...SIMPLE_DEFAULTS, threePhase: true, hasRcd: false }).map((s) => s.key)).toEqual(['frei', 'pe', 'spannung', 'polaritaet', 'drehfeld', 'last', 'funktion']);
+    expect(NOT_POSSIBLE.length).toBe(5);
+  });
+  it('Spannungsfall aus zwei Messungen: 231 V → 226 V = 2,2 % i. O.; 231 → 220 = 4,8 % n. i. O.', () => {
+    const ok = all({ ...SIMPLE_DEFAULTS, uIdle: 231, uLoad: 226 }).find((r) => r.key === 'drop')!;
+    expect(ok.measured).toBe('2,2 % (5 V)');
+    expect(ok.verdict).toBe('io');
+    expect(all({ ...SIMPLE_DEFAULTS, uIdle: 231, uLoad: 220 }).find((r) => r.key === 'drop')!.verdict).toBe('nio');
+  });
+  it('Spannungen und Ja/Nein-Schritte', () => {
+    const r = all({ ...SIMPLE_DEFAULTS, threePhase: true, uLN: 232, uLPE: 120, uLL: 400, free: 'io', nPE: 'nio' });
+    const v = (k: string) => r.find((x) => x.key === k)!.verdict;
+    expect([v('uLN'), v('uLPE'), v('uLL'), v('free'), v('nPE'), v('polarity')]).toEqual(['io', 'nio', 'io', 'io', 'nio', 'offen']);
+  });
+});

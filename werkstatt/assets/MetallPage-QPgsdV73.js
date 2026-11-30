@@ -1,1 +1,0 @@
-export{C as default}from"./index-BVT7Sw7-.js";

@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.95.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.96.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -462,3 +462,9 @@ Alle 39 Seiten im Browser (Handy hell, Tablet dunkel) geprüft; dazu zwei Code-P
 - Für Prüfer ohne Installationstester mit automatischer Auswertung: Knopf **„Geführt“** je Stromkreis (`guideSteps`, `circuitVerdict` in `calc/inspection.ts`). Sechs Schritte in Prüfreihenfolge – spannungsfrei: Schutzleiter, Isolationswiderstand; unter Spannung: Spannung/Polarität, Schleifenimpedanz (+ Spannungsfall), RCD (Prüftaste, Zeit, Strom, Berührungsspannung; im TT-System Erdungswiderstand), Funktion – jeweils mit kurzer Messanleitung, berechnetem Grenzwert und sofortigem i. O. / n. i. O.
 - Dieselbe Grenzwert-Logik wie im Schnelltest (`checkInstall`), mit den im Protokoll eingestellten Grenzwerten. Neue Felder je Stromkreis (Spannung, Spannungsfall, Berührungsspannung, Erdungswiderstand, Polarität, Prüftaste, Funktion); ältere Protokolle bleiben gültig.
 - Gesamtergebnis je Stromkreis (i. O. erst, wenn alle Pflichtschritte vorliegen), im Ausdruck als Spalte „Ergebnis“ plus Zeile mit den weiteren Prüfschritten; Vorschlag für die Gesamtbeurteilung zum Übernehmen – das Urteil bleibt beim Prüfer.
+
+## 0.96.0 – Vereinfachtes Prüfprotokoll: nur Multimeter + zweipoliger Spannungsprüfer
+
+- Dritter Reiter im Elektro-Schnelltest (`checkSimple`, `ElektroSimple.tsx`): geführt in sieben Schritten mit Angabe des Geräts je Schritt – Spannungsfreiheit, Schutzleiter-Durchgang (Multimeter, nur orientierend, Richtwert ≤ 1 Ω), Spannungen L–N / L–PE (207–253 V) und N–PE, Polarität, optional Drehstrom (360–440 V, Rechtsdrehfeld), RCD (Prüftaste, Auslösung über Lasttaste des Spannungsprüfers), Spannungsfall aus zwei Spannungsmessungen ohne/mit Last, Funktion.
+- Kopfdaten (Objekt, Stromkreis, Datum, Prüfer, Geräte), Ergebnis-Tabelle und Unterschriftszeile zum Drucken.
+- Ehrlich über die Grenzen: Liste „Mit diesen Geräten nicht geprüft“ (Isolationswiderstand, Schleifenimpedanz, RCD-Zeit/-Strom, normgerechte Schutzleitermessung, Erdungswiderstand) steht auf der Seite und im Ausdruck; das Protokoll ersetzt keine Prüfung nach DIN VDE 0100-600.

@@ -42,3 +42,22 @@ describe('Elektro als eigenes Modul', () => {
     expect(container.querySelector('[data-io-total]')!.getAttribute('data-io-total')).toBe('nio');
   });
 });
+
+describe('Vereinfachtes Protokoll: nur Multimeter + Spannungsprüfer', () => {
+  it('Schritte ausfüllen, Spannungsfall wird gerechnet, fehlende Messungen stehen dabei', () => {
+    const { container, getByRole, getByLabelText } = render(<MemoryRouter initialEntries={['/elektro']}><ElektroPage /></MemoryRouter>);
+    fireEvent.click(getByRole('tab', { name: 'Nur Multimeter + Spannungsprüfer' }));
+    expect(container.querySelectorAll('[data-simple] [data-step]').length).toBe(7);
+    expect(container.querySelector('[data-not-possible]')!.textContent).toMatch(/Isolationswiderstand.*Schleifenimpedanz/);
+    fireEvent.change(getByLabelText('Spannungsfrei festgestellt'), { target: { value: 'io' } });
+    type(getByLabelText('Spannung L–N'), '231');
+    type(getByLabelText('Spannung ohne Last'), '231');
+    type(getByLabelText('Spannung mit Last'), '226');
+    expect(container.querySelector('[data-check="drop"] [data-io]')!.getAttribute('data-io')).toBe('io');
+    expect(container.querySelector('[data-io-total]')!.getAttribute('data-io-total')).toBe('io');
+    type(getByLabelText('Spannung L–PE'), '90');
+    expect(container.querySelector('[data-io-total]')!.getAttribute('data-io-total')).toBe('nio');
+    fireEvent.click(getByLabelText('Drehstrom (400 V)'));
+    expect(container.querySelector('[data-step="drehfeld"]')).not.toBeNull();
+  });
+});

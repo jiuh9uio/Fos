@@ -1765,3 +1765,5 @@ a.flow-row:hover, button.flow-row:hover { border-color: var(--border); backgroun
 .guided-row { display: grid; grid-template-columns: minmax(10rem, 16rem) minmax(7rem, auto) auto; gap: 0.5rem 1rem; align-items: end; margin-top: 0.6rem; }
 .guided-row .guided-note { grid-column: 1 / -1; }
 .guided-row .io-badge { justify-self: start; }
+.tool-tag { font-size: 0.75rem; font-weight: 600; padding: 0.1rem 0.5rem; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
+.drop-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }

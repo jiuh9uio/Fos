@@ -91,3 +91,35 @@ export function checkDevice(d: DeviceInput): IoRow[] {
   rows.push({ key: 'funktion', label: 'Funktionsprüfung', verdict: yn(d.funktion), measured: d.funktion === null ? '–' : d.funktion ? 'in Ordnung' : 'gestört', limit: 'Gerät arbeitet bestimmungsgemäß', source: S_GERAET });
   return rows;
 }
+
+/**
+ * Vereinfachte Prüfung nur mit zweipoligem Spannungsprüfer (z. B. Duspol) und Multimeter.
+ * Deckt ab, was diese beiden Geräte hergeben – Isolationswiderstand, Schleifenimpedanz, RCD-Auslösezeit und
+ * -strom sowie die normgerechte niederohmige Schutzleitermessung (Prüfstrom ≥ 200 mA) sind damit NICHT möglich.
+ */
+export type Yn = '' | 'io' | 'nio';
+export interface SimpleInput {
+  threePhase: boolean; hasRcd: boolean; dropMax: number;
+  free: Yn; rpe: number; uLN: number; uLPE: number; nPE: Yn; polarity: Yn; uLL: number; field: Yn;
+  rcdButton: Yn; rcdLoad: Yn; uIdle: number; uLoad: number; funktion: Yn;
+}
+export const SIMPLE_DEFAULTS: SimpleInput = { threePhase: false, hasRcd: true, dropMax: 3, free: '', rpe: NaN, uLN: NaN, uLPE: NaN, nPE: '', polarity: '', uLL: NaN, field: '', rcdButton: '', rcdLoad: '', uIdle: NaN, uLoad: NaN, funktion: '' };
+export interface SimpleStep { key: string; title: string; tool: 'Spannungsprüfer' | 'Multimeter' | 'beide' | '–'; how: string; live: boolean; rows: IoRow[] }
+export const NOT_POSSIBLE = ['Isolationswiderstand (braucht 500 V Prüfspannung)', 'Schleifenimpedanz / Kurzschlussstrom (Abschaltbedingung)', 'RCD-Auslösezeit und Auslösestrom', 'Schutzleiter normgerecht niederohmig (Prüfstrom mindestens 200 mA)', 'Erdungswiderstand'];
+
+const S_EINFACH = 'vereinfachte Prüfung – ersetzt keine Messung nach DIN VDE 0100-600';
+export function checkSimple(i: SimpleInput): SimpleStep[] {
+  const yn = (key: string, label: string, v: Yn, limit: string, note?: string): IoRow => ({ key, label, verdict: (v || 'offen') as IoVerdict, measured: v === 'io' ? 'in Ordnung' : v === 'nio' ? 'nicht in Ordnung' : '–', limit, source: S_EINFACH, note });
+  const volt = (key: string, label: string, v: number, lo: number, hi: number): IoRow => ({ key, label, verdict: judge(v, (x) => x >= lo && x <= hi), measured: isNum(v) ? `${f(v, 0)} V` : '–', limit: `${lo} … ${hi} V`, source: 'Nennspannung ± 10 % (Netznorm DIN EN 50160)' });
+  const drop = isNum(i.uIdle) && isNum(i.uLoad) && i.uIdle > 0 ? ((i.uIdle - i.uLoad) / i.uIdle) * 100 : NaN;
+  return [
+    { key: 'frei', tool: 'Spannungsprüfer', live: false, title: 'Freischalten und Spannungsfreiheit', how: 'Sicherung aus, gegen Wiedereinschalten sichern. Spannungsprüfer zuerst an einer sicher spannungsführenden Stelle testen, dann allpolig prüfen: L–N, L–PE, N–PE. Danach den Prüfer noch einmal an der spannungsführenden Stelle testen.', rows: [yn('free', 'Spannungsfrei festgestellt', i.free, 'keine Spannung an L, N, PE')] },
+    { key: 'pe', tool: 'Multimeter', live: false, title: 'Schutzleiter durchgängig', how: 'Spannungsfrei. Multimeter auf Widerstand (Ω), Messleitungen kurzschließen und den angezeigten Wert abziehen. Von der Schutzleiterschiene im Verteiler zum Schutzkontakt der entferntesten Steckdose messen (lange Messleitung oder N/PE am Ende brücken und zurückmessen – dann den Wert halbieren).', rows: [{ key: 'rpe', label: 'Schutzleiter-Widerstand', verdict: judge(i.rpe, (v) => v >= 0 && v <= 1), measured: isNum(i.rpe) ? `${f(i.rpe)} Ω` : '–', limit: '≤ 1 Ω', source: 'Praxis-Richtwert – nur orientierend', note: 'Ein Multimeter misst mit sehr kleinem Strom. Lose oder korrodierte Klemmstellen fallen damit nicht sicher auf – das zeigt erst die Messung mit mindestens 200 mA.' }] },
+    { key: 'spannung', tool: 'beide', live: true, title: 'Spannungen', how: 'Einschalten. Mit dem Multimeter (Bereich Wechselspannung, mindestens CAT III 300 V) L–N und L–PE messen. Mit dem Spannungsprüfer N–PE prüfen: es darf nichts anzeigen.', rows: [volt('uLN', 'Spannung L–N', i.uLN, 207, 253), volt('uLPE', 'Spannung L–PE', i.uLPE, 207, 253), yn('nPE', 'N–PE ohne Spannung', i.nPE, 'Spannungsprüfer zeigt nichts an', 'Zeigt L–PE keine oder deutlich weniger Spannung als L–N, ist der Schutzleiter unterbrochen oder hochohmig.')] },
+    { key: 'polaritaet', tool: 'Spannungsprüfer', live: true, title: 'Polarität', how: 'Einpolige Schalter und Sicherungen müssen den Außenleiter (L) schalten: bei ausgeschaltetem Schalter am Leuchtenanschluss gegen PE prüfen – es darf keine Spannung anliegen. An der Lampenfassung liegt L am Fußkontakt.', rows: [yn('polarity', 'Außenleiter wird geschaltet', i.polarity, 'ausgeschaltet keine Spannung gegen PE')] },
+    ...(i.threePhase ? [{ key: 'drehfeld', tool: 'beide' as const, live: true, title: 'Drehstrom', how: 'Zwischen den Außenleitern messen (L1–L2, L2–L3, L1–L3) und den kleinsten bzw. auffälligsten Wert eintragen. Drehfeld mit der Drehfeldanzeige des Spannungsprüfers prüfen.', rows: [volt('uLL', 'Spannung zwischen den Außenleitern', i.uLL, 360, 440), yn('field', 'Rechtsdrehfeld', i.field, 'Anzeige „rechts“ (R)')] }] : []),
+    ...(i.hasRcd ? [{ key: 'rcd', tool: 'Spannungsprüfer' as const, live: true, title: 'Fehlerstromschutzschalter (RCD)', how: 'Prüftaste am RCD drücken – er muss auslösen. Wieder einschalten. Dann mit dem Spannungsprüfer an der Steckdose zwischen L und PE die Lasttaste(n) drücken: ein 30-mA-RCD muss auslösen (Bedienungsanleitung des Prüfers beachten).', rows: [yn('rcdButton', 'Prüftaste löst aus', i.rcdButton, 'RCD schaltet ab'), yn('rcdLoad', 'Auslösung über Lasttaste L–PE', i.rcdLoad, 'RCD schaltet ab', 'Zeigt nur, dass der RCD auf einen Fehlerstrom über den Schutzleiter reagiert – nicht, wie schnell und bei welchem Strom.')] }] : []),
+    { key: 'last', tool: 'Multimeter', live: true, title: 'Spannungsfall unter Last', how: 'An der entferntesten Steckdose die Spannung L–N ohne Last messen, dann mit einem kräftigen Verbraucher am selben Stromkreis (z. B. Heizlüfter 2 kW) noch einmal. Die App rechnet den Abfall in Prozent.', rows: [{ key: 'drop', label: 'Spannungsfall', verdict: judge(drop, (v) => v <= i.dropMax + 1e-9), measured: isNum(drop) ? `${f(Math.max(0, drop), 1)} % (${f(i.uIdle - i.uLoad, 1)} V)` : '–', limit: `≤ ${f(i.dropMax, 1)} %`, source: 'üblich 3 % hinter dem Zähler (DIN 18015-1) – einstellbar', note: 'Gilt für die Last, mit der gemessen wurde. Ein ungewöhnlich hoher Abfall deutet auf eine schlechte Klemmstelle oder zu dünne Leitung.' }] },
+    { key: 'funktion', tool: '–', live: true, title: 'Funktion', how: 'Schalter, Steckdosen, Leuchten und fest angeschlossene Geräte prüfen; Beschriftung im Verteiler stimmt.', rows: [yn('funktion', 'Funktionsprüfung', i.funktion, 'alles arbeitet wie vorgesehen')] },
+  ];
+}

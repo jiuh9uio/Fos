@@ -1,11 +1,12 @@
 import { CircleCheck, CircleHelp, CircleX, RotateCcw } from 'lucide-react';
-import { checkDevice, checkInstall, DEVICE_DEFAULTS, INSTALL_DEFAULTS, overall, type DeviceInput, type InstallInput, type IoRow, type IoVerdict } from '../calc/ioCheck';
+import { checkDevice, checkInstall, DEVICE_DEFAULTS, INSTALL_DEFAULTS, overall, SIMPLE_DEFAULTS, type DeviceInput, type InstallInput, type IoRow, type IoVerdict, type SimpleInput } from '../calc/ioCheck';
+import { ElektroSimple, SIMPLE_HEAD, type SimpleHead } from './ElektroSimple';
 import { useModuleState } from '../store/useModuleState';
 import { Card, Field, Notice, NumInput, SelectField, Tabs } from '../ui/components';
 
 export const IO_MODULE = 'elektro-test';
-interface State { mode: 'anlage' | 'geraet'; install: InstallInput; device: DeviceInput }
-const DEFAULTS: State = { mode: 'anlage', install: INSTALL_DEFAULTS, device: DEVICE_DEFAULTS };
+interface State { mode: 'anlage' | 'geraet' | 'einfach'; install: InstallInput; device: DeviceInput; simple: SimpleInput; head: SimpleHead }
+const DEFAULTS: State = { mode: 'anlage', install: INSTALL_DEFAULTS, device: DEVICE_DEFAULTS, simple: SIMPLE_DEFAULTS, head: SIMPLE_HEAD };
 /** Leere Messfelder werden als null gespeichert – beim Laden wieder zu „nicht gemessen“ (NaN) machen. */
 const fill = <T extends object>(d: T, raw: unknown): T => {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
@@ -63,16 +64,16 @@ const M = ({ label, unit, value, onChange, help }: { label: string; unit: string
 export function ElektroTest() {
   const { state: s, patch } = useModuleState<State>(IO_MODULE, DEFAULTS, (raw, d) => {
     const r = (raw ?? {}) as Partial<State>;
-    return { mode: r.mode === 'geraet' ? 'geraet' : 'anlage', install: fill(d.install, r.install), device: fill(d.device, r.device) };
+    return { mode: r.mode === 'geraet' || r.mode === 'einfach' ? r.mode : 'anlage', install: fill(d.install, r.install), device: fill(d.device, r.device), simple: fill(d.simple, r.simple), head: fill(d.head, r.head) };
   });
   const i = s.install, d = s.device;
   const setI = (p: Partial<InstallInput>) => patch({ install: { ...i, ...p } });
   const setD = (p: Partial<DeviceInput>) => patch({ device: { ...d, ...p } });
   return (
     <>
-      <Notice kind="warn">Messen an elektrischen Anlagen und Geräten ist Sache einer Elektrofachkraft mit geeignetem, geprüftem Messgerät. Dieser Schnelltest vergleicht nur eingetippte Messwerte mit verbreiteten Grenzwerten der Prüfpraxis (nicht am Normtext geprüft) – die Beurteilung trifft die prüfende Person. Für ein Protokoll zum Drucken: „Messprotokoll“.</Notice>
-      <Tabs value={s.mode} onChange={(mode) => patch({ mode })} tabs={[{ id: 'anlage', label: 'Installation / Stromkreis' }, { id: 'geraet', label: 'Gerät' }]} />
-      {s.mode === 'anlage' ? (
+      {s.mode !== 'einfach' && <Notice kind="warn">Messen an elektrischen Anlagen und Geräten ist Sache einer Elektrofachkraft mit geeignetem, geprüftem Messgerät. Dieser Schnelltest vergleicht nur eingetippte Messwerte mit verbreiteten Grenzwerten der Prüfpraxis (nicht am Normtext geprüft) – die Beurteilung trifft die prüfende Person. Für ein Protokoll zum Drucken: „Messprotokoll“.</Notice>}
+      <Tabs value={s.mode} onChange={(mode) => patch({ mode })} tabs={[{ id: 'anlage', label: 'Installation / Stromkreis' }, { id: 'geraet', label: 'Gerät' }, { id: 'einfach', label: 'Nur Multimeter + Spannungsprüfer' }]} />
+      {s.mode === 'einfach' ? <ElektroSimple i={s.simple} head={s.head} setI={(x) => patch({ simple: { ...s.simple, ...x } })} setHead={(x) => patch({ head: { ...s.head, ...x } })} /> : s.mode === 'anlage' ? (
         <>
           <Card title="Stromkreis" actions={<button type="button" className="btn small ghost" onClick={() => setI({ rpe: NaN, riso: NaN, zs: NaN, rcdTime: NaN, rcdCurrent: NaN, touch: NaN, ra: NaN, voltage: NaN, drop: NaN })}><RotateCcw size={15} /> Messwerte leeren</button>}>
             <div className="form-grid">
