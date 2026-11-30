@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { Activity, CircleAlert, CircleCheck, CircleHelp, CircleX, Download, Eraser, Plug, Printer, Save, ScanSearch, Search, Trash2, Unplug } from 'lucide-react';
+import { Activity, ShieldAlert, CircleAlert, CircleCheck, CircleHelp, CircleX, Download, Eraser, Plug, Printer, Save, ScanSearch, Search, Trash2, Unplug } from 'lucide-react';
 import { adapterError, BRANDS, brandFromVin, classifyDtc, COUNTER_PIDS, ecuCount, freezeDtc, freezeValue, infoText, isCanProtocol, noData, parseDtcs, parseStatus, parseVin, parseVoltage, PIDS, pidValue, supportedPids, type PidDef } from '../calc/obd';
 import { dtcInfo } from '../calc/obdCodes';
+import { answers, asHex, asText, backupFile, codingDiff, hex3, parseRead, RESTORE_COMMANDS, scanAddresses, targetCommands, VAG_BRANDS, type CodingBackup, type CodingModule } from '../calc/vagCoding';
 import { emissionCheck, healthFindings, logCsv, overallLevel, usedCarFindings, type Finding, type Level, type Snapshot } from '../calc/obdReport';
 import { fmtDateTime } from '../core/date';
-import { fmt } from '../core/num';
-import { removeReport, removeVehicle, saveReport, updateVehicle, useGarage } from '../store/garage';
+import { fmt, uid } from '../core/num';
+import { removeReport, removeVehicle, saveCoding, saveReport, updateVehicle, useGarage } from '../store/garage';
 import { searchUrl } from '../store/references';
 import { Card, Field, Notice, NumInput, PageHeader, Stat, Tabs } from '../ui/components';
 import { ObdLink, serialApi, type SerialPortLike } from '../ui/obdLink';
@@ -14,7 +15,7 @@ import { Spark } from '../ui/Spark';
 interface PortInfo { id: string; name: string }
 interface SerialDesk { serialPorts?: () => Promise<PortInfo[]>; serialWant?: (id: string) => Promise<boolean> }
 const desk = (): SerialDesk | null => (window as unknown as { workshopDesktop?: SerialDesk }).workshopDesktop ?? null;
-type Tab = 'check' | 'fehler' | 'live' | 'abgas' | 'gebraucht' | 'garage';
+type Tab = 'check' | 'fehler' | 'live' | 'abgas' | 'gebraucht' | 'codierung' | 'garage';
 const pidOf = (id: string) => PIDS.find((p) => p.pid === id)!;
 const LIVE = PIDS.filter((p) => !COUNTER_PIDS.includes(p.pid));
 const FREEZE = ['0C', '0D', '05', '04', '0F', '11', '0B', '06', '07'];
@@ -58,6 +59,10 @@ export default function ObdPage({ port: testPort }: { port?: SerialPortLike }) {
   const [lookup, setLookup] = useState('');
   const [tacho, setTacho] = useState(NaN);
   const [savedAt, setSavedAt] = useState('');
+  const [coding, setCoding] = useState<CodingBackup | null>(null);
+  const [progress, setProgress] = useState('');
+  const [anyBrand, setAnyBrand] = useState(false);
+  const [can11, setCan11] = useState(false);
   const liveRef = useRef(false), log = useRef<{ t: number; v: (number | null)[] }[]>([]), logCols = useRef<PidDef[]>([]);
   const garage = useGarage();
   const api = serialApi();
@@ -98,7 +103,9 @@ export default function ObdPage({ port: testPort }: { port?: SerialPortLike }) {
       const sup = [...supportedPids(first, 0)];
       for (const base of [0x20, 0x40, 0x60, 0x80, 0xa0]) { if (!sup.includes(base.toString(16).toUpperCase().padStart(2, '0'))) break; sup.push(...supportedPids(await l.send('01' + base.toString(16).toUpperCase().padStart(2, '0')), base)); }
       setAvail(sup);
-      const isCan = isCanProtocol(await l.send('ATDPN', 2500));
+      const dpn = await l.send('ATDPN', 2500);
+      const isCan = isCanProtocol(dpn);
+      setCan11(/[68]\s*>?\s*$/.test(dpn.replace(/[\r\n>]/g, '').trim())); // 11-Bit-CAN (Protokoll 6 oder 8)
       setCan(isCan);
       const protocol = (await l.send('ATDP', 2500)).replace(/[>\r\n]+/g, ' ').replace(/^AUTO,\s*/i, '').trim();
       const vin = parseVin(await l.send('0902', 8000));
@@ -128,6 +135,49 @@ export default function ObdPage({ port: testPort }: { port?: SerialPortLike }) {
     setBusy('loeschen'); setError('');
     try { const r = await l.send('04', 8000); const e = adapterError(r); if (e) throw new Error(e); if (!/44/.test(r)) throw new Error('Das Fahrzeug hat das Löschen nicht bestätigt (Zündung an, Motor aus?).'); await scan(l, can, avail, info, brand); } catch (e) { fail(e); } finally { setBusy(''); }
   };
+  /** VW-Konzern: Steuergeräte suchen und ihre Codierung lesen – es wird nichts geschrieben. */
+  const backupCoding = async () => {
+    const l = link.current; if (!l) return;
+    if (!window.confirm('Codierung der Steuergeräte auslesen und sichern?\n\n• Es wird nur gelesen, nichts verändert.\n• Die App fragt dafür rund 150 Adressen im Fahrzeug ab – das dauert ein bis zwei Minuten. Dabei können kurz Warnleuchten aufblinken.\n• Zündung an, Motor aus, Fahrzeug steht. Batterie sollte geladen sein.\n• Nur für Fahrzeuge des VW-Konzerns (etwa ab 2009). Auf eigene Verantwortung.')) return;
+    setBusy('codierung'); setError(''); setCoding(null);
+    const ask = async (did: string, t = 4000) => parseRead(await l.send('22' + did, t), did);
+    try {
+      await l.send('ATAT0', 1500); await l.send('ATST19', 1500);
+      const list = scanAddresses(), found: { tx: number; rx: number }[] = [];
+      for (let k = 0; k < list.length; k++) {
+        const a = list[k];
+        if (k % 5 === 0) setProgress(`Suche Steuergeräte … ${Math.round((k / list.length) * 100)} % (${found.length} gefunden)`);
+        for (const c of targetCommands(a.tx, a.rx)) await l.send(c, 1500);
+        if (answers(await ask('F197', 2500))) found.push(a);
+      }
+      await l.send('ATAT1', 1500); await l.send('ATSTFF', 1500);
+      const modules: CodingModule[] = [];
+      for (let k = 0; k < found.length; k++) {
+        const a = found[k];
+        setProgress(`Lese Steuergerät ${k + 1} von ${found.length} …`);
+        for (const c of targetCommands(a.tx, a.rx)) await l.send(c, 1500);
+        const txt = async (did: string) => { const r = await ask(did); return r.kind === 'ok' ? asText(r.data) : ''; };
+        const name = await txt('F197'), part = await txt('F187'), software = await txt('F189'), hardware = await txt('F191');
+        const c = await ask('0600', 6000);
+        modules.push({ tx: a.tx, name: name || `Steuergerät 0x${hex3(a.tx)}`, part, software, hardware, coding: c.kind === 'ok' && c.data.length ? asHex(c.data) : null, note: c.kind === 'nein' ? c.text : c.kind === 'stumm' ? 'keine Antwort auf die Codierungs-Abfrage' : c.data.length ? '' : 'leer' });
+      }
+      const b: CodingBackup = { id: uid('cod'), date: new Date().toISOString(), vin: info.vin ?? '', modules };
+      setCoding(b);
+      if (modules.length) saveCoding(b, brand);
+      else setError('Kein Steuergerät hat auf diese Art geantwortet – das Fahrzeug nutzt vermutlich ein älteres oder anderes Protokoll.');
+    } catch (e) { fail(e); } finally {
+      for (const c of RESTORE_COMMANDS) { try { await l.send(c, 1500); } catch { /* Adapter weg */ } }
+      setBusy(''); setProgress('');
+    }
+  };
+  const download = (b: CodingBackup) => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([backupFile(b, brand)], { type: 'application/json' }));
+    a.download = `facilityos-codierung-${b.vin || 'fahrzeug'}-${b.date.slice(0, 10)}.json`;
+    a.click(); URL.revokeObjectURL(a.href);
+  };
+  const isVag = VAG_BRANDS.includes(brand);
+  const prevCoding = coding ? garage.find((v) => v.vin && v.vin === coding.vin)?.codings?.find((c) => c.id !== coding.id) : undefined;
   const livePids = LIVE.filter((p) => avail.includes(p.pid));
   const shown = livePids.filter((p) => chosen.includes(p.pid));
   const toggleLive = async () => {
@@ -180,7 +230,7 @@ export default function ObdPage({ port: testPort }: { port?: SerialPortLike }) {
         </Field>
       </Card>
 
-      <Tabs value={tab} onChange={setTab} tabs={[{ id: 'check', label: 'Gesundheits-Check' }, { id: 'fehler', label: `Fehlerspeicher${codes.length ? ` (${codes.length})` : ''}` }, { id: 'live', label: 'Live-Daten' }, { id: 'abgas', label: 'Abgas-Check' }, { id: 'gebraucht', label: 'Gebrauchtwagen-Check' }, { id: 'garage', label: `Garage${garage.length ? ` (${garage.length})` : ''}` }]} />
+      <Tabs value={tab} onChange={setTab} tabs={[{ id: 'check', label: 'Gesundheits-Check' }, { id: 'fehler', label: `Fehlerspeicher${codes.length ? ` (${codes.length})` : ''}` }, { id: 'live', label: 'Live-Daten' }, { id: 'abgas', label: 'Abgas-Check' }, { id: 'gebraucht', label: 'Gebrauchtwagen-Check' }, { id: 'codierung', label: 'Codierung sichern' }, { id: 'garage', label: `Garage${garage.length ? ` (${garage.length})` : ''}` }]} />
       {!s && tab !== 'garage' && tab !== 'fehler' && <Card><p className="muted">Erst den Adapter verbinden – dann liest die App das Fahrzeug einmal vollständig aus und füllt alle Reiter.</p></Card>}
 
       {s && tab === 'check' && (
@@ -267,6 +317,36 @@ export default function ObdPage({ port: testPort }: { port?: SerialPortLike }) {
         </Card>
       )}
 
+      {s && tab === 'codierung' && (
+        <Card title="Codierung sichern (VW-Konzern)">
+          <Notice kind="warn"><strong>Risikohinweis.</strong> Diese Funktion geht über das genormte OBD2 hinaus und spricht die Steuergeräte direkt an. Sie <strong>liest nur</strong> – geschrieben wird nichts. Trotzdem auf eigene Verantwortung: nur bei stehendem Fahrzeug, Zündung an, Motor aus, mit geladener Batterie. Während der Abfrage können kurz Warnleuchten aufblinken. Am echten Fahrzeug ist diese Funktion noch nicht erprobt; mit sehr billigen Adapter-Nachbauten kann sie unvollständige Ergebnisse liefern.</Notice>
+          {!can11 ? <Notice kind="error">Dieses Fahrzeug nutzt nicht den üblichen CAN-Bus mit kurzen Adressen – die Codierung lässt sich so nicht lesen.</Notice> : !isVag && !anyBrand ? (
+            <>
+              <p>Die Sicherung funktioniert nur bei Fahrzeugen des VW-Konzerns (VW, Audi, Seat/Cupra, Škoda, etwa ab 2009).{brand ? ` Erkannt wurde: ${brand}.` : ' Die Marke wurde nicht erkannt.'}</p>
+              <label className="check"><input type="checkbox" checked={anyBrand} onChange={(e) => setAnyBrand(e.target.checked)} /> Es ist ein Fahrzeug des VW-Konzerns – trotzdem versuchen</label>
+            </>
+          ) : (
+            <p className="no-print"><button type="button" className="btn primary" data-obd-coding disabled={!!busy || live} onClick={() => void backupCoding()}><ShieldAlert size={16} /> {busy === 'codierung' ? 'Lese …' : 'Steuergeräte suchen und Codierung sichern'}</button> {progress && <span className="small" data-obd-progress>{progress}</span>}</p>
+          )}
+          {coding && coding.modules.length > 0 && (
+            <div data-obd-coding-result>
+              <Notice kind="ok">{coding.modules.length} Steuergeräte gefunden, {coding.modules.filter((m) => m.coding).length} Codierungen gesichert – in der Garage beim Fahrzeug abgelegt.</Notice>
+              {prevCoding && (() => { const d = codingDiff(coding, prevCoding); return d.length ? <Notice kind="warn">Gegenüber der vorigen Sicherung vom {fmtDateTime(prevCoding.date)} geändert: {d.map((x) => `${x.name} (${x.change === 'geaendert' ? 'Codierung anders' : x.change === 'neu' ? 'neu' : 'fehlt jetzt'})`).join(', ')}.</Notice> : <p className="small muted">Unverändert gegenüber der vorigen Sicherung vom {fmtDateTime(prevCoding.date)}.</p>; })()}
+              <div className="table-wrap"><table className="list">
+                <thead><tr><th>Steuergerät</th><th>Teilenummer</th><th>Software</th><th>Codierung</th></tr></thead>
+                <tbody>{coding.modules.map((m) => <tr key={m.tx} data-module={hex3(m.tx)}><td><strong>{m.name}</strong><div className="small muted">Adresse 0x{hex3(m.tx)}</div></td><td className="mono">{m.part || '–'}</td><td className="mono">{m.software || '–'}{m.hardware ? ` / HW ${m.hardware}` : ''}</td><td className="mono obd-coding">{m.coding ?? <span className="muted">nicht lesbar{m.note ? ` – ${m.note}` : ''}</span>}</td></tr>)}</tbody>
+              </table></div>
+              <p className="row-actions no-print"><button type="button" className="btn" onClick={() => download(coding)}><Download size={16} /> Sicherung als Datei speichern</button><button type="button" className="btn" onClick={() => window.print()}><Printer size={16} /> Drucken</button></p>
+            </div>
+          )}
+          <details className="advanced">
+            <summary>Warum nur sichern und nicht ändern?</summary>
+            <p className="small">Das Lesen der Codierung ist in offenen Projekten beschrieben und dort über einen ELM327 an einem Golf 6 bestätigt. Für das <strong>Schreiben</strong> verlangen viele Steuergeräte einen Werkstattcode und eine Freischaltung, deren Ablauf nicht offen dokumentiert ist; über einen ELM327 ist es nirgends am echten Fahrzeug bestätigt. Außerdem ist nicht verlässlich bekannt, welches Bit bei welchem Modell was bewirkt. Darum schreibt FacilityOS nichts ins Fahrzeug.</p>
+            <p className="small">Wozu die Sicherung trotzdem gut ist: Vor einem Werkstattbesuch, einem Steuergerätetausch oder bevor jemand mit einem anderen Gerät codiert, hast du den Ausgangszustand schwarz auf weiß – eine Werkstatt oder ein Codier-Werkzeug kann ihn daraus wiederherstellen. Beim nächsten Sichern zeigt die App, was sich geändert hat.</p>
+          </details>
+        </Card>
+      )}
+
       {tab === 'garage' && (
         <Card title="Garage – gespeicherte Fahrzeuge und Berichte">
           {garage.length === 0 ? <p className="muted">Noch keine Berichte. Nach einem Gesundheits-Check „Bericht in der Garage speichern“ drücken.</p> : garage.map((v) => (
@@ -283,6 +363,7 @@ export default function ObdPage({ port: testPort }: { port?: SerialPortLike }) {
                   <button type="button" className="btn icon ghost no-print" aria-label="Bericht löschen" onClick={() => removeReport(v.id, r.id)}><Trash2 size={16} /></button>
                 </li>
               ); })}</ul>
+              {v.codings?.length ? <p className="small" data-garage-codings>Codierungs-Sicherungen: {v.codings.map((c) => <button key={c.id} type="button" className="btn small ghost" onClick={() => download(c)}><Download size={14} /> {fmtDateTime(c.date)} ({c.modules.filter((m) => m.coding).length} Steuergeräte)</button>)}</p> : null}
               <p className="no-print"><button type="button" className="btn small ghost" onClick={() => { if (window.confirm(`„${v.name}“ mit allen Berichten löschen?`)) removeVehicle(v.id); }}><Trash2 size={15} /> Fahrzeug löschen</button></p>
             </details>
           ))}

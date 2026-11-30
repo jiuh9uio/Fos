@@ -9,7 +9,13 @@ afterEach(() => { cleanup(); localStorage.clear(); garageStore.set([]); vi.resto
 
 /** Nachgebauter ELM327 mit einem Golf dahinter: zwei gespeicherte Fehler, einer davon herstellerspezifisch. */
 function car() {
-  let ctrl: ReadableStreamDefaultController<Uint8Array> | null = null, cleared = false;
+  let ctrl: ReadableStreamDefaultController<Uint8Array> | null = null, cleared = false, header = '7DF';
+  const asc = (t: string) => [...t].map((c) => c.charCodeAt(0).toString(16).toUpperCase()).join('');
+  /** zwei UDS-Steuergeräte: Kombi (0x714) mit Codierung, Motor (0x7E0) ohne lesbare Codierung */
+  const MODS: Record<string, Record<string, string>> = {
+    '714': { F197: '62F197' + asc('Kombiinstrument'), F187: '62F187' + asc('5K0920870B'), F189: '62F189' + asc('0406'), F191: '62F191' + asc('5K0920870B'), '0600': '017\r0:62060001020304\r1:05060708090A0B\r2:0C0D0E0F101112' },
+    '7E0': { F197: '62F197' + asc('Motorelektronik'), F187: '62F187' + asc('03C906016') },
+  };
   const enc = new TextEncoder(), dec = new TextDecoder(), sent: string[] = [];
   const answer = (c: string): string => ({
     ATZ: 'ELM327 v1.5', ATE0: 'OK', ATL0: 'OK', ATS0: 'OK', ATH0: 'OK', ATSP0: 'OK', ATRV: '12.4V', ATDPN: 'A6', ATDP: 'AUTO, ISO 15765-4 (CAN 11/500)',
@@ -24,7 +30,12 @@ function car() {
     readable: null, writable: null,
     async open() {
       port.readable = new ReadableStream<Uint8Array>({ start(c) { ctrl = c; } });
-      port.writable = new WritableStream<Uint8Array>({ write(chunk) { const cmd = dec.decode(chunk).replace('\r', ''); sent.push(cmd); if (cmd === '04') cleared = true; ctrl!.enqueue(enc.encode(answer(cmd) + '\r\r>')); } });
+      port.writable = new WritableStream<Uint8Array>({ write(chunk) {
+        const cmd = dec.decode(chunk).replace('\r', ''); sent.push(cmd); if (cmd === '04') cleared = true;
+        if (/^ATSH/.test(cmd)) header = cmd.slice(4);
+        const uds = /^22/.test(cmd) ? (MODS[header]?.[cmd.slice(2)] ?? (MODS[header] ? '7F2231' : 'NO DATA')) : null;
+        ctrl!.enqueue(enc.encode((uds ?? (/^AT(SH|CRA|FCS|AT|ST)/.test(cmd) ? 'OK' : answer(cmd))) + '\r\r>'));
+      } });
     },
     async close() { port.readable = null; port.writable = null; },
   };
@@ -81,7 +92,21 @@ describe('Fahrzeug-Diagnose (OBD2)', () => {
     fireEvent.click(container.querySelector('[data-obd-live]')!);
     await waitFor(() => expect((container.querySelector('[data-obd-export]') as HTMLButtonElement).disabled).toBe(false));
 
+    // Codierung sichern (nur lesen): zwei Steuergeräte, eines mit Codierung; danach wieder normales OBD2
+    tab(/Codierung/);
+    expect(container.textContent).toContain('Risikohinweis');
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    fireEvent.click(container.querySelector('[data-obd-coding]')!);
+    await waitFor(() => expect(container.querySelector('[data-obd-coding-result]')).not.toBeNull(), { timeout: 8000 });
+    expect(container.querySelector('[data-module="714"]')!.textContent).toMatch(/Kombiinstrument.*5K0920870B.*0102030405060708090A0B0C0D0E0F101112/);
+    expect(container.querySelector('[data-module="7E0"]')!.textContent).toMatch(/Motorelektronik.*nicht lesbar – Kennung nicht vorhanden/);
+    expect(container.querySelectorAll('[data-module]').length).toBe(2);
+    expect(sent.filter((c) => /^2E|^27|^10/.test(c))).toEqual([]); // nie schreiben, nie freischalten, keine Sitzung wechseln
+    expect(sent.slice(-5)).toEqual(['ATFCSM0', 'ATCRA', 'ATSH7DF', 'ATAT1', 'ATST32']);
+    expect(garageStore.get()[0].codings![0].modules[0]).toMatchObject({ tx: 0x7e0, coding: null });
+
     tab(/^Garage/);
+    expect(container.querySelector('[data-garage-codings]')!.textContent).toMatch(/1 Steuergeräte/);
     expect(container.querySelector('[data-report]')!.textContent).toMatch(/Codes: P0420, P1234, P0171.*Fehler vorhanden/);
 
     tab(/^Fehlerspeicher/);
@@ -89,5 +114,5 @@ describe('Fahrzeug-Diagnose (OBD2)', () => {
     fireEvent.click(container.querySelector('[data-obd-clear]')!);
     await waitFor(() => expect(container.textContent).toContain('Keine Fehlercodes gespeichert.'));
     expect(sent).toContain('04');
-  }, 20000);
+  }, 40000);
 });

@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.100.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.101.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -498,3 +498,11 @@ Orientiert am Funktionsumfang verbreiteter OBD-Apps, soweit er über die **genor
 - **Gebrauchtwagen-Check**: Fehlerspeicher kürzlich gelöscht? (Strecke, Warmläufe, Laufzeit seit dem Löschen), anstehende Fehler, Kilometerstand im Steuergerät (Kennung A6, nur neuere Fahrzeuge) gegen Tachostand.
 - **Garage**: Fahrzeuge (über die Fahrgestellnummer wiedererkannt) mit Berichtshistorie.
 - Nicht möglich und so benannt: alle Steuergeräte (ABS, Airbag, Komfort), Codieren, Service-Rückstellung, Batterie anlernen, DPF-Regeneration, Kilometerabgleich über alle Steuergeräte – das sind herstellereigene Protokolle, keine genormten. Schwellen der Checks sind Faustwerte und als Hinweise formuliert.
+
+## 0.101.0 – Codierung sichern (VW-Konzern), nur lesen
+
+- Neuer Reiter „Codierung sichern“ in der Fahrzeug-Diagnose (`calc/vagCoding.ts`): sucht die UDS-Steuergeräte (Anfrage-IDs 0x700–0x795 mit Antwort = Anfrage + 0x6A, dazu Motor 0x7E0/0x7E8 und 0x7E1/0x7E9), liest Bezeichnung (F197), Teilenummer (F187), Software (F189), Hardware (F191) und die lange Codierung (0x0600) und legt die Sicherung in der Garage ab; Vergleich mit der vorigen Sicherung, Export als Datei, Druck.
+- **Es wird nichts geschrieben**: kein Dienst 0x2E, kein Sitzungswechsel (0x10), keine Freischaltung (0x27) – durch einen Test abgesichert. Nach der Abfrage stellt die App den Adapter wieder auf normales OBD2.
+- Risikohinweis auf der Seite und Bestätigung vor dem Start; nur bei 11-Bit-CAN und Marke des VW-Konzerns (oder ausdrücklich bestätigt).
+- Quellenlage: Adressregel, Kennung 0x0600 und die ELM327-Befehlsfolge (ATSH/ATCRA/ATFCSH/ATFCSD/ATFCSM) stammen aus den offenen Projekten ecu-werkbank und OBD-Reader; Lesen über ELM327 ist dort am Golf 6 geprüft, Schreiben nicht. Eine vollständige Tabelle der Steuergeräte-Adressen war dort nicht belegt – darum wird abgesucht und der Name vom Steuergerät selbst gelesen. Schreiben braucht bei vielen Steuergeräten Werkstattcode und Freischaltung (nicht offen dokumentiert) und ist deshalb nicht eingebaut.
+- Am echten Fahrzeug noch nicht erprobt.
