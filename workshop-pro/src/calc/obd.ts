@@ -109,7 +109,13 @@ export const PIDS: PidDef[] = [
   { pid: '1F', label: 'Laufzeit seit Motorstart', unit: 's', bytes: 2, digits: 0, calc: (d) => ab(d) },
   { pid: '21', label: 'Strecke mit Motorkontrollleuchte', unit: 'km', bytes: 2, digits: 0, calc: (d) => ab(d) },
   { pid: '31', label: 'Strecke seit Löschen der Fehler', unit: 'km', bytes: 2, digits: 0, calc: (d) => ab(d) },
+  { pid: '30', label: 'Warmläufe seit Löschen der Fehler', unit: '', bytes: 1, digits: 0, calc: (d) => d[0] },
+  { pid: '4D', label: 'Laufzeit mit Motorkontrollleuchte', unit: 'min', bytes: 2, digits: 0, calc: (d) => ab(d) },
+  { pid: '4E', label: 'Laufzeit seit Löschen der Fehler', unit: 'min', bytes: 2, digits: 0, calc: (d) => ab(d) },
+  { pid: 'A6', label: 'Kilometerstand laut Steuergerät', unit: 'km', bytes: 4, digits: 0, calc: (d) => (d[0] * 16777216 + d[1] * 65536 + d[2] * 256 + d[3]) / 10 },
 ];
+/** Zähler und Stände, die nicht in die laufende Anzeige gehören. */
+export const COUNTER_PIDS = ['1F', '21', '31', '30', '4D', '4E', 'A6'];
 export function pidValue(raw: string, def: PidDef): number | null {
   const d = pidData(raw, def.pid);
   return d && d.length >= def.bytes ? def.calc(d) : null;
@@ -174,3 +180,33 @@ export function voltageHint(v: number, running: boolean): { level: 'ok' | 'warn'
   if (running) return v >= 13.2 && v <= 14.8 ? { level: 'ok', text: 'Lichtmaschine lädt (üblich etwa 13,5–14,7 V).' } : { level: 'warn', text: v < 13.2 ? 'Bei laufendem Motor niedrig – Ladesystem prüfen (üblich etwa 13,5–14,7 V).' : 'Bei laufendem Motor hoch – Laderegler prüfen (üblich etwa 13,5–14,7 V).' };
   return v >= 12.2 ? { level: 'ok', text: 'Ruhespannung in Ordnung (voll geladen etwa 12,6 V).' } : { level: 'warn', text: 'Ruhespannung niedrig – Batterie laden oder prüfen (voll geladen etwa 12,6 V).' };
 }
+
+/** Umgebungsdaten zum Fehlerzeitpunkt (Dienst 02): Antwort „42 <Kennung> <Rahmen> <Daten>“. */
+export function freezeData(raw: string, pid: string): number[] | null {
+  const want = '42' + pid.toUpperCase();
+  for (const m of messages(raw)) {
+    const i = m.indexOf(want);
+    if (i < 0 || i % 2) continue;
+    return (m.slice(i + 6).match(/../g) ?? []).map((x) => parseInt(x, 16));
+  }
+  return null;
+}
+export function freezeValue(raw: string, def: PidDef): number | null {
+  const d = freezeData(raw, def.pid);
+  return d && d.length >= def.bytes ? def.calc(d) : null;
+}
+/** Fehlercode, zu dem die Umgebungsdaten gespeichert wurden („0202“). */
+export function freezeDtc(raw: string): string | null {
+  const d = freezeData(raw, '02');
+  if (!d || d.length < 2 || (d[0] === 0 && d[1] === 0)) return null;
+  return dtcFromBytes(d.slice(0, 2).map((b) => b.toString(16).padStart(2, '0')).join(''));
+}
+/** Text aus Dienst 09 (z. B. Kalibrierkennung „0904“, Steuergerätename „090A“). */
+export function infoText(raw: string, pid: string): string | null {
+  let hex = '';
+  for (const m of messages(raw)) { const i = m.indexOf('49' + pid.toUpperCase()); if (i >= 0) hex += m.slice(i + 6); }
+  const t = (hex.match(/../g) ?? []).map((x) => parseInt(x, 16)).filter((c) => c >= 0x20 && c <= 0x7e).map((c) => String.fromCharCode(c)).join('').trim();
+  return t.length >= 3 ? t : null;
+}
+/** Anzahl antwortender Steuergeräte: je Steuergerät eine Antwortzeile auf „0100“. */
+export const ecuCount = (raw0100: string): number => messages(raw0100).filter((m) => m.includes('4100')).length;

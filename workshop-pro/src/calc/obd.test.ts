@@ -80,3 +80,48 @@ describe('OBD2-Auswertung', () => {
     expect(Object.keys(DTC_DB).length).toBeGreaterThan(120);
   });
 });
+
+import { ecuCount, freezeDtc, freezeValue, infoText } from './obd';
+import { emissionCheck, healthFindings, logCsv, overallLevel, recentlyCleared, usedCarFindings, type Snapshot } from './obdReport';
+const snap = (p: Partial<Snapshot> = {}): Snapshot => ({ vin: 'WVWZZZ1KZ6W123456', brand: 'Volkswagen', volt: 12.5, running: false, ecus: 2, status: { mil: false, count: 0, diesel: false, monitors: [{ name: 'Katalysator', ready: true }, { name: 'Lambdasonde', ready: true }] }, stored: [], pending: [], permanent: [], distMil: 0, distClear: 12500, warmups: 255, minClear: 30000, minMil: 0, odo: null, ...p });
+
+describe('OBD2: Checks und Zusatzdaten', () => {
+  it('Umgebungsdaten, Zusatzinfos, Steuergeräte-Anzahl, neue Zähler', () => {
+    expect(freezeDtc('4202000420\r>')).toBe('P0420');
+    expect(freezeDtc('4202000000')).toBeNull();
+    expect(freezeValue('420C001AF8', pid('0C'))).toBe(1726);
+    expect(freezeValue('4205007B', pid('05'))).toBe(83);
+    expect(infoText('490A01' + [...'ECM-EngineControl'].map((c) => c.charCodeAt(0).toString(16)).join('') + '000000', '0A')).toBe('ECM-EngineControl');
+    expect(ecuCount('4100BE1FA813\r410080100000\r>')).toBe(2);
+    expect(pidValue('41A6000F4240', pid('A6'))).toBe(100000);
+    expect(pidValue('41300A', pid('30'))).toBe(10);
+    expect(pidValue('414E0078', pid('4E'))).toBe(120);
+  });
+  it('Gesundheits-Check: sauber → ok; Leuchte und Fehler → schlecht', () => {
+    expect(overallLevel(healthFindings(snap()))).toBe('ok');
+    const bad = healthFindings(snap({ status: { mil: true, count: 1, diesel: false, monitors: [] }, stored: ['P0420'], pending: ['P0420', 'P0171'], distMil: 340 }));
+    expect(overallLevel(bad)).toBe('bad');
+    expect(bad.find((f) => f.key === 'pending')!.text).toMatch(/^P0171/);
+    expect(bad.find((f) => f.key === 'distMil')!.title).toMatch(/340 km/);
+    expect(overallLevel(healthFindings(snap({ volt: 11.7 })))).toBe('warn');
+    expect(healthFindings(snap({ volt: 14.2, running: true })).find((f) => f.key === 'volt')!.level).toBe('ok');
+  });
+  it('Abgas-Check', () => {
+    expect(emissionCheck(snap())).toEqual({ ready: true, reasons: [] });
+    const e = emissionCheck(snap({ status: { mil: false, count: 0, diesel: false, monitors: [{ name: 'Katalysator', ready: false }] }, permanent: ['P0420'] }));
+    expect(e.ready).toBe(false); expect(e.reasons.length).toBe(2);
+    expect(emissionCheck(snap({ status: null })).ready).toBeNull();
+  });
+  it('Gebrauchtwagen-Check: frisch gelöscht, Kilometerstand', () => {
+    expect(recentlyCleared(snap({ distClear: 40 }))).toBe(true);
+    expect(recentlyCleared(snap())).toBe(false);
+    expect(usedCarFindings(snap({ distClear: 40, warmups: 2, minClear: 45 }), null).find((f) => f.key === 'clear')!.level).toBe('bad');
+    expect(usedCarFindings(snap({ distClear: null, warmups: null, minClear: null }), null).find((f) => f.key === 'clear')!.level).toBe('info');
+    expect(usedCarFindings(snap({ odo: 182340 }), 121000).find((f) => f.key === 'odo')!).toMatchObject({ level: 'bad' });
+    expect(usedCarFindings(snap({ odo: 121030 }), 121000).find((f) => f.key === 'odo')!.level).toBe('ok');
+    expect(usedCarFindings(snap(), 121000).find((f) => f.key === 'odo')!.level).toBe('info');
+  });
+  it('Messreihe als CSV', () => {
+    expect(logCsv([{ label: 'Drehzahl', unit: '1/min' }, { label: 'Last', unit: '%' }], [{ t: 0, v: [750, 20.5] }, { t: 1.5, v: [null, 21] }])).toBe('Zeit (s);Drehzahl (1/min);Last (%)\r\n0;750;20,5\r\n1,5;;21');
+  });
+});

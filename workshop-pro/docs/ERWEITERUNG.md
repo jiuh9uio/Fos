@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.99.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.100.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -487,3 +487,14 @@ Alle 39 Seiten im Browser (Handy hell, Tablet dunkel) geprüft; dazu zwei Code-P
 
 - Sichtbarer Name überall „FacilityOS“ (Fenstertitel, Menü, Einstellungen, Update-Skript, Programmdatei `FacilityOS-x.y.z.exe`, Release-Titel).
 - Unverändert bleiben bewusst: der Datenordner (`%APPDATA%\Workshop Pro`, per `app.setPath('userData', …)` festgelegt – sonst wären alle Daten nach der Umbenennung weg), die Speicherschlüssel (`wp.*`), die Dateiformate (`workshop-pro-…`), Ordner- und Repository-Namen. Das Programm-Update erkennt beide Dateinamen.
+
+## 0.100.0 – Fahrzeug-Diagnose ausgebaut (Gesundheits-Check, Abgas, Gebrauchtwagen, Garage)
+
+Orientiert am Funktionsumfang verbreiteter OBD-Apps, soweit er über die **genormten** Dienste erreichbar ist (`calc/obdReport.ts`, `store/garage.ts`):
+- **Gesundheits-Check**: ein Knopf verbindet und liest alles – Ampel-Ergebnis mit Befunden (Motorkontrollleuchte, gespeicherte / anstehende Fehler, Bordspannung, Prüfbereitschaft, Strecke mit Leuchte, Anzahl antwortender Steuergeräte), Steuergerätename und Kalibrierkennung (Dienst 09), druckbar.
+- **Fehlerspeicher** mit **Umgebungsdaten zum Fehlerzeitpunkt** (Dienst 02).
+- **Live-Daten**: Werte wählbar, Verlaufskurve je Wert, Messreihe als CSV.
+- **Abgas-Check** vor der HU: bereit / nicht bereit mit Gründen und Prüfbereitschaft.
+- **Gebrauchtwagen-Check**: Fehlerspeicher kürzlich gelöscht? (Strecke, Warmläufe, Laufzeit seit dem Löschen), anstehende Fehler, Kilometerstand im Steuergerät (Kennung A6, nur neuere Fahrzeuge) gegen Tachostand.
+- **Garage**: Fahrzeuge (über die Fahrgestellnummer wiedererkannt) mit Berichtshistorie.
+- Nicht möglich und so benannt: alle Steuergeräte (ABS, Airbag, Komfort), Codieren, Service-Rückstellung, Batterie anlernen, DPF-Regeneration, Kilometerabgleich über alle Steuergeräte – das sind herstellereigene Protokolle, keine genormten. Schwellen der Checks sind Faustwerte und als Hinweise formuliert.

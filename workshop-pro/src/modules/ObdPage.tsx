@@ -1,16 +1,24 @@
 import { useEffect, useRef, useState } from 'react';
-import { Activity, Car, Eraser, Plug, Printer, Search, Unplug } from 'lucide-react';
-import { adapterError, BRANDS, brandFromVin, classifyDtc, isCanProtocol, noData, parseDtcs, parseStatus, parseVin, parseVoltage, PIDS, pidValue, supportedPids, voltageHint, type Status } from '../calc/obd';
+import { Activity, CircleAlert, CircleCheck, CircleHelp, CircleX, Download, Eraser, Plug, Printer, Save, ScanSearch, Search, Trash2, Unplug } from 'lucide-react';
+import { adapterError, BRANDS, brandFromVin, classifyDtc, COUNTER_PIDS, ecuCount, freezeDtc, freezeValue, infoText, isCanProtocol, noData, parseDtcs, parseStatus, parseVin, parseVoltage, PIDS, pidValue, supportedPids, type PidDef } from '../calc/obd';
 import { dtcInfo } from '../calc/obdCodes';
+import { emissionCheck, healthFindings, logCsv, overallLevel, usedCarFindings, type Finding, type Level, type Snapshot } from '../calc/obdReport';
+import { fmtDateTime } from '../core/date';
 import { fmt } from '../core/num';
-import { Card, Field, Notice, PageHeader, Stat } from '../ui/components';
-import { ObdLink, serialApi, type SerialPortLike } from '../ui/obdLink';
+import { removeReport, removeVehicle, saveReport, updateVehicle, useGarage } from '../store/garage';
 import { searchUrl } from '../store/references';
+import { Card, Field, Notice, NumInput, PageHeader, Stat, Tabs } from '../ui/components';
+import { ObdLink, serialApi, type SerialPortLike } from '../ui/obdLink';
+import { Spark } from '../ui/Spark';
 
 interface PortInfo { id: string; name: string }
 interface SerialDesk { serialPorts?: () => Promise<PortInfo[]>; serialWant?: (id: string) => Promise<boolean> }
 const desk = (): SerialDesk | null => (window as unknown as { workshopDesktop?: SerialDesk }).workshopDesktop ?? null;
-interface Codes { stored: string[]; pending: string[]; permanent: string[] }
+type Tab = 'check' | 'fehler' | 'live' | 'abgas' | 'gebraucht' | 'garage';
+const pidOf = (id: string) => PIDS.find((p) => p.pid === id)!;
+const LIVE = PIDS.filter((p) => !COUNTER_PIDS.includes(p.pid));
+const FREEZE = ['0C', '0D', '05', '04', '0F', '11', '0B', '06', '07'];
+const HISTORY = 120;
 
 /** Ein Fehlercode mit Bedeutung, Einordnung, erstem Prüfschritt und Websuche (mit Marke). */
 export function CodeRow({ code, brand, kind }: { code: string; brand: string; kind?: string }) {
@@ -24,29 +32,60 @@ export function CodeRow({ code, brand, kind }: { code: string; brand: string; ki
     </li>
   );
 }
+const ICON: Record<Level, typeof CircleCheck> = { ok: CircleCheck, warn: CircleAlert, bad: CircleX, info: CircleHelp };
+function Findings({ list }: { list: Finding[] }) {
+  return <ul className="plain-list obd-findings">{list.map((f) => { const I = ICON[f.level]; return <li key={f.key} className={`obd-finding ${f.level}`} data-finding={f.key} data-level={f.level}><I size={20} /><div><strong>{f.title}</strong>{f.text && <div className="small">{f.text}</div>}</div></li>; })}</ul>;
+}
+const VERDICT: Record<Level, string> = { ok: 'Alles in Ordnung', warn: 'Auffälligkeiten', bad: 'Fehler vorhanden', info: '' };
 
 export default function ObdPage({ port: testPort }: { port?: SerialPortLike }) {
   const link = useRef<ObdLink | null>(null);
   const [state, setState] = useState<'aus' | 'verbinde' | 'an'>('aus');
+  const [tab, setTab] = useState<Tab>('check');
   const [error, setError] = useState('');
-  const [info, setInfo] = useState<{ adapter: string; baud: number; protocol: string; vin: string | null; volt: number | null }>({ adapter: '', baud: 0, protocol: '', vin: null, volt: null });
+  const [info, setInfo] = useState({ adapter: '', baud: 0, protocol: '', vin: null as string | null, volt: null as number | null, ecus: 0, calib: null as string | null, ecuName: null as string | null });
   const [can, setCan] = useState(true);
   const [brand, setBrand] = useState('');
-  const [status, setStatus] = useState<Status | null>(null);
-  const [codes, setCodes] = useState<Codes | null>(null);
+  const [snap, setSnap] = useState<Snapshot | null>(null);
+  const [freeze, setFreeze] = useState<{ code: string | null; values: { def: PidDef; v: number }[] } | null>(null);
   const [busy, setBusy] = useState('');
   const [live, setLive] = useState(false);
   const [vals, setVals] = useState<Record<string, number | null>>({});
+  const [hist, setHist] = useState<Record<string, (number | null)[]>>({});
+  const [chosen, setChosen] = useState<string[]>(['0C', '05', '04', '0D']);
   const [avail, setAvail] = useState<string[]>([]);
   const [ports, setPorts] = useState<PortInfo[]>([]);
   const [lookup, setLookup] = useState('');
-  const liveRef = useRef(false);
+  const [tacho, setTacho] = useState(NaN);
+  const [savedAt, setSavedAt] = useState('');
+  const liveRef = useRef(false), log = useRef<{ t: number; v: (number | null)[] }[]>([]), logCols = useRef<PidDef[]>([]);
+  const garage = useGarage();
   const api = serialApi();
   useEffect(() => () => { liveRef.current = false; void link.current?.disconnect(); }, []);
-
   const fail = (e: unknown) => setError(e instanceof Error ? e.message : String(e));
+
+  /** Alles lesen, was der genormte Teil hergibt – Grundlage für alle Reiter. */
+  const scan = async (l: ObdLink, isCan: boolean, sup: string[], base: { vin: string | null; volt: number | null; ecus: number }, b: string) => {
+    const get = async (svc: '03' | '07' | '0A') => { const r = await l.send(svc, 8000); const e = adapterError(r); if (e) throw new Error(e); return parseDtcs(r, svc, isCan); };
+    const stored = await get('03'), pending = await get('07'), permanent = await get('0A');
+    const status = parseStatus(await l.send('0101'));
+    const num = async (id: string) => (sup.includes(id) ? pidValue(await l.send('01' + id), pidOf(id)) : null);
+    const rpm = await num('0C');
+    const volt = parseVoltage(await l.send('ATRV', 2500)) ?? base.volt;
+    const s: Snapshot = { vin: base.vin, brand: b, volt, running: typeof rpm === 'number' && rpm > 300, ecus: base.ecus, status, stored, pending, permanent,
+      distMil: await num('21'), distClear: await num('31'), warmups: await num('30'), minClear: await num('4E'), minMil: await num('4D'), odo: await num('A6') };
+    setSnap(s); setSavedAt('');
+    if (stored.length) {
+      const code = freezeDtc(await l.send('020200'));
+      const values: { def: PidDef; v: number }[] = [];
+      if (code) for (const id of FREEZE) { if (!sup.includes(id)) continue; const v = freezeValue(await l.send(`02${id}00`), pidOf(id)); if (v !== null) values.push({ def: pidOf(id), v }); }
+      setFreeze({ code, values });
+    } else setFreeze(null);
+    return s;
+  };
+
   const connect = async () => {
-    setError(''); setState('verbinde'); setCodes(null); setStatus(null); setVals({});
+    setError(''); setState('verbinde'); setSnap(null); setFreeze(null); setVals({}); setHist({});
     try {
       const port = testPort ?? await api!.requestPort();
       const l = new ObdLink(port);
@@ -57,15 +96,17 @@ export default function ObdPage({ port: testPort }: { port?: SerialPortLike }) {
       const err = adapterError(first);
       if (err || noData(first)) { await l.disconnect(); link.current = null; throw new Error(err ?? 'Das Fahrzeug antwortet nicht – Zündung einschalten (Stufe 2) und erneut verbinden.'); }
       const sup = [...supportedPids(first, 0)];
-      if (sup.includes('20')) { const b = await l.send('0120'); sup.push(...supportedPids(b, 0x20)); if (sup.includes('40')) sup.push(...supportedPids(await l.send('0140'), 0x40)); }
+      for (const base of [0x20, 0x40, 0x60, 0x80, 0xa0]) { if (!sup.includes(base.toString(16).toUpperCase().padStart(2, '0'))) break; sup.push(...supportedPids(await l.send('01' + base.toString(16).toUpperCase().padStart(2, '0')), base)); }
       setAvail(sup);
       const isCan = isCanProtocol(await l.send('ATDPN', 2500));
       setCan(isCan);
       const protocol = (await l.send('ATDP', 2500)).replace(/[>\r\n]+/g, ' ').replace(/^AUTO,\s*/i, '').trim();
       const vin = parseVin(await l.send('0902', 8000));
-      setInfo({ adapter: l.adapter, baud: l.baud, protocol, vin, volt });
-      const b = brandFromVin(vin); if (b) setBrand(b);
-      setStatus(parseStatus(await l.send('0101')));
+      const calib = infoText(await l.send('0904', 6000), '04'), ecuName = infoText(await l.send('090A', 6000), '0A');
+      const base = { vin, volt, ecus: ecuCount(first) };
+      setInfo({ adapter: l.adapter, baud: l.baud, protocol, calib, ecuName, ...base });
+      const b = brandFromVin(vin) ?? brand; setBrand(b);
+      await scan(l, isCan, sup, base, b);
       setState('an');
     } catch (e) {
       setState('aus');
@@ -76,96 +117,180 @@ export default function ObdPage({ port: testPort }: { port?: SerialPortLike }) {
     }
   };
   const disconnect = async () => { liveRef.current = false; setLive(false); await link.current?.disconnect(); link.current = null; setState('aus'); };
-  const read = async () => {
+  const rescan = async () => {
     const l = link.current; if (!l) return;
     setBusy('lesen'); setError('');
-    try {
-      const get = async (svc: '03' | '07' | '0A') => { const r = await l.send(svc, 8000); const e = adapterError(r); if (e) throw new Error(e); return parseDtcs(r, svc, can); };
-      const stored = await get('03'), pending = await get('07'), permanent = await get('0A');
-      setCodes({ stored, pending, permanent });
-      setStatus(parseStatus(await l.send('0101')));
-    } catch (e) { fail(e); } finally { setBusy(''); }
+    try { await scan(l, can, avail, info, brand); } catch (e) { fail(e); } finally { setBusy(''); }
   };
   const clear = async () => {
     const l = link.current; if (!l) return;
     if (!window.confirm('Fehlerspeicher wirklich löschen?\n\n• Die Ursache bleibt bestehen – der Fehler kommt wieder.\n• Die Prüfbereitschaft wird zurückgesetzt: direkt danach keine Abgasuntersuchung möglich.\n• Die gespeicherten Umgebungsdaten zum Fehler gehen verloren.\n\nZündung an, Motor aus.')) return;
     setBusy('loeschen'); setError('');
-    try { const r = await l.send('04', 8000); const e = adapterError(r); if (e) throw new Error(e); if (!/44/.test(r)) throw new Error('Das Fahrzeug hat das Löschen nicht bestätigt (Zündung an, Motor aus?).'); await read(); } catch (e) { fail(e); } finally { setBusy(''); }
+    try { const r = await l.send('04', 8000); const e = adapterError(r); if (e) throw new Error(e); if (!/44/.test(r)) throw new Error('Das Fahrzeug hat das Löschen nicht bestätigt (Zündung an, Motor aus?).'); await scan(l, can, avail, info, brand); } catch (e) { fail(e); } finally { setBusy(''); }
   };
-  const livePids = PIDS.filter((p) => avail.includes(p.pid));
+  const livePids = LIVE.filter((p) => avail.includes(p.pid));
+  const shown = livePids.filter((p) => chosen.includes(p.pid));
   const toggleLive = async () => {
     if (live) { liveRef.current = false; setLive(false); return; }
-    const l = link.current; if (!l) return;
+    const l = link.current; if (!l || shown.length === 0) return;
     liveRef.current = true; setLive(true); setError('');
+    const cols = shown, t0 = Date.now();
+    log.current = []; logCols.current = cols; setHist({});
     try {
       while (liveRef.current && link.current === l) {
-        for (const p of livePids) { if (!liveRef.current) break; const v = pidValue(await l.send('01' + p.pid, 3000), p); setVals((x) => ({ ...x, [p.pid]: v })); }
+        const row: (number | null)[] = [];
+        for (const p of cols) { if (!liveRef.current) break; const v = pidValue(await l.send('01' + p.pid, 3000), p); row.push(v); setVals((x) => ({ ...x, [p.pid]: v })); setHist((h) => ({ ...h, [p.pid]: [...(h[p.pid] ?? []), v].slice(-HISTORY) })); }
+        if (row.length === cols.length) { log.current.push({ t: (Date.now() - t0) / 1000, v: row }); if (log.current.length > 20000) log.current.shift(); }
         await new Promise((r) => setTimeout(r, 150)); // Luft zwischen den Runden – Adapter und Oberfläche bleiben bedienbar
       }
     } catch (e) { fail(e); liveRef.current = false; setLive(false); }
   };
+  const exportLog = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['﻿' + logCsv(logCols.current, log.current)], { type: 'text/csv' }));
+    a.download = `facilityos-fahrzeug-messreihe-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.csv`;
+    a.click(); URL.revokeObjectURL(a.href);
+  };
   const lookupCode = lookup.trim().toUpperCase();
-  const rpm = vals['0C'];
-  const all = codes ? [...codes.stored.map((c) => [c, 'gespeichert'] as const), ...codes.pending.filter((c) => !codes.stored.includes(c)).map((c) => [c, 'anstehend'] as const), ...codes.permanent.filter((c) => !codes.stored.includes(c) && !codes.pending.includes(c)).map((c) => [c, 'dauerhaft'] as const)] : [];
+  const s = snap ? { ...snap, brand } : null;
+  const health = s ? healthFindings(s) : [], level = overallLevel(health);
+  const emission = s ? emissionCheck(s) : null;
+  const codes = s ? [...s.stored.map((c) => [c, 'gespeichert'] as const), ...s.pending.filter((c) => !s.stored.includes(c)).map((c) => [c, 'anstehend'] as const), ...s.permanent.filter((c) => !s.stored.includes(c) && !s.pending.includes(c)).map((c) => [c, 'dauerhaft'] as const)] : [];
+  const tachoKm = Number.isFinite(tacho) ? tacho : null;
+  const scanBtn = <button type="button" className="btn small primary no-print" data-obd-read disabled={!!busy || live} onClick={() => void rescan()}><ScanSearch size={15} /> {busy === 'lesen' ? 'Lese …' : 'Erneut prüfen'}</button>;
 
   return (
     <>
-      <PageHeader moduleId="obd" title="Fahrzeug-Diagnose (OBD2)" subtitle="Fehlerspeicher lesen und verstehen, Live-Werte, Prüfbereitschaft – mit ELM327-Adapter am USB-Anschluss" />
-      <Card title="1 · Adapter verbinden" actions={state === 'an' ? <button type="button" className="btn small" onClick={() => void disconnect()}><Unplug size={15} /> Trennen</button> : undefined}>
-        {!api && !testPort ? <Notice kind="warn">Der Zugriff auf den USB-Anschluss geht nur im Windows-Programm von FacilityOS (oder in Chrome/Edge am PC). Fehlercodes nachschlagen funktioniert unten trotzdem.</Notice> : state !== 'an' ? (
+      <PageHeader moduleId="obd" title="Fahrzeug-Diagnose (OBD2)" subtitle="Gesundheits-Check, Fehlerspeicher, Live-Daten, Abgas- und Gebrauchtwagen-Check, Garage – mit ELM327-Adapter am USB-Anschluss" />
+      <Card title="Adapter" className="no-print" actions={state === 'an' ? <button type="button" className="btn small" onClick={() => void disconnect()}><Unplug size={15} /> Trennen</button> : undefined}>
+        {!api && !testPort ? <Notice kind="warn">Der Zugriff auf den USB-Anschluss geht nur im Windows-Programm von FacilityOS (oder in Chrome/Edge am PC). Fehlercodes nachschlagen und die Garage funktionieren trotzdem.</Notice> : state !== 'an' ? (
           <>
             <ol className="small">
               <li>Adapter in die OBD2-Buchse stecken (meist links unter dem Lenkrad) und per USB mit dem PC verbinden.</li>
               <li>Zündung einschalten (Stufe 2) – der Motor muss nicht laufen.</li>
-              <li>„Adapter verbinden“ drücken.</li>
+              <li>„Verbinden und prüfen“ drücken.</li>
             </ol>
-            <p><button type="button" className="btn primary" data-obd-connect disabled={state === 'verbinde'} onClick={() => void connect()}><Plug size={16} /> {state === 'verbinde' ? 'Verbinde … (bis zu 20 Sekunden)' : 'Adapter verbinden'}</button></p>
-            {ports.length > 1 && <Field label="Anschluss des Adapters" help="Danach noch einmal „Adapter verbinden“ drücken."><select aria-label="Anschluss des Adapters" defaultValue="" onChange={(e) => { void desk()?.serialWant?.(e.target.value); }}><option value="">– automatisch –</option>{ports.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>}
+            <p><button type="button" className="btn primary" data-obd-connect disabled={state === 'verbinde'} onClick={() => void connect()}><Plug size={16} /> {state === 'verbinde' ? 'Verbinde und lese … (bis zu 30 Sekunden)' : 'Verbinden und prüfen'}</button></p>
+            {ports.length > 1 && <Field label="Anschluss des Adapters" help="Danach noch einmal „Verbinden und prüfen“ drücken."><select aria-label="Anschluss des Adapters" defaultValue="" onChange={(e) => { void desk()?.serialWant?.(e.target.value); }}><option value="">– automatisch –</option>{ports.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>}
           </>
-        ) : (
-          <div className="stats" data-obd-connected>
-            <Stat primary label="Fahrzeug" value={brand || 'verbunden'} sub={info.vin ? `FIN ${info.vin}` : 'Fahrgestellnummer nicht gemeldet'} />
-            <Stat label="Motorkontrollleuchte" value={status ? (status.mil ? 'AN' : 'aus') : '–'} sub={status ? `${status.count} Fehler gemeldet · ${status.diesel ? 'Diesel' : 'Benziner'}` : undefined} primary={!!status?.mil} />
-            {info.volt !== null && <Stat label="Bordspannung" value={`${fmt(info.volt, 1)} V`} sub={voltageHint(info.volt, typeof rpm === 'number' && rpm > 300).text} />}
-            <Stat label="Adapter" value={info.adapter} sub={`${info.protocol || 'Protokoll unbekannt'} · ${info.baud} Baud`} />
-          </div>
-        )}
+        ) : <p className="small" data-obd-adapter>{info.adapter} · {info.protocol || 'Protokoll unbekannt'} · {info.baud} Baud</p>}
         {error && <Notice kind="error">{error}</Notice>}
         <Field label="Marke" help="Für die Websuche nach herstellerspezifischen Codes. Wird aus der Fahrgestellnummer erkannt, wenn das Fahrzeug sie meldet.">
           <select aria-label="Marke" value={brand} onChange={(e) => setBrand(e.target.value)}><option value="">– keine Angabe –</option>{BRANDS.map((b) => <option key={b}>{b}</option>)}</select>
         </Field>
       </Card>
 
-      {state === 'an' && (
+      <Tabs value={tab} onChange={setTab} tabs={[{ id: 'check', label: 'Gesundheits-Check' }, { id: 'fehler', label: `Fehlerspeicher${codes.length ? ` (${codes.length})` : ''}` }, { id: 'live', label: 'Live-Daten' }, { id: 'abgas', label: 'Abgas-Check' }, { id: 'gebraucht', label: 'Gebrauchtwagen-Check' }, { id: 'garage', label: `Garage${garage.length ? ` (${garage.length})` : ''}` }]} />
+      {!s && tab !== 'garage' && tab !== 'fehler' && <Card><p className="muted">Erst den Adapter verbinden – dann liest die App das Fahrzeug einmal vollständig aus und füllt alle Reiter.</p></Card>}
+
+      {s && tab === 'check' && (
+        <Card title="Gesundheits-Check" actions={<span className="row-actions no-print">{scanBtn}<button type="button" className="btn small" onClick={() => window.print()}><Printer size={15} /> Drucken</button></span>}>
+          <div className="stats" data-obd-connected>
+            <Stat primary label="Ergebnis" value={VERDICT[level]} sub={`${health.filter((f) => f.level === 'bad').length} Fehler · ${health.filter((f) => f.level === 'warn').length} Hinweise`} />
+            <Stat label="Fahrzeug" value={brand || 'verbunden'} sub={s.vin ? `FIN ${s.vin}` : 'Fahrgestellnummer nicht gemeldet'} />
+            <Stat label="Motorkontrollleuchte" value={s.status ? (s.status.mil ? 'AN' : 'aus') : '–'} sub={s.status ? `${s.status.count} Fehler gemeldet · ${s.status.diesel ? 'Diesel' : 'Benziner'}` : undefined} />
+            {s.volt !== null && <Stat label="Bordspannung" value={`${fmt(s.volt, 1)} V`} sub={s.running ? 'Motor läuft' : 'Motor aus'} />}
+          </div>
+          <div className={`obd-verdict ${level}`} data-obd-level={level}>{VERDICT[level]}</div>
+          <Findings list={health} />
+          {(info.ecuName || info.calib) && <p className="small muted">{info.ecuName ? `Steuergerät: ${info.ecuName}` : ''}{info.ecuName && info.calib ? ' · ' : ''}{info.calib ? `Softwarestand (Kalibrierkennung): ${info.calib}` : ''}</p>}
+          <div className="row-actions no-print">
+            <Field label="Kilometerstand (für den Bericht)"><NumInput allowEmpty ariaLabel="Kilometerstand" unit="km" value={tacho} placeholder="laut Tacho" onChange={setTacho} /></Field>
+            <button type="button" className="btn" data-obd-save disabled={!!savedAt} onClick={() => { const v = saveReport(s, tachoKm); setSavedAt(v.name); }}><Save size={16} /> {savedAt ? `In der Garage gespeichert (${savedAt})` : 'Bericht in der Garage speichern'}</button>
+          </div>
+        </Card>
+      )}
+
+      {tab === 'fehler' && (
         <>
-          <Card title="2 · Fehlerspeicher" actions={<span className="row-actions no-print"><button type="button" className="btn small primary" data-obd-read disabled={!!busy || live} onClick={() => void read()}><Car size={15} /> {busy === 'lesen' ? 'Lese …' : 'Fehlerspeicher lesen'}</button>{codes && <button type="button" className="btn small" onClick={() => window.print()}><Printer size={15} /> Drucken</button>}</span>}>
-            {!codes ? <p className="muted">Noch nicht gelesen.</p> : all.length === 0 ? <Notice kind="ok">Keine Fehlercodes gespeichert.</Notice> : <ul className="plain-list obd-codes">{all.map(([c, k]) => <CodeRow key={c + k} code={c} kind={k} brand={brand} />)}</ul>}
-            {codes && <p className="small muted">Gespeichert = bestätigter Fehler · anstehend = einmal aufgetreten, noch nicht bestätigt · dauerhaft = lässt sich nicht löschen, verschwindet erst nach erfolgreicher Eigenprüfung des Fahrzeugs.</p>}
-            {status && status.monitors.length > 0 && (
-              <details className="advanced" data-obd-monitors>
-                <summary>Prüfbereitschaft (wichtig vor der Abgasuntersuchung): {status.monitors.filter((m) => m.ready).length} von {status.monitors.length} bereit</summary>
-                <ul className="plain-list">{status.monitors.map((m) => <li key={m.name}><span>{m.name}</span><span className={m.ready ? 'ok-mark' : 'bad-mark'}>{m.ready ? 'bereit' : 'noch nicht abgeschlossen'}</span></li>)}</ul>
-                <p className="small muted">Nach dem Löschen oder Abklemmen der Batterie sind die Prüfungen offen; sie schließen erst nach einigen Fahrten ab.</p>
-              </details>
-            )}
-            {codes && all.length > 0 && <p className="no-print"><button type="button" className="btn small" data-obd-clear disabled={!!busy || live} onClick={() => void clear()}><Eraser size={15} /> {busy === 'loeschen' ? 'Lösche …' : 'Fehlerspeicher löschen'}</button> <span className="small muted">Erst die Ursache beheben – sonst kommt der Fehler wieder.</span></p>}
-          </Card>
-          <Card title="3 · Live-Werte" className="no-print" actions={<button type="button" className="btn small" data-obd-live disabled={!!busy || livePids.length === 0} onClick={() => void toggleLive()}><Activity size={15} /> {live ? 'Anhalten' : 'Starten'}</button>}>
-            {livePids.length === 0 ? <p className="muted">Das Fahrzeug meldet keine der hinterlegten Messwerte.</p> : (
-              <div className="stats obd-live">{livePids.map((p) => <Stat key={p.pid} label={p.label} value={typeof vals[p.pid] === 'number' ? `${fmt(vals[p.pid] as number, p.digits)} ${p.unit}` : '–'} />)}</div>
-            )}
-            <p className="small muted">Es werden nur Werte angezeigt, die dieses Fahrzeug unterstützt. Nicht während der Fahrt bedienen.</p>
+          {s && (
+            <Card title="Fehlerspeicher" actions={scanBtn}>
+              {codes.length === 0 ? <Notice kind="ok">Keine Fehlercodes gespeichert.</Notice> : <ul className="plain-list obd-codes">{codes.map(([c, k]) => <CodeRow key={c + k} code={c} kind={k} brand={brand} />)}</ul>}
+              <p className="small muted">Gespeichert = bestätigter Fehler · anstehend = einmal aufgetreten, noch nicht bestätigt · dauerhaft = lässt sich nicht löschen, verschwindet erst nach erfolgreicher Eigenprüfung des Fahrzeugs.</p>
+              {freeze && (
+                <details className="advanced" data-obd-freeze open>
+                  <summary>Umgebungsdaten zum Fehlerzeitpunkt{freeze.code ? ` (${freeze.code})` : ''}</summary>
+                  {freeze.values.length ? <div className="stats">{freeze.values.map(({ def, v }) => <Stat key={def.pid} label={def.label} value={`${fmt(v, def.digits)} ${def.unit}`} />)}</div> : <p className="muted small">Das Fahrzeug hat zu diesem Fehler keine Umgebungsdaten gespeichert.</p>}
+                  <p className="small muted">So lief der Motor in dem Moment, als der Fehler gespeichert wurde – hilft beim Eingrenzen (kalt oder warm, Leerlauf oder Last).</p>
+                </details>
+              )}
+              {codes.length > 0 && <p className="no-print"><button type="button" className="btn small" data-obd-clear disabled={!!busy || live} onClick={() => void clear()}><Eraser size={15} /> {busy === 'loeschen' ? 'Lösche …' : 'Fehlerspeicher löschen'}</button> <span className="small muted">Erst die Ursache beheben – sonst kommt der Fehler wieder.</span></p>}
+            </Card>
+          )}
+          <Card title="Fehlercode nachschlagen" className="no-print">
+            <Field label="Code" help="Fünf Zeichen, z. B. P0420. Funktioniert auch ohne Adapter.">
+              <input type="text" aria-label="Fehlercode" value={lookup} maxLength={5} placeholder="P0420" onChange={(e) => setLookup(e.target.value)} />
+            </Field>
+            {lookupCode.length === 5 && <ul className="plain-list obd-codes"><CodeRow code={lookupCode} brand={brand} /></ul>}
           </Card>
         </>
       )}
 
-      <Card title="Fehlercode nachschlagen" className="no-print">
-        <Field label="Code" help="Fünf Zeichen, z. B. P0420. Funktioniert auch ohne Adapter.">
-          <input type="text" aria-label="Fehlercode" value={lookup} maxLength={5} placeholder="P0420" onChange={(e) => setLookup(e.target.value)} />
-        </Field>
-        {lookupCode.length === 5 && <ul className="plain-list obd-codes"><CodeRow code={lookupCode} brand={brand} /></ul>}
-      </Card>
-      <Notice>Gelesen wird der genormte Teil der Motor- und Abgasdiagnose (OBD2). Steuergeräte für ABS, Airbag oder Komfort, Service-Rückstellung und Codierung brauchen das Diagnosegerät des Herstellers. Die Datenbank enthält verbreitete genormte Codes; die Hinweise sind übliche erste Prüfschritte, keine Diagnose. Arbeiten an Bremsen, Lenkung, Airbag und Hochvolt-Anlagen gehören in die Fachwerkstatt.</Notice>
+      {s && tab === 'live' && (
+        <Card title="Live-Daten" className="no-print" actions={<span className="row-actions"><button type="button" className="btn small primary" data-obd-live disabled={!!busy || shown.length === 0} onClick={() => void toggleLive()}><Activity size={15} /> {live ? 'Anhalten' : 'Starten'}</button><button type="button" className="btn small" data-obd-export disabled={live || log.current.length === 0} onClick={exportLog}><Download size={15} /> Messreihe (CSV)</button></span>}>
+          {livePids.length === 0 ? <p className="muted">Das Fahrzeug meldet keine der hinterlegten Messwerte.</p> : (
+            <>
+              <p className="small muted">Werte auswählen (weniger Werte = schnellere Anzeige). Angeboten wird nur, was dieses Fahrzeug unterstützt.</p>
+              <div className="obd-chips" data-obd-pids>{livePids.map((p) => <label key={p.pid} className={`obd-chip ${chosen.includes(p.pid) ? "on" : ""}`}><input type="checkbox" disabled={live} checked={chosen.includes(p.pid)} onChange={(e) => setChosen((c) => (e.target.checked ? [...c, p.pid] : c.filter((x) => x !== p.pid)))} /> {p.label}</label>)}</div>
+              <div className="obd-live">{shown.map((p) => (
+                <div key={p.pid} className="obd-gauge" data-live={p.pid}>
+                  <span className="small muted">{p.label}</span>
+                  <strong>{typeof vals[p.pid] === 'number' ? `${fmt(vals[p.pid] as number, p.digits)} ${p.unit}` : '–'}</strong>
+                  <Spark values={hist[p.pid] ?? []} label={`Verlauf ${p.label}`} height={40} />
+                </div>
+              ))}</div>
+            </>
+          )}
+          <p className="small muted">Die Messreihe läuft mit und lässt sich nach dem Anhalten als Tabelle speichern (für Excel). Nicht während der Fahrt bedienen – Beifahrer mitnehmen.</p>
+        </Card>
+      )}
+
+      {s && emission && tab === 'abgas' && (
+        <Card title="Abgas-Check vor der Hauptuntersuchung" actions={scanBtn}>
+          <div className={`obd-verdict ${emission.ready === null ? 'info' : emission.ready ? 'ok' : 'bad'}`} data-obd-emission={String(emission.ready)}>{emission.ready === null ? 'Nicht feststellbar' : emission.ready ? 'Bereit für die Abgasuntersuchung' : 'Noch nicht bereit'}</div>
+          {emission.reasons.length > 0 && <ul>{emission.reasons.map((r) => <li key={r}>{r}</li>)}</ul>}
+          {s.status && s.status.monitors.length > 0 && (
+            <div data-obd-monitors>
+              <h3 className="sub-h">Prüfbereitschaft: {s.status.monitors.filter((m) => m.ready).length} von {s.status.monitors.length} bereit</h3>
+              <ul className="plain-list">{s.status.monitors.map((m) => <li key={m.name}><span>{m.name}</span><span className={m.ready ? 'ok-mark' : 'bad-mark'}>{m.ready ? 'bereit' : 'noch nicht abgeschlossen'}</span></li>)}</ul>
+            </div>
+          )}
+          <p className="small muted">Bei der Abgasuntersuchung wird die Prüfbereitschaft über dieselbe Buchse gelesen. Offene Eigenprüfungen schließen nach einigen Fahrten mit kaltem Start, Stadt- und Überlandanteil ab. Die App misst keine Abgaswerte – die Messung am Endrohr macht die Prüfstelle.</p>
+        </Card>
+      )}
+
+      {s && tab === 'gebraucht' && (
+        <Card title="Gebrauchtwagen-Check" actions={<span className="row-actions no-print">{scanBtn}<button type="button" className="btn small" onClick={() => window.print()}><Printer size={15} /> Drucken</button></span>}>
+          <Field label="Kilometerstand laut Tacho" help="Wird mit dem Stand im Steuergerät verglichen, wenn das Fahrzeug ihn meldet."><NumInput allowEmpty ariaLabel="Kilometerstand laut Tacho" unit="km" value={tacho} onChange={setTacho} /></Field>
+          <Findings list={usedCarFindings(s, tachoKm)} />
+          <p className="small muted">Der Check zeigt nur, was der genormte Teil hergibt: ob der Fehlerspeicher kurz vor der Besichtigung gelöscht wurde, ob Fehler anstehen und – bei neueren Fahrzeugen – den Kilometerstand im Motorsteuergerät. Ein Abgleich aller Steuergeräte untereinander geht nur mit dem Diagnosegerät des Herstellers. Kein Ersatz für eine Probefahrt und einen Blick in Serviceheft und HU-Berichte.</p>
+        </Card>
+      )}
+
+      {tab === 'garage' && (
+        <Card title="Garage – gespeicherte Fahrzeuge und Berichte">
+          {garage.length === 0 ? <p className="muted">Noch keine Berichte. Nach einem Gesundheits-Check „Bericht in der Garage speichern“ drücken.</p> : garage.map((v) => (
+            <details key={v.id} className="advanced obd-vehicle" data-vehicle={v.id} open={garage.length === 1}>
+              <summary><strong>{v.name}</strong>{v.plate ? ` · ${v.plate}` : ''} <span className="small muted">{v.vin ? `FIN ${v.vin} · ` : ''}{v.reports.length} Bericht{v.reports.length === 1 ? '' : 'e'}</span></summary>
+              <div className="form-grid no-print">
+                <Field label="Name"><input type="text" aria-label={`Name ${v.name}`} value={v.name} onChange={(e) => updateVehicle(v.id, { name: e.target.value })} /></Field>
+                <Field label="Kennzeichen"><input type="text" aria-label={`Kennzeichen ${v.name}`} value={v.plate} onChange={(e) => updateVehicle(v.id, { plate: e.target.value })} /></Field>
+              </div>
+              <ul className="plain-list">{v.reports.map((r) => { const f = healthFindings(r.snapshot), lv = overallLevel(f), all = [...new Set([...r.snapshot.stored, ...r.snapshot.permanent, ...r.snapshot.pending])]; return (
+                <li key={r.id} data-report={r.id}>
+                  <span className="grow"><strong>{fmtDateTime(r.date)}</strong>{r.km !== null ? ` · ${Math.round(r.km).toLocaleString('de-DE')} km` : ''}<br /><span className="small muted">{all.length ? `Codes: ${all.join(', ')}` : 'keine Fehlercodes'}{r.snapshot.volt !== null ? ` · ${fmt(r.snapshot.volt, 1)} V` : ''}</span></span>
+                  <span className={`badge ${lv === 'ok' ? 'good' : lv === 'bad' ? 'bad' : ''}`}>{VERDICT[lv]}</span>
+                  <button type="button" className="btn icon ghost no-print" aria-label="Bericht löschen" onClick={() => removeReport(v.id, r.id)}><Trash2 size={16} /></button>
+                </li>
+              ); })}</ul>
+              <p className="no-print"><button type="button" className="btn small ghost" onClick={() => { if (window.confirm(`„${v.name}“ mit allen Berichten löschen?`)) removeVehicle(v.id); }}><Trash2 size={15} /> Fahrzeug löschen</button></p>
+            </details>
+          ))}
+          <p className="small muted">So siehst du über die Zeit, welche Fehler wiederkommen. Wartungstermine und Kosten des Fahrzeugs führst du unter „Inventar &amp; Wartung“.</p>
+        </Card>
+      )}
+
+      <Notice>Gelesen wird der genormte Teil der Motor- und Abgasdiagnose (OBD2). Nicht möglich sind Steuergeräte für ABS, Airbag oder Komfort, Service-Rückstellung, Codieren, Batterie anlernen und Partikelfilter-Regeneration – dafür braucht es die herstellereigenen Protokolle. Die Datenbank enthält verbreitete genormte Codes; Hinweise und Schwellen sind Faustwerte der Werkstattpraxis, keine Diagnose. Arbeiten an Bremsen, Lenkung, Airbag und Hochvolt-Anlagen gehören in die Fachwerkstatt.</Notice>
     </>
   );
 }
