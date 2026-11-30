@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.102.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.103.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -513,3 +513,9 @@ Orientiert am Funktionsumfang verbreiteter OBD-Apps, soweit er über die **genor
 - Schreiben: nur gleiche Länge, Anzeige der geänderten Bytes, Bestätigungswort, danach Rücklesen; Ergebnis „bestätigt / abgelehnt / unverändert / unklar“; „Sicherung zurückschreiben“. Vor dem Schreiben wird geprüft, dass das Fahrzeug noch zur Sicherung passt.
 - Lange Codierungen werden nach ISO 15765-2 von Hand in CAN-Rahmen zerlegt (ELM327 kann das nicht selbst), mit Beachtung von Flusskontrolle, Blockgröße und Mindestabstand.
 - Grenzen, auf der Seite genannt: kein Werkstattcode, keine Freischaltung (Security Access) – Steuergeräte, die das verlangen, lehnen schon die Probe ab; keine Bedeutung der Bits, keine fertigen Schalter. Über ELM327 an keinem echten Fahrzeug erprobt; getestet gegen ein nachgebautes Steuergerät (auch gesperrt, mit Blockgröße, mit verfälschtem Rücklesen).
+
+## 0.103.0 – Elektro: Bauteile prüfen (i. O. / n. i. O.)
+
+- Neuer Reiter „Bauteile prüfen“ im Elektro-Modul (`calc/partCheck.ts`, `ElektroParts.tsx`): 16 typische Bauteile in fünf Gruppen – Sicherung, Schalter/Taster, Relais/Schütz, Thermostat/Thermosicherung · Heizelement, Glühlampe · Kondensator, Einphasen-Motor, Drehstrommotor, Magnetventil/Spule · NTC, Pt100/Pt1000, Diode, Transformator · Leitung/Netzkabel, Batterie/Akku.
+- Je Bauteil: Messanleitung, Felder für Typenschild/Datenblatt und Messwerte (Zahl oder Durchgang ja/nein), Ergebnis je Zeile mit Sollbereich, Quelle und **Hinweis auf die Ursache** (z. B. „Windungsschluss“, „Kontakt klebt“, „Kapazität verloren“).
+- Sollwerte gerechnet, wo es die Physik hergibt: Heizelement R = U² / P · Leitung R = L / (56 · A) · NTC nach B-Wert · Pt100/Pt1000 nach IEC 60751 · Gleichstromspule R = U² / P. Sonst Datenblattwert des Nutzers. Toleranzen und Schwellen (z. B. Heizelement ± 10 %, Motor-Symmetrie 5 %, Diodenspannungen, Batteriespannungen) sind einstellbare bzw. benannte Richtwerte der Praxis.

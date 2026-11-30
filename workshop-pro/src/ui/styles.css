@@ -1815,3 +1815,8 @@ a.flow-row:hover, button.flow-row:hover { border-color: var(--border); backgroun
 .obd-coding { word-break: break-all; max-width: 28rem; font-size: 0.82rem; }
 .vag-write { border: 2px solid var(--danger); border-radius: 12px; padding: 1rem; margin: 1rem 0; display: grid; gap: 0.6rem; }
 .vag-write textarea { width: 100%; }
+
+/* Bauteile prüfen */
+.part-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0.6rem; margin-bottom: 0.4rem; }
+.part-tile { text-align: left; padding: 0.8rem 0.95rem; min-height: 56px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); cursor: pointer; font: inherit; }
+.part-tile:hover { border-color: var(--accent); }

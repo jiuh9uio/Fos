@@ -70,3 +70,23 @@ describe('Vereinfachtes Protokoll: nur Multimeter + Spannungsprüfer', () => {
     expect(getByRole('button', { name: 'Drehstrom' })).toBeTruthy();
   });
 });
+
+describe('Elektro: Bauteile prüfen', () => {
+  it('Heizelement wählen, Typenschild und Messwert eintragen → Sollbereich und Ergebnis; zurück zur Auswahl', () => {
+    const { container, getByRole, getByLabelText } = render(<MemoryRouter initialEntries={['/elektro?reiter=bauteil']}><ElektroPage /></MemoryRouter>);
+    expect(container.querySelectorAll('[data-part]').length).toBeGreaterThanOrEqual(16);
+    fireEvent.click(container.querySelector('[data-part="heizung"]')!);
+    type(getByLabelText('Leistung laut Typenschild'), '2000');
+    type(getByLabelText('Widerstand gemessen'), '27');
+    expect(container.querySelector('[data-io-row="r"]')!.textContent).toContain('23,8 Ω … 29,1 Ω');
+    expect(container.querySelector('[data-io-total]')!.getAttribute('data-io-total')).toBe('io');
+    fireEvent.change(getByLabelText('Durchgang Anschluss gegen Gehäuse'), { target: { value: 'ja' } });
+    expect(container.querySelector('[data-io-total]')!.getAttribute('data-io-total')).toBe('nio');
+    expect(container.querySelector('[data-io-row="g"]')!.textContent).toMatch(/Masseschluss/);
+    fireEvent.click(getByRole('button', { name: /Anderes Bauteil/ }));
+    fireEvent.click(container.querySelector('[data-part="kondensator"]')!);
+    type(getByLabelText('Kapazität laut Aufdruck'), '8');
+    type(getByLabelText('Kapazität gemessen'), '5,9');
+    expect(container.querySelector('[data-io-row="m"]')!.textContent).toMatch(/Kapazität verloren/);
+  });
+});

@@ -25,7 +25,7 @@ export function Badge({ v, big }: { v: IoVerdict; big?: boolean }) {
   return <span className={`io-badge ${v} ${big ? 'big' : ''}`} data-io={v}><Icon size={big ? 26 : 16} /> {TEXT[v]}</span>;
 }
 
-function Result({ rows, what }: { rows: IoRow[]; what: string }) {
+export function Result({ rows, what }: { rows: IoRow[]; what: string }) {
   const all = overall(rows);
   const open = rows.filter((r) => r.verdict === 'offen').length;
   return (
