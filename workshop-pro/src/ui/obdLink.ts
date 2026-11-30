@@ -3,7 +3,8 @@
  * Kennt nur „Befehl senden, Antwort bis zum Eingabezeichen > lesen“; die Auswertung liegt in calc/obd.ts.
  */
 export interface SerialPortLike {
-  open: (o: { baudRate: number }) => Promise<void>;
+  open: (o: { baudRate: number; dataBits?: 7 | 8; stopBits?: 1 | 2; parity?: 'none' | 'even' | 'odd'; flowControl?: 'none' | 'hardware' }) => Promise<void>;
+  setSignals?: (s: { dataTerminalReady?: boolean; requestToSend?: boolean }) => Promise<void>;
   close: () => Promise<void>;
   readable: ReadableStream<Uint8Array> | null;
   writable: WritableStream<Uint8Array> | null;

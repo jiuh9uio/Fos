@@ -90,6 +90,7 @@ function createWindow() {
     event.preventDefault();
     serialPorts = portList.map((p) => ({ id: String(p.portId), name: String(p.displayName || p.portName || 'Anschluss') + (p.portName && p.displayName ? ` (${p.portName})` : '') }));
     const usb = new Set(['1027', '0403', '6790', '1a86', '4292', '10c4', '1659', '067b']);
+    if (serialWant === '?') { callback(''); return; } // nur auflisten – die App zeigt die Auswahl
     const pick = portList.find((p) => p.portId === serialWant) || (portList.length === 1 ? portList[0] : portList.find((p) => usb.has(String(p.vendorId || '').toLowerCase())));
     callback(pick ? pick.portId : '');
   });

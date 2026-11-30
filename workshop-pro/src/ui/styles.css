@@ -1821,3 +1821,10 @@ a.flow-row:hover, button.flow-row:hover { border-color: var(--border); backgroun
 .part-tile { text-align: left; padding: 0.8rem 0.95rem; min-height: 56px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); cursor: pointer; font: inherit; }
 .part-tile:hover { border-color: var(--accent); }
 .device-parts li { align-items: center; }
+
+/* Serielle Schnittstelle */
+.serial-log { height: 22rem; overflow: auto; background: #101418; color: #d6e2ee; border-radius: 10px; padding: 0.6rem 0.8rem; font-size: 0.85rem; line-height: 1.45; }
+.serial-line { display: grid; grid-template-columns: auto auto 1fr; gap: 0.6rem; white-space: pre-wrap; word-break: break-all; }
+.serial-time { color: #7f8c99; } .serial-line.tx .serial-data, .serial-line.tx .serial-dir { color: #f2c14e; } .serial-line.rx .serial-dir { color: #5fd08a; }
+.serial-send { display: grid; grid-template-columns: auto 1fr auto auto; gap: 0.5rem; margin-top: 0.6rem; align-items: center; }
+@media (max-width: 700px) { .serial-send { grid-template-columns: 1fr; } }

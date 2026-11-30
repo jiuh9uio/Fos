@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.105.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.106.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -533,3 +533,11 @@ Orientiert am Funktionsumfang verbreiteter OBD-Apps, soweit er über die **genor
 - **Geräte-Ansicht** (`DEVICES` in `calc/partCheck.ts`): je Gerät die Liste aller elektrischen Bauteile mit ihrer Rolle, dem typischen Fehlerbild und der passenden Prüfung; die Liste zeigt je Bauteil i. O. / n. i. O. / offen. Enthalten: Kombidämpfer (23 Prüfungen), Kochfeld/Herd, Induktionskochfeld. Typischer Aufbau, keine herstellerspezifischen Sollwerte; nicht messbare Teile (Steuerplatine, Umrichter, Generator) sind benannt.
 - **Zwölf neue Prüfungen**, damit jedes Bauteil abgedeckt ist: Netzanschluss Drehstrom (360–440 V / 207–253 V, fehlende Phase) · Stromaufnahme je Phase mit Sollstrom I = P / (√3 · U) · Drehstrom-Heizung mit Soll je Heizkreis (Stern R = U² / P, Dreieck R = 3 · U² / P) · Halbleiterrelais (durchlegiert; Relais oder Steuerung?) · Thermoelement Typ K/J mit Thermospannung nach der Grundwertreihe IEC 60584 (Spitze minus Messstelle) · Pumpe · Niveauelektrode · Netzteil der Steuerung · Induktionsspule · IGBT/Gleichrichter-Kurzschlussprüfung · Potentiometer · Energieregler.
 - Messungen unter Spannung (Netzanschluss, Netzteil) sind als solche markiert und Fachkräften vorbehalten.
+
+## 0.106.0 – Elektro: serielle Schnittstelle (RS-232) mitlesen
+
+- Neuer Reiter „Schnittstelle (RS-232)“ (`ui/serialMonitor.ts`, `SerialMonitor.tsx`), z. B. für den COM-Anschluss eines Dell Rugged: Geschwindigkeit, Datenbits, Parität, Stoppbits, Flusskontrolle, DTR/RTS; Mitschnitt mit Zeitstempel als Text oder Hex, Anhalten, Leeren, Speichern als Textdatei.
+- **Geschwindigkeit suchen**: hört bei den üblichen Geschwindigkeiten kurz mit und nimmt die mit dem höchsten Anteil lesbarer Zeichen (nur wenn das Gerät von selbst sendet); unterscheidet „keine Daten“ von „Daten, aber kein Klartext“ (Binärprotokoll).
+- **Senden** nur nach ausdrücklicher Freigabe: Text mit Zeilenende oder Hex-Bytes.
+- Windows-Programm: Anschlussliste in der App (`serial-want '?'` listet nur auf); Hinweise zu Kabel (Nullmodem / 1:1) und Warnung vor RS-485 und Logikpegeln.
+- Die Bedeutung der Daten bleibt gerätespezifisch – die Seite zeigt nur, was über die Leitung geht. An echter Hardware noch nicht erprobt.
