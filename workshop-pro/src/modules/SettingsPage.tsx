@@ -33,7 +33,7 @@ function InstallCard() {
             <li><strong>iPhone / iPad (Safari):</strong> Teilen-Symbol antippen → „Zum Home-Bildschirm“ → „Hinzufügen“.</li>
             <li><strong>Android (Chrome):</strong> Menü ⋮ → „App installieren“ bzw. „Zum Startbildschirm hinzufügen“.</li>
           </ul>
-          <p className="muted small">Danach startet Workshop Pro wie eine App im Vollbild und funktioniert ohne Internet. Auf dem iPhone muss dafür Safari verwendet werden. Die Daten bleiben auf dem jeweiligen Gerät; zum Übertragen den Projektexport nutzen.</p>
+          <p className="muted small">Danach startet FacilityOS wie eine App im Vollbild und funktioniert ohne Internet. Auf dem iPhone muss dafür Safari verwendet werden. Die Daten bleiben auf dem jeweiligen Gerät; zum Übertragen den Projektexport nutzen.</p>
         </>
       )}
     </Card>
@@ -77,7 +77,7 @@ export default function SettingsPage() {
             const url = URL.createObjectURL(new Blob([JSON.stringify(createBackup(__APP_VERSION__))], { type: 'application/json' }));
             const a = document.createElement('a');
             a.href = url;
-            a.download = `workshop-pro-sicherung-${today()}.json`;
+            a.download = `facilityos-sicherung-${today()}.json`;
             a.click();
             setTimeout(() => URL.revokeObjectURL(url), 2000);
           }}>Datensicherung erstellen</button>
@@ -110,7 +110,7 @@ export default function SettingsPage() {
         </button>
       </Card>
       <Card title="Über">
-        <p className="muted small">Workshop Pro {__APP_VERSION__}. Rechenergebnisse ersetzen nicht die fachliche Prüfung. Richtwerte sind gekennzeichnet; Herstellerangaben, Maschinen- und Werkzeuggrenzen sowie gültige Normen haben Vorrang.</p>
+        <p className="muted small">FacilityOS {__APP_VERSION__}. Rechenergebnisse ersetzen nicht die fachliche Prüfung. Richtwerte sind gekennzeichnet; Herstellerangaben, Maschinen- und Werkzeuggrenzen sowie gültige Normen haben Vorrang.</p>
       </Card>
     </>
   );

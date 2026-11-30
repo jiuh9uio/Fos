@@ -113,7 +113,7 @@ export function UpdateCard() {
   return (
     <Card title="Programm-Update">
       <p className="small">App-Version <strong>{info?.version ?? '–'}</strong>{info?.source === 'update' ? ' (nachgeladen)' : ''} · Programmhülle {info?.shell ?? '–'}</p>
-      <Field label="Update-Quelle" help="Voreingestellt ist das öffentliche Update-Repository von Workshop Pro – dafür ist kein Zugriffsschlüssel nötig. Alternativ eine eigene https-Adresse, unter der die Web-App liegt. Leer = Web-Adresse der App aus den Einstellungen.">
+      <Field label="Update-Quelle" help="Voreingestellt ist das öffentliche Update-Repository von FacilityOS – dafür ist kein Zugriffsschlüssel nötig. Alternativ eine eigene https-Adresse, unter der die Web-App liegt. Leer = Web-Adresse der App aus den Einstellungen.">
         <input type="text" value={s.updateUrl} placeholder={GITHUB_UPDATE_URL} aria-label="Update-Quelle" onChange={(e) => updateSettings({ updateUrl: e.target.value })} />
       </Field>
       {s.updateUrl !== GITHUB_UPDATE_URL && <p><button className="btn small" onClick={() => updateSettings({ updateUrl: GITHUB_UPDATE_URL })}>GitHub als Quelle eintragen</button></p>}
@@ -127,7 +127,7 @@ export function UpdateCard() {
           <summary>So bekommst du den Zugriffsschlüssel (einmalig, etwa 2 Minuten)</summary>
           <ol>
             <li>Bei GitHub anmelden und <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noreferrer noopener">„Fine-grained token“ neu anlegen</a>.</li>
-            <li>Name frei wählen (z. B. „Workshop Pro Update“), Ablaufdatum nach Wunsch.</li>
+            <li>Name frei wählen (z. B. „FacilityOS Update“), Ablaufdatum nach Wunsch.</li>
             <li>Bei „Repository access“ <strong>Only select repositories</strong> wählen und nur das Repository mit der App ankreuzen.</li>
             <li>Bei „Permissions“ → „Repository permissions“ nur <strong>Contents: Read-only</strong> einstellen.</li>
             <li>„Generate token“ drücken, den Schlüssel (beginnt mit <code>github_pat_</code>) kopieren und oben einfügen.</li>
@@ -156,7 +156,7 @@ export function UpdateCard() {
   );
 }
 
-const STEP_TEXT: Record<NonNullable<ShellStatus['step']>, string> = { check: 'Prüfe Veröffentlichung …', download: 'Lade neue Programmversion …', verify: 'Prüfe die Datei (Prüfsumme) …', restart: 'Fertig – Workshop Pro startet neu …' };
+const STEP_TEXT: Record<NonNullable<ShellStatus['step']>, string> = { check: 'Prüfe Veröffentlichung …', download: 'Lade neue Programmversion …', verify: 'Prüfe die Datei (Prüfsumme) …', restart: 'Fertig – FacilityOS startet neu …' };
 const mb = (n: number) => `${(n / 1e6).toLocaleString('de-DE', { maximumFractionDigits: 0 })} MB`;
 let progressHooked = false;
 const progressSubs = new Set<(s: ShellStatus) => void>();

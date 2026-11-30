@@ -1,6 +1,6 @@
 // Programm-Update (die .exe selbst), nach dem Muster des Schützenhaus-PMS:
 // neueste GitHub-Veröffentlichung abfragen → Exe herunterladen (Datenstrom in Datei, Wiederaufnahme, Leerlauf-Abbruch)
-// → SHA-256 mit der mitveröffentlichten .sha256-Datei vergleichen → Hilfsskript wartet, bis Workshop Pro beendet ist,
+// → SHA-256 mit der mitveröffentlichten .sha256-Datei vergleichen → Hilfsskript wartet, bis FacilityOS beendet ist,
 // sichert die bisherige Exe, kopiert die neue darüber (bei Fehler zurück) und startet neu.
 // Reine Node-Funktionen ohne Electron – damit testbar.
 'use strict';
@@ -10,7 +10,8 @@ const http = require('node:http');
 const https = require('node:https');
 
 const RELEASES_API = 'https://api.github.com/repos/jiuh9uio/workshop-pro-updates/releases/latest';
-const EXE_RE = /^WorkshopPro-(\d+\.\d+\.\d+)\.exe$/;
+// Programmdatei heißt seit 0.99 „FacilityOS-x.y.z.exe“; der frühere Name bleibt gültig
+const EXE_RE = /^(?:FacilityOS|WorkshopPro)-(\d+\.\d+\.\d+)\.exe$/;
 
 const parts = (v) => String(v).replace(/^v/, '').split('.').map((n) => parseInt(n, 10) || 0);
 function isNewer(candidate, current) {
@@ -30,7 +31,7 @@ function pickRelease(data) {
   if (!data || typeof data !== 'object') throw new Error('Die Antwort von GitHub ist ungültig.');
   const assets = Array.isArray(data.assets) ? data.assets : [];
   const exe = assets.find((a) => a && EXE_RE.test(a.name));
-  if (!exe) throw new Error('Die neueste Veröffentlichung enthält keine Programmdatei (WorkshopPro-x.y.z.exe).');
+  if (!exe) throw new Error('Die neueste Veröffentlichung enthält keine Programmdatei (FacilityOS-x.y.z.exe).');
   const version = EXE_RE.exec(exe.name)[1];
   const sha = assets.find((a) => a && a.name === `${exe.name}.sha256`) || null;
   const tag = String(data.tag_name || '').replace(/^v/, '');
@@ -127,13 +128,13 @@ function applyScript({ target, source, log }) {
     `set "TARGET=${q(target)}"`,
     `set "SOURCE=${q(source)}"`,
     `set "LOG=${q(log)}"`,
-    'echo [%date% %time%] Warte auf das Ende von Workshop Pro >> "%LOG%"',
+    'echo [%date% %time%] Warte auf das Ende von FacilityOS >> "%LOG%"',
     'set /a TRIES=0',
     ':wait',
     // die Exe ist erst beschreibbar, wenn das Programm beendet ist
     '2>nul ( >>"%TARGET%" (call ) ) && goto swap',
     'set /a TRIES+=1',
-    'if %TRIES% GEQ 120 ( echo [%date% %time%] Abbruch: Workshop Pro wurde nicht beendet >> "%LOG%" & exit /b 1 )',
+    'if %TRIES% GEQ 120 ( echo [%date% %time%] Abbruch: FacilityOS wurde nicht beendet >> "%LOG%" & exit /b 1 )',
     'ping -n 2 127.0.0.1 >nul',
     'goto wait',
     ':swap',
@@ -147,8 +148,8 @@ function applyScript({ target, source, log }) {
     ') else (',
     '  del "%SOURCE%" >nul 2>&1',
     ')',
-    'echo [%date% %time%] Starte Workshop Pro >> "%LOG%"',
-    'start "Workshop Pro" "%TARGET%"',
+    'echo [%date% %time%] Starte FacilityOS >> "%LOG%"',
+    'start "FacilityOS" "%TARGET%"',
     'endlocal',
     '',
   ].join('\r\n');

@@ -12,8 +12,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg'],
       manifest: {
-        name: 'Workshop Pro',
-        short_name: 'Workshop Pro',
+        name: 'FacilityOS',
+        short_name: 'FacilityOS',
         description: 'Werkstattrechner und Nachschlagewerk für Holz- und Metallbearbeitung',
         lang: 'de',
         display: 'standalone',

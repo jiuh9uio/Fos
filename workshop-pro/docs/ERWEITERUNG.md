@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.98.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.99.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -482,3 +482,8 @@ Alle 39 Seiten im Browser (Handy hell, Tablet dunkel) geprüft; dazu zwei Code-P
 
 - Abschnitte neu: **Haus & Renovierung** (Räume & Mängel, Grundriss, Rundgang, Hausmeister-Plan, Anleitungen, Fehlersuche) · **Holz** (Zuschnitt, Sägen, Bohren, Fräsen, Holzverbindungen, Möbelbau, Werkstückprogramme) · **Boden, Wand & Decke** (Boden & Terrasse, Trockenbau, Unterkonstruktion, Bau & Ausbau) · **Elektro** (Elektro, Elektroprüfung, Internet & Hausnetz) · **Sanitär & Heizung** (Haustechnik, Zählerstände) · **Metall & Fahrzeug** (Metall & Mechanik, Profil biegen, Gewinde & Schrauben, Fahrzeug-Diagnose) · **Geräte, Lager & Betrieb** (Meine Geräte, Festool-Akkus, Inventar, Ausleihe, Lager, Einkauf, Kalkulation, Projekte) · Wissen · System.
 - Reihenfolge innerhalb der Abschnitte fest (`MODULE_ORDER`). Adressen, gespeicherte Daten und Favoriten bleiben unverändert; nur die Einordnung im Menü, in der Brotkrumenzeile und auf der Startseite ändert sich.
+
+## 0.99.0 – Neuer Name: FacilityOS
+
+- Sichtbarer Name überall „FacilityOS“ (Fenstertitel, Menü, Einstellungen, Update-Skript, Programmdatei `FacilityOS-x.y.z.exe`, Release-Titel).
+- Unverändert bleiben bewusst: der Datenordner (`%APPDATA%\Workshop Pro`, per `app.setPath('userData', …)` festgelegt – sonst wären alle Daten nach der Umbenennung weg), die Speicherschlüssel (`wp.*`), die Dateiformate (`workshop-pro-…`), Ordner- und Repository-Namen. Das Programm-Update erkennt beide Dateinamen.

@@ -294,7 +294,7 @@ export default function ProgramsPage() {
       {s.tab === 'bibliothek' && (
         <Card title="Programmbibliothek" actions={<>
           <button className="btn" onClick={() => file.current?.click()}><Upload size={16} /> Datei hochladen</button>
-          <button className="btn" disabled={programs.length === 0} onClick={() => download('workshop-pro-programme.wpprog.json', programFile(programs))}><Download size={16} /> Alle exportieren</button>
+          <button className="btn" disabled={programs.length === 0} onClick={() => download('facilityos-programme.wpprog.json', programFile(programs))}><Download size={16} /> Alle exportieren</button>
           <input ref={file} type="file" accept=".json,application/json" hidden onChange={async (e) => {
             const f = e.target.files?.[0];
             e.target.value = '';

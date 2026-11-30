@@ -98,7 +98,7 @@ describe('Programm-Update (Exe) wie beim PMS', () => {
     expect(bat).toContain('copy /Y "%TARGET%" "%TARGET%.vorher"');
     expect(bat).toContain('copy /Y "%SOURCE%" "%TARGET%"');
     expect(bat).toContain('copy /Y "%TARGET%.vorher" "%TARGET%"');
-    expect(bat).toContain('start "Workshop Pro" "%TARGET%"');
+    expect(bat).toContain('start "FacilityOS" "%TARGET%"');
     expect(bat.includes('\r\n')).toBe(true);
     writeFileSync(join(tmpdir(), 'x.bat'), bat); expect(existsSync(join(tmpdir(), 'x.bat'))).toBe(true);
   });

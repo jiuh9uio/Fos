@@ -1,4 +1,4 @@
-// Desktop-Hülle für Workshop Pro: lädt die gebaute Web-App aus dem Programmordner – ohne Internet.
+// Desktop-Hülle für FacilityOS: lädt die gebaute Web-App aus dem Programmordner – ohne Internet.
 // Prüfmodus: WORKSHOP_PRO_SELFTEST=1 lädt die App, gibt Kennwerte auf der Konsole aus und beendet sich.
 const { app, BrowserWindow, ipcMain, Menu, net, protocol, safeStorage, shell } = require('electron');
 const path = require('node:path');
@@ -13,6 +13,8 @@ const { createNet } = require('./net-core.cjs');
 // Eigenes Schema statt file://: ES-Module und localStorage verhalten sich damit wie auf einem Webserver.
 const BUNDLED = path.join(__dirname, '..', 'dist');
 // Nachgeladene App-Stände liegen im Benutzerprofil; aktiv ist der neueste vollständige Stand.
+// Umbenannt in FacilityOS: Daten, Einstellungen und nachgeladene Updates bleiben im bisherigen Ordner „Workshop Pro“.
+app.setPath('userData', path.join(app.getPath('appData'), 'Workshop Pro'));
 const contentDir = () => path.join(app.getPath('userData'), 'content');
 const active = () => core.activeContent(contentDir(), BUNDLED, app.getVersion());
 // Bluetooth (Laser-Entfernungsmesser) sicher einschalten – unter Windows meist schon aktiv, unter Linux sonst abgeschaltet
@@ -37,7 +39,7 @@ function createWindow() {
     minWidth: 380,
     minHeight: 560,
     backgroundColor: '#14171c',
-    title: 'Workshop Pro',
+    title: 'FacilityOS',
     icon: path.join(__dirname, 'icon.png'),
     autoHideMenuBar: true,
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, preload: path.join(__dirname, 'preload.cjs') },
@@ -285,7 +287,7 @@ ipcMain.handle('shell-update-install', async (event, token) => {
       const bat = path.join(dir, 'apply.bat');
       fs.writeFileSync(bat, shellUp.applyScript({ target: exeTarget(), source: file, log: path.join(dir, 'update.log') }));
       require('node:child_process').spawn('cmd', ['/c', bat], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
-      log('Hilfsskript gestartet, Workshop Pro wird beendet');
+      log('Hilfsskript gestartet, FacilityOS wird beendet');
       setTimeout(() => app.quit(), 1500);
     } catch (e) {
       shellStatus = { installing: false, step: null, received: 0, total: null, attempt: 1, error: shellUp.errorText(e) };

@@ -112,7 +112,7 @@ export default function ObdPage({ port: testPort }: { port?: SerialPortLike }) {
     <>
       <PageHeader moduleId="obd" title="Fahrzeug-Diagnose (OBD2)" subtitle="Fehlerspeicher lesen und verstehen, Live-Werte, Prüfbereitschaft – mit ELM327-Adapter am USB-Anschluss" />
       <Card title="1 · Adapter verbinden" actions={state === 'an' ? <button type="button" className="btn small" onClick={() => void disconnect()}><Unplug size={15} /> Trennen</button> : undefined}>
-        {!api && !testPort ? <Notice kind="warn">Der Zugriff auf den USB-Anschluss geht nur im Windows-Programm von Workshop Pro (oder in Chrome/Edge am PC). Fehlercodes nachschlagen funktioniert unten trotzdem.</Notice> : state !== 'an' ? (
+        {!api && !testPort ? <Notice kind="warn">Der Zugriff auf den USB-Anschluss geht nur im Windows-Programm von FacilityOS (oder in Chrome/Edge am PC). Fehlercodes nachschlagen funktioniert unten trotzdem.</Notice> : state !== 'an' ? (
           <>
             <ol className="small">
               <li>Adapter in die OBD2-Buchse stecken (meist links unter dem Lenkrad) und per USB mit dem PC verbinden.</li>

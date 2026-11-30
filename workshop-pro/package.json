@@ -1,7 +1,7 @@
 {
   "name": "workshop-pro",
   "private": true,
-  "version": "0.98.0",
+  "version": "0.99.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -34,11 +34,11 @@
     "vitest": "^5.1.1"
   },
   "description": "Werkstattrechner und Nachschlagewerk für Holz- und Metallbearbeitung",
-  "author": "Workshop Pro",
+  "author": "FacilityOS",
   "main": "electron/main.cjs",
   "build": {
     "appId": "de.workshoppro.app",
-    "productName": "Workshop Pro",
+    "productName": "FacilityOS",
     "files": [
       "dist/**/*",
       "electron/**/*",
@@ -60,7 +60,7 @@
       "icon": "build/icon.ico"
     },
     "portable": {
-      "artifactName": "WorkshopPro-${version}.exe"
+      "artifactName": "FacilityOS-${version}.exe"
     },
     "electronLanguages": [
       "de",

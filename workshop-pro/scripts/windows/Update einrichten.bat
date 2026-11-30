@@ -1,8 +1,8 @@
 @echo off
-rem Workshop Pro - automatisches Update einrichten (gefuehrt).
+rem FacilityOS - automatisches Update einrichten (gefuehrt).
 rem Startet den Ablauf unten in der Windows-PowerShell. Nichts wird installiert.
 chcp 65001 >nul
-title Workshop Pro - Update einrichten
+title FacilityOS - Update einrichten
 set "WP_SELF=%~f0"
 set "WP_DIR=%~dp0"
 powershell -NoProfile -ExecutionPolicy Bypass -Command "$t=[IO.File]::ReadAllText($env:WP_SELF,[Text.Encoding]::UTF8); $i=$t.LastIndexOf('#PS-START'); Invoke-Expression $t.Substring($i)"
@@ -46,10 +46,10 @@ function To-Raw([string]$u) {
 
 Clear-Host
 Line
-Write-Host '  Workshop Pro - automatisches Update einrichten' -ForegroundColor Green
+Write-Host '  FacilityOS - automatisches Update einrichten' -ForegroundColor Green
 Line
 Write-Host '  Drei kurze Fragen, dann wird der Link geprüft und für'
-Write-Host '  Workshop Pro hinterlegt. Beim nächsten Start übernimmt das'
+Write-Host '  FacilityOS hinterlegt. Beim nächsten Start übernimmt das'
 Write-Host '  Programm die Einstellung von selbst.'
 Write-Host ''
 
@@ -68,7 +68,7 @@ Write-Host ''
 
 # 2) Zugriffsschlüssel
 Write-Host '  Schritt 2 von 3: Ist das GitHub-Repository privat?' -ForegroundColor Cyan
-Write-Host '  Nur dann braucht Workshop Pro einen Zugriffsschlüssel (Token).'
+Write-Host '  Nur dann braucht FacilityOS einen Zugriffsschlüssel (Token).'
 $token = ''
 if (Ask-YesNo 'Privat (Zugriffsschlüssel eingeben)?' $false) {
   Write-Host ''
@@ -100,7 +100,7 @@ try {
   $h = @{}
   if ($token -and $url -like 'https://raw.githubusercontent.com/*') { $h['Authorization'] = "token $token" }
   $m = Invoke-RestMethod -Uri ($url + 'update.json') -Headers $h -UseBasicParsing -TimeoutSec 25
-  if ($m.format -eq 'workshop-pro-update' -and $m.version) { Write-Host "  OK - dort liegt Workshop Pro Version $($m.version)." -ForegroundColor Green; $ok = $true }
+  if ($m.format -eq 'workshop-pro-update' -and $m.version) { Write-Host "  OK - dort liegt FacilityOS Version $($m.version)." -ForegroundColor Green; $ok = $true }
   else { Write-Host '  Unter dem Link liegt keine Workshop-Pro-Update-Datei (update.json).' -ForegroundColor Yellow }
 } catch {
   $code = $null; try { $code = [int]$_.Exception.Response.StatusCode } catch {}
@@ -119,14 +119,14 @@ if ($targets.Count -eq 1) { $d = Join-Path $env:APPDATA 'Workshop Pro'; New-Item
 $saved = 0
 foreach ($f in $targets) { try { [IO.File]::WriteAllText($f, $json, $enc); $saved++ } catch {} }
 if ($saved -eq 0) { Write-Host '  Konnte die Einstellung nicht speichern.' -ForegroundColor Red; Read-Host '  Enter zum Schließen'; exit 1 }
-Write-Host '  Gespeichert. Workshop Pro übernimmt das beim nächsten Start und löscht die Datei danach.' -ForegroundColor Green
+Write-Host '  Gespeichert. FacilityOS übernimmt das beim nächsten Start und löscht die Datei danach.' -ForegroundColor Green
 if ($token) { Write-Host '  (Der Schlüssel liegt bis dahin in update-setup.json - Programm bald starten.)' -ForegroundColor DarkGray }
 
-$running = Get-Process | Where-Object { $_.ProcessName -like 'WorkshopPro*' -or $_.ProcessName -eq 'Workshop Pro' }
-if ($running) { Write-Host '  Workshop Pro ist gerade offen: bitte einmal schließen und neu öffnen.' -ForegroundColor Yellow }
+$running = Get-Process | Where-Object { $_.ProcessName -like 'WorkshopPro*' -or $_.ProcessName -eq 'Workshop Pro' -or $_.ProcessName -like 'FacilityOS*' }
+if ($running) { Write-Host '  FacilityOS ist gerade offen: bitte einmal schließen und neu öffnen.' -ForegroundColor Yellow }
 else {
-  $exe = Get-ChildItem -Path $env:WP_DIR -Filter 'WorkshopPro*.exe' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
-  if ($exe -and (Ask-YesNo "Workshop Pro jetzt starten ($($exe.Name))?" $true)) { Start-Process -FilePath $exe.FullName }
+  $exe = Get-ChildItem -Path (Join-Path $env:WP_DIR '*') -Include 'FacilityOS*.exe','WorkshopPro*.exe' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+  if ($exe -and (Ask-YesNo "FacilityOS jetzt starten ($($exe.Name))?" $true)) { Start-Process -FilePath $exe.FullName }
 }
 Line
 Read-Host '  Fertig - Enter zum Schließen'

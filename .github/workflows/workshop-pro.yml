@@ -1,8 +1,8 @@
-name: Workshop Pro
+name: FacilityOS
 
 # Testet die App und baut das Windows-Programm. Bei einer neuen Versionsnummer entsteht automatisch
 # ein GitHub-Release (Exe + „Update einrichten.bat“ + Neuerungen). Zusätzlich liegt der neueste Build
-# unter "Actions → Workshop Pro → Artifacts".
+# unter "Actions → FacilityOS → Artifacts".
 on:
   push:
     paths: ['workshop-pro/**', '.github/workflows/workshop-pro.yml']
@@ -42,7 +42,7 @@ jobs:
         run: |
           VER=$(node -p "require('./package.json').version")
           echo "version=$VER" >> "$GITHUB_OUTPUT"
-          node -e "const t=require('fs').readFileSync('docs/ERWEITERUNG.md','utf8'); const i=t.indexOf('## '+process.argv[1]); let s=i<0?'':t.slice(i); const j=s.indexOf('\n## ',3); if(j>0) s=s.slice(0,j); s=s.replace(/^## .*\n/,''); require('fs').writeFileSync('release-notes.md', (s.trim()||'Neue Version.')+'\n\n---\nDownload: WorkshopPro-'+process.argv[1]+'.exe starten (keine Installation nötig). Für automatische Updates einmal „Update einrichten.bat“ neben die Exe legen und doppelklicken.\n')" "$VER"
+          node -e "const t=require('fs').readFileSync('docs/ERWEITERUNG.md','utf8'); const i=t.indexOf('## '+process.argv[1]); let s=i<0?'':t.slice(i); const j=s.indexOf('\n## ',3); if(j>0) s=s.slice(0,j); s=s.replace(/^## .*\n/,''); require('fs').writeFileSync('release-notes.md', (s.trim()||'Neue Version.')+'\n\n---\nDownload: FacilityOS-'+process.argv[1]+'.exe starten (keine Installation nötig). Für automatische Updates einmal „Update einrichten.bat“ neben die Exe legen und doppelklicken.\n')" "$VER"
       - name: GitHub-Release anlegen (nur bei neuer Version)
         shell: bash
         env:
@@ -53,8 +53,8 @@ jobs:
             echo "Release v$VER gibt es schon – nichts zu tun."
           else
             # Prüfsumme für das Programm-Update der App (wie beim PMS)
-            (cd release && sha256sum "WorkshopPro-$VER.exe" > "WorkshopPro-$VER.exe.sha256")
-            gh release create "v$VER" "release/WorkshopPro-$VER.exe" "release/WorkshopPro-$VER.exe.sha256" "scripts/windows/Update einrichten.bat" --title "Workshop Pro $VER" --notes-file release-notes.md --target "$GITHUB_SHA" --latest
+            (cd release && sha256sum "FacilityOS-$VER.exe" > "FacilityOS-$VER.exe.sha256")
+            gh release create "v$VER" "release/FacilityOS-$VER.exe" "release/FacilityOS-$VER.exe.sha256" "scripts/windows/Update einrichten.bat" --title "FacilityOS $VER" --notes-file release-notes.md --target "$GITHUB_SHA" --latest
           fi
       # Öffentliches Update-Repository (nur fertige Programmdateien, kein Quellcode): daraus holt die App ihre Updates
       # ohne Zugriffsschlüssel. Braucht das Secret UPDATES_TOKEN (Schreibrecht „Contents“ nur für workshop-pro-updates).
@@ -71,18 +71,18 @@ jobs:
           git clone --depth 1 "https://x-access-token:${UPDATES_TOKEN}@github.com/jiuh9uio/workshop-pro-updates.git" "$UPD"
           rm -rf "$UPD/werkstatt"
           cp -r ../werkstatt "$UPD/werkstatt"
-          printf '# Workshop Pro – Updates\n\nFertige Programmdateien für die Update-Funktion von Workshop Pro. Wird automatisch gefüllt, bitte nichts von Hand ändern.\n' > "$UPD/README.md"
+          printf '# FacilityOS – Updates\n\nFertige Programmdateien für die Update-Funktion von FacilityOS. Wird automatisch gefüllt, bitte nichts von Hand ändern.\n' > "$UPD/README.md"
           cd "$UPD"
           git config user.name "workshop-pro-build"
           git config user.email "workshop-pro-build@users.noreply.github.com"
           git add -A
-          if git diff --cached --quiet; then echo "Update-Dateien unverändert."; else git commit -q -m "Workshop Pro $VER" && git push -q origin HEAD:main; fi
+          if git diff --cached --quiet; then echo "Update-Dateien unverändert."; else git commit -q -m "FacilityOS $VER" && git push -q origin HEAD:main; fi
           cd "$GITHUB_WORKSPACE/workshop-pro"
           if gh release view "v$VER" --repo jiuh9uio/workshop-pro-updates >/dev/null 2>&1; then
             echo "Öffentliches Release v$VER gibt es schon."
           else
-            (cd release && sha256sum "WorkshopPro-$VER.exe" > "WorkshopPro-$VER.exe.sha256")
-            gh release create "v$VER" "release/WorkshopPro-$VER.exe" "release/WorkshopPro-$VER.exe.sha256" "scripts/windows/Update einrichten.bat" --repo jiuh9uio/workshop-pro-updates --title "Workshop Pro $VER" --notes-file release-notes.md --target main --latest
+            (cd release && sha256sum "FacilityOS-$VER.exe" > "FacilityOS-$VER.exe.sha256")
+            gh release create "v$VER" "release/FacilityOS-$VER.exe" "release/FacilityOS-$VER.exe.sha256" "scripts/windows/Update einrichten.bat" --repo jiuh9uio/workshop-pro-updates --title "FacilityOS $VER" --notes-file release-notes.md --target main --latest
           fi
       # Speicher freihalten: ältere Build-Dateien löschen – danach liegt nur der neueste Build bereit
       - name: Alte Build-Dateien löschen
@@ -100,7 +100,7 @@ jobs:
         # scheitert, solange GitHub den Speicher noch als voll zählt – der Release ist davon unabhängig
         continue-on-error: true
         with:
-          name: WorkshopPro-Windows
+          name: FacilityOS-Windows
           path: workshop-pro/release/*.exe
           if-no-files-found: error
           # nur kurz aufbewahren – sonst ist der Actions-Speicher (0,5 GB) schnell voll
