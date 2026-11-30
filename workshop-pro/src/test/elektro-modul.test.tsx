@@ -90,3 +90,26 @@ describe('Elektro: Bauteile prüfen', () => {
     expect(container.querySelector('[data-io-row="m"]')!.textContent).toMatch(/Kapazität verloren/);
   });
 });
+
+describe('Elektro: Bauteile nach Gerät', () => {
+  it('Kombidämpfer: Liste aller Bauteile, Prüfung öffnen, Ergebnis erscheint in der Liste', () => {
+    const { container, getByRole, getByLabelText } = render(<MemoryRouter initialEntries={['/elektro?reiter=bauteil']}><ElektroPage /></MemoryRouter>);
+    fireEvent.click(container.querySelector('[data-device="kombidaempfer"]')!);
+    expect(container.querySelectorAll('[data-device-part]').length).toBeGreaterThan(20);
+    expect(container.querySelector('[data-device-open]')!.textContent).toMatch(/Dampfgenerator-Heizung.*Niveauelektrode/);
+    fireEvent.click(container.querySelector('[data-device-part="strom3"]')!);
+    type(getByLabelText('Anschlussleistung laut Typenschild'), '18');
+    type(getByLabelText('Strom L1'), '25,4'); type(getByLabelText('Strom L2'), '26,3'); type(getByLabelText('Strom L3'), '12,9');
+    expect(container.querySelector('[data-io-row="i3"]')!.textContent).toMatch(/22,1 A … 27,1 A|23,4 A … 28,6 A/);
+    expect(container.querySelector('[data-io-total]')!.getAttribute('data-io-total')).toBe('nio');
+    fireEvent.click(getByRole('button', { name: /Zurück zu: Kombidämpfer/ }));
+    expect(container.querySelector('[data-device-part="strom3"]')!.parentElement!.textContent).toContain('n. i. O.');
+    // zwei gleichartige Bauteile (Heißluft- und Dampfgenerator-Heizung) behalten getrennte Werte
+    const heat = () => [...container.querySelectorAll('[data-device-part="heizung3"]')];
+    fireEvent.click(heat()[0]);
+    type(getByLabelText('Gesamtleistung dieser Heizung'), '18'); type(getByLabelText('Heizkreis 1'), '900');
+    fireEvent.click(getByRole('button', { name: /Zurück zu: Kombidämpfer/ }));
+    expect(heat()[0].parentElement!.textContent).toContain('n. i. O.');
+    expect(heat()[1].parentElement!.textContent).toContain('offen');
+  });
+});

@@ -86,6 +86,57 @@ describe('Bauteile prüfen – Ergänzungen', () => {
     expect(row(run('magnetron', { r: 4 }), 'r').verdict).toBe('nio');
     expect(row(run('magnetron', { g: 'ja' }), 'g').note).toMatch(/Hochspannungssicherung/);
     expect(partById('magnetron').how).toMatch(/LEBENSGEFAHR/);
-    expect(PARTS.length).toBe(20);
+    expect(PARTS.length).toBeGreaterThanOrEqual(20);
+  });
+});
+
+import { current3, DEVICES, heat3Ohm, thermoMv } from './partCheck';
+describe('Bauteile prüfen – Großküchengeräte', () => {
+  it('jedes Bauteil der Geräte-Listen hat eine Prüfung; Kombidämpfer deckt Heizung, Lüfter, Fühler, Wasser ab', () => {
+    for (const d of DEVICES) for (const x of d.parts) expect(PARTS.some((p) => p.id === x.part), `${d.id}:${x.part}`).toBe(true);
+    const k = DEVICES.find((d) => d.id === 'kombidaempfer')!.parts.map((x) => x.part);
+    for (const need of ['netz3', 'strom3', 'heizung3', 'ssr', 'relais', 'thermo', 'motor3', 'pt', 'thermoelement', 'ventil', 'niveau', 'pumpe', 'schalter', 'netzteil']) expect(k, need).toContain(need);
+    for (const p of PARTS) expect(overall(p.check(defaultsOf(p))), p.id).toBe('offen');
+  });
+  it('Drehstrom-Heizung: 18 kW im Dreieck → 26,7 Ω je Heizkreis; im Stern 8,9 Ω', () => {
+    expect(heat3Ohm(18000, 400, true)).toBeCloseTo(26.67, 1);
+    expect(heat3Ohm(18000, 400, false)).toBeCloseTo(8.89, 1);
+    const r = run('heizung3', { p: 18, r1: 26.5, r2: 27.2, g: 'nein' });
+    expect(row(r, 'r1')).toMatchObject({ verdict: 'io', limit: '24 Ω … 29,3 Ω' });
+    expect(row(run('heizung3', { p: 18, r3: 900 }), 'r3').note).toMatch(/unterbrochen/);
+    expect(row(run('heizung3', { p: 18, schaltung: 'stern', r1: 9 }), 'r1').verdict).toBe('io');
+  });
+  it('Stromaufnahme: 18 kW an 400 V → 26 A je Phase; eine Phase tot fällt auf', () => {
+    expect(current3(18000, 400)).toBeCloseTo(25.98, 1);
+    const r = run('strom3', { p: 18, i1: 25.4, i2: 26.3, i3: 12.9 });
+    expect([row(r, 'i1').verdict, row(r, 'i2').verdict, row(r, 'i3').verdict]).toEqual(['io', 'io', 'nio']);
+    expect(row(r, 'i3').note).toMatch(/Heizkreis an dieser Phase/);
+  });
+  it('Netzanschluss: fehlende Phase; Neutralleiter-Zeilen nur wenn gemessen', () => {
+    const r = run('netz3', { u12: 401, u23: 228, u31: 399 });
+    expect(row(r, 'u23').verdict).toBe('nio'); expect(r.length).toBe(3);
+    expect(run('netz3', { u1: 231 }).length).toBe(4);
+  });
+  it('Thermoelement Typ K: 100 °C an der Spitze, 20 °C am Messgerät → etwa 3,3 mV', () => {
+    expect(thermoMv('K', 100)).toBe(4.096);
+    expect(thermoMv('K', 20)).toBeCloseTo(0.809, 2);
+    expect(thermoMv('J', 200)).toBe(10.779);
+    expect(row(run('thermoelement', { mv: 3.25 }), 'mv').verdict).toBe('io');
+    expect(row(run('thermoelement', { mv: -3.2 }), 'mv').note).toMatch(/verpolt/);
+    expect(row(run('thermoelement', { d: 'nein' }), 'd').note).toMatch(/Fühlerbruch/);
+  });
+  it('Halbleiterrelais: durchlegiert; Unterscheidung Relais oder Steuerung', () => {
+    expect(row(run('ssr', { aus: 'ja' }), 'aus').note).toMatch(/dauernd an/);
+    expect(row(run('ssr', { steuer: 'ja', last: 'nein' }), 'last')).toMatchObject({ verdict: 'nio' });
+    expect(row(run('ssr', { steuer: 'nein', last: 'nein' }), 'last').note).toMatch(/Fehler liegt davor/);
+  });
+  it('Niveauelektrode, Netzteil, Induktionsspule, IGBT, Potentiometer, Energieregler, Pumpe', () => {
+    expect(row(run('niveau', { g: 'ja' }), 'g').note).toMatch(/Kalkbrücke/);
+    expect(row(run('netzteil', { usoll: 24, u: 21.5 }), 'u')).toMatchObject({ verdict: 'nio', limit: '22,8 V … 25,2 V' });
+    expect(overall(run('induktion', { d: 'ja', r: 0.2, g: 'nein', sicht: 'ok' }))).toBe('io');
+    expect(row(run('igbt', { kurz: 'ja' }), 'kurz').note).toMatch(/Durchlegiert/);
+    expect(row(run('poti', { rsoll: 10000, r: 9100 }), 'r').verdict).toBe('io');
+    expect(row(run('energieregler', { null: 'ja' }), 'null').note).toMatch(/klebt/);
+    expect(row(run('pumpe', { dreht: 'nein' }), 'dreht').note).toMatch(/Kalk/);
   });
 });

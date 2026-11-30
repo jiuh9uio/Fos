@@ -1820,3 +1820,4 @@ a.flow-row:hover, button.flow-row:hover { border-color: var(--border); backgroun
 .part-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0.6rem; margin-bottom: 0.4rem; }
 .part-tile { text-align: left; padding: 0.8rem 0.95rem; min-height: 56px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); cursor: pointer; font: inherit; }
 .part-tile:hover { border-color: var(--accent); }
+.device-parts li { align-items: center; }

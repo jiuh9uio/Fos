@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.104.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.105.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -527,3 +527,9 @@ Orientiert am Funktionsumfang verbreiteter OBD-Apps, soweit er über die **genor
 - **Zündtrafo** (Öl-/Gasbrenner): Primär- und Sekundärwicklung, optional Sekundärwiderstand gegen Datenblatt (kΩ, ± 20 %), Primär gegen Gehäuse, Sichtprüfung; Hinweis, dass die Sekundärseite oft am Gehäuse liegt und elektronische Zündgeräte so nicht prüfbar sind.
 - **Magnetron**: Heizfaden durchgängig und unter 1 Ω (Richtwert), kein Schluss zum Gehäuse, Sichtprüfung; Hinweis auf Hochspannungsdiode, -kondensator, -sicherung, Türschalter.
 - Zündtrafo und Magnetron mit rot hervorgehobenem Hinweis auf Lebensgefahr (Hochspannung, geladener Kondensator) – nur für Fachkräfte.
+
+## 0.105.0 – Bauteile prüfen nach Gerät: Kombidämpfer, Kochfeld, Induktion
+
+- **Geräte-Ansicht** (`DEVICES` in `calc/partCheck.ts`): je Gerät die Liste aller elektrischen Bauteile mit ihrer Rolle, dem typischen Fehlerbild und der passenden Prüfung; die Liste zeigt je Bauteil i. O. / n. i. O. / offen. Enthalten: Kombidämpfer (23 Prüfungen), Kochfeld/Herd, Induktionskochfeld. Typischer Aufbau, keine herstellerspezifischen Sollwerte; nicht messbare Teile (Steuerplatine, Umrichter, Generator) sind benannt.
+- **Zwölf neue Prüfungen**, damit jedes Bauteil abgedeckt ist: Netzanschluss Drehstrom (360–440 V / 207–253 V, fehlende Phase) · Stromaufnahme je Phase mit Sollstrom I = P / (√3 · U) · Drehstrom-Heizung mit Soll je Heizkreis (Stern R = U² / P, Dreieck R = 3 · U² / P) · Halbleiterrelais (durchlegiert; Relais oder Steuerung?) · Thermoelement Typ K/J mit Thermospannung nach der Grundwertreihe IEC 60584 (Spitze minus Messstelle) · Pumpe · Niveauelektrode · Netzteil der Steuerung · Induktionsspule · IGBT/Gleichrichter-Kurzschlussprüfung · Potentiometer · Energieregler.
+- Messungen unter Spannung (Netzanschluss, Netzteil) sind als solche markiert und Fachkräften vorbehalten.
