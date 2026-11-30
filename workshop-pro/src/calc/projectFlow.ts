@@ -63,7 +63,7 @@ const ROOM_PLAN: Record<RoomWork, { label: string; href: string; modules: string
   tueren: { label: 'Türen', href: '/anleitungen?id=zimmertuer-einstellen', modules: [], sources: [] },
   fenster: { label: 'Fenster abdichten', href: '/anleitungen?id=fensterdichtung', modules: [], sources: [] },
   silikon: { label: 'Silikonfugen erneuern', href: '/anleitungen?id=silikonfuge', modules: [], sources: [] },
-  elektro: { label: 'Steckdosen, Schalter, Leuchten', href: '/haustechnik?reiter=verbinden', modules: ['klemmen'], sources: [] },
+  elektro: { label: 'Steckdosen, Schalter, Leuchten', href: '/elektro?reiter=verbinden', modules: ['klemmen'], sources: [] },
   heizung: { label: 'Heizkörper prüfen', href: '/anleitungen?id=heizkoerper-entlueften', modules: [], sources: [] },
   spachteln: { label: 'Löcher und Risse spachteln', href: '/anleitungen?id=loch-spachteln', modules: [], sources: [] },
   tapeteDecke: { label: 'Deckentapete berechnen', href: '/bau', modules: ['bau'], sources: [] },
@@ -140,7 +140,7 @@ export function flowTemplate(kind: ProjectKind | undefined, sub?: string, works:
         { id: 'sicher', title: 'Sicher machen', icon: 'sicher', hint: 'Stecker ziehen bzw. freischalten', tasks: /Sicher machen/ },
         { id: 'fehler', title: 'Fehler eingrenzen', icon: 'suche', href: '/diagnose', hint: 'Fragen beantworten, bis die Ursache klar ist', tasks: /Fehler eingrenzen/ },
         { id: 'geraet', title: 'Gerät nachschlagen', icon: 'buch', href: '/nachschlagen', hint: 'Anleitung, Ersatzteile, Fehlercodes', tasks: /nachschlagen/ },
-        { id: 'klemmen', title: 'Klemmen und Aderendhülsen', icon: 'blitz', href: '/haustechnik?reiter=verbinden', hint: 'Passend zum Querschnitt', data: (i) => has(i.saved, 'klemmen'), tasks: /Klemmen/ },
+        { id: 'klemmen', title: 'Klemmen und Aderendhülsen', icon: 'blitz', href: '/elektro?reiter=verbinden', hint: 'Passend zum Querschnitt', data: (i) => has(i.saved, 'klemmen'), tasks: /Klemmen/ },
         T.einkauf('Teile besorgen', 'Ersatzteile, Hülsen, Klemmen'), T.ausfuehren('Reparieren', 'Zugentlastung und Schutzleiter richtig anschließen'),
         { id: 'pruefen', title: 'Prüfen und dokumentieren', icon: 'pruefen', href: '/pruefung', hint: 'Messwerte eintragen, Protokoll drucken', tasks: /Prüfen und dokumentieren/ },
         T.kosten(),
@@ -156,9 +156,9 @@ export function flowTemplate(kind: ProjectKind | undefined, sub?: string, works:
     case 'elektro':
       return [
         { id: 'sicher', title: 'Freischalten und sichern', icon: 'sicher', hint: 'Spannungsfreiheit feststellen – nur als Elektrofachkraft', tasks: /Freischalten/ },
-        ...(sub === 'leitung' ? [{ id: 'leitung', title: 'Leitung berechnen', icon: 'planen' as const, href: '/haustechnik?reiter=leitung', hint: 'Querschnitt, Absicherung, Spannungsfall', data: (i: FlowInput) => has(i.saved, 'leitung'), tasks: /Leitung und Absicherung/ }] : []),
+        ...(sub === 'leitung' ? [{ id: 'leitung', title: 'Leitung berechnen', icon: 'planen' as const, href: '/elektro?reiter=leitung', hint: 'Querschnitt, Absicherung, Spannungsfall', data: (i: FlowInput) => has(i.saved, 'leitung'), tasks: /Leitung und Absicherung/ }] : []),
         ...(guideId ? [{ id: 'anleitung', title: 'Anleitung ansehen', icon: 'buch' as const, href: guide, hint: 'Schritte und Material', tasks: /Anleitung ansehen/ }] : []),
-        { id: 'klemmen', title: 'Klemmen und Aderendhülsen', icon: 'blitz', href: '/haustechnik?reiter=verbinden', hint: 'Passend zum Querschnitt', data: (i) => has(i.saved, 'klemmen'), tasks: /Klemmen/ },
+        { id: 'klemmen', title: 'Klemmen und Aderendhülsen', icon: 'blitz', href: '/elektro?reiter=verbinden', hint: 'Passend zum Querschnitt', data: (i) => has(i.saved, 'klemmen'), tasks: /Klemmen/ },
         T.einkauf('Material besorgen', 'Schalter, Dosen, Klemmen, Hülsen'), T.ausfuehren('Anschließen', 'Schutzleiter prüfen, Abdeckungen montieren'),
         { id: 'pruefen', title: 'Prüfen und dokumentieren', icon: 'pruefen', href: '/pruefung', hint: 'Messwerte, Protokoll', tasks: /Prüfen und dokumentieren/ },
         T.kosten(),
@@ -166,7 +166,7 @@ export function flowTemplate(kind: ProjectKind | undefined, sub?: string, works:
     case 'technik':
       if (sub === 'leitung' || sub === 'anschluss') return flowTemplate('elektro', sub, works, guideId);
       return [
-        { id: 'planen', title: sub === 'wasser' ? 'Leitungen berechnen' : 'Heizung berechnen', icon: 'planen', href: sub === 'wasser' ? '/haustechnik?reiter=leitung' : '/haustechnik', hint: 'Vorabschätzung – ersetzt keine Fachplanung', data: (i) => has(i.saved, 'haustechnik', 'leitung'), tasks: /berechnen/ },
+        { id: 'planen', title: sub === 'wasser' ? 'Leitungen berechnen' : 'Heizung berechnen', icon: 'planen', href: sub === 'wasser' ? '/elektro?reiter=leitung' : '/haustechnik', hint: 'Vorabschätzung – ersetzt keine Fachplanung', data: (i) => has(i.saved, 'haustechnik', 'leitung'), tasks: /berechnen/ },
         T.einkauf(), T.ausfuehren('Ausführen', 'Im Rahmen der eigenen Qualifikation'), T.kosten(),
       ];
     case 'aussen':

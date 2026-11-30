@@ -1,0 +1,42 @@
+import { Link, useSearchParams } from 'react-router-dom';
+import { ClipboardList, Stethoscope } from 'lucide-react';
+import { useCalcParam } from '../ui/useCalcParam';
+import { useModuleState } from '../store/useModuleState';
+import { CalcCollection, type CollectionState } from '../ui/CalcCollection';
+import { PageHeader, SaveBar, Tabs } from '../ui/components';
+import { CablePanel } from './CablePanel';
+import { ConnectorAdvisor } from './ConnectorAdvisor';
+import { ElektroTest } from './ElektroTest';
+import { ElectroInfo, TECH_SETS } from './TechnikPage';
+
+/** Eigenständiges Elektro-Modul: Schnelltest, Rechner, Leitungen, Klemmen – vorher Reiter in der Haustechnik. */
+export const ELEKTRO_MODULE = 'elektro';
+type Tab = 'test' | 'rechner' | 'leitung' | 'verbinden';
+const TABS: Tab[] = ['test', 'rechner', 'leitung', 'verbinden'];
+interface ElektroState extends CollectionState { tab: Tab }
+const CALCS = TECH_SETS.elektro;
+const DEFAULTS: ElektroState = { tab: 'test', calcId: CALCS[0].id, values: {} };
+
+export default function ElektroPage() {
+  const { state, patch } = useModuleState<ElektroState>(ELEKTRO_MODULE, DEFAULTS);
+  const [params, setParams] = useSearchParams();
+  useCalcParam(CALCS, (calcId) => patch({ calcId, tab: 'rechner' }));
+  const wanted = params.get('reiter') as Tab | null;
+  const tab: Tab = wanted && TABS.includes(wanted) ? wanted : TABS.includes(state.tab) ? state.tab : 'test';
+  const calcId = CALCS.some((c) => c.id === state.calcId) ? state.calcId : CALCS[0].id;
+  return (
+    <>
+      <PageHeader moduleId={ELEKTRO_MODULE} title="Elektro" subtitle="Messwerte prüfen (i. O. / n. i. O.), Rechner, Leitungen, Klemmen" />
+      <Tabs value={tab} onChange={(t) => { if (params.has('reiter')) setParams({}, { replace: true }); patch({ tab: t }); }} tabs={[{ id: 'test', label: 'Schnelltest i. O. / n. i. O.' }, { id: 'rechner', label: 'Elektro-Rechner' }, { id: 'leitung', label: 'Leitungsdimensionierung' }, { id: 'verbinden', label: 'Klemmen & Crimpen' }]} />
+      {tab === 'test' && <ElektroTest />}
+      {tab === 'rechner' && <><CalcCollection moduleId={ELEKTRO_MODULE} calcs={CALCS} state={{ ...state, calcId }} patch={patch} /><SaveBar moduleId={ELEKTRO_MODULE} defaultTitle={CALCS.find((c) => c.id === calcId)?.title ?? 'Elektro'} input={{ ...state, calcId, tab: 'rechner' }} /></>}
+      {tab === 'leitung' && <CablePanel />}
+      {tab === 'verbinden' && <ConnectorAdvisor />}
+      {(tab === 'rechner' || tab === 'leitung') && <ElectroInfo />}
+      <p className="row-actions no-print">
+        <Link className="btn small" to="/pruefung"><ClipboardList size={15} /> Messprotokoll zum Drucken</Link>
+        <Link className="btn small" to="/diagnose"><Stethoscope size={15} /> Fehlersuche Strom</Link>
+      </p>
+    </>
+  );
+}

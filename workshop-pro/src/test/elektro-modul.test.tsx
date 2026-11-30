@@ -1,0 +1,44 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import ElektroPage from '../modules/ElektroPage';
+import TechnikPage from '../modules/TechnikPage';
+import { MODULES } from '../modules/registry';
+
+afterEach(() => { cleanup(); localStorage.clear(); });
+const type = (el: Element, v: string) => { fireEvent.change(el, { target: { value: v } }); fireEvent.blur(el); };
+const Where = () => <span data-where>{useLocation().pathname + useLocation().search}</span>;
+
+describe('Elektro als eigenes Modul', () => {
+  it('steht in der Navigation; Haustechnik hat keine Elektro-Reiter mehr', () => {
+    expect(MODULES.some((m) => m.id === 'elektro' && m.path === '/elektro')).toBe(true);
+    const { queryByRole } = render(<MemoryRouter initialEntries={['/haustechnik']}><TechnikPage /></MemoryRouter>);
+    expect(queryByRole('tab', { name: 'Elektro-Rechner' })).toBeNull();
+    expect(queryByRole('tab', { name: 'Sanitär' })).not.toBeNull();
+  });
+  it('alter Link zur Leitungsdimensionierung landet im Elektro-Modul', async () => {
+    const { container } = render(<MemoryRouter initialEntries={['/haustechnik?reiter=leitung']}><Routes><Route path="/haustechnik" element={<TechnikPage />} /><Route path="/elektro" element={<><ElektroPage /><Where /></>} /></Routes></MemoryRouter>);
+    await waitFor(() => expect(container.querySelector('[data-where]')?.textContent).toBe('/elektro?reiter=leitung'));
+  });
+  it('Schnelltest Installation: Werte eintippen → i. O., ein schlechter Wert → n. i. O.', () => {
+    const { container, getByLabelText } = render(<MemoryRouter initialEntries={['/elektro']}><ElektroPage /></MemoryRouter>);
+    expect(container.querySelector('[data-io-total]')!.getAttribute('data-io-total')).toBe('offen');
+    type(getByLabelText('Schleifenimpedanz Zs'), '0,8');
+    type(getByLabelText('Isolationswiderstand'), '200');
+    expect(container.querySelector('[data-io-total]')!.getAttribute('data-io-total')).toBe('io');
+    expect(container.querySelector('[data-io-row="zs"]')!.textContent).toContain('≤ 1,92 Ω');
+    type(getByLabelText('RCD-Auslösezeit'), '400');
+    expect(container.querySelector('[data-io-row="rcdTime"] [data-io]')!.getAttribute('data-io')).toBe('nio');
+    expect(container.querySelector('[data-io-total]')!.getAttribute('data-io-total')).toBe('nio');
+  });
+  it('Schnelltest Gerät: Schutzklasse II braucht keinen Schutzleiter, 1,5 MΩ ist zu wenig', () => {
+    const { container, getByRole, getByLabelText, queryByLabelText } = render(<MemoryRouter initialEntries={['/elektro']}><ElektroPage /></MemoryRouter>);
+    fireEvent.click(getByRole('tab', { name: 'Gerät' }));
+    type(getByLabelText('Schutzleiterwiderstand'), '0,2');
+    expect(container.querySelector('[data-io-row="rpe"] [data-io]')!.getAttribute('data-io')).toBe('io');
+    fireEvent.change(getByLabelText('Schutzklasse'), { target: { value: '2' } });
+    expect(queryByLabelText('Schutzleiterwiderstand')).toBeNull();
+    type(getByLabelText('Isolationswiderstand'), '1,5');
+    expect(container.querySelector('[data-io-total]')!.getAttribute('data-io-total')).toBe('nio');
+  });
+});

@@ -1,5 +1,5 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
-import { Spline, Rows3, Trophy, Cpu, BookMarked, CalendarCheck, Gauge, KeyRound, DoorOpen, Footprints, Wifi, Axe, BookOpen, Bot, ShieldCheck, Calculator, ClipboardList, Globe, Hammer, Package, Stethoscope, Anvil, Boxes, Cog, Drill, LayoutGrid, Wrench, FolderKanban, Grid2x2, LayoutDashboard, Puzzle, Ruler, Settings, Shapes, Star, Table2, type LucideIcon, ListChecks, PanelsTopLeft, ShoppingCart, BatteryCharging, DraftingCompass } from 'lucide-react';
+import { Zap, Spline, Rows3, Trophy, Cpu, BookMarked, CalendarCheck, Gauge, KeyRound, DoorOpen, Footprints, Wifi, Axe, BookOpen, Bot, ShieldCheck, Calculator, ClipboardList, Globe, Hammer, Package, Stethoscope, Anvil, Boxes, Cog, Drill, LayoutGrid, Wrench, FolderKanban, Grid2x2, LayoutDashboard, Puzzle, Ruler, Settings, Shapes, Star, Table2, type LucideIcon, ListChecks, PanelsTopLeft, ShoppingCart, BatteryCharging, DraftingCompass } from 'lucide-react';
 
 /**
  * Zentrale Modulregistrierung. Ein neues Modul benötigt nur einen Eintrag hier
@@ -60,7 +60,8 @@ export const MODULES: ModuleDef[] = [
   { id: 'boden', section: 'Bau & Technik', path: '/boden', title: 'Boden & Terrasse', icon: LayoutGrid, status: 'fertig', description: 'Grundriss-Planer für Fliesen, Parkett, Laminat und Terrassenplatten mit Materialliste', component: lazy(() => import('./FloorPage')) },
   { id: 'trockenbau', section: 'Bau & Technik', path: '/trockenbau', title: 'Trockenbau', icon: PanelsTopLeft, status: 'fertig', description: 'Wände und Decken: Einkaufsliste mit Platten, Profilen, Schrauben, Dübeln, Spachtel', component: lazy(() => import('./DrywallPage')) },
   { id: 'unterkonstruktion', section: 'Bau & Technik', path: '/unterkonstruktion', title: 'Unterkonstruktion', icon: Rows3, status: 'fertig', description: 'Wand verkleiden: vermessen, Latten-Raster mit Skizze, Zuschnitt, Holz in Standardlängen, Dübel und Paneele', component: lazy(() => import('./BattenPage')) },
-  { id: 'haustechnik', section: 'Bau & Technik', path: '/haustechnik', title: 'Haustechnik', icon: Wrench, status: 'fertig', description: 'Sanitär, Heizung, Lüftung, Anzugsmomente, Elektro-Rechner, Leitungsdimensionierung, Energie', component: lazy(() => import('./TechnikPage')) },
+  { id: 'haustechnik', section: 'Bau & Technik', path: '/haustechnik', title: 'Haustechnik', icon: Wrench, status: 'fertig', description: 'Sanitär, Heizung, Lüftung, Anzugsmomente, Energie', component: lazy(() => import('./TechnikPage')) },
+  { id: 'elektro', section: 'Bau & Technik', path: '/elektro', title: 'Elektro', icon: Zap, status: 'fertig', description: 'Messwerte prüfen: i. O. / n. i. O. für Installation und Geräte, Elektro-Rechner, Leitungsdimensionierung, Klemmen', component: lazy(() => import('./ElektroPage')) },
   { id: 'bau', section: 'Bau & Technik', path: '/bau', title: 'Bau & Ausbau', icon: Hammer, status: 'fertig', description: 'Rohbau, Maler, Fliesen, Dach, Türen und Fenster, Garten', component: lazy(() => import('./BauPage')) },
   { id: 'metall', section: 'Bau & Technik', path: '/metall', title: 'Metall & Mechanik', icon: Anvil, status: 'fertig', description: 'Profilgewichte, Zerspanung, Schweißen, Mechanik, Hydraulik, Druckluft', component: lazy(() => import('./MetallPage')) },
   { id: 'rundgang', section: 'Haus', path: '/rundgang', title: 'Rundgang', icon: Footprints, status: 'fertig', description: 'Raum für Raum durchgehen: mit einem Tipp „in Ordnung“ oder Mangel melden – fürs Tablet', component: lazy(() => import('./RundgangPage')) },
@@ -117,14 +118,15 @@ export const SAVED_ROUTES: Record<string, { path: string; label: string }> = {
   'moebelbau-detail': { path: '/moebelbau?teil=schubkasten', label: 'Möbelbau-Details' },
   boden: { path: '/boden', label: 'Boden & Terrasse' },
   haustechnik: { path: '/haustechnik', label: 'Haustechnik' },
+  elektro: { path: '/elektro?reiter=rechner', label: 'Elektro-Rechner' },
   bau: { path: '/bau', label: 'Bau & Ausbau' },
   metall: { path: '/metall', label: 'Metall & Mechanik' },
   kalkulation: { path: '/kalkulation', label: 'Kalkulation' },
-  leitung: { path: '/haustechnik?reiter=leitung', label: 'Leitungsdimensionierung' },
+  leitung: { path: '/elektro?reiter=leitung', label: 'Leitungsdimensionierung' },
   verbindungen: { path: '/holzverbindungen', label: 'Holzverbindung' },
   unterkonstruktion: { path: '/unterkonstruktion', label: 'Unterkonstruktion' },
   profilbiegen: { path: '/profil-biegen', label: 'Profil biegen' },
-  klemmen: { path: '/haustechnik?reiter=verbinden', label: 'Klemmen & Crimpen' },
+  klemmen: { path: '/elektro?reiter=verbinden', label: 'Klemmen & Crimpen' },
   'duebel-berater': { path: '/gewinde?teil=duebel', label: 'Dübel-Berater' },
 };
 
@@ -176,9 +178,9 @@ export const TASKS: TaskDef[] = [
   { id: 'reparieren', title: 'Reparieren & Tauschen', hint: 'Anleitungen, Störungen, Geräte', icon: Wrench, tone: 'bau', goals: [
     { module: 'anleitungen', label: 'Anleitung Schritt für Schritt', text: 'Armatur, Heizkörper, Steckdose, Tür … zum Abhaken.' },
     { module: 'diagnose', label: 'Etwas geht nicht', text: 'Fragen beantworten und die Störung eingrenzen.' },
-    { module: 'haustechnik', path: '/haustechnik?reiter=verbinden', label: 'Kabel anschließen und verbinden', text: 'Querschnitt wählen – welche Aderendhülse, WAGO-Klemme oder welcher Kabelschuh (rot, blau, gelb).' },
+    { module: 'elektro', path: '/elektro?reiter=verbinden', label: 'Kabel anschließen und verbinden', text: 'Querschnitt wählen – welche Aderendhülse, WAGO-Klemme oder welcher Kabelschuh (rot, blau, gelb).' },
     { module: 'nachschlagen', label: 'Gerät nachschlagen', text: 'Hersteller und Seriennummer eingeben – Anleitung, Ersatzteile, Fehlercodes.' },
-    { module: 'haustechnik', label: 'Heizung, Wasser, Strom berechnen', text: 'Leitungen, Rohre, Heizlast und mehr.' },
+    { module: 'haustechnik', label: 'Heizung und Wasser berechnen', text: 'Leitungen, Rohre, Heizlast und mehr.' },
   ] },
   { id: 'einkauf', title: 'Einkaufen & Lager', hint: 'Einkaufszettel, Bestand, Kosten', icon: ShoppingCart, tone: 'betrieb', goals: [
     { module: 'einkauf', label: 'Einkaufszettel', text: 'Alle Listen aus der App an einem Ort – abhaken, drucken, teilen.' },

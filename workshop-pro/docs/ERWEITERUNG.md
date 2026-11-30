@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.93.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.94.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -448,3 +448,11 @@ Alle 39 Seiten im Browser (Handy hell, Tablet dunkel) geprüft; dazu zwei Code-P
 - Neu: Der automatische Bau legt die fertigen Programmdateien (`werkstatt/`, je Version ein Release mit Exe und Prüfsumme) in das öffentliche Repository `jiuh9uio/workshop-pro-updates` – ohne Quellcode. Braucht einmalig das Secret `UPDATES_TOKEN` im Quell-Repository.
 - App: Standard-Quelle und Programmhüllen-Update zeigen dorthin; die alte Adresse wird beim Laden automatisch umgestellt; für die öffentliche Quelle wird nie ein Schlüssel gesendet (ein abgelaufener würde stören), das Schlüsselfeld erscheint nur noch bei eigener GitHub-Quelle.
 - Kleine Updates wie bisher: nur geänderte Dateien, jede per SHA-256 geprüft; die Exe nur, wenn sich die Programmhülle ändert.
+
+## 0.94.0 – Elektro als eigenes Modul, Schnelltest i. O. / n. i. O.
+
+- Neues Modul **Elektro** (`/elektro`): Schnelltest, Elektro-Rechner, Leitungsdimensionierung, Klemmen & Crimpen an einem Ort; Verweise auf Messprotokoll und Fehlersuche. Die Haustechnik behält Sanitär, Heizung, Lüftung, Drehmoment, Energie. Alte Links (`/haustechnik?reiter=leitung|verbinden`, `?rechner=<Elektro-Rechner>`) und gespeicherte Elektro-Berechnungen werden automatisch ins neue Modul mitgenommen; Leitungs- und Klemmen-Stände bleiben (eigene Speicher).
+- **Schnelltest** (`calc/ioCheck.ts`, `ElektroTest.tsx`): Messwerte eintippen, je Zeile und gesamt „i. O. / n. i. O. / offen“ mit Grenzwert und Quelle.
+  - Installation: Schutzleiter (Praxis-Richtwert ≤ 1 Ω, als solcher gekennzeichnet), Isolationswiderstand (≥ 1 MΩ, SELV/PELV ≥ 0,5 MΩ), Schleifenimpedanz (Faktor · U0 / (k · In)), Netzspannung 230 V ± 10 %, Spannungsfall (einstellbar, Vorgabe 3 %), RCD-Zeit ≤ 300 ms, RCD-Strom 50–100 %, Berührungsspannung ≤ 50 V, Erdungswiderstand TT ≤ 50 V / I_Δn.
+  - Gerät: Schutzklasse I/II/III, Sichtprüfung, Schutzleiterwiderstand nach Leitungslänge (0,3 Ω bis 5 m, + 0,1 Ω je 7,5 m, höchstens 1 Ω), Isolationswiderstand (1 / 0,3 mit Heizelementen / 2 / 0,25 MΩ), Schutzleiterstrom ≤ 3,5 mA (Heizgeräte über 3,5 kW: 1 mA je kW, höchstens 10 mA), Berührungsstrom ≤ 0,5 mA, Funktionsprüfung.
+- Die Grenzwerte sind verbreitete Werte der Prüfpraxis (DIN VDE 0100-600, DIN EN 50678/50699) und **nicht am Normtext geprüft**; die Seite sagt das und beurteilt weder Anlage noch Gerät.

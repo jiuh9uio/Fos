@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { adviseConnector, crimpColors, ferruleColor } from '../calc/connectors';
-import TechnikPage from '../modules/TechnikPage';
+import ElektroPage from '../modules/ElektroPage';
 import { shoppingStore } from '../store/shopping';
 import { search } from '../modules/searchIndex';
 import { CATALOG } from '../data/bauCatalog';
@@ -48,7 +48,7 @@ describe('Klemmen & Crimpen – Rechnung', () => {
 
 describe('Klemmen & Crimpen – Oberfläche', () => {
   it('über den Reiter erreichbar, Auswahl ändert Empfehlung, auf den Zettel', () => {
-    const { container } = render(<MemoryRouter initialEntries={['/haustechnik?reiter=verbinden']}><TechnikPage /></MemoryRouter>);
+    const { container } = render(<MemoryRouter initialEntries={['/elektro?reiter=verbinden']}><ElektroPage /></MemoryRouter>);
     expect(container.querySelector('[data-connector]')).not.toBeNull();
     fireEvent.click(container.querySelector('[data-mm2="2.5"]')!);
     fireEvent.click(container.querySelector('[data-conductor="fein"]')!);
@@ -59,6 +59,6 @@ describe('Klemmen & Crimpen – Oberfläche', () => {
     expect(l.items.map((i) => i.name)).toEqual(expect.arrayContaining(['Ringkabelschuh isoliert blau', 'Crimpzange für isolierte Kabelschuhe']));
   });
   it('Suche findet den Berater', () => {
-    expect(search('Aderendhülse Farbe').some((e) => e.path === '/haustechnik?reiter=verbinden')).toBe(true);
+    expect(search('Aderendhülse Farbe').some((e) => e.path === '/elektro?reiter=verbinden')).toBe(true);
   });
 });

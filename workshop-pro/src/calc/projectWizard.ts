@@ -271,7 +271,7 @@ function rawSteps(c: WizardChoice): GuidedStep[] {
         tueren: { title: 'Türen einstellen oder tauschen', hint: 'Schleifen, Schließen, Zarge – Anleitung öffnen.', path: '/anleitungen?id=zimmertuer-einstellen' },
         fenster: { title: 'Fenster abdichten', hint: 'Dichtungen erneuern, Rollladengurt prüfen.', path: '/anleitungen?id=fensterdichtung' },
         silikon: { title: 'Silikonfugen erneuern', hint: 'Alte Fuge raus, reinigen, neu ziehen.', path: '/anleitungen?id=silikonfuge' },
-        elektro: { title: 'Steckdosen, Schalter, Leuchten', hint: 'Stückliste aus dem Elektro-Konfigurator liegt im Einkauf. Nur als Elektrofachkraft: freischalten, sichern; Klemmen passend zum Querschnitt.', path: '/haustechnik?reiter=verbinden' },
+        elektro: { title: 'Steckdosen, Schalter, Leuchten', hint: 'Stückliste aus dem Elektro-Konfigurator liegt im Einkauf. Nur als Elektrofachkraft: freischalten, sichern; Klemmen passend zum Querschnitt.', path: '/elektro?reiter=verbinden' },
         tapeteDecke: { title: 'Deckentapete berechnen', hint: 'Deckenfläche aus der Skizze – Rollenmaß vom Etikett.', path: '/bau' },
         vorsatz: { title: 'Vorsatzschale planen', hint: 'Länge, Höhe, Abstand zur Wand – Profile und Platten werden gerechnet.', path: '/trockenbau' },
         spachteln: { title: 'Löcher und Risse spachteln', hint: 'Spachteln, schleifen, grundieren.', path: '/anleitungen?id=loch-spachteln' },
@@ -332,7 +332,7 @@ function rawSteps(c: WizardChoice): GuidedStep[] {
         { title: 'Sicher machen', hint: 'Netzstecker ziehen bzw. freischalten; Gerät auf sichtbare Schäden prüfen.' },
         { title: 'Fehler eingrenzen', hint: 'Fragen beantworten, bis die Ursache klar ist.', path: '/diagnose' },
         { title: 'Gerät nachschlagen', hint: 'Typenschild: Hersteller, Modell – Anleitung, Ersatzteile, Fehlercodes.', path: '/nachschlagen' },
-        { title: 'Klemmen und Aderendhülsen wählen', hint: 'Querschnitt der Leitung eingeben – Aderendhülse, Klemme oder Kabelschuh in der richtigen Farbe.', path: '/haustechnik?reiter=verbinden' },
+        { title: 'Klemmen und Aderendhülsen wählen', hint: 'Querschnitt der Leitung eingeben – Aderendhülse, Klemme oder Kabelschuh in der richtigen Farbe.', path: '/elektro?reiter=verbinden' },
         { title: 'Teile einkaufen', hint: 'Ersatzteile, Hülsen, Klemmen, Zugentlastung.', path: '/einkauf' },
         { title: 'Reparieren', hint: 'Zugentlastung und Schutzleiter wieder richtig anschließen.' },
         { title: 'Prüfen und dokumentieren', hint: 'Prüfung nach der Instandsetzung: Messwerte eintragen, Protokoll drucken.', path: '/pruefung' },
@@ -372,9 +372,9 @@ function rawSteps(c: WizardChoice): GuidedStep[] {
       const ownSafety = !g?.steps.some((s) => /freischalt/i.test(s));
       return [
         ...(ownSafety ? [{ title: 'Freischalten und sichern', hint: 'Freischalten, gegen Wiedereinschalten sichern, Spannungsfreiheit feststellen – nur als Elektrofachkraft.', category: 'Vorbereitung' }] : []),
-        ...(c.sub === 'leitung' ? [{ title: 'Leitung und Absicherung berechnen', hint: 'Länge, Strom, Verlegeart – Querschnitt und Spannungsfall.', path: '/haustechnik?reiter=leitung' }] : []),
+        ...(c.sub === 'leitung' ? [{ title: 'Leitung und Absicherung berechnen', hint: 'Länge, Strom, Verlegeart – Querschnitt und Spannungsfall.', path: '/elektro?reiter=leitung' }] : []),
         ...(g ? [{ title: 'Anleitung ansehen', hint: g.title, path: `/anleitungen?id=${g.id}` }] : []),
-        { title: 'Klemmen und Aderendhülsen wählen', hint: 'Querschnitt eingeben – WAGO-Klemme, Aderendhülse oder Kabelschuh in der richtigen Farbe.', path: '/haustechnik?reiter=verbinden' },
+        { title: 'Klemmen und Aderendhülsen wählen', hint: 'Querschnitt eingeben – WAGO-Klemme, Aderendhülse oder Kabelschuh in der richtigen Farbe.', path: '/elektro?reiter=verbinden' },
         { title: 'Material einkaufen', hint: '', path: '/einkauf' },
         ...(g ? g.steps.map((s) => ({ title: s, hint: '', category: 'Ausführung' })) : [{ title: 'Ausführen', hint: 'Anschließen, Schutzleiter prüfen, Abdeckungen montieren.' }]),
         { title: 'Prüfen und dokumentieren', hint: 'Messwerte erfassen, Protokoll drucken.', path: '/pruefung' },
@@ -414,7 +414,7 @@ function rawSteps(c: WizardChoice): GuidedStep[] {
       if (c.sub === 'leitung' || c.sub === 'anschluss') return rawSteps({ ...c, kind: 'elektro' });
       const where: Record<string, { label: string; path: string }> = {
         heizung: { label: 'Heizung berechnen', path: '/haustechnik' },
-        wasser: { label: 'Leitungen berechnen', path: '/haustechnik?reiter=leitung' },
+        wasser: { label: 'Leitungen berechnen', path: '/elektro?reiter=leitung' },
         elektro: { label: 'Leitung und Absicherung berechnen', path: '/haustechnik' },
       };
       const w = where[c.sub ?? 'heizung'] ?? where.heizung;

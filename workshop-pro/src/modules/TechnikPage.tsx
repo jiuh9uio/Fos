@@ -1,6 +1,6 @@
 import { AUSBAU_CALCS, ELECTRO_CALCS, ELECTRO_EXTRA, renameCalcIds, SHK_CALCS, TORQUE_CALCS } from '../calc/technik';
 import { useEffect } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { replaceDraft } from '../store/projects';
 import { ELEKTRO_GRUND_CALCS, HEIZUNG_CALCS, LUEFTUNG_CALCS, SANITAER_CALCS } from '../calc/trades/gebaeude';
 import { ENERGIE_CALCS } from '../calc/trades/sonstiges';
@@ -9,8 +9,6 @@ import { useModuleState } from '../store/useModuleState';
 import { CalcCollection, type CollectionState } from '../ui/CalcCollection';
 import { Card, Notice, PageHeader, SaveBar, Tabs } from '../ui/components';
 import { WebLookup } from '../ui/WebLookup';
-import { CablePanel } from './CablePanel';
-import { ConnectorAdvisor } from './ConnectorAdvisor';
 
 export const TECH_MODULE = 'haustechnik';
 type Tab = 'shk' | 'heizung' | 'lueftung' | 'moment' | 'elektro' | 'leitung' | 'verbinden' | 'energie';
@@ -35,7 +33,7 @@ const WIRE_COLORS = [
   ['Außenleiter L3', 'grau', ''],
 ];
 
-function ElectroInfo() {
+export function ElectroInfo() {
   return (
     <>
       <Notice kind="warn">
@@ -85,7 +83,7 @@ export default function TechnikPage() {
   const { state, patch } = useModuleState<TechState>(TECH_MODULE, DEFAULTS, (raw, d) => ({ ...d, ...renameCalcIds(raw as Partial<TechState>) }));
   // gespeicherte Berechnungen enthalten nur calcId: passenden Reiter ableiten
   const tabOfCalc = (Object.keys(SETS) as CalcTab[]).find((t) => SETS[t].some((c) => c.id === state.calcId));
-  const [params, setParams] = useSearchParams();
+  const [params] = useSearchParams();
   // Farbe, Wandfläche, Fliesen und Beton stehen jetzt unter „Bau & Ausbau“: alte Links und gespeicherte Berechnungen dorthin mitnehmen
   const navigate = useNavigate();
   const moved = AUSBAU_CALCS.find((c) => c.id === (params.get('rechner') ?? state.calcId));
@@ -98,18 +96,30 @@ export default function TechnikPage() {
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [moved?.id]);
+  // Elektro ist ein eigenes Modul: alte Links (…?reiter=leitung), gespeicherte Elektro-Berechnungen und Arbeitsstände dorthin mitnehmen
+  const eReiter = params.get('reiter') === 'leitung' || params.get('reiter') === 'verbinden' ? params.get('reiter') : state.tab === 'leitung' || state.tab === 'verbinden' ? state.tab : null;
+  const eCalc = SETS.elektro.find((c) => c.id === (params.get('rechner') ?? state.calcId));
+  useEffect(() => {
+    if (!eReiter && !eCalc) return;
+    if (eCalc && !eReiter) replaceDraft('elektro', { tab: 'rechner', calcId: eCalc.id, values: state.values[eCalc.id] ? { [eCalc.id]: state.values[eCalc.id] } : {} }, 'Rechner aus Haustechnik übernommen');
+    patch({ calcId: DEFAULTS.calcId, tab: 'shk' });
+    const t = window.setTimeout(() => navigate(`/elektro?reiter=${eReiter ?? 'rechner'}`, { replace: true }), 0);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [eReiter, eCalc?.id]);
   useCalcParam(Object.values(SETS).flat(), (calcId) => patch({ calcId, tab: (Object.keys(SETS) as CalcTab[]).find((t) => SETS[t].some((c) => c.id === calcId)) }));
   // gespeicherte Leitungsberechnungen öffnen direkt den Reiter (…?reiter=leitung)
-  const tab: Tab = params.get('reiter') === 'verbinden' ? 'verbinden' : params.get('reiter') === 'leitung' || state.tab === 'leitung' ? 'leitung' : state.tab === 'verbinden' ? 'verbinden' : state.tab && SETS[state.tab].some((c) => c.id === state.calcId) ? state.tab : tabOfCalc ?? 'shk';
+  const stored: Tab = state.tab && state.tab in SETS && state.tab !== 'elektro' && SETS[state.tab as CalcTab].some((c) => c.id === state.calcId) ? state.tab : tabOfCalc && tabOfCalc !== 'elektro' ? tabOfCalc : 'shk';
+  const tab = stored as Exclude<CalcTab, 'elektro'>;
   return (
     <>
-      <PageHeader moduleId={TECH_MODULE} title="Haustechnik" subtitle="Sanitär, Heizung, Lüftung, Drehmoment, Elektro und Energie" />
-      <Tabs value={tab} onChange={(t) => { if (params.has('reiter')) setParams({}, { replace: true }); patch(t === 'leitung' || t === 'verbinden' ? { tab: t } : { tab: t, calcId: SETS[t][0].id }); }} tabs={[{ id: 'shk', label: 'Sanitär' }, { id: 'heizung', label: 'Heizung' }, { id: 'lueftung', label: 'Lüftung & Klima' }, { id: 'moment', label: 'Drehmoment' }, { id: 'elektro', label: 'Elektro-Rechner' }, { id: 'leitung', label: 'Leitungsdimensionierung' }, { id: 'verbinden', label: 'Klemmen & Crimpen' }, { id: 'energie', label: 'Energie & Kosten' }]} />
+      <PageHeader moduleId={TECH_MODULE} title="Haustechnik" subtitle="Sanitär, Heizung, Lüftung, Drehmoment und Energie" />
+      <Tabs value={tab} onChange={(t) => patch({ tab: t, calcId: SETS[t][0].id })} tabs={[{ id: 'shk', label: 'Sanitär' }, { id: 'heizung', label: 'Heizung' }, { id: 'lueftung', label: 'Lüftung & Klima' }, { id: 'moment', label: 'Drehmoment' }, { id: 'energie', label: 'Energie & Kosten' }]} />
+      <p className="small muted no-print">Elektro-Rechner, Leitungen und Klemmen stehen jetzt im eigenen Modul <Link to="/elektro">Elektro</Link>.</p>
       {tab === 'heizung' && <Notice kind="warn">Überschlägige Berechnungen zur Orientierung. Heizlast, Heizflächen und hydraulischer Abgleich nach den Regelwerken (z. B. DIN EN 12831) sind Fachplanung.</Notice>}
       {tab === 'lueftung' && <Notice kind="warn">Physikalische Rechner und Vorabschätzungen. Luftmengen für Aufenthaltsräume und gewerbliche Küchen ergeben sich aus den einschlägigen Regelwerken; für Küchenabluft gelten zusätzlich Brandschutz- und Hygieneanforderungen – die App legt hier keine Sollwerte fest.</Notice>}
       {tab === 'shk' && <Notice>Physikalische Rechner. Für Trinkwasser-, Gas- und Abwasserinstallationen gelten die technischen Regelwerke; Arbeiten an Gas- und Trinkwasseranlagen sind Fachbetrieben vorbehalten.</Notice>}
-      {tab === 'verbinden' ? <ConnectorAdvisor /> : tab === 'leitung' ? <CablePanel /> : <><CalcCollection moduleId={TECH_MODULE} calcs={SETS[tab]} state={state} patch={patch} /><SaveBar moduleId={TECH_MODULE} defaultTitle={SETS[tab].find((c) => c.id === state.calcId)?.title ?? 'Haustechnik'} input={{ ...state, tab }} /></>}
-      {(tab === 'elektro' || tab === 'leitung') && <ElectroInfo />}
+      <CalcCollection moduleId={TECH_MODULE} calcs={SETS[tab]} state={state} patch={patch} /><SaveBar moduleId={TECH_MODULE} defaultTitle={SETS[tab].find((c) => c.id === state.calcId)?.title ?? 'Haustechnik'} input={{ ...state, tab }} />
       {tab === 'moment' && (
         <>
         <WebLookup
