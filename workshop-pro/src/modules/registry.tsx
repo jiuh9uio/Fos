@@ -1,5 +1,5 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
-import { Zap, Spline, Rows3, Trophy, Cpu, BookMarked, CalendarCheck, Gauge, KeyRound, DoorOpen, Footprints, Wifi, Axe, BookOpen, Bot, ShieldCheck, Calculator, ClipboardList, Globe, Hammer, Package, Stethoscope, Anvil, Boxes, Cog, Drill, LayoutGrid, Wrench, FolderKanban, Grid2x2, LayoutDashboard, Puzzle, Ruler, Settings, Shapes, Star, Table2, type LucideIcon, ListChecks, PanelsTopLeft, ShoppingCart, BatteryCharging, DraftingCompass } from 'lucide-react';
+import { Car, Zap, Spline, Rows3, Trophy, Cpu, BookMarked, CalendarCheck, Gauge, KeyRound, DoorOpen, Footprints, Wifi, Axe, BookOpen, Bot, ShieldCheck, Calculator, ClipboardList, Globe, Hammer, Package, Stethoscope, Anvil, Boxes, Cog, Drill, LayoutGrid, Wrench, FolderKanban, Grid2x2, LayoutDashboard, Puzzle, Ruler, Settings, Shapes, Star, Table2, type LucideIcon, ListChecks, PanelsTopLeft, ShoppingCart, BatteryCharging, DraftingCompass } from 'lucide-react';
 
 /**
  * Zentrale Modulregistrierung. Ein neues Modul benötigt nur einen Eintrag hier
@@ -62,6 +62,7 @@ export const MODULES: ModuleDef[] = [
   { id: 'unterkonstruktion', section: 'Bau & Technik', path: '/unterkonstruktion', title: 'Unterkonstruktion', icon: Rows3, status: 'fertig', description: 'Wand verkleiden: vermessen, Latten-Raster mit Skizze, Zuschnitt, Holz in Standardlängen, Dübel und Paneele', component: lazy(() => import('./BattenPage')) },
   { id: 'haustechnik', section: 'Bau & Technik', path: '/haustechnik', title: 'Haustechnik', icon: Wrench, status: 'fertig', description: 'Sanitär, Heizung, Lüftung, Anzugsmomente, Energie', component: lazy(() => import('./TechnikPage')) },
   { id: 'elektro', section: 'Bau & Technik', path: '/elektro', title: 'Elektro', icon: Zap, status: 'fertig', description: 'Messwerte prüfen: i. O. / n. i. O. für Installation und Geräte, Elektro-Rechner, Leitungsdimensionierung, Klemmen', component: lazy(() => import('./ElektroPage')) },
+  { id: 'obd', section: 'Bau & Technik', path: '/fahrzeug', title: 'Fahrzeug-Diagnose', icon: Car, status: 'fertig', description: 'OBD2: Fehlerspeicher lesen und verstehen, Live-Werte, Prüfbereitschaft – mit ELM327-Adapter am USB-Anschluss', component: lazy(() => import('./ObdPage')) },
   { id: 'bau', section: 'Bau & Technik', path: '/bau', title: 'Bau & Ausbau', icon: Hammer, status: 'fertig', description: 'Rohbau, Maler, Fliesen, Dach, Türen und Fenster, Garten', component: lazy(() => import('./BauPage')) },
   { id: 'metall', section: 'Bau & Technik', path: '/metall', title: 'Metall & Mechanik', icon: Anvil, status: 'fertig', description: 'Profilgewichte, Zerspanung, Schweißen, Mechanik, Hydraulik, Druckluft', component: lazy(() => import('./MetallPage')) },
   { id: 'rundgang', section: 'Haus', path: '/rundgang', title: 'Rundgang', icon: Footprints, status: 'fertig', description: 'Raum für Raum durchgehen: mit einem Tipp „in Ordnung“ oder Mangel melden – fürs Tablet', component: lazy(() => import('./RundgangPage')) },
@@ -147,7 +148,6 @@ export const TASKS: TaskDef[] = [
     { module: 'zaehler', path: '/zaehler?ansicht=runde', label: 'Zähler ablesen', text: 'Strom, Wasser, Gas: Zähler für Zähler den Stand eintippen – Verbrauch und Auffälliges sofort sehen.' },
     { module: 'ausleihe', label: 'Schlüssel ausgeben', text: 'Wer hat welchen Schlüssel oder welches Werkzeug? Ausgeben, zurücknehmen, Überfälliges sehen.' },
     { module: 'inventar', label: 'Geräte und Wartung', text: 'Inventar aller Anlagen, Werkzeuge und Maschinen: was ist fällig, Störungen, Seriennummern, Prüfprotokolle, QR-Etiketten.' },
-    { module: 'pruefung', label: 'Elektroprüfung', text: 'Messwerte eintragen, Protokoll drucken.' },
     { module: 'internet', label: 'Internet & WLAN', text: 'Ist das Internet da? Ausfälle, FRITZ!Box-Meldungen, Geräte im Netz, WLAN-Aushang.' },
   ] },
   { id: 'zuschneiden', title: 'Zuschneiden', hint: 'Platten, Leisten, Sägen', icon: Grid2x2, tone: 'holz', goals: [
@@ -178,9 +178,14 @@ export const TASKS: TaskDef[] = [
   { id: 'reparieren', title: 'Reparieren & Tauschen', hint: 'Anleitungen, Störungen, Geräte', icon: Wrench, tone: 'bau', goals: [
     { module: 'anleitungen', label: 'Anleitung Schritt für Schritt', text: 'Armatur, Heizkörper, Steckdose, Tür … zum Abhaken.' },
     { module: 'diagnose', label: 'Etwas geht nicht', text: 'Fragen beantworten und die Störung eingrenzen.' },
-    { module: 'elektro', path: '/elektro?reiter=verbinden', label: 'Kabel anschließen und verbinden', text: 'Querschnitt wählen – welche Aderendhülse, WAGO-Klemme oder welcher Kabelschuh (rot, blau, gelb).' },
     { module: 'nachschlagen', label: 'Gerät nachschlagen', text: 'Hersteller und Seriennummer eingeben – Anleitung, Ersatzteile, Fehlercodes.' },
     { module: 'haustechnik', label: 'Heizung und Wasser berechnen', text: 'Leitungen, Rohre, Heizlast und mehr.' },
+  ] },
+  { id: 'elektro', title: 'Elektro & Fahrzeug', hint: 'Messen, prüfen, Auto auslesen', icon: Zap, tone: 'bau', goals: [
+    { module: 'elektro', label: 'Messwert in Ordnung?', text: 'Geführt messen oder Wert eintippen – sofort i. O. oder n. i. O., für Installation und Geräte.' },
+    { module: 'pruefung', label: 'Elektroprüfung', text: 'Messprotokoll je Stromkreis: geführte Messung, Auswertung, Druck.' },
+    { module: 'elektro', path: '/elektro?reiter=verbinden', label: 'Kabel anschließen und verbinden', text: 'Querschnitt wählen – welche Aderendhülse, WAGO-Klemme oder welcher Kabelschuh (rot, blau, gelb).' },
+    { module: 'obd', label: 'Auto auslesen (OBD2)', text: 'Fehlerspeicher lesen und verstehen, Live-Werte, Prüfbereitschaft – mit USB-Adapter.' },
   ] },
   { id: 'einkauf', title: 'Einkaufen & Lager', hint: 'Einkaufszettel, Bestand, Kosten', icon: ShoppingCart, tone: 'betrieb', goals: [
     { module: 'einkauf', label: 'Einkaufszettel', text: 'Alle Listen aus der App an einem Ort – abhaken, drucken, teilen.' },

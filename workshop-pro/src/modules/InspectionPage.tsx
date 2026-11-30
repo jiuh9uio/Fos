@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ClipboardCheck, Copy, Plus, Printer, Save, Trash2, Zap, ZapOff } from 'lucide-react';
+import { ArrowLeft, Copy, Play, Plus, Printer, Save, Trash2 } from 'lucide-react';
 import { circuitVerdict, evaluateCircuit, guideSteps, summary, type CircuitRow, type InspectionLimits, type Verdict, type YesNo } from '../calc/inspection';
 import { Badge } from './ElektroTest';
+import { MeasureWizard } from '../ui/MeasureWizard';
 import { fmt, uid } from '../core/num';
 import { addLog, useAssetDb } from '../store/assets';
 import { addInspection, duplicateInspection, KIND_LABELS, newCircuit, removeInspection, updateInspection, useInspections, type Inspection, type InspectionKind, type VisualItem } from '../store/inspections';
@@ -23,28 +24,15 @@ function Guided({ c, lim, tt, setRow, onClose }: { c: CircuitRow; lim: Inspectio
   const steps = guideSteps(c, lim, tt);
   const v = circuitVerdict(c, lim, tt);
   return (
-    <div className="guided-check no-print" data-guided-check={c.id}>
-      <div className="io-total"><Badge v={v.verdict} big /><span><strong>{c.name || 'Stromkreis'}</strong> · {c.characteristic}{num(c.rated, 0)} A{Number.isFinite(c.rcdRated) && c.rcdRated > 0 ? ` · RCD ${num(c.rcdRated, 0)} mA` : ''} – {v.verdict === 'nio' ? `außerhalb: ${v.fail.join(', ')}` : v.verdict === 'io' ? 'alle Prüfschritte im Grenzwert' : `noch ${v.open} Prüfschritt${v.open === 1 ? '' : 'e'} offen`}</span><button type="button" className="btn small ghost" onClick={onClose}>Schließen</button></div>
-      <ol className="guided-steps">
-        {steps.map((s, k) => (
-          <li key={s.key} data-step={s.key}>
-            <h4>{k + 1}. {s.title} <span className={`live-tag ${s.live ? 'on' : 'off'}`}>{s.live ? <><Zap size={13} /> unter Spannung</> : <><ZapOff size={13} /> spannungsfrei</>}</span></h4>
-            <p className="small">{s.how}</p>
-            {s.rows.map((r) => (
-              <div key={r.key} className="guided-row" data-check={r.key}>
-                <label className="field"><span className="field-label">{r.label}</span>
-                  {YESNO.includes(r.key)
-                    ? <select aria-label={`${r.label} ${c.name}`} value={(c[r.key as keyof CircuitRow] as YesNo | undefined) ?? ''} onChange={(e) => setRow({ [r.key]: e.target.value as YesNo } as Partial<CircuitRow>)}><option value="">– offen –</option><option value="io">in Ordnung</option><option value="nio">nicht in Ordnung</option></select>
-                    : <NumInput allowEmpty unit={UNIT[r.key]} placeholder="Messwert" ariaLabel={`${r.label} geführt ${c.name}`} value={(c[r.key as keyof CircuitRow] as number | undefined) ?? NaN} onChange={(x) => setRow({ [r.key]: Number.isFinite(x) ? x : NaN } as Partial<CircuitRow>)} />}
-                </label>
-                <span className="small"><span className="muted">Grenzwert</span><br /><strong className="mono">{r.limit}</strong></span>
-                <Badge v={r.verdict} />
-                {r.note && <span className="small muted guided-note">{r.note}</span>}
-              </div>
-            ))}
-          </li>
-        ))}
-      </ol>
+    <div className="no-print" data-guided-check={c.id}>
+      <div className="io-total"><Badge v={v.verdict} big /><span><strong>{c.name || 'Stromkreis'}</strong> · {c.characteristic}{num(c.rated, 0)} A{Number.isFinite(c.rcdRated) && c.rcdRated > 0 ? ` · RCD ${num(c.rcdRated, 0)} mA` : ''} – {v.verdict === 'nio' ? `außerhalb: ${v.fail.join(', ')}` : v.verdict === 'io' ? 'alle Prüfschritte im Grenzwert' : `noch ${v.open} Prüfschritt${v.open === 1 ? '' : 'e'} offen`}</span></div>
+      <MeasureWizard steps={steps} title={c.name || 'Stromkreis'} onClose={onClose} badge={(x, big) => <Badge v={x} big={big} />} input={(r) => (
+        <label className="field"><span className="field-label">{r.label}</span>
+          {YESNO.includes(r.key)
+            ? <select aria-label={`${r.label} ${c.name}`} value={(c[r.key as keyof CircuitRow] as YesNo | undefined) ?? ''} onChange={(e) => setRow({ [r.key]: e.target.value as YesNo } as Partial<CircuitRow>)}><option value="">– offen –</option><option value="io">in Ordnung</option><option value="nio">nicht in Ordnung</option></select>
+            : <NumInput allowEmpty unit={UNIT[r.key]} placeholder="Messwert" ariaLabel={`${r.label} geführt ${c.name}`} value={(c[r.key as keyof CircuitRow] as number | undefined) ?? NaN} onChange={(x) => setRow({ [r.key]: Number.isFinite(x) ? x : NaN } as Partial<CircuitRow>)} />}
+        </label>
+      )} />
     </div>
   );
 }
@@ -139,14 +127,14 @@ function Detail({ p, onBack }: { p: Inspection; onBack: () => void }) {
                   <td>{n('rcdRated', 'RCD Bemessungsdifferenzstrom')}</td>
                   <td>{n('rcdTime', 'RCD Auslösezeit')}<Mark v={e.rcdTime} /></td>
                   <td>{n('rcdCurrent', 'RCD Auslösestrom')}<Mark v={e.rcdCurrent} /></td>
-                  <td><button className="btn small" data-guided-start aria-label={`${c.name} geführt prüfen`} title="Schritt für Schritt prüfen – mit Anleitung und Grenzwert" onClick={() => setGuided(guided === c.id ? null : c.id)}><ClipboardCheck size={15} /> Geführt</button></td>
+                  <td><button className="btn small" data-guided-start aria-label={`Messung starten ${c.name}`} title="Geführte Messung: Schritt für Schritt mit Gerät, Anleitung, Skizze und Prüfwert" onClick={() => setGuided(guided === c.id ? null : c.id)}><Play size={15} /> Messung</button></td>
                   <td><button className="btn icon ghost" aria-label="Stromkreis entfernen" onClick={() => set({ circuits: p.circuits.filter((x) => x.id !== c.id) })}><Trash2 size={16} /></button></td>
                 </tr>
               );
             })}</tbody>
           </table></div>
           {gCircuit ? <Guided c={gCircuit} lim={p.limits} tt={tt} setRow={(x) => setRow(gCircuit.id, x)} onClose={() => setGuided(null)} />
-            : <p className="small muted no-print">Kein Prüfgerät mit automatischer Auswertung? „Geführt“ führt Schritt für Schritt durch die Prüfung eines Stromkreises – erst spannungsfrei, dann unter Spannung – und zeigt zu jedem Messwert sofort Grenzwert und Ergebnis.</p>}
+            : <p className="small muted no-print">Kein Prüfgerät mit automatischer Auswertung? „Messung“ beim Stromkreis führt Schritt für Schritt durch die Prüfung – Messung 1 von 6, mit Gerät, Skizze des Messpunkts, Prüfwert und sofortigem Ergebnis.</p>}
           <table className="list print-only">
             <thead><tr><th>Stromkreis</th><th>Schutz</th><th>mm² / m</th><th>R PE Ω</th><th>R iso MΩ</th><th>Zs Ω (Grenze)</th><th>Ik A</th><th>RCD mA</th><th>t ms</th><th>IΔ mA</th><th>Ergebnis</th></tr></thead>
             <tbody>{p.circuits.map((c) => { const e = evaluateCircuit(c, p.limits); return <tr key={c.id}><td>{c.name}</td><td>{c.characteristic}{num(c.rated, 0)}</td><td>{num(c.area, 1)} / {num(c.length, 0)}</td><td>{num(c.rpe)}</td><td>{num(c.riso, 1)}</td><td>{num(c.zs)}{e.zsLimit !== null ? ` (${fmt(e.zsLimit, 2)})` : ''}</td><td>{e.ik !== null ? fmt(e.ik, 0) : '–'}</td><td>{num(c.rcdRated, 0)}</td><td>{num(c.rcdTime, 0)}</td><td>{num(c.rcdCurrent, 0)}</td><td><strong>{{ io: 'i. O.', nio: 'n. i. O.', offen: 'unvollständig' }[circuitVerdict(c, p.limits, tt).verdict]}</strong></td></tr>; })}</tbody>

@@ -1,8 +1,9 @@
-import { Printer, RotateCcw, Zap, ZapOff } from 'lucide-react';
+import { Printer, RotateCcw } from 'lucide-react';
 import { checkSimple, NOT_POSSIBLE, overall, type SimpleInput, type Yn } from '../calc/ioCheck';
 import { fmtDate } from '../core/date';
 import { Card, Field, Notice, NumInput } from '../ui/components';
 import { Badge } from './ElektroTest';
+import { MeasureWizard } from '../ui/MeasureWizard';
 
 export interface SimpleHead { object: string; circuit: string; date: string; inspector: string; tester: string; meter: string }
 export const SIMPLE_HEAD: SimpleHead = { object: '', circuit: '', date: '', inspector: '', tester: '', meter: '' };
@@ -41,28 +42,13 @@ export function ElektroSimple({ i, head, setI, setHead }: { i: SimpleInput; head
         <tr><td>Stromkreis</td><td>{head.circuit || '–'}</td><td>Prüfer</td><td>{head.inspector || '–'}</td></tr>
         <tr><td>Spannungsprüfer</td><td>{head.tester || '–'}</td><td>Multimeter</td><td>{head.meter || '–'}</td></tr>
       </tbody></table>
-      <div className="guided-check no-print">
-        <ol className="guided-steps">
-          {steps.map((s, k) => (
-            <li key={s.key} data-step={s.key}>
-              <h4>{k + 1}. {s.title} <span className={`live-tag ${s.live ? 'on' : 'off'}`}>{s.live ? <><Zap size={13} /> unter Spannung</> : <><ZapOff size={13} /> spannungsfrei</>}</span>{s.tool !== '–' && <span className="tool-tag">{s.tool === 'beide' ? 'Spannungsprüfer + Multimeter' : s.tool}</span>}</h4>
-              <p className="small">{s.how}</p>
-              {s.rows.map((r) => (
-                <div key={r.key} className="guided-row" data-check={r.key}>
-                  {r.key === 'drop'
-                    ? <span className="drop-pair">{num('Spannung ohne Last', 'V', i.uIdle, (v) => setI({ uIdle: v }), 'a')}{num('Spannung mit Last', 'V', i.uLoad, (v) => setI({ uLoad: v }), 'b')}</span>
-                    : YN.includes(r.key)
-                      ? <label className="field"><span className="field-label">{r.label}</span><select aria-label={r.label} value={i[r.key as keyof SimpleInput] as Yn} onChange={(e) => setI({ [r.key]: e.target.value as Yn } as Partial<SimpleInput>)}><option value="">– offen –</option><option value="io">in Ordnung</option><option value="nio">nicht in Ordnung</option></select></label>
-                      : num(r.label, UNIT[r.key], i[r.key as keyof SimpleInput] as number, (v) => setI({ [r.key]: v } as Partial<SimpleInput>))}
-                  <span className="small"><span className="muted">{r.key === 'drop' ? `Ergebnis ${r.measured} · ` : ''}Prüfwert</span><br /><strong className="mono">{r.limit}</strong></span>
-                  <Badge v={r.verdict} />
-                  {r.note && <span className="small muted guided-note">{r.note}</span>}
-                </div>
-              ))}
-            </li>
-          ))}
-        </ol>
-      </div>
+      <MeasureWizard title={head.circuit || 'Vereinfachte Prüfung'} steps={steps.map((st) => ({ ...st, tool: st.tool === 'beide' ? 'Spannungsprüfer und Multimeter' : st.tool === '–' ? 'kein Messgerät' : st.tool === 'Spannungsprüfer' ? 'Zweipoliger Spannungsprüfer' : st.tool }))} badge={(x, big) => <Badge v={x} big={big} />} input={(r) => (
+        r.key === 'drop'
+          ? <span className="drop-pair">{num('Spannung ohne Last', 'V', i.uIdle, (v) => setI({ uIdle: v }), 'a')}{num('Spannung mit Last', 'V', i.uLoad, (v) => setI({ uLoad: v }), 'b')}</span>
+          : YN.includes(r.key)
+            ? <label className="field"><span className="field-label">{r.label}</span><select aria-label={r.label} value={i[r.key as keyof SimpleInput] as Yn} onChange={(e) => setI({ [r.key]: e.target.value as Yn } as Partial<SimpleInput>)}><option value="">– offen –</option><option value="io">in Ordnung</option><option value="nio">nicht in Ordnung</option></select></label>
+            : num(r.label, UNIT[r.key], i[r.key as keyof SimpleInput] as number, (v) => setI({ [r.key]: v } as Partial<SimpleInput>))
+      )} />
       <Card title="Ergebnis der vereinfachten Prüfung">
         <p className="io-total" data-io-total={all}><Badge v={all} big /> <span>{all === 'nio' ? 'Mindestens ein Prüfschritt ist nicht in Ordnung – Stromkreis nicht in Betrieb nehmen, Ursache suchen.' : all === 'io' ? (open ? `Alle bisherigen Schritte in Ordnung – ${open} noch offen.` : 'Alle Schritte der vereinfachten Prüfung in Ordnung.') : 'Noch nichts eingetragen.'}</span></p>
         <div className="table-wrap"><table className="list io-table">

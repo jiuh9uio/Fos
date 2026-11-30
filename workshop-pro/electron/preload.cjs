@@ -20,6 +20,8 @@ contextBridge.exposeInMainWorld('workshopDesktop', {
     ipcRenderer.on('festool-device', d); ipcRenderer.on('festool-status', st);
     return () => { ipcRenderer.removeListener('festool-device', d); ipcRenderer.removeListener('festool-status', st); };
   },
+  serialPorts: () => ipcRenderer.invoke('serial-ports'),
+  serialWant: (id) => ipcRenderer.invoke('serial-want', String(id || '')),
   btChoose: (id) => ipcRenderer.invoke('bt-choose', String(id || '')),
   btResult: (ok, name) => ipcRenderer.invoke('bt-result', !!ok, String(name || '')),
   btForget: () => ipcRenderer.invoke('bt-forget'),

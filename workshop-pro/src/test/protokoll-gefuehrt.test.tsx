@@ -26,16 +26,26 @@ describe('Messprotokoll: geführte Prüfung', () => {
     expect(bad.verdict).toBe('nio');
     expect(bad.fail).toEqual(['Schleifenimpedanz']);
   });
-  it('Oberfläche: „Geführt“ öffnet die Schritte, Messwert landet im Protokoll, Vorschlag fürs Gesamturteil', () => {
+  it('Oberfläche: „Messung starten“ führt durch Messung 1 von 6, Messwert landet im Protokoll, Vorschlag fürs Gesamturteil', () => {
     const p = addInspection('UV Test');
     const { container, getByRole, getByLabelText } = render(<MemoryRouter initialEntries={[`/pruefung?id=${p.id}`]}><InspectionPage /></MemoryRouter>);
     fireEvent.click(container.querySelector('[data-guided-start]')!);
-    expect(container.querySelectorAll('[data-step]').length).toBe(6);
+    fireEvent.click(container.querySelector('[data-wizard-start]')!);
+    expect(container.querySelector('[data-wizard-count]')!.textContent).toBe('Messung 1 von 6');
+    expect(container.querySelector('[data-measure-art="rpe"]')).not.toBeNull();
+    expect(container.textContent).toContain('Niederohm-Messgerät');
+    const next = () => fireEvent.click(container.querySelector('[data-wizard-next]')!);
+    next(); next();
+    fireEvent.change(getByLabelText('Polarität / Drehfeld Stromkreis 1'), { target: { value: 'io' } });
+    expect(inspectionStore.get()[0].circuits[0].polarity).toBe('io');
+    next();
+    expect(container.querySelector('[data-wizard-count]')!.textContent).toBe('Messung 4 von 6');
     type(getByLabelText('Schleifenimpedanz geführt Stromkreis 1'), '3');
     expect(inspectionStore.get()[0].circuits[0].zs).toBe(3);
     expect(container.querySelector('[data-check="zs"] [data-io]')!.getAttribute('data-io')).toBe('nio');
-    fireEvent.change(getByLabelText('Polarität / Drehfeld Stromkreis 1'), { target: { value: 'io' } });
-    expect(inspectionStore.get()[0].circuits[0].polarity).toBe('io');
+    next(); next();
+    fireEvent.click(container.querySelector('[data-wizard-done]')!);
+    expect(container.querySelector('[data-wizard="start"]')!.textContent).toMatch(/Messung fortsetzen/);
     fireEvent.click(getByRole('button', { name: /Vorschlag „mit Mängeln“ übernehmen/ }));
     expect(inspectionStore.get()[0].result).toBe('mit');
   });

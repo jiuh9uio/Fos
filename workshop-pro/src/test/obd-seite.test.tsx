@@ -1,0 +1,66 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import ObdPage from '../modules/ObdPage';
+import type { SerialPortLike } from '../ui/obdLink';
+
+afterEach(() => { cleanup(); localStorage.clear(); vi.restoreAllMocks(); });
+
+/** Nachgebauter ELM327 mit einem Golf dahinter: zwei gespeicherte Fehler, einer davon herstellerspezifisch. */
+function car() {
+  let ctrl: ReadableStreamDefaultController<Uint8Array> | null = null, cleared = false;
+  const enc = new TextEncoder(), dec = new TextDecoder(), sent: string[] = [];
+  const answer = (c: string): string => ({
+    ATZ: 'ELM327 v1.5', ATE0: 'OK', ATL0: 'OK', ATS0: 'OK', ATH0: 'OK', ATSP0: 'OK', ATRV: '12.4V', ATDPN: 'A6', ATDP: 'AUTO, ISO 15765-4 (CAN 11/500)',
+    '0100': '4100BE1FA813', '0120': '412000000001', '0140': '414040000000',
+    '0902': '014\r0:490201575657\r1:5A5A5A314B5A36\r2:57313233343536',
+    '0101': cleared ? '41010007E5E5' : '41018207E504', '03': cleared ? '4300' : '430204201234', '07': cleared ? '4700' : '47010171', '0A': '4A00', '04': '44',
+    '010C': '410C0BB8', '0105': '41057B', '010D': '410D00', '0104': '410433', '010F': '410F3C', '0111': '411126', '010B': '410B20', '0110': '4110012C', '010E': '410E8A', '0106': '410680', '0107': '410784', '0142': '414230D4',
+  } as Record<string, string>)[c] ?? 'NO DATA';
+  const port: SerialPortLike = {
+    readable: null, writable: null,
+    async open() {
+      port.readable = new ReadableStream<Uint8Array>({ start(c) { ctrl = c; } });
+      port.writable = new WritableStream<Uint8Array>({ write(chunk) { const cmd = dec.decode(chunk).replace('\r', ''); sent.push(cmd); if (cmd === '04') cleared = true; ctrl!.enqueue(enc.encode(answer(cmd) + '\r\r>')); } });
+    },
+    async close() { port.readable = null; port.writable = null; },
+  };
+  return { port, sent };
+}
+
+describe('Fahrzeug-Diagnose (OBD2)', () => {
+  it('Code nachschlagen geht ohne Adapter', () => {
+    const { container, getByLabelText } = render(<MemoryRouter><ObdPage /></MemoryRouter>);
+    fireEvent.change(getByLabelText('Fehlercode'), { target: { value: 'p0171' } });
+    expect(container.querySelector('[data-dtc="P0171"]')!.textContent).toMatch(/Gemisch zu mager.*Falschluft/);
+    fireEvent.change(getByLabelText('Fehlercode'), { target: { value: 'P1234' } });
+    expect(container.querySelector('[data-dtc="P1234"]')!.textContent).toMatch(/Herstellerspezifischer Code/);
+  });
+  it('verbinden, Fahrzeug erkennen, Fehlerspeicher lesen, Live-Werte, löschen', async () => {
+    const { port, sent } = car();
+    const { container, getByLabelText } = render(<MemoryRouter><ObdPage port={port} /></MemoryRouter>);
+    fireEvent.click(container.querySelector('[data-obd-connect]')!);
+    await waitFor(() => expect(container.querySelector('[data-obd-connected]')).not.toBeNull(), { timeout: 4000 });
+    const head = container.querySelector('[data-obd-connected]')!.textContent!;
+    expect(head).toContain('Volkswagen'); expect(head).toContain('WVWZZZ1KZ6W123456'); expect(head).toContain('12,4 V'); expect(head).toMatch(/AN.*2 Fehler/);
+    expect((getByLabelText('Marke') as HTMLSelectElement).value).toBe('Volkswagen');
+
+    fireEvent.click(container.querySelector('[data-obd-read]')!);
+    await waitFor(() => expect(container.querySelectorAll('[data-dtc]').length).toBe(3));
+    expect(container.querySelector('[data-dtc="P0420"]')!.textContent).toMatch(/gespeichert.*Katalysator/);
+    expect(container.querySelector('[data-dtc="P1234"] a')!.getAttribute('href')).toMatch(/P1234.*Volkswagen/);
+    expect(container.querySelector('[data-dtc="P0171"]')!.textContent).toMatch(/anstehend/);
+    expect(container.querySelector('[data-obd-monitors] summary')!.textContent).toMatch(/7 von 8 bereit/);
+
+    fireEvent.click(container.querySelector('[data-obd-live]')!);
+    await waitFor(() => expect(container.querySelector('.obd-live')!.textContent).toMatch(/Motordrehzahl750 1\/min/));
+    expect(container.querySelector('.obd-live')!.textContent).toMatch(/Kühlmitteltemperatur83 °C/);
+    fireEvent.click(container.querySelector('[data-obd-live]')!);
+    await waitFor(() => expect((container.querySelector('[data-obd-clear]') as HTMLButtonElement).disabled).toBe(false));
+
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    fireEvent.click(container.querySelector('[data-obd-clear]')!);
+    await waitFor(() => expect(container.textContent).toContain('Keine Fehlercodes gespeichert.'));
+    expect(sent).toContain('04');
+  }, 15000);
+});

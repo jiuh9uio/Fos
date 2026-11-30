@@ -1767,3 +1767,35 @@ a.flow-row:hover, button.flow-row:hover { border-color: var(--border); backgroun
 .guided-row .io-badge { justify-self: start; }
 .tool-tag { font-size: 0.75rem; font-weight: 600; padding: 0.1rem 0.5rem; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
 .drop-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+
+/* Geführte Messung (Assistent) + Skizzen der Messpunkte */
+.mw { border: 1px solid var(--border); border-radius: 12px; padding: 1rem 1.1rem; margin: 1rem 0; background: var(--surface-2); }
+.mw-progress { height: 6px; border-radius: 3px; background: var(--border); overflow: hidden; }
+.mw-progress span { display: block; height: 100%; background: var(--accent); transition: width 0.2s; }
+.mw-count { margin: 0.6rem 0 0; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.mw-title { margin: 0.15rem 0 0.6rem; font-size: 1.25rem; display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; text-transform: none; letter-spacing: 0; }
+.mw-body { display: grid; grid-template-columns: minmax(200px, 300px) 1fr; gap: 1.2rem; align-items: start; }
+@media (max-width: 700px) { .mw-body { grid-template-columns: 1fr; } }
+.mw-tool { margin: 0 0 0.5rem; }
+.mw-nav { margin-top: 1rem; }
+.mw-over { margin: 0.5rem 0 0.8rem; padding-left: 1.3rem; display: grid; gap: 0.25rem; }
+.mw-dot { font-size: 0.75rem; font-weight: 700; margin-left: 0.4rem; color: var(--muted); }
+.mw-dot.io { color: var(--ok); } .mw-dot.nio { color: var(--danger); }
+.measure-art { margin: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 0.5rem; }
+.measure-art svg { width: 100%; height: auto; display: block; }
+.measure-art figcaption { font-size: 0.78rem; color: var(--muted); text-align: center; margin-top: 0.25rem; }
+.ma-box { fill: var(--surface-2); stroke: var(--text); stroke-width: 1.4; }
+.ma-bar { stroke-width: 3; stroke-linecap: round; fill: none; } .ma-bar.L { stroke: #8a5a2b; } .ma-bar.N { stroke: #2f6fb0; } .ma-bar.PE { stroke: #3d9a3d; stroke-dasharray: 6 3; }
+.ma-cable { stroke: var(--muted); stroke-width: 4; stroke-linecap: round; }
+.ma-hole { fill: var(--text); } .ma-pe { fill: #3d9a3d; }
+.ma-lead { fill: none; stroke-width: 2; } .ma-lead.a { stroke: #c62828; } .ma-lead.b { stroke: var(--text); }
+.ma-tip.a { fill: #c62828; } .ma-tip.b { fill: var(--text); }
+.ma-meter { fill: #f2c14e; stroke: var(--text); stroke-width: 1.4; } .ma-m { font: 700 13px system-ui, sans-serif; fill: #1b1305; }
+.ma-t { font: 600 8.5px system-ui, sans-serif; fill: var(--muted); } .ma-s { font: 700 8px system-ui, sans-serif; fill: var(--text); }
+.ma-test { fill: #f2c14e; stroke: var(--text); stroke-width: 1; } .ma-ok { fill: none; stroke: var(--ok); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+.ma-live.on { fill: color-mix(in srgb, var(--danger) 18%, transparent); } .ma-live.off { fill: color-mix(in srgb, var(--ok) 18%, transparent); }
+
+/* Fahrzeug-Diagnose */
+.obd-codes { display: grid; gap: 0.6rem; }
+.obd-codes .obd-code { display: grid; gap: 0.2rem; justify-items: start; padding: 0.7rem 0.9rem; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); }
+.obd-code-id { font-size: 1.1rem; margin-right: 0.5rem; }

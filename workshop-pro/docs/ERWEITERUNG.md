@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.96.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.97.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -468,3 +468,12 @@ Alle 39 Seiten im Browser (Handy hell, Tablet dunkel) geprüft; dazu zwei Code-P
 - Dritter Reiter im Elektro-Schnelltest (`checkSimple`, `ElektroSimple.tsx`): geführt in sieben Schritten mit Angabe des Geräts je Schritt – Spannungsfreiheit, Schutzleiter-Durchgang (Multimeter, nur orientierend, Richtwert ≤ 1 Ω), Spannungen L–N / L–PE (207–253 V) und N–PE, Polarität, optional Drehstrom (360–440 V, Rechtsdrehfeld), RCD (Prüftaste, Auslösung über Lasttaste des Spannungsprüfers), Spannungsfall aus zwei Spannungsmessungen ohne/mit Last, Funktion.
 - Kopfdaten (Objekt, Stromkreis, Datum, Prüfer, Geräte), Ergebnis-Tabelle und Unterschriftszeile zum Drucken.
 - Ehrlich über die Grenzen: Liste „Mit diesen Geräten nicht geprüft“ (Isolationswiderstand, Schleifenimpedanz, RCD-Zeit/-Strom, normgerechte Schutzleitermessung, Erdungswiderstand) steht auf der Seite und im Ausdruck; das Protokoll ersetzt keine Prüfung nach DIN VDE 0100-600.
+
+## 0.97.0 – Geführte Messung als Assistent, Fahrzeug-Diagnose (OBD2)
+
+- **Mess-Assistent** (`ui/MeasureWizard.tsx`, `ui/MeasureArt.tsx`): „Messung starten“ → „Messung 1 von 6“ mit Fortschritt, Gerät, Anleitung, Skizze des Messpunkts (Verteiler, Steckdose, Messgerät mit beiden Messleitungen, Kennzeichnung spannungsfrei / unter Spannung), Eingabe, Prüfwert und Ergebnis; Zurück / Nächste Messung / Übersicht, Fortsetzen beim ersten offenen Schritt. Eingesetzt im Messprotokoll je Stromkreis und im vereinfachten Protokoll (Multimeter + Spannungsprüfer).
+- **Fahrzeug-Diagnose** (`/fahrzeug`, `calc/obd.ts`, `calc/obdCodes.ts`, `ui/obdLink.ts`, `ObdPage.tsx`): ELM327-Adapter am USB-Anschluss über Web Serial (Geschwindigkeit 38400 / 115200 / 9600 wird ausprobiert). Fahrgestellnummer und Marke (WMI), Motorkontrollleuchte, Bordspannung, Fehlerspeicher (gespeichert / anstehend / dauerhaft) mit Bedeutung und erstem Prüfschritt, Prüfbereitschaft, Live-Werte (nur vom Fahrzeug unterstützte), Löschen mit Warnung, Code nachschlagen ohne Adapter, Druck.
+- Datenbank: über 120 verbreitete **genormte** Codes (SAE J2012). Herstellerspezifische Codes werden als solche erkannt und per Websuche mit Marke nachgeschlagen – keine erfundenen Bedeutungen. Nur der genormte Motor-/Abgasteil; ABS, Airbag, Service-Rückstellung, Codierung nicht.
+- Windows-Programm: Auswahl des seriellen Anschlusses (`select-serial-port`: gewählter → einziger → bekannter USB-Seriell-Wandler; sonst Liste in der App).
+- Startseite: neue Aufgabe „Elektro & Fahrzeug“.
+- Getestet gegen einen nachgebauten Adapter; am echten Fahrzeug noch nicht.

@@ -47,17 +47,26 @@ describe('Vereinfachtes Protokoll: nur Multimeter + Spannungsprüfer', () => {
   it('Schritte ausfüllen, Spannungsfall wird gerechnet, fehlende Messungen stehen dabei', () => {
     const { container, getByRole, getByLabelText } = render(<MemoryRouter initialEntries={['/elektro']}><ElektroPage /></MemoryRouter>);
     fireEvent.click(getByRole('tab', { name: 'Nur Multimeter + Spannungsprüfer' }));
-    expect(container.querySelectorAll('[data-simple] [data-step]').length).toBe(7);
     expect(container.querySelector('[data-not-possible]')!.textContent).toMatch(/Isolationswiderstand.*Schleifenimpedanz/);
+    fireEvent.click(container.querySelector('[data-wizard-start]')!);
+    const next = () => fireEvent.click(container.querySelector('[data-wizard-next]')!);
+    expect(container.querySelector('[data-wizard-count]')!.textContent).toBe('Messung 1 von 7');
+    expect(container.textContent).toContain('Zweipoliger Spannungsprüfer');
     fireEvent.change(getByLabelText('Spannungsfrei festgestellt'), { target: { value: 'io' } });
+    next(); next();
+    expect(container.querySelector('[data-measure-art="spannung"]')).not.toBeNull();
     type(getByLabelText('Spannung L–N'), '231');
+    next(); next(); next();
     type(getByLabelText('Spannung ohne Last'), '231');
     type(getByLabelText('Spannung mit Last'), '226');
     expect(container.querySelector('[data-check="drop"] [data-io]')!.getAttribute('data-io')).toBe('io');
     expect(container.querySelector('[data-io-total]')!.getAttribute('data-io-total')).toBe('io');
+    fireEvent.click(getByRole('button', { name: 'Übersicht' }));
+    fireEvent.click(getByRole('button', { name: 'Spannungen' }));
     type(getByLabelText('Spannung L–PE'), '90');
     expect(container.querySelector('[data-io-total]')!.getAttribute('data-io-total')).toBe('nio');
+    fireEvent.click(getByRole('button', { name: 'Übersicht' }));
     fireEvent.click(getByLabelText('Drehstrom (400 V)'));
-    expect(container.querySelector('[data-step="drehfeld"]')).not.toBeNull();
+    expect(getByRole('button', { name: 'Drehstrom' })).toBeTruthy();
   });
 });
