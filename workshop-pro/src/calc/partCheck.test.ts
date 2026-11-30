@@ -59,3 +59,33 @@ describe('Bauteile prüfen', () => {
     expect(row(run('trafo', { usoll: 12, u: 13.8 }), 'u').verdict).toBe('io');
   });
 });
+
+describe('Bauteile prüfen – Ergänzungen', () => {
+  it('Lüftermotor: schwergängig, Wicklung, Spannung kommt nicht an', () => {
+    expect(overall(run('luefter', { dreht: 'ja', r: 180, g: 'nein' }))).toBe('io');
+    expect(row(run('luefter', { dreht: 'nein' }), 'dreht').note).toMatch(/Lager/);
+    expect(row(run('luefter', { r: 9000 }), 'r').note).toMatch(/Thermosicherung/);
+    expect(row(run('luefter', { r: 150, rsoll: 200 }), 'r')).toMatchObject({ verdict: 'nio', limit: '170 Ω … 230 Ω' });
+    expect(row(run('luefter', { u: 0 }), 'u').note).toMatch(/Fehler liegt davor/);
+    expect(row(run('luefter', { u: 231 }), 'u').verdict).toBe('io');
+  });
+  it('Druckschalter: schaltet unter Druck um; Schließer nur wenn eingetragen', () => {
+    const ok = run('druckschalter', { ncRuhe: 'ja', ncDruck: 'nein', klick: 'ja' });
+    expect(overall(ok)).toBe('io'); expect(ok.some((r) => r.key === 'noRuhe')).toBe(false);
+    expect(row(run('druckschalter', { ncRuhe: 'ja', ncDruck: 'ja' }), 'ncDruck').note).toMatch(/Membran/);
+    expect(row(run('druckschalter', { noDruck: 'nein' }), 'noDruck').verdict).toBe('nio');
+  });
+  it('Zündtrafo: Wicklungen, Datenblattvergleich in kΩ', () => {
+    expect(overall(run('zuendtrafo', { p: 'ja', s: 'ja', pg: 'nein', sicht: 'ok' }))).toBe('io');
+    expect(row(run('zuendtrafo', { s: 'nein' }), 's').note).toMatch(/kein Zündfunke/);
+    expect(row(run('zuendtrafo', { rs: 5, rsoll: 10 }), 'rs')).toMatchObject({ verdict: 'nio', limit: '8 kΩ … 12 kΩ' });
+    expect(partById('zuendtrafo').how).toMatch(/LEBENSGEFAHR/);
+  });
+  it('Magnetron: Heizfaden unter 1 Ω, kein Schluss zum Gehäuse', () => {
+    expect(overall(run('magnetron', { r: 0.3, d: 'ja', g: 'nein', sicht: 'ok' }))).toBe('io');
+    expect(row(run('magnetron', { r: 4 }), 'r').verdict).toBe('nio');
+    expect(row(run('magnetron', { g: 'ja' }), 'g').note).toMatch(/Hochspannungssicherung/);
+    expect(partById('magnetron').how).toMatch(/LEBENSGEFAHR/);
+    expect(PARTS.length).toBe(20);
+  });
+});

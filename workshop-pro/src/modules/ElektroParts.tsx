@@ -40,7 +40,7 @@ export function ElektroParts() {
     <div data-part-open={p.id}>
       <p className="row-actions no-print"><button type="button" className="btn ghost" onClick={() => patch({ part: '' })}><ArrowLeft size={16} /> Anderes Bauteil</button><button type="button" className="btn small ghost" onClick={() => patch({ values: { ...s.values, [p.id]: defaultsOf(p) } })}><RotateCcw size={15} /> Werte leeren</button></p>
       <Card title={p.title}>
-        <Notice>{p.how}</Notice>
+        <Notice kind={/^LEBENSGEFAHR/.test(p.how) ? 'error' : /^ACHTUNG/.test(p.how) ? 'warn' : 'info'}>{p.how}</Notice>
         <div className="form-grid">
           {p.fields.map((f) => (
             <Field key={f.key} label={f.label} help={f.help}>
