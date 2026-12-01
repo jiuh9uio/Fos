@@ -37,6 +37,7 @@ contextBridge.exposeInMainWorld('workshopDesktop', {
     fritzUsage: () => ipcRenderer.invoke('net-fritz-usage'),
     fritzLog: (fresh) => ipcRenderer.invoke('net-fritz-log', !!fresh),
     fritzLine: () => ipcRenderer.invoke('net-fritz-line'),
+    fritzBlock: (ip, block) => ipcRenderer.invoke('net-fritz-block', { ip: String(ip || ''), block: !!block }),
     fritzAction: (a) => ipcRenderer.invoke('net-fritz-action', a === 'reboot' ? 'reboot' : 'reconnect'),
   },
   printLabels: (opts) => ipcRenderer.invoke('print-labels', { deviceName: String(opts.deviceName || ''), widthMm: Number(opts.widthMm), heightMm: Number(opts.heightMm) }),

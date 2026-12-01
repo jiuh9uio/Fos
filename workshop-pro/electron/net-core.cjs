@@ -221,6 +221,40 @@ function createNet({ file, fetchFn = fetch, crypt, now = () => new Date() }) {
     return out;
   }
 
+  // Internetzugang einzelner Geräte sperren/freigeben: AVM-Dienst X_AVM-DE_HostFilter (Aktionen DisallowWANAccessByIP / GetWANAccessByIP,
+  // siehe x_hostfilterSCPD von AVM). Steueradresse und Diensttyp kommen aus der Beschreibung der Box selbst (tr64desc.xml), nicht aus dem Gedächtnis.
+  let hostFilter = null;
+  async function hostFilterService(c) {
+    if (hostFilter && hostFilter.host === c.host) return hostFilter;
+    const res = await fetchFn(`http://${c.host}:${c.port}/tr64desc.xml`, { signal: AbortSignal.timeout(8000) }).catch(() => null);
+    const xml = res && res.ok ? await res.text() : '';
+    const m = [...xml.matchAll(/<service>([\s\S]*?)<\/service>/g)].map((x) => x[1]).find((x) => /X_AVM-DE_HostFilter/.test(x));
+    const tag = (k) => ((m && new RegExp(`<${k}>([^<]*)</${k}>`).exec(m)) || [])[1] || '';
+    if (!m || !tag('controlURL').startsWith('/') || !tag('serviceType')) throw new Tr064Error('Diese FRITZ!Box bietet das Sperren einzelner Geräte über die Schnittstelle nicht an (Dienst „HostFilter“ fehlt). Sperren geht dann nur in der Oberfläche der Box unter Internet → Filter.');
+    hostFilter = { host: c.host, path: tag('controlURL'), service: tag('serviceType') };
+    return hostFilter;
+  }
+  const IPV4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
+  async function fritzAccess(ip) {
+    const c = fritzConfig(), hf = await hostFilterService(c);
+    const r = await tr064(fetchFn, c, hf.path, hf.service, 'GetWANAccessByIP', 6000, { NewIPv4Address: ip });
+    return { blocked: r.NewDisallow === '1', access: r.NewWANAccess || '' };
+  }
+  /** Sperrt oder gibt frei – nie den eigenen Rechner und nie den Router (sonst sperrt man sich selbst aus). */
+  async function fritzBlock(ip, block) {
+    ip = String(ip || '').trim();
+    if (!IPV4.test(ip) || !isPrivateIp(ip)) throw new Error('Das ist keine Adresse aus dem Hausnetz.');
+    const c = fritzConfig();
+    if (block) {
+      if (localNets().some((n) => n.address === ip)) throw new Error('Das ist dieser Rechner – er wird nicht gesperrt.');
+      const gw = await gateway().catch(() => null);
+      if (ip === gw || ip === c.host) throw new Error('Das ist der Router – er wird nicht gesperrt.');
+    }
+    const hf = await hostFilterService(c);
+    await tr064(fetchFn, c, hf.path, hf.service, 'DisallowWANAccessByIP', 8000, { NewIPv4Address: ip, NewDisallow: block ? 1 : 0 });
+    return { ip, ...(await fritzAccess(ip).catch(() => ({ blocked: !!block, access: '' }))) };
+  }
+
   async function fritzAction(action) {
     const c = fritzConfig();
     if (action === 'reboot') { await tr064(fetchFn, c, '/upnp/control/deviceconfig', 'urn:dslforum-org:service:DeviceConfig:1', 'Reboot'); return { ok: true }; }
@@ -375,14 +409,18 @@ function createNet({ file, fetchFn = fetch, crypt, now = () => new Date() }) {
       let box = new Map(), boxNote = null;
       if (fritzLoad().enabled) { try { box = await fritzHosts(fritzConfig()); } catch (e) { boxNote = `Die Geräteliste der FRITZ!Box ließ sich nicht lesen: ${e instanceof Error ? e.message : 'Fehler'}`; } }
       for (const [mac, h] of box) if (h.active && h.ip && !found.some((d) => d.mac === mac)) found.push({ ip: h.ip, mac });
+      // Sperrstatus der Geräte an der Box mitlesen (nur wenn die Box den Dienst hat; jeder Abruf mit kurzem Zeitlimit)
+      const blockedByIp = new Map(); let canBlock = false;
+      if (box.size) { try { await hostFilterService(fritzConfig()); canBlock = true; await Promise.all(found.map(async (d) => { const a = await withTimeout(fritzAccess(d.ip), 4000, null); if (a) blockedByIp.set(d.ip, a.blocked); })); } catch { canBlock = false; } }
       const devices = await Promise.all(found.map(async (d) => ({
         ...d, hostname: (await withTimeout(reverse(d.ip), 1500, []))[0] || '', online: true,
         self: nets.some((n) => n.mac === d.mac), randomMac: (parseInt(d.mac.slice(0, 2), 16) & 2) === 2, gateway: !!gwIp && d.ip === gwIp,
+        blocked: blockedByIp.has(d.ip) ? blockedByIp.get(d.ip) : null,
         box: box.get(d.mac) ? { name: box.get(d.mac).name, link: box.get(d.mac).link, guest: box.get(d.mac).guest, speedMbit: box.get(d.mac).speedMbit } : null,
       })));
       devices.sort((a, b) => ipToInt(a.ip) - ipToInt(b.ip));
       const big = nets.some((n) => n.size - 2 > MAX_HOSTS);
-      return { scannedAt: now().toISOString(), networks: nets.map((n) => n.cidr), devices, note: big ? `Das Netz ist sehr groß – geprüft wurden je Netz die ersten ${MAX_HOSTS} Adressen.` : null, boxNote, gateway: gwIp };
+      return { scannedAt: now().toISOString(), networks: nets.map((n) => n.cidr), devices, note: big ? `Das Netz ist sehr groß – geprüft wurden je Netz die ersten ${MAX_HOSTS} Adressen.` : null, boxNote, gateway: gwIp, canBlock };
     },
     async fritzGet() { const s = fritzLoad(); return { enabled: s.enabled, host: s.host || (await gateway().catch(() => null)) || '', port: s.port, user: s.user, hasPassword: !!s.passEnc, auto: s.auto, autoAfterMin: s.autoAfterMin }; },
     fritzSave(v) {
@@ -405,6 +443,7 @@ function createNet({ file, fetchFn = fetch, crypt, now = () => new Date() }) {
       return { model: d.NewModelName || '', version: d.NewSoftwareVersion || '', uptimeSec: d.NewUpTime ? Number(d.NewUpTime) : null, externalIp, connection };
     },
     fritzAction,
+    fritzBlock,
     async fritzUsage() {
       const r = await tr064(fetchFn, fritzConfig(), '/upnp/control/wancommonifconfig1', 'urn:dslforum-org:service:WANCommonInterfaceConfig:1', 'X_AVM-DE_GetOnlineMonitor', 8000, { NewSyncGroupIndex: 0 });
       const list = (k) => (r[k] || '').split(',').map(Number).filter((n) => Number.isFinite(n)).map((n) => n * 8);

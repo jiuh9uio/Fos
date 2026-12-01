@@ -25,8 +25,8 @@ export const setWifi = (wifi: WifiSettings) => netStore.set((s) => ({ ...s, wifi
 
 /* ---------- Brücke zum Windows-Programm ---------- */
 export interface Res<T> { value?: T; error?: string }
-export interface NetDevice { ip: string; mac: string; hostname: string; online: boolean; self: boolean; randomMac: boolean; gateway: boolean; box: { name: string; link: string; guest: boolean; speedMbit: number | null } | null }
-export interface NetScan { scannedAt: string; networks: string[]; devices: NetDevice[]; note: string | null; boxNote: string | null; gateway: string | null }
+export interface NetDevice { ip: string; mac: string; hostname: string; online: boolean; self: boolean; randomMac: boolean; gateway: boolean; /** Internetzugang an der FRITZ!Box gesperrt? null = nicht bekannt */ blocked?: boolean | null; box: { name: string; link: string; guest: boolean; speedMbit: number | null } | null }
+export interface NetScan { scannedAt: string; networks: string[]; devices: NetDevice[]; note: string | null; boxNote: string | null; gateway: string | null; /** die FRITZ!Box kann einzelne Geräte sperren */ canBlock?: boolean }
 export interface NetStatus { online: boolean; ms: number | null; checkedAt: string; addresses: string[]; error: string | null }
 export interface NetOutage { id: string; startedAt: string; endedAt: string | null; uncertain: boolean }
 export interface FritzSettings { enabled: boolean; host: string; port: number; user: string; hasPassword: boolean; auto: boolean; autoAfterMin: number }
@@ -45,6 +45,7 @@ export interface NetApi {
   scan: () => Promise<Res<NetScan>>; fritzGet: () => Promise<Res<FritzSettings>>;
   fritzSave: (v: Omit<FritzSettings, 'hasPassword'> & { password: string }) => Promise<Res<FritzSettings>>;
   fritzInfo: () => Promise<Res<FritzInfo>>; fritzUsage: () => Promise<Res<NetUsage>>; fritzAction: (a: 'reconnect' | 'reboot') => Promise<Res<{ ok: boolean }>>;
+  fritzBlock?: (ip: string, block: boolean) => Promise<Res<{ ip: string; blocked: boolean; access: string }>>;
   /** fresh = jetzt an der Box lesen; sonst gespeichertes Protokoll */
   fritzLog: (fresh?: boolean) => Promise<Res<BoxLog>>; fritzLine: () => Promise<Res<LineData>>;
 }

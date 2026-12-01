@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.106.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.107.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -541,3 +541,11 @@ Orientiert am Funktionsumfang verbreiteter OBD-Apps, soweit er über die **genor
 - **Senden** nur nach ausdrücklicher Freigabe: Text mit Zeilenende oder Hex-Bytes.
 - Windows-Programm: Anschlussliste in der App (`serial-want '?'` listet nur auf); Hinweise zu Kabel (Nullmodem / 1:1) und Warnung vor RS-485 und Logikpegeln.
 - Die Bedeutung der Daten bleibt gerätespezifisch – die Seite zeigt nur, was über die Leitung geht. An echter Hardware noch nicht erprobt.
+
+## 0.107.0 – Internet & Hausnetz: aufräumen und unbefugte Geräte sperren
+
+- **Sperren / Freigeben** je Gerät über die FRITZ!Box (`fritzBlock` in `electron/net-core.cjs`): AVM-Dienst X_AVM-DE_HostFilter, Aktionen `DisallowWANAccessByIP` (NewIPv4Address, NewDisallow) und `GetWANAccessByIP` laut AVMs x_hostfilterSCPD; Steueradresse und Diensttyp werden aus der `tr64desc.xml` der Box gelesen. Nie der eigene Rechner, nie der Router, nur Adressen aus dem Hausnetz. Rückfrage vor dem Sperren mit Erklärung der Grenzen.
+- Geräteliste: Filter „Alle / Noch nicht benannt / Gesperrt / Gastnetz“, Sperrstatus je Gerät, Begründung der automatischen Einordnung unter der Art.
+- Anleitung „Unbefugte dauerhaft aussperren“ (WLAN-Kennwort ändern, Gastnetz, nur bekannte Geräte zulassen, WPS aus).
+- Bewusst nicht enthalten: Mitlesen von Datenverkehr und Angriffstechniken zum „Rauswerfen“ (Deauthentifizierung, ARP-Umleitung) – gesperrt wird ausschließlich an der eigenen FRITZ!Box. Hersteller-Erkennung aus der MAC-Adresse ist nicht hinterlegt (keine belegte Liste).
+- Nach AVMs Beschreibung umgesetzt und gegen eine nachgebaute Box getestet; an einer echten FRITZ!Box noch nicht erprobt.

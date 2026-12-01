@@ -4,7 +4,7 @@ import { Copy, Printer, RefreshCw, Router, Search, Wifi, WifiOff } from 'lucide-
 import { DEVICE_KINDS, guessDevice, stripLocalDomain, type DeviceKind } from '../calc/net/devicekind';
 import { EVENT_KIND, dbText, kbitText, lineSummary, providerText } from '../calc/net/line';
 import { mbit, outageDuration, uptimeText, wifiProblem, wifiQrText } from '../calc/net/wifi';
-import { browserOnline, nameDevice, netApi, setRules, setWifi, useNet, type FritzInfo, type FritzSettings, type BoxEvent, type BoxEventKind, type LineData, type NetOutage, type NetScan, type NetStatus, type NetUsage } from '../store/net';
+import { browserOnline, nameDevice, netApi, setRules, setWifi, useNet, type FritzInfo, type FritzSettings, type BoxEvent, type BoxEventKind, type LineData, type NetOutage, type NetScan, type NetStatus, type NetUsage, type NetDevice } from '../store/net';
 import { useRooms } from '../store/rooms';
 import { Card, Field, Notice, PageHeader, Stat, Tabs } from '../ui/components';
 import { QrCode } from '../ui/QrCode';
@@ -85,21 +85,35 @@ function FritzCard() {
   );
 }
 
-function Devices() {
+export function Devices() {
   const api = netApi();
   const { names, rules } = useNet();
   const rooms = useRooms();
   const [scan, setScan] = useState<NetScan | null>(null), [busy, setBusy] = useState(false), [err, setErr] = useState(''), [q, setQ] = useState('');
+  const [show, setShow] = useState<'alle' | 'unbekannt' | 'gesperrt' | 'gast'>('alle'), [blocking, setBlocking] = useState(''), [msg, setMsg] = useState('');
   if (!api) return <Card title="Geräte im Netz"><DesktopOnly what="Die Gerätesuche im Hausnetz" /></Card>;
   const go = async () => { setBusy(true); setErr(''); try { const r = await api.scan(); if (r.error) setErr(r.error); else { setScan(r.value!); reward('done', `${r.value!.devices.length} Geräte gefunden`); } } finally { setBusy(false); } };
-  const offlineNamed = scan ? Object.entries(names).filter(([mac, n]) => n.name && !scan.devices.some((d) => d.mac === mac)).map(([mac]) => ({ ip: '', mac, hostname: '', online: false, self: false, randomMac: false, gateway: false, box: null })) : [];
+  const offlineNamed = scan ? Object.entries(names).filter(([mac, n]) => n.name && !scan.devices.some((d) => d.mac === mac)).map(([mac]): NetDevice => ({ ip: '', mac, hostname: '', online: false, self: false, randomMac: false, gateway: false, blocked: null, box: null })) : [];
   const all = scan ? [...scan.devices, ...offlineNamed] : [];
   const needle = q.trim().toLowerCase();
-  const rows = all.map((d) => {
+  const rowsAll = all.map((d) => {
     const sv = names[d.mac];
     const guess = guessDevice({ names: [d.hostname, d.box?.name ?? '', sv?.name ?? ''], kind: sv?.kind, randomMac: d.randomMac, self: d.self, gateway: d.gateway }, rules);
     return { d, sv, guess };
-  }).filter(({ d, sv, guess }) => !needle || [d.ip, d.mac, d.hostname, d.box?.name, sv?.name, guess.label].join(' ').toLowerCase().includes(needle));
+  });
+  const unknown = rowsAll.filter(({ d, sv }) => d.online && !d.self && !d.gateway && !sv?.name), blockedN = rowsAll.filter(({ d }) => d.blocked).length, guestN = rowsAll.filter(({ d }) => d.box?.guest).length;
+  /** Internetzugang eines Geräts an der FRITZ!Box sperren oder freigeben. */
+  const block = async (d: NetDevice, on: boolean, label: string) => {
+    if (!api.fritzBlock) return;
+    if (on && !confirm(`„${label}“ (${d.ip}) den Internetzugang sperren?\n\nDie FRITZ!Box lässt dieses Gerät dann nicht mehr ins Internet. Im Hausnetz bleibt es sichtbar, bis es das WLAN verlässt – wer das WLAN-Kennwort kennt, kann sich mit einem anderen Gerät wieder anmelden. Dauerhaft hilft nur ein neues WLAN-Kennwort.\n\nDie Sperre lässt sich hier jederzeit wieder aufheben.`)) return;
+    setBlocking(d.mac); setErr(''); setMsg('');
+    try {
+      const r = await api.fritzBlock(d.ip, on);
+      if (r.error) setErr(r.error);
+      else { setScan((sc) => (sc ? { ...sc, devices: sc.devices.map((x) => (x.mac === d.mac ? { ...x, blocked: r.value!.blocked } : x)) } : sc)); setMsg(r.value!.blocked ? `„${label}“ ist gesperrt.` : `„${label}“ ist wieder freigegeben.`); }
+    } finally { setBlocking(''); }
+  };
+  const rows = rowsAll.filter(({ d, sv }) => show === 'alle' || (show === 'unbekannt' ? d.online && !d.self && !d.gateway && !sv?.name : show === 'gesperrt' ? !!d.blocked : !!d.box?.guest)).filter(({ d, sv, guess }) => !needle || [d.ip, d.mac, d.hostname, d.box?.name, sv?.name, guess.label].join(' ').toLowerCase().includes(needle));
   return (
     <Card title="Geräte im Netz" actions={<button className="btn primary" disabled={busy} onClick={go}><Search size={16} /> {busy ? 'Suche … (etwa 10 Sekunden)' : scan ? 'Neu suchen' : 'Geräte suchen'}</button>}>
       {err && <Notice kind="error">{err}</Notice>}
@@ -109,18 +123,38 @@ function Devices() {
           {scan.note && <Notice>{scan.note}</Notice>}
           {scan.boxNote && <Notice kind="warn">{scan.boxNote}</Notice>}
           <input type="search" value={q} placeholder="Gerät suchen (Name, Adresse, Art) …" aria-label="Gerät suchen" onChange={(e) => setQ(e.target.value)} style={{ marginBottom: '0.7rem' }} />
+          {msg && <Notice kind="ok">{msg}</Notice>}
+          <div className="tabs no-print" role="tablist" data-net-filter>
+            {([['alle', `Alle (${rowsAll.length})`], ['unbekannt', `Noch nicht benannt (${unknown.length})`], ['gesperrt', `Gesperrt (${blockedN})`], ['gast', `Gastnetz (${guestN})`]] as const).map(([id, label]) => <button key={id} role="tab" aria-selected={show === id} className={show === id ? 'active' : ''} onClick={() => setShow(id)}>{label}</button>)}
+          </div>
+          {show === 'unbekannt' && <p className="small muted">Aufräumen: Jedes Gerät, das du kennst, bekommt einen eigenen Namen – dann verschwindet es aus dieser Liste. Was übrig bleibt, ansehen: Art, Name und Verbindung geben einen Hinweis. Handys und Tablets melden sich oft mit einer zufälligen Adresse und ohne klaren Namen; das allein ist nicht verdächtig.</p>}
           <div className="table-wrap"><table className="list net-table">
-            <thead><tr><th>Gerät</th><th>Art (Vermutung)</th><th>Adresse</th><th>Eigener Name</th><th>Raum</th></tr></thead>
+            <thead><tr><th>Gerät</th><th>Art (Vermutung)</th><th>Adresse</th><th>Eigener Name</th><th>Raum</th><th>Internet</th></tr></thead>
             <tbody>{rows.map(({ d, sv, guess }) => (
               <tr key={d.mac} className={d.online ? '' : 'off'} data-device={d.mac}>
                 <td><strong>{sv?.name || stripLocalDomain(d.box?.name || d.hostname) || '(ohne Namen)'}</strong>{d.self && <span className="badge">dieser Rechner</span>}{d.gateway && <span className="badge">Router</span>}{!d.online && <span className="badge bad">nicht erreichbar</span>}{d.box?.guest && <span className="badge">Gastnetz</span>}<span className="muted small">{[d.box?.link, d.box?.speedMbit ? `${d.box.speedMbit} Mbit/s` : ''].filter(Boolean).join(' · ')}</span></td>
-                <td><select value={sv?.kind ?? ''} aria-label={`Art von ${d.mac}`} onChange={(e) => nameDevice(d.mac, sv?.name ?? '', e.target.value, sv?.room)}><option value="">{guess.basis === 'set' ? 'automatisch' : `automatisch: ${guess.label}`}</option>{(Object.keys(DEVICE_KINDS) as DeviceKind[]).map((k) => <option key={k} value={k}>{DEVICE_KINDS[k]}</option>)}</select><span className="muted small">{guess.reason}</span></td>
+                <td><select value={sv?.kind ?? ''} aria-label={`Art von ${d.mac}`} onChange={(e) => nameDevice(d.mac, sv?.name ?? '', e.target.value, sv?.room)}><option value="">{guess.basis === 'set' ? 'automatisch' : `automatisch: ${guess.label}`}</option>{(Object.keys(DEVICE_KINDS) as DeviceKind[]).map((k) => <option key={k} value={k}>{DEVICE_KINDS[k]}</option>)}</select>{guess.basis !== 'set' && guess.reason && <div className="small muted" data-guess-reason>{guess.reason}</div>}<span className="muted small">{guess.reason}</span></td>
                 <td className="mono small">{d.ip || '–'}<br />{d.mac}{d.randomMac && <span className="muted"> (zufällig)</span>}</td>
                 <td><input type="text" value={sv?.name ?? ''} placeholder="z. B. Drucker Rezeption" aria-label={`Name für ${d.mac}`} onChange={(e) => nameDevice(d.mac, e.target.value, sv?.kind ?? '', sv?.room)} /></td>
                 <td><select value={sv?.room ?? ''} aria-label={`Raum für ${d.mac}`} onChange={(e) => nameDevice(d.mac, sv?.name ?? '', sv?.kind ?? '', e.target.value || undefined)}><option value="">–</option>{rooms.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select></td>
+                <td data-block-cell>{!d.online || d.self || d.gateway || !d.ip ? <span className="muted small">–</span> : !scan.canBlock || !api.fritzBlock ? <span className="muted small" title="Sperren geht nur mit verbundener FRITZ!Box">–</span> : d.blocked
+                  ? <><span className="badge bad">gesperrt</span> <button className="btn small" data-unblock={d.mac} disabled={blocking === d.mac} onClick={() => void block(d, false, sv?.name || stripLocalDomain(d.box?.name || d.hostname) || d.ip)}>Freigeben</button></>
+                  : <button className="btn small danger" data-block={d.mac} disabled={blocking === d.mac} onClick={() => void block(d, true, sv?.name || stripLocalDomain(d.box?.name || d.hostname) || d.ip)}>{blocking === d.mac ? 'Sperre …' : 'Sperren'}</button>}</td>
               </tr>
             ))}</tbody>
           </table></div>
+          {!scan.canBlock && <p className="small muted">Sperren einzelner Geräte geht über die FRITZ!Box: unter „Verbindung“ die Box verbinden („FRITZ!Box steuern“), dann erscheint hier je Gerät ein Knopf.</p>}
+          <details className="advanced" data-net-cleanup>
+            <summary>Unbefugte dauerhaft aussperren – so geht es richtig</summary>
+            <ol className="small">
+              <li><strong>Sperren</strong> (Knopf in der Liste): Die FRITZ!Box lässt das Gerät nicht mehr ins Internet. Das wirkt sofort, hält aber niemanden auf, der das WLAN-Kennwort kennt und ein anderes Gerät nimmt.</li>
+              <li><strong>WLAN-Kennwort ändern</strong> (FRITZ!Box → WLAN → Sicherheit): der einzige Weg, der wirklich alle Unbefugten entfernt. Danach müssen sich alle eigenen Geräte neu anmelden.</li>
+              <li><strong>Gästen nur das Gastnetz geben</strong> (FRITZ!Box → WLAN → Gastzugang): Gäste kommen ins Internet, aber nicht an Drucker, Kasse und Rechner im Hausnetz.</li>
+              <li><strong>Nur bekannte Geräte zulassen</strong> (FRITZ!Box → WLAN → Sicherheit → „WLAN-Zugang auf die bekannten WLAN-Geräte beschränken“): Neue Geräte kommen dann gar nicht mehr hinein, bis du sie freigibst.</li>
+              <li><strong>WPS ausschalten</strong>, wenn es nicht gebraucht wird, und das Kennwort der FRITZ!Box-Oberfläche ändern, falls es Dritten bekannt sein könnte.</li>
+            </ol>
+            <p className="small muted">Das Programm liest keinen Datenverkehr mit. Es zeigt nur, welche Geräte im Netz angemeldet sind, und schaltet die Sperre an deiner eigenen FRITZ!Box.</p>
+          </details>
           <details className="advanced">
             <summary>Eigene Regeln zur Einordnung ({rules.length})</summary>
             <p className="muted small">Enthält der Name eines Geräts den Text, gilt die gewählte Art – z. B. „kasse“ → Computer.</p>

@@ -339,6 +339,7 @@ netHandle('net-fritz-info', () => netApi().fritzInfo());
 netHandle('net-fritz-usage', () => netApi().fritzUsage());
 netHandle('net-fritz-log', (fresh) => (fresh ? netApi().fritzLog() : netApi().boxEvents()));
 netHandle('net-fritz-line', () => netApi().fritzLine(true));
+netHandle('net-fritz-block', (v) => netApi().fritzBlock(String((v && v.ip) || ''), !!(v && v.block)));
 netHandle('net-fritz-action', (a) => netApi().fritzAction(a === 'reboot' ? 'reboot' : 'reconnect'));
 
 app.whenReady().then(() => {
