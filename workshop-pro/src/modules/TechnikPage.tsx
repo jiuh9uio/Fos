@@ -1,4 +1,5 @@
 import { AUSBAU_CALCS, ELECTRO_CALCS, ELECTRO_EXTRA, renameCalcIds, SHK_CALCS, TORQUE_CALCS } from '../calc/technik';
+import { ELEKTRO_PLUS_CALCS } from '../calc/elektroPlus';
 import { useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { replaceDraft } from '../store/projects';
@@ -7,7 +8,7 @@ import { ENERGIE_CALCS } from '../calc/trades/sonstiges';
 import { useCalcParam } from '../ui/useCalcParam';
 import { useModuleState } from '../store/useModuleState';
 import { CalcCollection, type CollectionState } from '../ui/CalcCollection';
-import { Card, Notice, PageHeader, SaveBar, Tabs } from '../ui/components';
+import { Card, Notice, PageHeader, Tabs } from '../ui/components';
 import { WebLookup } from '../ui/WebLookup';
 
 export const TECH_MODULE = 'haustechnik';
@@ -18,7 +19,7 @@ export const TECH_SETS = {
   heizung: HEIZUNG_CALCS,
   lueftung: LUEFTUNG_CALCS,
   moment: TORQUE_CALCS,
-  elektro: [...ELECTRO_CALCS, ...ELECTRO_EXTRA, ...ELEKTRO_GRUND_CALCS],
+  elektro: [...ELECTRO_CALCS, ...ELECTRO_EXTRA, ...ELEKTRO_GRUND_CALCS, ...ELEKTRO_PLUS_CALCS],
   energie: ENERGIE_CALCS,
 };
 const SETS = TECH_SETS;
@@ -119,7 +120,7 @@ export default function TechnikPage() {
       {tab === 'heizung' && <Notice kind="warn">Überschlägige Berechnungen zur Orientierung. Heizlast, Heizflächen und hydraulischer Abgleich nach den Regelwerken (z. B. DIN EN 12831) sind Fachplanung.</Notice>}
       {tab === 'lueftung' && <Notice kind="warn">Physikalische Rechner und Vorabschätzungen. Luftmengen für Aufenthaltsräume und gewerbliche Küchen ergeben sich aus den einschlägigen Regelwerken; für Küchenabluft gelten zusätzlich Brandschutz- und Hygieneanforderungen – die App legt hier keine Sollwerte fest.</Notice>}
       {tab === 'shk' && <Notice>Physikalische Rechner. Für Trinkwasser-, Gas- und Abwasserinstallationen gelten die technischen Regelwerke; Arbeiten an Gas- und Trinkwasseranlagen sind Fachbetrieben vorbehalten.</Notice>}
-      <CalcCollection moduleId={TECH_MODULE} calcs={SETS[tab]} state={state} patch={patch} /><SaveBar moduleId={TECH_MODULE} defaultTitle={SETS[tab].find((c) => c.id === state.calcId)?.title ?? 'Haustechnik'} input={{ ...state, tab }} />
+      <CalcCollection moduleId={TECH_MODULE} calcs={SETS[tab]} state={state} patch={patch} />
       {tab === 'moment' && (
         <>
         <WebLookup

@@ -210,7 +210,7 @@ export const ELECTRO_CALCS: CalcDef[] = [
         outputs: [{ label: 'Spannungsfall', value: (du / u) * 100, kind: 'percent', decimals: 2, primary: true }, { label: 'Spannungsfall', value: du, kind: 'custom', unit: 'V', decimals: 2 }, { label: 'Verlustleistung', value: (ph === 3 ? 3 : 2) * i * i * (l / (k * a)), kind: 'custom', unit: 'W', decimals: 0 }],
         steps: [`ΔU = ${ph === 3 ? '1,732' : '2'} · ${f(l)} · ${f(i)} · ${f(cos)} / (${k} · ${f(a)}) = ${f(du, 2)} V`, `Δu = ${f(du, 2)} / ${u} · 100 = ${f((du / u) * 100, 2)} %`],
         notes: [
-          'Leitfähigkeit bei 20 °C, induktiver Anteil vernachlässigt (für kleine Querschnitte üblich). Bei warmer Leitung ist der Spannungsfall höher.',
+          'κ = 56 m/(Ω·mm²) ist der übliche Rechenwert für Kupfer (genau bei 20 °C etwa 58 – mit 56 liegt man etwas auf der sicheren Seite). Induktiver Anteil vernachlässigt (für kleine Querschnitte üblich). Bei warmer Leitung ist der Spannungsfall höher.',
           'Zulässige Grenzwerte (häufig 3 % zwischen Zähler und Verbraucher) ergeben sich aus DIN 18015-1, DIN VDE 0100-520 und den Anschlussbedingungen des Netzbetreibers. Für die vollständige Bemessung den Reiter „Leitungsdimensionierung“ verwenden.',
         ],
       };
@@ -275,7 +275,7 @@ export const ELECTRO_EXTRA: CalcDef[] = [
       return {
         outputs: [{ label: 'Widerstand je Leiter', value: rt * 1000, kind: 'custom', unit: 'mΩ', decimals: 1, primary: true }, { label: 'Hin- und Rückleiter', value: 2 * rt * 1000, kind: 'custom', unit: 'mΩ', decimals: 1 }],
         steps: [`R_20 = ${f(l)} / (${k} · ${f(a)}) = ${f(r20, 4)} Ω`, `R bei ${f(t)} °C = ${f(r20, 4)} · (1 + 0,00393 · ${f(t - 20)}) = ${f(rt, 4)} Ω`],
-        notes: ['Temperaturbeiwert 0,00393 1/K gilt für Kupfer (Aluminium ≈ 0,0040 1/K).'],
+        notes: ['Ausgangswert ist der übliche Rechenwert κ = 56 (Kupfer) bzw. 35 (Aluminium); der genaue Wert bei 20 °C ist für Kupfer etwa 58 – das Ergebnis liegt damit leicht auf der sicheren Seite.', 'Temperaturbeiwert 0,00393 1/K gilt für Kupfer (Aluminium ≈ 0,0040 1/K).'],
       };
     },
   },
@@ -321,7 +321,7 @@ export const ELECTRO_EXTRA: CalcDef[] = [
     compute: ({ ph, i, a, pct, cos }) => {
       const u = ph === 3 ? 400 : 230;
       const l = ((pct / 100) * u * 56 * a) / ((ph === 3 ? Math.sqrt(3) : 2) * i * cos);
-      return { outputs: [{ label: 'Maximale einfache Länge', value: l, kind: 'custom', unit: 'm', decimals: 1, primary: true }], steps: [`L = ${f((pct / 100) * u, 2)} V · 56 · ${f(a)} / (${ph === 3 ? '1,732' : '2'} · ${f(i)} · ${f(cos)}) = ${f(l, 1)} m`], notes: ['Kupfer, κ = 56 m/(Ω·mm²) bei 20 °C.'] };
+      return { outputs: [{ label: 'Maximale einfache Länge', value: l, kind: 'custom', unit: 'm', decimals: 1, primary: true }], steps: [`L = ${f((pct / 100) * u, 2)} V · 56 · ${f(a)} / (${ph === 3 ? '1,732' : '2'} · ${f(i)} · ${f(cos)}) = ${f(l, 1)} m`], notes: ['Kupfer mit dem üblichen Rechenwert κ = 56 m/(Ω·mm²).'] };
     },
   },
   {

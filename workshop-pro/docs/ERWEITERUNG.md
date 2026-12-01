@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.116.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.117.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -629,3 +629,18 @@ Schrauben-Etiketten bleiben, wo sie sind (eigene Bogenlogik) und sind vom Druckm
 - Aus dem Verlegeplan entsteht ein **Stromplan** (`PowerDiagram`): Netz 230 V → Schalter (wahlweise) → Netzteil → Dimmer (wahlweise) → Verteilklemmen → je Einspeisepunkt eine zweiadrige Leitung mit Länge, Querschnitt und Strom → Abschnitte mit Länge und Leistung. Reicht der gewählte Querschnitt nicht, steht der größere im Plan.
 - **Stückliste** (`partsList`): Streifen, Netzteil, Dimmer, Leitung je Querschnitt, Verteilklemmen, Anschlüsse, Eckverbinder, Schalter.
 - Keine Angaben zur Absicherung der 230-V-Seite und zum Schutzleiter des Netzteils – das hängt von Anlage und Typenschild ab und bleibt bei der Elektrofachkraft.
+
+## 0.117.0 – Elektro: Prüfung des Bestands und Ergänzungen
+
+**Bestand geprüft:** Strombelastbarkeit (A1–C, 2 und 3 belastete Adern), Temperatur- und Häufungsfaktoren, Grenzwerte im Schnelltest und Messprotokoll (Isolation, RCD, Schutzleiter, Geräteprüfung), Abschaltbedingung, Aderendhülsen- und Kabelschuhfarben, Pt100/NTC-Formeln – keine Abweichungen gefunden.
+**Korrigiert:**
+- κ = 56 war als „Leitfähigkeit bei 20 °C“ bezeichnet; genau sind es bei 20 °C etwa 58. Jetzt als üblicher Rechenwert benannt.
+- Elektro-Rechner und Haustechnik zeigten „Im Projekt speichern“ doppelt (Seite und Rechnersammlung). Der zweite Balken ist entfernt; gespeicherte Rechnungen öffnen weiter am richtigen Reiter.
+
+**Neu:**
+- Rechner (`calc/elektroPlus.ts`, Tests von Hand nachgerechnet): Spannungsfall bei Kleinspannung/Gleichstrom, LED-Vorwiderstand (E12 aufgerundet, Belastbarkeit), Widerstands-Farbringe (IEC 60062, nur eindeutige Toleranzfarben), Kondensator über Widerstand entladen (τ = R·C), E-Auto laden (Leistung, Dauer, Kosten, Meldepflicht nach NAV § 19), Akku-Laufzeit.
+- Reiter **Verteiler planen** (`calc/distribution.ts`, `store/distribution.ts`, `ElektroBoard.tsx`): Stromkreisliste je Verteiler, automatische Lastverteilung auf L1–L3 (größte zuerst auf den am wenigsten belasteten Außenleiter), Unterschied der Außenleiter, Neutralleiterstrom (ohmsch), Warnung bei Betriebsstrom über Nennstrom, RCD-Gruppen, Druck der Liste; die Stromkreise sind Datenquelle für die Etiketten „Sicherung“ und „Stromkreis“.
+- Reiter **Nachschlagen** (`ElektroLookup.tsx`): IP-Schutzart entschlüsseln (DIN EN 60529), Schutzklassen (DIN EN 61140), Bereiche im Bad (Kurzfassung DIN VDE 0100-701, ausdrücklich als solche gekennzeichnet).
+- Suche findet Verteiler, Lichtplaner und IP-Schutzarten.
+
+**Bewusst nicht enthalten:** Gleichzeitigkeitsfaktoren (DIN 18015-1), zulässige Unsymmetrie (TAB des Netzbetreibers), Selektivität und Schmelzsicherungen – dafür gilt die jeweilige Unterlage.
