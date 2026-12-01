@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 type Core = {
   isLocalHost: (h: unknown) => boolean; guessVendor: (n: string) => { vendor: string; adapter: string }; RAW_PS: string; rawError: (c: number) => string;
-  sendTcp: (o: { host: string; port: number; data: string; ask?: string; connectMs?: number; replyMs?: number; onSocket?: (abort: () => void) => void }) => Promise<{ state: string; reply?: string; error?: string }>;
+  sendTcp: (o: { host: string; port: number; data: string | Buffer; ask?: string; connectMs?: number; replyMs?: number; listenMs?: number; onSocket?: (abort: () => void) => void }) => Promise<{ state: string; reply?: string; error?: string }>;
   scan9100: (p: string[], port: number, t: number, probe: (h: string) => Promise<boolean>) => Promise<string[]>;
 };
 const core = createRequire(import.meta.url)('../../electron/print-core.cjs') as Core;
@@ -52,8 +52,23 @@ describe('Druck-Kern: Windows-Rohdruck und Herstellererkennung', () => {
   it('Vorschlag aus dem Druckernamen', () => {
     expect(core.guessVendor('ZDesigner ZD421-203dpi ZPL')).toEqual({ vendor: 'Zebra', adapter: 'zpl' });
     expect(core.guessVendor('TSC TE200')).toEqual({ vendor: 'TSC', adapter: 'tspl' });
-    expect(core.guessVendor('Brother QL-820NWB')).toEqual({ vendor: 'Brother', adapter: 'windows' });
+    expect(core.guessVendor('Brother QL-820NWB')).toEqual({ vendor: 'Brother', adapter: 'brother' });
+    expect(core.guessVendor('Brother PT-P750W')).toEqual({ vendor: 'Brother', adapter: 'windows' });
     expect(core.guessVendor('Microsoft Print to PDF').vendor).toBe('Virtuell');
     expect(core.guessVendor('HP LaserJet Pro M404')).toEqual({ vendor: '', adapter: 'windows' });
+  });
+});
+
+describe('Druck-Kern: Binärdaten und Zuhören (Brother)', () => {
+  it('Binärdaten kommen unverändert an; Meldungen des Druckers nach dem Senden werden mitgeliefert', async () => {
+    const bytes = Buffer.from([0x00, 0x1b, 0x40, 0x80, 0xff, 0x67, 0x1a]);
+    const got: Buffer[] = [];
+    const srv = nodeNet.createServer((c) => { c.on('data', (d: Buffer) => { got.push(d); if (d.indexOf(0x1a) >= 0) c.write(Buffer.from([0x80, 0x20, 0x42, 0xfe])); }); c.on('error', () => undefined); });
+    await new Promise<void>((r) => srv.listen(0, '127.0.0.1', () => r()));
+    const r = await core.sendTcp({ host: '127.0.0.1', port: (srv.address() as { port: number }).port, data: bytes, listenMs: 200 });
+    expect(r.state).toBe('gesendet');
+    expect(Buffer.concat(got).equals(bytes)).toBe(true);
+    expect([...(r.reply ?? '')].map((c) => c.charCodeAt(0))).toEqual([0x80, 0x20, 0x42, 0xfe]);
+    srv.close();
   });
 });

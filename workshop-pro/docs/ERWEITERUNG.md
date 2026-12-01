@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.112.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.113.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -599,3 +599,12 @@ Schrauben-Etiketten bleiben, wo sie sind (eigene Bogenlogik) und sind vom Druckm
 - **Nur die Bild-Funktion** des Dienstes wird genutzt (Block-Typ 3): `print/raster.ts` zeichnet das Etikett als Schwarz-Weiß-PNG in Druckerauflösung; das Windows-Programm stellt es kurzzeitig unter `127.0.0.1` bereit, der Dienst holt es ab. Dadurch druckt MakeID genau das Bild aus dem Editor. Es wird **kein MakeID-Code ausgeführt oder mitgeliefert**; der Dienst selbst muss von MakeID installiert werden.
 - **Oberfläche:** Drucker › „MakeID-Dienst abfragen“ › Übernehmen; „Vorschau vom Dienst“ zeigt ohne Druck, was der Dienst aus dem Bild macht.
 - **Nicht erprobt:** mit echtem Dienst und Drucker. Offen ist vor allem, ob der Dienst Bilder von einer `http://127.0.0.1`-Adresse abholt (im SDK-Beispiel ist es eine Web-Adresse) – genau das zeigt die Dienst-Vorschau. Nicht genutzt: RFID, Text-/Code-Blöcke des Dienstes. Bluetooth vom PC bietet das SDK nicht.
+
+## 0.113.0 – Brother QL direkt (Rasterbefehle, Rollenerkennung)
+
+- **Quelle:** Brothers veröffentlichte Raster-Befehlsreferenz der QL-Reihe; Rollenmaße, Druckbereiche und Modell-Eigenheiten als Zahlen aus dem offenen Projekt brother_ql (labels.py, models.py – kein Code übernommen).
+- `print/brotherQl.ts`: Rollen- und Modelltabelle, Plan (passt die Vorlage, muss gedreht werden, welcher Ausschnitt ist druckbar), Datenstrom (ESC i a · Nullbytes · ESC @ · ESC i z · ESC i M/A/K · ESC i d · Zeilen `g` bzw. `w` · 1A), Statusmeldung (32 Byte) lesen.
+- Adapter `brother-tcp` (TCP 9100): fragt vor dem Druck den Status ab – **eingelegte Rolle wird erkannt**; bei falscher/fehlender Rolle oder Störung wird nichts gesendet. Nach dem Senden wird zugehört: Fehler → „gestört“, Abschlussmeldung → „bestätigt“.
+- Adapter `brother-win` (USB): dieselben Daten als RAW über den Windows-Spooler, ohne Rückmeldung.
+- Kern: `sendTcp` kann Binärdaten senden und nach dem Senden zuhören (`listenMs`); IPC `b64`.
+- **Nicht erprobt:** an echten Druckern. Nicht enthalten: P-touch/TD (andere Befehlsvariante), b-PAC, 600 dpi, Rot-Druck, Bluetooth.

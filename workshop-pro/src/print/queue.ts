@@ -3,7 +3,8 @@
  * Status trennt bewusst: „an den Drucker übergeben“ (Daten sind raus) von „vom Drucker bestätigt“ (Drucker meldet: verarbeitet).
  * Bricht die Verbindung während des Sendens ab, ist der Auftrag „unklar“ – er wird NICHT von selbst wiederholt.
  */
-import { dotsPerMm, rasterPng, type Raster } from './raster';
+import { fromLatin1, parseQlStatus, qlFit, qlJob, qlLabel, qlModel, qlPlan, sameMedia, toBase64, type Bits } from './brotherQl';
+import { dotsPerMm, rasterBits, rasterPng, type BitRaster, type Raster } from './raster';
 import { uid } from '../core/num';
 import { createStore, useStore } from '../store/storage';
 import type { LabelDoc } from './model';
@@ -25,8 +26,8 @@ interface Res { state: string; error?: string; reply?: string; path?: string }
 export interface PrintApi {
   html: (o: { html: string; deviceName: string; widthMm: number; heightMm: number; copies: number }) => Promise<Res>;
   htmlPdf: (o: { html: string; widthMm: number; heightMm: number; fileName: string }) => Promise<Res>;
-  rawTcp: (o: { jobId: string; host: string; port: number; data: string; ask?: string }) => Promise<Res>;
-  rawWin: (o: { deviceName: string; data: string }) => Promise<Res>;
+  rawTcp: (o: { jobId: string; host: string; port: number; data: string; ask?: string; b64?: boolean; listenMs?: number }) => Promise<Res>;
+  rawWin: (o: { deviceName: string; data: string; b64?: boolean }) => Promise<Res>;
   cancel: (id: string) => Promise<boolean>;
   makeid?: (o: { what: 'list' | 'print' | 'preview'; jobId?: string; printer?: string; hasDrive?: string; copies?: number; labels?: { w: number; h: number; png: string }[] }) => Promise<Res & { printers?: { printer: string; dots: number; hasDrive: string; usbId: string }[]; image?: string; done?: number; total?: number }>;
   scan?: () => Promise<string[]>; ask?: (o: { host: string; port: number; what: string }) => Promise<Res>;
@@ -48,6 +49,21 @@ export async function makeidLabels(docs: LabelDoc[], p: PrinterProfile): Promise
   return out;
 }
 
+let bitRaster: BitRaster = rasterBits;
+export const setBitRaster = (f: BitRaster | null) => { bitRaster = f ?? rasterBits; };
+/** Brother QL: Druckdaten eines Auftrags (oder eine verständliche Absage, wenn Vorlage und Rolle nicht zusammenpassen). */
+export async function brotherData(docs: LabelDoc[], p: PrinterProfile, copies: number): Promise<{ error: string } | { data: Uint8Array; pages: number }> {
+  const model = qlModel(p.model), label = qlLabel(p.qlLabel);
+  if (!model || !label) return { error: 'Im Druckerprofil fehlen Brother-Modell oder Rolle.' };
+  const pages: Bits[] = [];
+  for (const d of docs) {
+    const plan = qlPlan(d, label, model);
+    if ('error' in plan) return plan;
+    pages.push(qlFit({ w: plan.drawW, h: plan.drawH, px: await bitRaster(d, plan.drawW, plan.drawH) }, plan));
+  }
+  return { data: qlJob(pages, label, model, { redTape: p.redTape, copies }), pages: pages.length * copies };
+}
+
 /** Druckdaten eines Auftrags für einen Rohdaten-Drucker. Kopien zählt der Drucker selbst – es wird nichts mehrfach gesendet. */
 export function rawData(docs: LabelDoc[], p: PrinterProfile, copies: number): string {
   return langOf(p.adapter) === 'zpl' ? docs.map((d) => toZpl(d, p.dpi, copies)).join('\n') : docs.map((d) => toTspl(d, p.dpi, copies, p.media.gap)).join('');
@@ -56,7 +72,7 @@ export function jobNotes(docs: LabelDoc[], p: PrinterProfile): string[] {
   const lang = langOf(p.adapter), out = new Set<string>();
   for (const d of docs) for (const n of lang === 'zpl' ? zplNotes(d) : lang === 'tspl' ? tsplNotes(d) : []) out.add(n);
   const d = docs[0];
-  if (d && (Math.abs(d.w - p.media.w) > 0.5 || (!d.continuous && Math.abs(d.h - p.media.h) > 0.5))) out.add(`Die Vorlage ist ${d.w} × ${d.h} mm, im Drucker liegt laut Profil ${p.media.w} × ${p.media.h} mm.`);
+  if (d && !p.adapter.startsWith('brother') && (Math.abs(d.w - p.media.w) > 0.5 || (!d.continuous && Math.abs(d.h - p.media.h) > 0.5))) out.add(`Die Vorlage ist ${d.w} × ${d.h} mm, im Drucker liegt laut Profil ${p.media.w} × ${p.media.h} mm.`);
   return [...out];
 }
 
@@ -88,6 +104,32 @@ export async function execute(job: PrintJob, p: PrinterProfile, api: PrintApi | 
       if (r.state === 'teilweise') return { status: 'gestoert', message: `${r.done ?? 0} von ${r.total ?? job.docs.length} Etiketten hat der MakeID-Dienst angenommen, dann: ${r.error ?? 'Fehler'}. Nur den Rest neu drucken.` };
       if (r.state === 'abgebrochen') return { status: 'abgebrochen', message: r.done ? `Abgebrochen – ${r.done} Etikett(e) waren schon übergeben.` : 'Abgebrochen, bevor etwas gesendet wurde.' };
       return fail(r);
+    }
+    case 'brother-tcp': case 'brother-win': {
+      const model = qlModel(p.model), label = qlLabel(p.qlLabel);
+      if (!model || !label) return { status: 'fehler', message: 'Im Druckerprofil fehlen Brother-Modell oder Rolle. Es wurde nichts gesendet.' };
+      let built;
+      try { built = await brotherData(job.docs, p, job.copies); } catch (e) { return { status: 'fehler', message: `Das Etikett ließ sich nicht als Bild erzeugen (${e instanceof Error ? e.message : e}). Es wurde nichts gesendet.` }; }
+      if ('error' in built) return { status: 'fehler', message: `${built.error} Es wurde nichts gesendet.` };
+      if (p.adapter === 'brother-win') { const r = await api.rawWin({ deviceName: p.deviceName, data: toBase64(built.data), b64: true }); return r.state === 'uebergeben' ? { status: 'uebergeben', message: 'An Windows übergeben (Rohdaten). Über USB meldet der Drucker hier nichts zurück – auch nicht, ob die Rolle passt.' } : fail(r); }
+      // Netzwerk: erst fragen, was eingelegt ist – bei falscher Rolle oder Störung gar nicht erst senden
+      let note = '';
+      if (api.ask) {
+        const q = await api.ask({ host: p.host, port: p.port, what: 'brother-status' });
+        if (q.state === 'nicht-verbunden') return fail(q);
+        const st = parseQlStatus(fromLatin1(q.reply ?? ''))[0];
+        if (!st) note = ' Der Drucker hat vorab keinen Status gemeldet; die Rolle wurde nicht geprüft.';
+        else if (st.errors.length) return { status: 'fehler', message: `Der Drucker meldet: ${st.errors.join(', ')}. Es wurde nichts gesendet.` };
+        else if (st.media === 'keine') return { status: 'fehler', message: 'Im Drucker liegt keine Rolle. Es wurde nichts gesendet.' };
+        else if (!sameMedia(st, label)) return { status: 'fehler', message: `Im Drucker liegt eine andere Rolle (${st.mediaW} mm${st.media === 'gestanzt' ? ` × ${st.mediaLen} mm` : ' endlos'}) als im Profil gewählt (${label.name}). Es wurde nichts gesendet – Rolle wechseln oder im Druckerprofil „Rolle vom Drucker lesen“.` };
+      }
+      const r = await api.rawTcp({ jobId: job.id, host: p.host, port: p.port, data: toBase64(built.data), b64: true, listenMs: Math.min(20000, 2500 + 1500 * built.pages) });
+      if (r.state !== 'gesendet') return fail(r);
+      const after = parseQlStatus(fromLatin1(r.reply ?? ''));
+      const bad = after.find((x) => x.type === 2 || x.errors.length);
+      if (bad) return { status: 'gestoert', message: `Daten übergeben, aber der Drucker meldet: ${bad.errors.join(', ') || 'Fehler'}. Am Drucker nachsehen, bevor erneut gedruckt wird.` };
+      const doneCount = after.filter((x) => x.type === 1).length;
+      return doneCount > 0 ? { status: 'bestaetigt', message: `Der Drucker meldet: ${doneCount >= built.pages ? 'Druck abgeschlossen' : `${doneCount} von ${built.pages} Etiketten gedruckt, der Rest läuft noch`}.` } : { status: 'uebergeben', message: `Daten übergeben. Der Drucker hat im Wartefenster keinen Abschluss gemeldet.${note}` };
     }
     case 'zpl-win': case 'tspl-win': { const r = await api.rawWin({ deviceName: p.deviceName, data: rawData(job.docs, p, job.copies) }); return r.state === 'uebergeben' ? { status: 'uebergeben', message: 'An Windows übergeben (Rohdaten).' } : fail(r); }
     case 'zpl-serial': case 'tspl-serial': { if (!serialSend) return { status: 'fehler', message: 'Der serielle Anschluss ist hier nicht verfügbar.' }; const r = await serialSend(p.serial, p.baud, rawData(job.docs, p, job.copies)); return r.state === 'gesendet' ? { status: 'uebergeben', message: 'Daten über den COM-Anschluss übergeben.' } : fail(r); }

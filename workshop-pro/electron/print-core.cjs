@@ -13,7 +13,7 @@ const isPort = (p) => Number.isInteger(p) && p >= 1 && p <= 65535;
  * · unklar (Verbindung brach während des Sendens ab – der Drucker kann einen Teil erhalten haben).
  * `ask` = optionale Statusabfrage nach dem Senden (z. B. „~HS“ bei ZPL); die Antwort kommt als Text zurück.
  */
-function sendTcp({ host, port, data, ask, connectMs = 5000, replyMs = 1500, onSocket }) {
+function sendTcp({ host, port, data, ask, connectMs = 5000, replyMs = 1500, listenMs = 0, onSocket }) {
   return new Promise((resolve) => {
     if (!isLocalHost(host) || !isPort(port)) { resolve({ state: 'nicht-verbunden', error: 'Die Druckeradresse liegt nicht im eigenen Netz oder der Anschluss ist ungültig.' }); return; }
     const sock = new net.Socket();
@@ -28,6 +28,8 @@ function sendTcp({ host, port, data, ask, connectMs = 5000, replyMs = 1500, onSo
       sock.write(Buffer.isBuffer(data) ? data : Buffer.from(String(data), 'utf8'), (err) => {
         if (err) { finish({ state: 'unklar', error: 'Verbindung während des Sendens abgebrochen.' }); return; }
         written = true;
+        // listenMs: nach dem Senden nur zuhören (Drucker, die von selbst Status melden)
+        if (!ask && listenMs > 0) { setTimeout(() => finish({ state: 'gesendet', reply }), listenMs); return; }
         if (!ask) { sock.end(); finish({ state: 'gesendet' }); return; }
         sock.write(Buffer.from(ask, 'latin1'));
         setTimeout(() => finish({ state: 'gesendet', reply }), replyMs);
@@ -82,7 +84,8 @@ function guessVendor(name) {
   const n = String(name || '').toLowerCase();
   if (/zdesigner|zebra|\bzd\d|\bzt\d|\bgk4|\bgx4/.test(n)) return { vendor: 'Zebra', adapter: 'zpl' };
   if (/\btsc\b|\bte2|\bttp-|\bda2|\bta2/.test(n)) return { vendor: 'TSC', adapter: 'tspl' };
-  if (/brother|\bql-|\bpt-|\btd-/.test(n)) return { vendor: 'Brother', adapter: 'windows' };
+  if (/\bql-\d/.test(n)) return { vendor: 'Brother', adapter: 'brother' };
+  if (/brother|\bpt-|\btd-/.test(n)) return { vendor: 'Brother', adapter: 'windows' };
   if (/dymo/.test(n)) return { vendor: 'DYMO', adapter: 'windows' };
   if (/brady|\bbmp|\bm611|\bm211|\bi\d{4}\b/.test(n)) return { vendor: 'Brady', adapter: 'windows' };
   if (/epson|labelworks|\blw-/.test(n)) return { vendor: 'Epson', adapter: 'windows' };

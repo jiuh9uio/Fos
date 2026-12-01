@@ -45,8 +45,8 @@ contextBridge.exposeInMainWorld('workshopDesktop', {
   print: {
     html: (o) => ipcRenderer.invoke('print-html', { html: String(o.html || ''), deviceName: String(o.deviceName || ''), widthMm: Number(o.widthMm), heightMm: Number(o.heightMm), copies: Number(o.copies) || 1, landscape: !!o.landscape }),
     htmlPdf: (o) => ipcRenderer.invoke('print-html-pdf', { html: String(o.html || ''), widthMm: Number(o.widthMm), heightMm: Number(o.heightMm), fileName: String(o.fileName || ''), landscape: !!o.landscape }),
-    rawTcp: (o) => ipcRenderer.invoke('print-raw-tcp', { jobId: String(o.jobId || ''), host: String(o.host || ''), port: Number(o.port) || 9100, data: String(o.data || ''), ask: o.ask === 'zpl-status' ? 'zpl-status' : '' }),
-    rawWin: (o) => ipcRenderer.invoke('print-raw-win', { deviceName: String(o.deviceName || ''), data: String(o.data || '') }),
+    rawTcp: (o) => ipcRenderer.invoke('print-raw-tcp', { jobId: String(o.jobId || ''), host: String(o.host || ''), port: Number(o.port) || 9100, data: String(o.data || ''), ask: o.ask === 'zpl-status' ? 'zpl-status' : '', b64: !!o.b64, listenMs: Number(o.listenMs) || 0 }),
+    rawWin: (o) => ipcRenderer.invoke('print-raw-win', { deviceName: String(o.deviceName || ''), data: String(o.data || ''), b64: !!o.b64 }),
     cancel: (id) => ipcRenderer.invoke('print-cancel', String(id || '')),
     scan: () => ipcRenderer.invoke('print-scan'),
     makeid: (o) => ipcRenderer.invoke('print-makeid', { what: String(o.what || ''), jobId: String(o.jobId || ''), printer: String(o.printer || ''), hasDrive: String(o.hasDrive ?? ''), copies: Number(o.copies) || 1, labels: Array.isArray(o.labels) ? o.labels.map((l) => ({ w: Number(l.w), h: Number(l.h), png: String(l.png || '') })) : [] }),

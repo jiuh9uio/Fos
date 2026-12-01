@@ -5,6 +5,7 @@ import type { LabelDoc } from '../../print/model';
 import { ADAPTERS, adapterOf, emptyProfile, isRaw, profileError, removeProfile, saveProfile, setDefault, usePrinters, type AdapterId, type DocKind, type PrinterProfile } from '../../print/printers';
 import { enqueue, makeidLabels, printApi } from '../../print/queue';
 import { resolve } from '../../print/model';
+import { fromLatin1, labelFromStatus, labelsFor, parseQlStatus, QL_DPI, QL_MODELS, qlLabel, qlModel } from '../../print/brotherQl';
 import { parseHostStatus } from '../../print/zpl';
 import { Card, Field, Notice, NumInput } from '../../ui/components';
 
@@ -26,6 +27,21 @@ export function testDoc(p: PrinterProfile): LabelDoc {
 function ProfileForm({ initial, win, onDone }: { initial: PrinterProfile; win: WinPrinter[]; onDone: () => void }) {
   const [p, setP] = useState(initial), [err, setErr] = useState('');
   const a = adapterOf(p.adapter), up = (x: Partial<PrinterProfile>) => setP({ ...p, ...x }), media = (x: Partial<PrinterProfile['media']>) => setP({ ...p, media: { ...p.media, ...x } });
+  const [roll, setRollMsg] = useState('');
+  const setRoll = (id: string, base: PrinterProfile = p) => { const l = qlLabel(id); setP({ ...base, qlLabel: id, dpi: QL_DPI, media: l ? { ...base.media, w: l.w, h: l.h || base.media.h, continuous: l.h === 0, gap: 0 } : base.media }); };
+  const readRoll = async () => {
+    const m = qlModel(p.model), api = printApi();
+    if (!m || !api?.ask) return;
+    setRollMsg('Frage Drucker …');
+    const r = await api.ask({ host: p.host.trim(), port: p.port, what: 'brother-status' }).catch(() => undefined);
+    const st = r?.reply ? parseQlStatus(fromLatin1(r.reply))[0] : undefined;
+    if (!r || r.state === 'nicht-verbunden') { setRollMsg(`Drucker nicht erreichbar${r?.error ? ` – ${r.error}` : ''}.`); return; }
+    if (!st) { setRollMsg('Der Drucker hat keinen Brother-Status gemeldet. Stimmt die Adresse, ist es ein QL-Drucker?'); return; }
+    const l = labelFromStatus(st, m);
+    if (st.media === 'keine') setRollMsg('Im Drucker liegt keine Rolle.');
+    else if (!l) setRollMsg(`Der Drucker meldet ${st.mediaW} mm${st.media === 'gestanzt' ? ` × ${st.mediaLen} mm` : ' endlos'} – diese Rolle steht nicht in der Liste.`);
+    else { setRoll(l.id); setRollMsg(`Erkannt: ${l.name}.${st.errors.length ? ` Der Drucker meldet außerdem: ${st.errors.join(', ')}.` : ''}`); }
+  };
   const save = () => { const e = profileError(p); if (e) { setErr(e); return; } saveProfile({ ...p, name: p.name.trim(), host: p.host.trim(), serial: p.serial.trim() }); onDone(); };
   return (
     <Card title={initial.name ? `${initial.name} bearbeiten` : 'Drucker einrichten'}>
@@ -33,12 +49,18 @@ function ProfileForm({ initial, win, onDone }: { initial: PrinterProfile; win: W
         <Field label="Name" help="Frei wählbar, z. B. „Etikettendrucker Werkstatt“"><input type="text" aria-label="Name des Druckers" value={p.name} onChange={(e) => up({ name: e.target.value })} /></Field>
         <Field label="Ansteuerung"><select aria-label="Ansteuerung" value={p.adapter} onChange={(e) => up({ adapter: e.target.value as AdapterId })}>{ADAPTERS.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}</select></Field>
         {a.needs.includes('deviceName') && <Field label="Windows-Drucker" help={win.length ? undefined : 'Die Liste gibt es nur im Windows-Programm.'}><select aria-label="Windows-Drucker" value={p.deviceName} onChange={(e) => up({ deviceName: e.target.value })}><option value="">– wählen –</option>{p.deviceName && !win.some((w) => w.name === p.deviceName) && <option value={p.deviceName}>{p.deviceName}</option>}{win.map((w) => <option key={w.name} value={w.name}>{w.displayName || w.name}</option>)}</select></Field>}
+        {a.needs.includes('brother') && <>
+          <Field label="Brother-Modell"><select aria-label="Brother-Modell" value={p.model} onChange={(e) => up({ model: e.target.value, dpi: QL_DPI, redTape: p.redTape && !!qlModel(e.target.value)?.twoColor })}><option value="">– wählen –</option>{QL_MODELS.map((m) => <option key={m.id} value={m.id}>{m.id}</option>)}</select></Field>
+          <Field label="Eingelegte Rolle" help="DK-Rolle: Breite, bei gestanzten Etiketten auch die Länge"><select aria-label="Eingelegte Rolle" value={p.qlLabel} onChange={(e) => setRoll(e.target.value)}><option value="">– wählen –</option>{(qlModel(p.model) ? labelsFor(qlModel(p.model)!) : []).map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select></Field>
+          {qlModel(p.model)?.twoColor && <Field label="Rollenart"><label className="check"><input type="checkbox" checked={p.redTape} onChange={(e) => up({ redTape: e.target.checked })} /> Schwarz/Rot-Rolle (DK-22251) – gedruckt wird nur Schwarz</label></Field>}
+        </>}
         {a.needs.includes('makeid') && <Field label="Druckername laut MakeID-Dienst" help="Wird beim Übernehmen vom Dienst eingetragen"><input type="text" aria-label="Druckername laut MakeID-Dienst" value={p.deviceName} onChange={(e) => up({ deviceName: e.target.value })} /></Field>}
         {a.needs.includes('host') && <><Field label="Netzwerkadresse (IP)"><input type="text" inputMode="decimal" aria-label="Netzwerkadresse" placeholder="192.168.178.40" value={p.host} onChange={(e) => up({ host: e.target.value })} /></Field><Field label="Anschluss (Port)" help="Üblich: 9100"><NumInput ariaLabel="Port" value={p.port} onChange={(v) => up({ port: Math.round(v) })} /></Field></>}
         {a.needs.includes('serial') && <><Field label="COM-Anschluss" help="Steht in Windows unter Bluetooth › Weitere Einstellungen › COM-Anschlüsse (ausgehend)"><input type="text" aria-label="COM-Anschluss" placeholder="COM5" value={p.serial} onChange={(e) => up({ serial: e.target.value })} /></Field><Field label="Baudrate"><NumInput ariaLabel="Baudrate" value={p.baud} onChange={(v) => up({ baud: Math.round(v) })} /></Field></>}
-        {isRaw(p.adapter) && <Field label="Druckauflösung" help="Steht auf dem Typenschild oder im Datenblatt"><select aria-label="Druckauflösung" value={p.dpi} onChange={(e) => up({ dpi: Number(e.target.value) })}>{[...new Set([203, 300, 600, p.dpi])].sort((x, y) => x - y).map((d) => <option key={d} value={d}>{d} dpi</option>)}</select></Field>}
+        {isRaw(p.adapter) && !a.needs.includes('brother') && <Field label="Druckauflösung" help="Steht auf dem Typenschild oder im Datenblatt"><select aria-label="Druckauflösung" value={p.dpi} onChange={(e) => up({ dpi: Number(e.target.value) })}>{[...new Set([203, 300, 600, p.dpi])].sort((x, y) => x - y).map((d) => <option key={d} value={d}>{d} dpi</option>)}</select></Field>}
         <Field label="Hersteller (Angabe)"><input type="text" aria-label="Hersteller" value={p.vendor} onChange={(e) => up({ vendor: e.target.value })} /></Field>
       </div>
+      {p.adapter === 'brother-tcp' && <p className="row-actions"><button type="button" className="btn small" data-read-roll disabled={!qlModel(p.model) || !p.host.trim() || !printApi()?.ask} onClick={() => void readRoll()}><RefreshCw size={15} /> Rolle vom Drucker lesen</button>{roll && <span className="small" data-roll-msg>{roll}</span>}</p>}
       <p className="small muted">{a.text} <em>Prüfstand: {a.verified}</em></p>
       <h3 className="sub-h">Eingelegtes Material</h3>
       <p className="small muted">Von Hand eintragen. Eine automatische Erkennung von Band oder Rolle (Chip, RFID) ist nur über Hersteller-Software möglich und hier nicht angebunden.</p>
@@ -101,6 +123,14 @@ export function PrintPrinters() {
     const text = !r || r.state === 'nicht-verbunden' ? `Nicht erreichbar${r?.error ? ` – ${r.error}` : ''}.` : !st ? 'Erreichbar, aber keine auswertbare Statusantwort.' : [st.paperOut && 'Kein Material', st.headOpen && 'Druckkopf offen', st.ribbonOut && 'Farbband fehlt', st.paused && 'Pause'].filter(Boolean).join(' · ') || 'Bereit.';
     setStatus((s) => ({ ...s, [p.id]: text }));
   };
+  const askBrother = async (p: PrinterProfile) => {
+    setStatus((s) => ({ ...s, [p.id]: 'Frage Drucker …' }));
+    const r = await api?.ask?.({ host: p.host, port: p.port, what: 'brother-status' }).catch(() => undefined);
+    const st = r?.reply ? parseQlStatus(fromLatin1(r.reply))[0] : undefined, want = qlLabel(p.qlLabel);
+    const text = !r || r.state === 'nicht-verbunden' ? `Nicht erreichbar${r?.error ? ` – ${r.error}` : ''}.` : !st ? 'Erreichbar, aber keine Brother-Statusantwort.'
+      : `${st.errors.length ? st.errors.join(' · ') : 'Bereit'} · eingelegt: ${st.media === 'keine' ? 'keine Rolle' : `${st.mediaW} mm${st.media === 'gestanzt' ? ` × ${st.mediaLen} mm` : ' endlos'}`}${want && st.media !== 'keine' && !(st.mediaW === want.w && (want.h === 0 ? st.media === 'endlos' : st.mediaLen === want.h)) ? ` – im Profil steht ${want.name}!` : ''}`;
+    setStatus((s) => ({ ...s, [p.id]: text }));
+  };
   if (edit) return <ProfileForm initial={edit} win={win} onDone={() => setEdit(null)} />;
   const known = (w: WinPrinter) => db.profiles.some((p) => p.deviceName === w.name);
   return (
@@ -115,6 +145,7 @@ export function PrintPrinters() {
               <span className="row-actions">
                 <button type="button" className="btn small" data-test-print onClick={() => enqueue({ title: `Testdruck ${p.name}`, profile: p, docs: [testDoc(p)] })}><Printer size={15} /> Testdruck</button>
                 {p.adapter === 'makeid' && api?.makeid && <button type="button" className="btn small" data-service-preview onClick={() => void servicePreview(p)}><RefreshCw size={15} /> Vorschau vom Dienst</button>}
+                {p.adapter === 'brother-tcp' && api?.ask && <button type="button" className="btn small" data-brother-status onClick={() => void askBrother(p)}><RefreshCw size={15} /> Status</button>}
                 {p.adapter === 'zpl-tcp' && api?.ask && <button type="button" className="btn small" onClick={() => void ask(p)}><RefreshCw size={15} /> Status</button>}
                 <button type="button" className="btn small icon" aria-label={`${p.name} bearbeiten`} onClick={() => setEdit(p)}><Pencil size={15} /></button>
                 <button type="button" className="btn small icon" aria-label={`${p.name} entfernen`} onClick={() => { if (confirm(`Drucker „${p.name}“ entfernen?`)) removeProfile(p.id); }}><Trash2 size={15} /></button>
@@ -128,7 +159,7 @@ export function PrintPrinters() {
         {!api ? <Notice kind="warn">Die Druckerliste gibt es nur im Windows-Programm. Im Browser bleibt der Weg über den Druckdialog des Browsers.</Notice> : win.length === 0 ? <p className="muted">Windows meldet keinen Drucker.</p> : (
           <ul className="plain-list" data-win-printers>{win.map((w) => (
             <li key={w.name}><span className="print-info"><strong>{w.displayName || w.name}</strong>{w.isDefault && <span className="badge">Windows-Standard</span>}{known(w) && <span className="badge good">eingerichtet</span>}<br /><span className="small muted">{w.driver || 'Treiber unbekannt'}{w.vendor ? ` · vermutlich ${w.vendor} (aus dem Namen geschlossen)` : ''}</span></span>
-              <button type="button" className="btn small" onClick={() => setEdit(emptyProfile({ name: w.displayName || w.name, deviceName: w.name, vendor: w.vendor ?? '', adapter: 'windows' }))}>Übernehmen</button></li>
+              <button type="button" className="btn small" onClick={() => setEdit(emptyProfile({ name: w.displayName || w.name, deviceName: w.name, vendor: w.vendor ?? '', adapter: 'windows' }))}>Übernehmen</button>{w.adapter === 'brother' && <button type="button" className="btn small" data-win-brother title="Direkte Ansteuerung statt Treiber" onClick={() => setEdit(emptyProfile({ name: `${w.displayName || w.name} (direkt)`, deviceName: w.name, vendor: 'Brother', adapter: 'brother-win', dpi: QL_DPI, model: QL_MODELS.find((m) => (w.name + ' ' + (w.driver ?? '')).toUpperCase().includes(m.id))?.id ?? '' }))}>Direkt (Brother QL)</button>}</li>
           ))}</ul>
         )}
         <p className="small muted">USB-, WLAN- und Bluetooth-Drucker erscheinen hier, sobald Windows sie mit Treiber eingerichtet hat. Übernommen wird zunächst immer der Treiberweg; bei Zebra- oder TSC-Druckern lässt sich in der Bearbeitung auf die direkte Ansteuerung umstellen.</p>

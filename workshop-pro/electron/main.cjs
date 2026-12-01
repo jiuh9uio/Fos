@@ -176,9 +176,9 @@ ipcMain.handle('print-html-pdf', async (event, o) => {
   } catch (e) { return { state: 'fehler', error: e instanceof Error ? e.message : 'Fehler' }; }
 });
 ipcMain.handle('print-raw-tcp', async (event, o) => {
-  if (!fromApp(event) || !o || typeof o.data !== 'string' || o.data.length > 5_000_000) return { state: 'nicht-verbunden', error: 'Ungültige Anfrage.' };
+  if (!fromApp(event) || !o || typeof o.data !== 'string' || o.data.length > 40_000_000) return { state: 'nicht-verbunden', error: 'Ungültige Anfrage.' };
   const id = String(o.jobId || '');
-  const r = await printCore.sendTcp({ host: String(o.host || ''), port: Number(o.port) || 9100, data: o.data, ask: o.ask === 'zpl-status' ? '~HS' : undefined, onSocket: (abort) => { if (id) printCancels.set(id, abort); } });
+  const r = await printCore.sendTcp({ host: String(o.host || ''), port: Number(o.port) || 9100, data: o.b64 ? Buffer.from(o.data, 'base64') : o.data, listenMs: Math.max(0, Math.min(30000, Number(o.listenMs) || 0)), ask: o.ask === 'zpl-status' ? '~HS' : undefined, onSocket: (abort) => { if (id) printCancels.set(id, abort); } });
   printCancels.delete(id);
   return r;
 });
@@ -188,7 +188,7 @@ ipcMain.handle('print-raw-win', async (event, o) => {
   if (process.platform !== 'win32') return { state: 'fehler', error: 'Rohdruck über den Windows-Spooler geht nur unter Windows.' };
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'facilityos-druck-'));
   const ps = path.join(dir, 'raw.ps1'), dat = path.join(dir, 'auftrag.bin');
-  fs.writeFileSync(ps, printCore.RAW_PS, 'utf8'); fs.writeFileSync(dat, Buffer.from(o.data, 'utf8'));
+  fs.writeFileSync(ps, printCore.RAW_PS, 'utf8'); fs.writeFileSync(dat, Buffer.from(o.data, o.b64 ? 'base64' : 'utf8'));
   return new Promise((resolve) => execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', ps, '-Printer', o.deviceName, '-File', dat], { windowsHide: true, timeout: 30000 }, (err, out) => {
     try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* egal */ }
     if (!err && /OK/.test(String(out))) resolve({ state: 'uebergeben' });
@@ -218,7 +218,7 @@ ipcMain.handle('print-makeid', async (event, o) => {
 ipcMain.handle('print-scan', async (event) => (fromApp(event) ? printCore.scan9100() : []));
 ipcMain.handle('print-ask', async (event, o) => {
   if (!fromApp(event) || !o) return { state: 'nicht-verbunden' };
-  const cmd = { 'zpl-id': '~HI', 'zpl-status': '~HS', 'tspl-id': '~!T\r\n' }[o.what];
+  const cmd = { 'zpl-id': '~HI', 'zpl-status': '~HS', 'tspl-id': '~!T\r\n', 'brother-status': `${'\x00'.repeat(400)}\x1b@\x1biS` }[o.what];
   if (!cmd) return { state: 'nicht-verbunden', error: 'Unbekannte Abfrage.' };
   return printCore.sendTcp({ host: String(o.host || ''), port: Number(o.port) || 9100, data: '', ask: cmd, replyMs: 1200 });
 });
