@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { LineLaserBar } from '../ui/LineLaser';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, Plus, Ruler, Save, Trash2 } from 'lucide-react';
 import { DOOR_PLAN, WALL_PLAN, WINDOW_PLAN } from '../calc/guidedMeasure';
@@ -59,6 +60,7 @@ export default function MeasurePage() {
   return (
     <>
       <PageHeader moduleId={MEASURE_MODULE} title="Messen" subtitle="Wand, Boden oder Raum aufmessen – und die Maße direkt in den passenden Rechner übernehmen" />
+      <LineLaserBar hint="Höhen und Fluchten beim Aufmessen übertragen" />
       <Card title={stepTitle(1, 'Was willst du messen?')} className="no-print">
         <div className="part-grid">{KINDS.map((k) => <button key={k.id} type="button" className={`part-tile ${m.kind === k.id ? 'on' : ''}`} data-measure-kind={k.id} aria-pressed={m.kind === k.id} onClick={() => { setState(() => ({ ...emptyMeasurement(k.id), name: m.name })); setGuide(''); setMsg(''); }}><strong>{KIND_LABEL[k.id]}</strong><div className="small muted">{k.text}</div></button>)}</div>
       </Card>

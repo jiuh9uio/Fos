@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.109.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.110.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -562,3 +562,11 @@ Orientiert am Funktionsumfang verbreiteter OBD-Apps, soweit er über die **genor
 - **Lage von Türen und Fenstern** im Wand-Aufmaß („von links“, „vom Boden“), auch geführt gemessen (Tür/Fenster mit Laser). Die Skizze zeigt die echte Lage; bei der Übergabe an die Unterkonstruktion sitzen die Öffnungen an der gemessenen Stelle. Öffnungen außerhalb der Wand werden gemeldet.
 - **„Aus Aufmaß übernehmen“** (`MeasurePicker`) direkt in Unterkonstruktion (Wand), Trockenbau (Wand als Wand, Boden/Raum als Decke) und Boden & Terrasse (Bodenplaner, Terrasse): zeigt nur passende gespeicherte Aufmaße, trägt sie ohne Seitenwechsel ein, sichert vorher den bisherigen Stand.
 - Fahrzeug-Diagnose: Hinweis ergänzt, dass USB-Adapter gemeint sind und klassische Bluetooth-Adapter über den in Windows gekoppelten COM-Anschluss gehen; Bluetooth LE nicht.
+
+## 0.110.0 – Laser-Seite, Kreuzlinienlaser erkunden und anlernen
+
+- Neues Modul **Laser** (`/laser`): Reiter „Entfernungsmesser“ (vorhandene Bosch-GLM-Anbindung mit Einstellungen und Diagnose) und „Kreuzlinienlaser“.
+- **Kreuzlinienlaser** (`ui/lineLaser.ts`, `ui/LineLaser.tsx`), gedacht für CIGMAN-Laser mit App-Steuerung: Das Protokoll ist nicht veröffentlicht, darum **keine erfundenen Befehle**. Stattdessen: verbinden, Bluetooth-Dienste und Merkmale auflisten (übliche Modul-Kennungen FFE0, FFF0, Nordic UART u. a., eigene Kennung ergänzbar), mitschneiden, was der Laser meldet, Bytes probeweise senden und Wirksames als benannten Befehl speichern.
+- **Knopfleiste in den Modulen** (`LineLaserBar`): Unterkonstruktion, Trockenbau, Boden & Terrasse, Messen, Möbelbau – verbinden und die angelernten Befehle auslösen; ohne angelernte Befehle Verweis zur Einrichtung; abschaltbar.
+- Windows-Programm: eigener Suchmodus für den Linienlaser (`bt-mode`), damit nicht der gemerkte Entfernungsmesser gewählt wird; gemerkter Linienlaser in `linienlaser.json`.
+- Am echten Laser noch nicht erprobt – ob er eine der üblichen Dienst-Kennungen nutzt und Befehle so annimmt, zeigt erst der Versuch.

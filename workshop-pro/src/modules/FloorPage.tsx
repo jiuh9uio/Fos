@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { LineLaserBar } from '../ui/LineLaser';
 import { MeasurePicker } from './MeasurePicker';
 import { PositionList } from '../ui/PositionList';
 import { useSearchParams } from 'react-router-dom';
@@ -530,6 +531,7 @@ export default function FloorPage() {
   return (
     <>
       <PageHeader moduleId={FLOOR_MODULE} title="Boden & Terrasse" subtitle="Grundriss anlegen, Verlegung ausprobieren, Materialliste mitnehmen – für Fliesen, Parkett, Laminat und Terrassenplatten" />
+      <LineLaserBar hint="rechtwinklige Startlinie für Fliesen und Dielen" />
       <MeasurePicker options={[{ targetId: 'boden', kinds: ['boden', 'raum'], label: 'In den Bodenplaner' }, { targetId: 'terrasse', kinds: ['boden', 'raum'], label: 'Als Terrasse' }]} />
       {roomPlan ? (
         <Notice>Der Grundriss kommt aus dem Projekt „{project!.name}“ – Belag (Fliesen, Parkett, Laminat, Dielen) und Muster wählst du direkt im Planer. Die Einzelraum-Rechner braucht es hier nicht.</Notice>

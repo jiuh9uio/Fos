@@ -1,5 +1,5 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
-import { Car, Zap, Spline, Rows3, Trophy, Cpu, BookMarked, CalendarCheck, Gauge, KeyRound, DoorOpen, Footprints, Wifi, Axe, BookOpen, Bot, ShieldCheck, Calculator, ClipboardList, Globe, Hammer, Package, Stethoscope, Anvil, Boxes, Cog, Drill, LayoutGrid, Wrench, FolderKanban, Grid2x2, LayoutDashboard, Puzzle, Ruler, Settings, Shapes, Star, Table2, type LucideIcon, ListChecks, PanelsTopLeft, ShoppingCart, BatteryCharging, DraftingCompass } from 'lucide-react';
+import { Crosshair, Car, Zap, Spline, Rows3, Trophy, Cpu, BookMarked, CalendarCheck, Gauge, KeyRound, DoorOpen, Footprints, Wifi, Axe, BookOpen, Bot, ShieldCheck, Calculator, ClipboardList, Globe, Hammer, Package, Stethoscope, Anvil, Boxes, Cog, Drill, LayoutGrid, Wrench, FolderKanban, Grid2x2, LayoutDashboard, Puzzle, Ruler, Settings, Shapes, Star, Table2, type LucideIcon, ListChecks, PanelsTopLeft, ShoppingCart, BatteryCharging, DraftingCompass } from 'lucide-react';
 
 /**
  * Zentrale Modulregistrierung. Ein neues Modul benötigt nur einen Eintrag hier
@@ -68,6 +68,7 @@ export const MODULES: ModuleDef[] = [
   { id: 'rundgang', section: 'Haus & Renovierung', path: '/rundgang', title: 'Rundgang', icon: Footprints, status: 'fertig', description: 'Raum für Raum durchgehen: mit einem Tipp „in Ordnung“ oder Mangel melden – fürs Tablet', component: lazy(() => import('./RundgangPage')) },
   { id: 'plan', section: 'Haus & Renovierung', path: '/plan', title: 'Hausmeister-Plan', icon: CalendarCheck, status: 'fertig', description: 'Wiederkehrende Aufgaben: heute fällig abhaken, Wochenplan drucken, Vorlagen wie Müll, Heizungsdruck, Außenbereich', component: lazy(() => import('./PlanPage')) },
   { id: 'messen', section: 'Haus & Renovierung', path: '/messen', title: 'Messen', icon: Ruler, status: 'fertig', description: 'Wand, Boden oder Raum aufmessen (auch geführt mit Laser) und die Maße in den passenden Rechner übernehmen', component: lazy(() => import('./MeasurePage')) },
+  { id: 'laser', section: 'Haus & Renovierung', path: '/laser', title: 'Laser', icon: Crosshair, status: 'fertig', description: 'Entfernungsmesser und Kreuzlinienlaser verbinden, einrichten und Befehle anlernen', component: lazy(() => import('./LaserPage')) },
   { id: 'raeume', section: 'Haus & Renovierung', path: '/raeume', title: 'Räume & Mängel', icon: DoorOpen, status: 'fertig', description: 'Zimmer und Bereiche, offene Mängel mit passender Anleitung, Material, Kosten, Fotos', component: lazy(() => import('./RoomsPage')) },
   { id: 'internet', section: 'Elektro', path: '/internet', title: 'Internet & Hausnetz', icon: Wifi, status: 'fertig', description: 'Internetverbindung und Ausfallprotokoll, FRITZ!Box, Geräte im Netz, Gäste-WLAN-Aushang (aus dem PMS)', component: lazy(() => import('./InternetPage')) },
   { id: 'festool', section: 'Geräte, Lager & Betrieb', path: '/festool', title: 'Festool-Akkus', icon: BatteryCharging, status: 'fertig', description: 'Ladestand der Festool-Bluetooth-Akkus und Festool-Geräte in der Nähe (Windows-Programm, nur mithören)', component: lazy(() => import('./FestoolPage')) },
@@ -100,7 +101,7 @@ export const MODULES: ModuleDef[] = [
 
 /** Sortierung nach Gewerk: oben Haus und Renovierung, dann je Gewerk ein Abschnitt, unten Betrieb und Wissen. */
 const SECTION_ORDER: ModuleSection[] = ['Start', 'Haus & Renovierung', 'Holz', 'Boden, Wand & Decke', 'Elektro', 'Sanitär & Heizung', 'Metall & Fahrzeug', 'Geräte, Lager & Betrieb', 'Wissen', 'System'];
-const MODULE_ORDER = ['messen', 'raeume', 'grundriss', 'rundgang', 'plan', 'anleitungen', 'diagnose', 'zuschnitt', 'saegen', 'bohren', 'fraesen', 'verbindungen', 'moebelbau', 'programme', 'boden', 'trockenbau', 'unterkonstruktion', 'bau', 'elektro', 'pruefung', 'internet', 'haustechnik', 'zaehler', 'metall', 'profilbiegen', 'gewinde', 'obd', 'geraete', 'festool', 'inventar', 'ausleihe', 'lager', 'einkauf', 'kalkulation', 'projekte'];
+const MODULE_ORDER = ['messen', 'laser', 'raeume', 'grundriss', 'rundgang', 'plan', 'anleitungen', 'diagnose', 'zuschnitt', 'saegen', 'bohren', 'fraesen', 'verbindungen', 'moebelbau', 'programme', 'boden', 'trockenbau', 'unterkonstruktion', 'bau', 'elektro', 'pruefung', 'internet', 'haustechnik', 'zaehler', 'metall', 'profilbiegen', 'gewinde', 'obd', 'geraete', 'festool', 'inventar', 'ausleihe', 'lager', 'einkauf', 'kalkulation', 'projekte'];
 MODULES.sort((a, b) => SECTION_ORDER.indexOf(a.section) - SECTION_ORDER.indexOf(b.section) || MODULE_ORDER.indexOf(a.id) - MODULE_ORDER.indexOf(b.id));
 export const SECTIONS = SECTION_ORDER;
 
@@ -184,10 +185,11 @@ export const TASKS: TaskDef[] = [
     { module: 'nachschlagen', label: 'Gerät nachschlagen', text: 'Hersteller und Seriennummer eingeben – Anleitung, Ersatzteile, Fehlercodes.' },
     { module: 'haustechnik', label: 'Heizung und Wasser berechnen', text: 'Leitungen, Rohre, Heizlast und mehr.' },
   ] },
-  { id: 'elektro', title: 'Elektro & Fahrzeug', hint: 'Messen, prüfen, Auto auslesen', icon: Zap, tone: 'bau', goals: [
+  { id: 'elektro', title: 'Elektro, Fahrzeug & Laser', hint: 'Prüfen, Auto auslesen, Laser verbinden', icon: Zap, tone: 'bau', goals: [
     { module: 'elektro', label: 'Messwert in Ordnung?', text: 'Geführt messen oder Wert eintippen – sofort i. O. oder n. i. O., für Installation und Geräte.' },
     { module: 'pruefung', label: 'Elektroprüfung', text: 'Messprotokoll je Stromkreis: geführte Messung, Auswertung, Druck.' },
     { module: 'elektro', path: '/elektro?reiter=verbinden', label: 'Kabel anschließen und verbinden', text: 'Querschnitt wählen – welche Aderendhülse, WAGO-Klemme oder welcher Kabelschuh (rot, blau, gelb).' },
+    { module: 'laser', label: 'Laser verbinden', text: 'Entfernungsmesser und Kreuzlinienlaser verbinden und einrichten.' },
     { module: 'obd', label: 'Auto auslesen (OBD2)', text: 'Fehlerspeicher lesen und verstehen, Live-Werte, Prüfbereitschaft – mit USB-Adapter.' },
   ] },
   { id: 'einkauf', title: 'Einkaufen & Lager', hint: 'Einkaufszettel, Bestand, Kosten', icon: ShoppingCart, tone: 'betrieb', goals: [

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { LineLaserBar } from '../ui/LineLaser';
 import { PositionList, SizeList } from '../ui/PositionList';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Ruler, Send } from 'lucide-react';
@@ -70,6 +71,7 @@ export default function CabinetPage() {
   return (
     <>
       <PageHeader moduleId={CABINET_MODULE} title="Möbelbau" subtitle="Korpusrechner mit Zuschnitt- und Einkaufsliste, Schubkästen, Lochreihen und Scharnierpositionen" />
+      <LineLaserBar hint="Hängeschränke und Regale waagerecht ausrichten" />
       <Tabs<FurnitureTab> value={tab} onChange={(v) => setParams(v === 'korpus' ? {} : { teil: v }, { replace: true })} tabs={[{ id: 'korpus', label: 'Korpus' }, { id: 'schubkasten', label: 'Schubkasten' }, { id: 'beschlaege', label: 'Lochreihe & Scharniere' }]} />
       {tab === 'korpus' && <CorpusTab />}
       {tab === 'schubkasten' && <DrawerTab />}

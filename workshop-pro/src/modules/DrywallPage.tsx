@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { LineLaserBar } from '../ui/LineLaser';
 import { MeasurePicker } from './MeasurePicker';
 import { PositionList } from '../ui/PositionList';
 import { ChevronRight, Plus, Printer, Trash2 } from 'lucide-react';
@@ -100,6 +101,7 @@ export default function DrywallPage() {
   return (
     <>
       <PageHeader moduleId={DRYWALL_MODULE} title="Trockenbau" subtitle="Wände und Decken eingeben, Einkaufsliste mit Platten, Profilen, Schrauben, Dübeln und Spachtel erhalten" />
+      <LineLaserBar hint="Profile an Boden, Wand und Decke in einer Flucht anzeichnen" />
       <MeasurePicker options={[{ targetId: 'trennwand', kinds: ['wand'], label: 'Als Wand übernehmen' }, { targetId: 'abhaengen', kinds: ['boden', 'raum'], label: 'Als Decke übernehmen' }]} />
 
       <Card className="no-print">

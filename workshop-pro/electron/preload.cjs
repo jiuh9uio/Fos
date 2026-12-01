@@ -22,6 +22,8 @@ contextBridge.exposeInMainWorld('workshopDesktop', {
   },
   serialPorts: () => ipcRenderer.invoke('serial-ports'),
   serialWant: (id) => ipcRenderer.invoke('serial-want', String(id || '')),
+  btMode: (m) => ipcRenderer.invoke('bt-mode', m === 'linie' ? 'linie' : 'glm'),
+  btLineResult: (ok) => ipcRenderer.invoke('bt-line-result', !!ok),
   btChoose: (id) => ipcRenderer.invoke('bt-choose', String(id || '')),
   btResult: (ok, name) => ipcRenderer.invoke('bt-result', !!ok, String(name || '')),
   btForget: () => ipcRenderer.invoke('bt-forget'),

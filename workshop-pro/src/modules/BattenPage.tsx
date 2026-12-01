@@ -5,6 +5,7 @@
  * Die Rechnung steckt vollständig in calc/battens.ts.
  */
 import { useId, useMemo, useState } from 'react';
+import { LineLaserBar } from '../ui/LineLaser';
 import { MeasurePicker } from './MeasurePicker';
 import { Link } from 'react-router-dom';
 import { Copy, Minus, Plus, Ruler, ShoppingCart, Trash2 } from 'lucide-react';
@@ -343,6 +344,7 @@ export default function BattenPage() {
   return (
     <div className="bt">
       <PageHeader moduleId={BATTEN_MODULE} title="Unterkonstruktion & Wandverkleidung" subtitle="Wände vermessen, Latten planen, Dübel zählen, Holz in Standardlängen einkaufen" />
+      <LineLaserBar hint="für eine waagerechte erste Latte und senkrechte Fluchten" />
       <MeasurePicker options={[{ targetId: 'verkleiden', kinds: ['wand'], label: 'Als Wand übernehmen' }]} />
 
       <Card title={stepTitle(1, 'Vermessen: Was soll verkleidet werden?')}>

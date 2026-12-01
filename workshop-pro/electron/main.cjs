@@ -79,7 +79,10 @@ function createWindow() {
     }
     const list = btPick.describeDevices(devices, btSeen, btStart, Date.now());
     try { win.webContents.send('bt-devices', list); } catch { /* Fenster zu */ }
-    const pick = btPick.autoPick(devices, btPreferred().id, btExcluded);
+    // Kreuzlinienlaser: nie den gemerkten Entfernungsmesser nehmen – nur den gemerkten Linienlaser oder ein Gerät mit passendem Namen
+    const pick = btMode === 'linie'
+      ? ((devices.find((d) => d.deviceId === linePreferred()) || devices.find((d) => /cigman|kaiweets|cm-s0|laser ?level/i.test(d.deviceName || '')) || {}).deviceId || null)
+      : btPick.autoPick(devices, btPreferred().id, btExcluded);
     if (pick && btCallback) btFinish(pick);
   });
   btChooseFn = (id) => { if (btCallback) btFinish(String(id || '')); };
@@ -209,6 +212,11 @@ const btPreferred = () => { try { const j = JSON.parse(fs.readFileSync(btFile(),
 let serialPorts = [], serialWant = '';
 ipcMain.handle('serial-ports', () => serialPorts);
 ipcMain.handle('serial-want', (_e, id) => { serialWant = String(id || ''); return true; });
+let btMode = 'glm';
+const lineFile = () => path.join(app.getPath('userData'), 'linienlaser.json');
+const linePreferred = () => { try { const j = JSON.parse(fs.readFileSync(lineFile(), 'utf8')); return typeof j.id === 'string' ? j.id : ''; } catch { return ''; } };
+ipcMain.handle('bt-mode', (_e, m) => { btMode = m === 'linie' ? 'linie' : 'glm'; return true; });
+ipcMain.handle('bt-line-result', (_e, ok) => { try { if (ok && btLastPicked) fs.writeFileSync(lineFile(), JSON.stringify({ id: btLastPicked })); else fs.rmSync(lineFile(), { force: true }); } catch { /* egal */ } return true; });
 ipcMain.handle('bt-choose', (_e, id) => { btChooseFn(String(id || '')); return true; });
 ipcMain.handle('bt-result', (_e, ok, name) => {
   if (!btLastPicked) return false;

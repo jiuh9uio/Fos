@@ -1,1 +1,0 @@
-export{S as default}from"./index-DCX19XIy.js";

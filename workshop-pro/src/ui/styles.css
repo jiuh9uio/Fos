@@ -1836,3 +1836,7 @@ a.flow-row:hover, button.flow-row:hover { border-color: var(--border); backgroun
 .measure-sketch text { fill: var(--text); }
 .part-tile.on { border-color: var(--accent); background: var(--accent-bg); }
 .measure-picker { margin: 0 0 1rem; } .measure-picker summary { display: flex; align-items: center; gap: 0.4rem; }
+
+/* Kreuzlinienlaser */
+.line-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.5rem 0.8rem; margin: 0 0 1rem; border: 1px dashed var(--border); border-radius: 10px; }
+.line-use { margin-left: 0.6rem; padding: 0 0.4rem; font-size: 0.75rem; color: #d6e2ee; }
