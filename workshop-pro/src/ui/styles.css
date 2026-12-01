@@ -1896,3 +1896,7 @@ a.flow-row:hover, button.flow-row:hover { border-color: var(--border); backgroun
 .seg-dot { display: inline-block; width: 0.8rem; height: 0.8rem; border-radius: 3px; vertical-align: -1px; }
 @media print { .light-section { background: #fff; border: 1px solid #999; } .light-section .ls-text { fill: #000; } .light-section .ls-dim { stroke: #000; } }
 table.list th { text-align: left; padding: 0.4rem; font-size: 0.85rem; color: var(--muted); } table.list td.good { color: var(--ok); } table.list td.bad { color: var(--danger); font-weight: 600; }
+.light-wiring.power { max-width: none; min-width: 760px; }
+.light-wiring .lw-box.mains { stroke: #6d4c41; } .light-wiring .lw-l { stroke: #6d4c41; stroke-width: 2; } .light-wiring .lw-n { stroke: #1565c0; stroke-width: 2; } .light-wiring .lw-pe { stroke: #2e7d32; stroke-width: 2; stroke-dasharray: 6 3; }
+.light-wiring .lw-l-t { fill: #6d4c41; } .light-wiring .lw-n-t { fill: #1565c0; } .light-wiring .lw-pe-t { fill: #2e7d32; }
+.light-wiring .lw-pair { stroke: var(--text); stroke-width: 1.4; fill: none; } .light-wiring .lw-node { fill: #fff; stroke: #c62828; stroke-width: 2; } .light-wiring .lw-node-t { fill: #c62828; font-size: 11px; font-weight: 700; }

@@ -35,6 +35,15 @@ describe('Lichtplaner im Elektro-Modul', () => {
     expect(container.querySelector('[data-light-cuts]')!.textContent).toContain('4,5 m');
     expect(container.querySelectorAll('[data-light-feeds] tbody tr')).toHaveLength(3);
     expect(container.querySelector('[data-light-feeds]')!.textContent).toContain('Abschnitt 1 + 4');
+    const power = container.querySelector('[data-light-power]')!;
+    expect(power.textContent).toContain('Netzteil'); expect(power.textContent).toContain('≥ 207 W'); expect(power.textContent).toContain('Schalter');
+    expect(power.textContent).not.toContain('Dimmer');
+    expect(power.textContent).toContain('4,5 m · 2 × 2,5 mm² · 3,6 A'); // Zuleitung B: 1,5 mm² hätte 3,2 % – der Plan nimmt den größeren
+    expect(power.textContent).toContain('Abschnitt 4 · 4,5 m · 43 W');
+    fireEvent.click(screen.getByLabelText(/mit Dimmer/));
+    expect(container.querySelector('[data-light-power]')!.textContent).toContain('≥ 14,4 A');
+    const parts = container.querySelector('[data-light-parts]')!.textContent!;
+    expect(parts).toContain('LED-Streifen18 m'); expect(parts).toContain('Leitung zweiadrig 2 × 2,5 mm²9 m'); expect(parts).toContain('Eckverbinder2'); expect(parts).toContain('Dimmer');
     fireEvent.click(container.querySelector('[data-take-length]')!);
     expect((screen.getByLabelText('Gesamtlänge des Streifens') as HTMLInputElement).value).toBe('18');
   });

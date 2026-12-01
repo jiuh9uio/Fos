@@ -4,8 +4,8 @@ import { Card, Field, Notice, NumInput, SaveBar, Stat } from '../ui/components';
 
 export const LIGHT_MODULE = 'lichtplaner';
 type Target = 'decke' | 'wand' | 'boden';
-interface State extends LightInput { target: Target; walls: Wall[]; psuWall: Wall; psuOff: number }
-const DEFAULTS: State = { ...LIGHT_DEFAULTS, target: 'decke', walls: [], psuWall: 'oben', psuOff: 0 };
+interface State extends LightInput { target: Target; walls: Wall[]; psuWall: Wall; psuOff: number; dimmer: boolean; wallSwitch: boolean }
+const DEFAULTS: State = { ...LIGHT_DEFAULTS, target: 'decke', walls: [], psuWall: 'oben', psuOff: 0, dimmer: false, wallSwitch: true };
 const WALL_LABEL: Record<Wall, string> = { oben: 'Wand oben', rechts: 'Wand rechts', unten: 'Wand unten', links: 'Wand links' };
 const SEG_COLORS = ['#e8a400', '#1e88e5', '#43a047', '#d81b60', '#8e24aa', '#00897b'];
 const TARGET: Record<Target, { label: string; surface: string; dat: string; akk: string; back: string; text: string }> = {
@@ -94,6 +94,57 @@ function PlanView({ p, L, W }: { p: Layout; L: number; W: number }) {
       <text x={psu.x} y={psu.y + 5 * s} textAnchor="middle" fontSize={12 * s} className="lp-psu-t">N</text>
     </svg>
   );
+}
+
+const mm2 = (a: number) => `${String(a).replace('.', ',')} mm²`;
+/** Querschnitt je Zuleitung: der gewählte, wenn er reicht – sonst der kleinste passende. */
+const feedArea = (f: Layout['feeds'][number], chosen: number) => (f.minArea && f.minArea > chosen ? f.minArea : chosen);
+/** Stromplan aus dem Verlegeplan: Netz → Schalter → Netzteil → Dimmer → Verteilung → Zuleitungen → Abschnitte. */
+function PowerDiagram({ p, i }: { p: Layout; i: State }) {
+  const rows = p.feeds.map((f) => ({ f, segs: f.segs.map((nr) => p.segs[nr - 1]) }));
+  const rowH = 30, lines = rows.reduce((n, r) => n + r.segs.length, 0), H = Math.max(150, lines * rowH + rows.length * 14 + 50), mid = H / 2;
+  const cols = [{ id: 'netz', x: 6, w: 78 }, ...(i.wallSwitch ? [{ id: 'schalter', x: 0, w: 70 }] : []), { id: 'psu', x: 0, w: 96 }, ...(i.dimmer ? [{ id: 'dimmer', x: 0, w: 78 }] : []), { id: 'klemme', x: 0, w: 46 }];
+  cols.forEach((c, k) => { if (k > 0) c.x = cols[k - 1].x + cols[k - 1].w + 26; });
+  const col = (id: string) => cols.find((c) => c.id === id), last = cols[cols.length - 1], x0 = last.x + last.w, segX = x0 + 210, W = segX + 190;
+  let y = 30;
+  const placed = rows.map((r) => { const top = y; y += r.segs.length * rowH + 14; return { ...r, top, cy: top + (r.segs.length * rowH) / 2 }; });
+  const box = (id: string, title: string, sub: string[], cls = '') => { const c = col(id); if (!c) return null; return <g key={id}><rect x={c.x} y={mid - 34} width={c.w} height={68} rx={6} className={`lw-box ${cls}`} /><text x={c.x + c.w / 2} y={mid - 12} textAnchor="middle" className="lw-t">{title}</text>{sub.map((t, k) => <text key={t} x={c.x + c.w / 2} y={mid + 4 + k * 13} textAnchor="middle" className="lw-s">{t}</text>)}</g>; };
+  const link = (a: string, b: string, mains: boolean) => { const A = col(a), B = col(b); if (!A || !B) return null; return <g key={a + b}>{mains ? <><line x1={A.x + A.w} y1={mid - 8} x2={B.x} y2={mid - 8} className="lw-l" /><line x1={A.x + A.w} y1={mid + 2} x2={B.x} y2={mid + 2} className="lw-n" /><line x1={A.x + A.w} y1={mid + 12} x2={B.x} y2={mid + 12} className="lw-pe" /></> : <><line x1={A.x + A.w} y1={mid - 5} x2={B.x} y2={mid - 5} className="lw-plus" /><line x1={A.x + A.w} y1={mid + 5} x2={B.x} y2={mid + 5} className="lw-minus" /></>}</g>; };
+  const order = cols.map((c) => c.id);
+  return (
+    <svg className="light-wiring power" data-light-power viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Stromplan: Netzteil ${de(p.psuW, 0)} W, ${p.feeds.length} Zuleitung(en), ${p.segs.length} Abschnitt(e)`}>
+      <text x={6} y={14} className="lw-s"><tspan className="lw-l-t">━ L</tspan>  <tspan className="lw-n-t">━ N</tspan>  <tspan className="lw-pe-t">━ PE</tspan>   <tspan className="lw-plus-t">━ Plus (+)</tspan>  <tspan className="lw-minus-t">━ Minus (−)</tspan></text>
+      {order.slice(0, -1).map((id, k) => link(id, order[k + 1], order[k + 1] === 'schalter' || order[k + 1] === 'psu'))}
+      {box('netz', 'Netz', ['230 V ~', 'Stromkreis'], 'mains')}
+      {box('schalter', 'Schalter', ['schaltet L'], 'mains')}
+      {box('psu', 'Netzteil', [`${i.voltage} V DC`, `≥ ${de(p.psuW, 0)} W`])}
+      {box('dimmer', 'Dimmer', [`${i.voltage} V`, `≥ ${de(p.current, 1)} A`])}
+      {box('klemme', '+ / −', ['Verteil-', 'klemmen'])}
+      {placed.map(({ f, segs, top, cy }) => (
+        <g key={f.nr}>
+          <polyline points={`${x0},${mid - 5} ${x0 + 14},${mid - 5} ${x0 + 14},${cy - 4} ${segX - 26},${cy - 4}`} className="lw-plus" /><polyline points={`${x0},${mid + 5} ${x0 + 22},${mid + 5} ${x0 + 22},${cy + 4} ${segX - 26},${cy + 4}`} className="lw-minus" />
+          <text x={x0 + 34} y={cy - 9} className="lw-s"><tspan fontWeight="700">{String.fromCharCode(64 + f.nr)}</tspan> · {de(f.cable, 2)} m · 2 × {mm2(feedArea(f, i.area))}{f.current ? ` · ${de(f.current, 1)} A` : ''}</text>
+          <circle cx={segX - 26} cy={cy} r={9} className="lw-node" /><text x={segX - 26} y={cy + 4} textAnchor="middle" className="lw-node-t">{String.fromCharCode(64 + f.nr)}</text>
+          {segs.map((sg, k) => { const sy = top + k * rowH + rowH / 2; return <g key={sg.nr}><polyline points={`${segX - 17},${cy} ${segX - 8},${cy} ${segX - 8},${sy} ${segX},${sy}`} className="lw-pair" /><rect x={segX} y={sy - 10} width={180} height={20} rx={3} fill={SEG_COLORS[(sg.nr - 1) % SEG_COLORS.length]} fillOpacity={0.35} stroke={SEG_COLORS[(sg.nr - 1) % SEG_COLORS.length]} /><text x={segX + 90} y={sy + 4} textAnchor="middle" className="lw-s">Abschnitt {sg.nr} · {de(sg.length, 2)} m{Number.isFinite(i.wPerM) ? ` · ${de(sg.length * i.wPerM, 0)} W` : ''}</text></g>; })}
+        </g>
+      ))}
+    </svg>
+  );
+}
+/** Stückliste aus dem Verlegeplan. Leitungslängen je Querschnitt, ohne Zugabe. */
+export function partsList(p: Layout, i: Pick<State, 'voltage' | 'area' | 'dimmer' | 'wallSwitch'>): { what: string; qty: string; note: string }[] {
+  const byArea = new Map<number, number>();
+  for (const f of p.feeds) if (f.cable > 0) { const a = feedArea(f, i.area); byArea.set(a, (byArea.get(a) ?? 0) + f.cable); }
+  return [
+    { what: 'LED-Streifen', qty: `${de(p.stripTotal, 2)} m`, note: `${i.voltage} V, in ${p.segs.length} Abschnitt(en): ${p.segs.map((s) => `${de(s.length, 2)} m`).join(' · ')}` },
+    ...(Number.isFinite(p.psuW) ? [{ what: 'Netzteil', qty: '1', note: `${i.voltage} V Gleichspannung (Konstantspannung), mindestens ${de(p.psuW, 0)} W` }] : []),
+    ...(i.dimmer ? [{ what: 'Dimmer / Steuergerät', qty: '1', note: `für ${i.voltage} V${Number.isFinite(p.current) ? `, mindestens ${de(p.current, 1)} A` : ''} – passend zum Streifen (Datenblatt)` }] : []),
+    ...[...byArea.entries()].sort((a, b) => a[0] - b[0]).map(([a, len]) => ({ what: `Leitung zweiadrig 2 × ${mm2(a)}`, qty: `${de(len, 2)} m`, note: 'Wandstrecke ohne Zugabe' })),
+    { what: 'Verteilklemmen (Plus und Minus)', qty: '2', note: `je mindestens ${p.feeds.length + 1} Anschlüsse` },
+    { what: 'Anschlüsse am Streifen', qty: String(p.segs.length), note: 'Einspeise-Verbinder oder Lötstelle je Abschnitt' },
+    ...(p.corners ? [{ what: 'Eckverbinder', qty: String(p.corners), note: 'oder kurzes Kabelstück über die Ecke löten' }] : []),
+    ...(i.wallSwitch ? [{ what: 'Schalter (230-V-Seite)', qty: '1', note: 'Einbau durch die Elektrofachkraft' }] : []),
+  ];
 }
 
 /** Lichtplaner: indirektes Licht mit LED-Streifen – Abstrahlung, Helligkeit, Netzteil, Einspeisung, Anschluss. */
@@ -204,6 +255,12 @@ export function ElektroLight() {
             <div className="table-wrap"><table className="list" data-light-feeds><thead><tr><th>Punkt</th><th>Leitungslänge</th><th>versorgt</th><th>Strom</th><th>Spannungsfall bei {String(i.area).replace('.', ',')} mm²</th><th>mindestens</th></tr></thead><tbody>{plan.feeds.map((f) => <tr key={f.nr}><td>{String.fromCharCode(64 + f.nr)}</td><td>{de(f.cable, 2)} m</td><td>Abschnitt {f.segs.join(' + ')}</td><td>{f.current ? `${de(f.current, 2)} A` : '–'}</td><td className={Number.isFinite(f.dropPct) ? (f.dropOk ? 'good' : 'bad') : ''}>{Number.isFinite(f.dropPct) ? `${de(f.dropPct)} % – ${f.dropOk ? 'in Ordnung' : 'zu hoch'}` : '–'}</td><td>{f.minArea ? `${String(f.minArea).replace('.', ',')} mm²` : f.current ? 'Netzteil näher setzen' : '–'}</td></tr>)}</tbody></table></div>
             {!Number.isFinite(plan.power) && <Notice>Für Strom und Spannungsfall fehlt die Leistung je Meter (Schritt 2).</Notice>}
             {plan.feeds.some((f) => Number.isFinite(f.dropPct) && !f.dropOk) && <Notice kind="warn">Mindestens eine Zuleitung ist zu lang oder zu dünn. Dickeren Querschnitt laut Tabelle nehmen, das Netzteil mittiger setzen oder ein zweites Netzteil für die entfernten Abschnitte vorsehen.</Notice>}
+            <h3 className="sub-h">Stromplan</h3>
+            <p className="row-actions no-print"><label className="check"><input type="checkbox" checked={!!i.wallSwitch} onChange={(ev) => patch({ wallSwitch: ev.target.checked })} /> mit Schalter vor dem Netzteil</label><label className="check"><input type="checkbox" checked={!!i.dimmer} onChange={(ev) => patch({ dimmer: ev.target.checked })} /> mit Dimmer hinter dem Netzteil</label></p>
+            <div className="table-wrap"><PowerDiagram p={plan} i={i} /></div>
+            <p className="small muted">Links die 230-V-Seite (L, N, PE) bis zum Netzteil – sie gehört in die Hand der Elektrofachkraft, ebenso die Absicherung des Stromkreises. Ob das Netzteil einen Schutzleiter braucht, steht auf seinem Typenschild. Rechts die {i.voltage}-V-Seite: Von den Verteilklemmen geht je eine zweiadrige Leitung zu jedem Einspeisepunkt.{plan.feeds.some((f) => f.minArea > i.area) ? ' Wo der gewählte Querschnitt nicht reicht, steht im Plan bereits der größere.' : ''}</p>
+            <h3 className="sub-h">Stückliste</h3>
+            <div className="table-wrap"><table className="list" data-light-parts><thead><tr><th>Teil</th><th>Menge</th><th>Hinweis</th></tr></thead><tbody>{partsList(plan, i).map((r) => <tr key={r.what}><td>{r.what}</td><td>{r.qty}</td><td className="small">{r.note}</td></tr>)}</tbody></table></div>
             <ul className="hint-list">
               <li>Leitungslängen sind reine Wandstrecken. Für Anschlüsse, Höhenversatz und Reserve je Leitung etwas zugeben.</li>
               <li>Teilen sich zwei Abschnitte einen Punkt, gehen von dort beide Streifenenden ab (Einspeisung in der Mitte).</li>
