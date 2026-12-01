@@ -1875,3 +1875,17 @@ a.flow-row:hover, button.flow-row:hover { border-color: var(--border); backgroun
 .print-dialog .print-go { width: auto; flex: 1 1 220px; }
 .editor-add select, .card-actions select { width: auto; max-width: 16rem; min-height: 40px; }
 .service-shot { max-width: min(100%, 420px); border: 1px solid var(--border); background: #fff; margin-top: 0.3rem; }
+
+/* ── Lichtplaner ── */
+.light-section { width: 100%; max-width: 620px; max-height: 340px; display: block; margin: 0.6rem auto; background: #1d2530; border-radius: 10px; }
+.light-section .ls-solid { fill: #8a94a3; } .light-section .ls-part { fill: #c9b28a; } .light-section .ls-led { fill: #fff; stroke: #f5c542; }
+.light-section .ls-cone { fill: rgba(255, 214, 102, 0.28); } .light-section .ls-lit { stroke: #ffd666; stroke-linecap: round; }
+.light-section .ls-dim { stroke: #dfe6ee; stroke-dasharray: 3 2; } .light-section .ls-text { fill: #f1f4f8; }
+.light-wiring { width: 100%; max-width: 640px; display: block; margin: 0.4rem 0 0.8rem; }
+.light-wiring .lw-box { fill: var(--surface-2); stroke: var(--text); stroke-width: 1.4; } .light-wiring .lw-box.dashed { stroke-dasharray: 5 3; }
+.light-wiring .lw-strip { fill: #ffe9a8; stroke: #b98a00; } .light-wiring .lw-t { font-size: 12px; font-weight: 600; fill: var(--text); } .light-wiring .lw-s { font-size: 10px; fill: var(--text); }
+.light-wiring .lw-strip + .lw-s { fill: #3b2f00; }
+.light-wiring .lw-plus { stroke: #c62828; stroke-width: 2; fill: none; } .light-wiring .lw-minus { stroke: #1565c0; stroke-width: 2; fill: none; }
+.light-wiring .lw-plus-t { fill: #c62828; } .light-wiring .lw-minus-t { fill: #1565c0; }
+.hint-list { margin: 0.5rem 0; padding-left: 1.2rem; display: grid; gap: 0.3rem; }
+.guide-steps { padding-left: 1.3rem; display: grid; gap: 0.45rem; }

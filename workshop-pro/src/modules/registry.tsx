@@ -129,6 +129,7 @@ export const SAVED_ROUTES: Record<string, { path: string; label: string }> = {
   metall: { path: '/metall', label: 'Metall & Mechanik' },
   kalkulation: { path: '/kalkulation', label: 'Kalkulation' },
   leitung: { path: '/elektro?reiter=leitung', label: 'Leitungsdimensionierung' },
+  lichtplaner: { path: '/elektro?reiter=licht', label: 'Lichtplaner' },
   verbindungen: { path: '/holzverbindungen', label: 'Holzverbindung' },
   unterkonstruktion: { path: '/unterkonstruktion', label: 'Unterkonstruktion' },
   profilbiegen: { path: '/profil-biegen', label: 'Profil biegen' },

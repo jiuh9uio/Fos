@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.113.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.114.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -608,3 +608,12 @@ Schrauben-Etiketten bleiben, wo sie sind (eigene Bogenlogik) und sind vom Druckm
 - Adapter `brother-win` (USB): dieselben Daten als RAW über den Windows-Spooler, ohne Rückmeldung.
 - Kern: `sendTcp` kann Binärdaten senden und nach dem Senden zuhören (`listenMs`); IPC `b64`.
 - **Nicht erprobt:** an echten Druckern. Nicht enthalten: P-touch/TD (andere Befehlsvariante), b-PAC, 600 dpi, Rot-Druck, Bluetooth.
+
+## 0.114.0 – Lichtplaner für LED-Streifen (12/24 V) im Elektro-Modul
+
+- Neuer Reiter **Lichtplaner** (`/elektro?reiter=licht`, `modules/ElektroLight.tsx`, Rechenkern `calc/lightPlan.ts` mit Tests). Kein neues Modul – gehört zu Elektro.
+- **Abstrahlung:** maßstäblicher Schnitt durch Voute/Möbelkante/Sockel mit Lichtkegel; Breite des Lichtbands, Anteil auf der Rückwand, Wirkung der Blende (Strahlengeometrie aus Abstrahlwinkel und Abständen).
+- **Elektrik:** Leistung, Strom, Netzteil mit Reserve, Zahl der einzeln einzuspeisenden Abschnitte (aus „größte Länge je Einspeisung“ laut Datenblatt), Spannungsfall der Zuleitung (κ Kupfer 56), kleinster passender Querschnitt, größte Zuleitungslänge; Anschlussplan als Zeichnung und Schritt-für-Schritt-Liste.
+- **Helligkeit:** grobe Schätzung (Lichtstrom × Anteil aus der Voute × Reflexionsgrad ÷ Raumfläche), ausdrücklich als Schätzung.
+- **Richtwerte, als solche gekennzeichnet und änderbar:** Reserve 20 %, Spannungsfall 3 %, Anteil aus der Voute 60 %, Reflexionsgrade, Faustregel Lichtpunkte, Einordnung in Lux. Streifenwerte (W/m, lm/m, Winkel, Länge je Einspeisung) trägt der Nutzer vom Datenblatt ein; ohne sie wird nichts gerechnet.
+- Hinweis im Programm: 230-V-Seite nur durch die Elektrofachkraft.

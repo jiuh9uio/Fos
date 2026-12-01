@@ -224,7 +224,7 @@ export const PROJECT_SCOPED = new Set([
   'elektro',
   'zuschnitt-platte', 'zuschnitt-leiste', 'bohren', 'trockenbau', 'boden-planer', 'gewinde', 'schrauben', 'fraesen', 'saegen', 'geometrie',
   'moebelbau', 'moebelbau-detail', 'moebelbau-einkauf', 'boden', 'haustechnik', 'bau', 'metall', 'kalkulation', 'leitung', 'verbindungen',
-  'unterkonstruktion', 'profilbiegen', 'klemmen', 'duebel-berater', 'moebelbau-zuschnitt-sync',
+  'unterkonstruktion', 'profilbiegen', 'klemmen', 'lichtplaner', 'duebel-berater', 'moebelbau-zuschnitt-sync',
 ]);
 /** Projekt, zu dem der Stand eines Moduls gerade gehört (null = allgemein). */
 export const draftScope = (moduleId: string, projectId = settingsStore.get().activeProjectId): string | null =>
