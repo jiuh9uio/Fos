@@ -57,3 +57,32 @@ describe('Modul Messen', () => {
     expect((getByLabelText('Raumhöhe') as HTMLInputElement).value).toBe('2500');
   });
 });
+
+import BattenPage from '../modules/BattenPage';
+import DrywallPage from '../modules/DrywallPage';
+import { saveMeasurement } from '../store/measurements';
+import { emptyMeasurement } from '../calc/measure';
+
+describe('Aus Aufmaß übernehmen – direkt im Rechner', () => {
+  it('Unterkonstruktion zeigt nur Wand-Aufmaße und übernimmt Maße samt Öffnung an gemessener Stelle', () => {
+    saveMeasurement({ ...emptyMeasurement('wand'), name: 'Küche Nord', a: 4000, b: 2500, openings: [{ id: 'f', kind: 'fenster', w: 1200, h: 1300, count: 1, x: 600, y: 950 }] });
+    saveMeasurement({ ...emptyMeasurement('boden'), name: 'Küche Boden', a: 4000, b: 3000 });
+    const { container } = render(<MemoryRouter><BattenPage /></MemoryRouter>);
+    const picker = container.querySelector('[data-measure-picker]')!;
+    expect(picker.textContent).toContain('Küche Nord'); expect(picker.textContent).not.toContain('Küche Boden');
+    fireEvent.click(picker.querySelector('[data-take]')!);
+    expect(picker.querySelector('[data-measure-taken]')!.textContent).toContain('Küche Nord');
+    const d = readDraft<{ walls: { name: string; width: number; openings: { x: number; y: number }[] }[] }>('unterkonstruktion', { walls: [] });
+    expect(d.walls.find((w) => w.name === 'Küche Nord')).toMatchObject({ width: 4000, openings: [{ x: 600, y: 950 }] });
+    // die Seite zeigt die übernommene Wand sofort
+    expect(container.textContent).toContain('Küche Nord');
+  });
+  it('Trockenbau: Wand als Wand, Boden als Decke – nie umgekehrt', () => {
+    const w = saveMeasurement({ ...emptyMeasurement('wand'), name: 'Flur', a: 3200, b: 2500 });
+    const b = saveMeasurement({ ...emptyMeasurement('boden'), name: 'Bad', a: 2400, b: 1800 });
+    const { container } = render(<MemoryRouter><DrywallPage /></MemoryRouter>);
+    expect([...container.querySelectorAll('[data-take]')].map((x) => x.getAttribute('data-take')).sort()).toEqual([`${b.id}:abhaengen`, `${w.id}:trennwand`].sort());
+    fireEvent.click(container.querySelector(`[data-take="${b.id}:abhaengen"]`)!);
+    expect(readDraft<{ elements: { kind: string; length: number; width?: number }[] }>('trockenbau', { elements: [] }).elements.at(-1)).toMatchObject({ kind: 'decke', length: 2400, width: 1800 });
+  });
+});

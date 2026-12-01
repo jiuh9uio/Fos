@@ -77,3 +77,17 @@ describe('Messen: Werte übertragen – nur in passende Rechner', () => {
     expect(tp.values.tapete).toEqual({ u: 14.7, h: 2.5 });
   });
 });
+
+describe('Messen: Lage von Türen und Fenstern', () => {
+  it('gemessene Lage kommt in der Unterkonstruktion an; ohne Lage nebeneinander', () => {
+    const w = mk({ kind: 'wand', name: 'Küche Nord', a: 4000, b: 2500, openings: [{ id: 't', kind: 'tuer', w: 900, h: 2100, count: 1, x: 2800 }, { id: 'f', kind: 'fenster', w: 1200, h: 1300, count: 1, x: 600, y: 950 }] });
+    const d = transferDrafts(w, 'verkleiden', none)[0][1] as { walls: { name: string; openings: { kind: string; x: number; y: number }[] }[] };
+    expect(d.walls.find((x) => x.name === 'Küche Nord')!.openings).toMatchObject([{ kind: 'tuer', x: 2800, y: 0 }, { kind: 'fenster', x: 600, y: 950 }]);
+    const ohne = transferDrafts({ ...w, openings: w.openings.map(({ x: _x, y: _y, ...o }) => o) }, 'verkleiden', none)[0][1] as typeof d;
+    expect(ohne.walls.find((x) => x.name === 'Küche Nord')!.openings).toMatchObject([{ x: 300, y: 0 }, { x: 1500, y: 900 }]);
+  });
+  it('Öffnung außerhalb der Wand wird gemeldet', () => {
+    expect(measureError(mk({ kind: 'wand', a: 3000, b: 2500, openings: [{ id: 't', kind: 'tuer', w: 900, h: 2100, count: 1, x: 2500 }] }))).toMatch(/außerhalb der Wand/);
+    expect(measureError(mk({ kind: 'wand', a: 3000, b: 2500, openings: [{ id: 'f', kind: 'fenster', w: 900, h: 1300, count: 1, x: 500, y: 1400 }] }))).toMatch(/Wandhöhe/);
+  });
+});

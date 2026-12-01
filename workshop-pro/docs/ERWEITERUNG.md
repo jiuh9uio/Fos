@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.108.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.109.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -556,3 +556,9 @@ Orientiert am Funktionsumfang verbreiteter OBD-Apps, soweit er über die **genor
 - **Werte übertragen in …**: nur passende Rechner – Wand → Unterkonstruktion, Trockenbau-Wand, Farbe, Wandfliesen, Tapete · Boden → Bodenplaner, Terrasse, Trockenbau-Decke, Bodenbeschichtung, Sockel · Raum → alles vom Boden plus Wände/Decke streichen und tapezieren. Eine Wand lässt sich nicht in einen Boden-Rechner übertragen (auch in der Logik gesperrt). Der bisherige Stand des Zielrechners wird gesichert (`replaceDraft`); die Übergabe nutzt `draftsFor` des Projekt-Assistenten.
 - **Drucken**: Jede Modulseite hat im Kopf einen Knopf „Seite drucken“ – damit sind alle Pläne druckbar, auch dort, wo es bisher keinen eigenen Knopf gab (Unterkonstruktion, Korpus, Holzverbindungen, Profil biegen, Bohren, Fräsen, Elektro …). Bedienelemente werden beim Druck ausgeblendet.
 - Startseite: „Wand, Boden oder Raum messen“ steht jetzt unter „Boden, Wand & Decke“ (ersetzt dort den Verweis auf den Dübel-Berater, der unter „Bohren & Fräsen“ bleibt).
+
+## 0.109.0 – Messen nahtlos: Lage der Öffnungen, „Aus Aufmaß übernehmen“ im Rechner
+
+- **Lage von Türen und Fenstern** im Wand-Aufmaß („von links“, „vom Boden“), auch geführt gemessen (Tür/Fenster mit Laser). Die Skizze zeigt die echte Lage; bei der Übergabe an die Unterkonstruktion sitzen die Öffnungen an der gemessenen Stelle. Öffnungen außerhalb der Wand werden gemeldet.
+- **„Aus Aufmaß übernehmen“** (`MeasurePicker`) direkt in Unterkonstruktion (Wand), Trockenbau (Wand als Wand, Boden/Raum als Decke) und Boden & Terrasse (Bodenplaner, Terrasse): zeigt nur passende gespeicherte Aufmaße, trägt sie ohne Seitenwechsel ein, sichert vorher den bisherigen Stand.
+- Fahrzeug-Diagnose: Hinweis ergänzt, dass USB-Adapter gemeint sind und klassische Bluetooth-Adapter über den in Windows gekoppelten COM-Anschluss gehen; Bluetooth LE nicht.

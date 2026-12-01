@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { MeasurePicker } from './MeasurePicker';
 import { PositionList } from '../ui/PositionList';
 import { ChevronRight, Plus, Printer, Trash2 } from 'lucide-react';
 import { drywall, DRYWALL_DEFAULTS, type CeilingElement, type DryElement, type DrySettings, type ElementResult, type WallElement } from '../calc/drywall';
@@ -99,6 +100,7 @@ export default function DrywallPage() {
   return (
     <>
       <PageHeader moduleId={DRYWALL_MODULE} title="Trockenbau" subtitle="Wände und Decken eingeben, Einkaufsliste mit Platten, Profilen, Schrauben, Dübeln und Spachtel erhalten" />
+      <MeasurePicker options={[{ targetId: 'trennwand', kinds: ['wand'], label: 'Als Wand übernehmen' }, { targetId: 'abhaengen', kinds: ['boden', 'raum'], label: 'Als Decke übernehmen' }]} />
 
       <Card className="no-print">
         {choosing ? (

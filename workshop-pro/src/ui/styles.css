@@ -1835,3 +1835,4 @@ a.flow-row:hover, button.flow-row:hover { border-color: var(--border); backgroun
 .measure-sketch rect { fill: var(--surface); stroke: var(--text); stroke-width: 1.5px; vector-effect: non-scaling-stroke; stroke-dasharray: 6 4; }
 .measure-sketch text { fill: var(--text); }
 .part-tile.on { border-color: var(--accent); background: var(--accent-bg); }
+.measure-picker { margin: 0 0 1rem; } .measure-picker summary { display: flex; align-items: center; gap: 0.4rem; }

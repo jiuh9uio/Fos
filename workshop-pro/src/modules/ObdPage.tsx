@@ -222,6 +222,7 @@ export default function ObdPage({ port: testPort }: { port?: SerialPortLike }) {
               <li>Zündung einschalten (Stufe 2) – der Motor muss nicht laufen.</li>
               <li>„Verbinden und prüfen“ drücken.</li>
             </ol>
+            <p className="small muted">Gedacht für <strong>USB-Adapter</strong> (ELM327 mit USB-Kabel). Ein Bluetooth-Adapter der klassischen Art geht auch, wenn du ihn vorher in Windows koppelst – Windows legt dafür einen COM-Anschluss an, den du hier auswählst. Reine Bluetooth-LE-Adapter (viele „für iPhone“) werden nicht unterstützt.</p>
             <p><button type="button" className="btn primary" data-obd-connect disabled={state === 'verbinde'} onClick={() => void connect()}><Plug size={16} /> {state === 'verbinde' ? 'Verbinde und lese … (bis zu 30 Sekunden)' : 'Verbinden und prüfen'}</button></p>
             {ports.length > 1 && <Field label="Anschluss des Adapters" help="Danach noch einmal „Verbinden und prüfen“ drücken."><select aria-label="Anschluss des Adapters" defaultValue="" onChange={(e) => { void desk()?.serialWant?.(e.target.value); }}><option value="">– automatisch –</option>{ports.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>}
           </>
