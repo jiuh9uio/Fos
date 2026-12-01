@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Bluetooth, BluetoothOff, Eraser, Plus, Radio, Send, Trash2 } from 'lucide-react';
 import { Card, Field, Notice } from './components';
-import { cancelLineSearch, chooseLineDevice, clearLineLog, connectLine, disconnectLine, fullUuid, LABELS, lineState, lineStore, lineSupported, onLine, parseHex, removeCommand, runCommand, saveCommand, sendLine, shortUuid, toHex, useLineSetup, validUuid, type LineState } from './lineLaser';
+import { cancelLineSearch, chooseLineDevice, clearLineLog, connectLine, disconnectLine, fullUuid, LABELS, lineState, lineStore, lineSupported, onLine, parseHex, removeCommand, runCommand, saveCommand, sendLine, shortUuid, toHex, useLineSetup, validUuid, type LineState } from './lineLaserLink';
 
 export function useLine(): LineState {
   const [s, setS] = useState(lineState());

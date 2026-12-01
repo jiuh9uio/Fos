@@ -25,5 +25,6 @@ export default defineConfig({
       workbox: { globPatterns: ['**/*.{js,css,html,svg,woff2,jpg}'] },
     }),
   ],
-  test: { environment: 'jsdom', include: ['src/**/*.test.{ts,tsx}'] },
+  test: { environment: 'jsdom', include: ['src/**/*.test.{ts,tsx}'], // der Windows-Build-Rechner bei GitHub ist deutlich langsamer
+    testTimeout: 20000 },
 });

@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react
 import { MemoryRouter } from 'react-router-dom';
 import LaserPage from '../modules/LaserPage';
 import { LineLaserBar } from '../ui/LineLaser';
-import { COMMON_SERVICES, connectLine, fullUuid, lineState, lineStore, parseHex, resetLineForTest, shortUuid, toHex, validUuid } from '../ui/lineLaser';
+import { COMMON_SERVICES, connectLine, fullUuid, lineState, lineStore, parseHex, resetLineForTest, shortUuid, toHex, validUuid } from '../ui/lineLaserLink';
 
 afterEach(() => { cleanup(); localStorage.clear(); resetLineForTest(); lineStore.set({ commands: [], extraServices: [], enabled: true }); delete (navigator as unknown as { bluetooth?: unknown }).bluetooth; });
 
