@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const dist = process.argv[2] ? join(process.cwd(), process.argv[2]) : join(root, 'dist');
@@ -21,5 +22,7 @@ const walk = (dir) => {
   }
 };
 walk(dist);
-writeFileSync(join(dist, 'update.json'), JSON.stringify({ format: 'workshop-pro-update', version, files }, null, 1));
+// Fingerabdruck der Programmhülle: Das Programm erkennt daran, ob eine neue Version auch eine neue .exe braucht.
+const shellHash = createRequire(import.meta.url)('../electron/update-core.cjs').shellHash(join(root, 'electron'));
+writeFileSync(join(dist, 'update.json'), JSON.stringify({ format: 'workshop-pro-update', version, shellHash, files }, null, 1));
 console.log(`update.json: Version ${version}, ${files.length} Dateien`);

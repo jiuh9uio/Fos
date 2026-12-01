@@ -35,6 +35,8 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run dist:win
+      # Update-Paket (rund 2 MB, alle App-Dateien) – zum Einspielen ohne die ganze Exe
+      - run: npm run update-paket
       # Release je Version: nur wenn es den Tag v<Version> noch nicht gibt
       - name: Release-Notizen aus docs/ERWEITERUNG.md
         id: ver
@@ -42,7 +44,7 @@ jobs:
         run: |
           VER=$(node -p "require('./package.json').version")
           echo "version=$VER" >> "$GITHUB_OUTPUT"
-          node -e "const t=require('fs').readFileSync('docs/ERWEITERUNG.md','utf8'); const i=t.indexOf('## '+process.argv[1]); let s=i<0?'':t.slice(i); const j=s.indexOf('\n## ',3); if(j>0) s=s.slice(0,j); s=s.replace(/^## .*\n/,''); require('fs').writeFileSync('release-notes.md', (s.trim()||'Neue Version.')+'\n\n---\nDownload: FacilityOS-'+process.argv[1]+'.exe starten (keine Installation nötig). Für automatische Updates einmal „Update einrichten.bat“ neben die Exe legen und doppelklicken.\n')" "$VER"
+          node -e "const t=require('fs').readFileSync('docs/ERWEITERUNG.md','utf8'); const i=t.indexOf('## '+process.argv[1]); let s=i<0?'':t.slice(i); const j=s.indexOf('\n## ',3); if(j>0) s=s.slice(0,j); s=s.replace(/^## .*\n/,''); require('fs').writeFileSync('release-notes.md', (s.trim()||'Neue Version.')+'\n\n---\nDownload: FacilityOS-'+process.argv[1]+'.exe starten (keine Installation nötig). Wer FacilityOS schon hat, braucht nur FacilityOS-Update-'+process.argv[1]+'.fosupdate (rund 2 MB): in den Programmordner oder nach „Downloads“ legen und FacilityOS starten. Für automatische Updates einmal „Update einrichten.bat“ neben die Exe legen und doppelklicken.\n')" "$VER"
       - name: GitHub-Release anlegen (nur bei neuer Version)
         shell: bash
         env:
@@ -54,7 +56,7 @@ jobs:
           else
             # Prüfsumme für das Programm-Update der App (wie beim PMS)
             (cd release && sha256sum "FacilityOS-$VER.exe" > "FacilityOS-$VER.exe.sha256")
-            gh release create "v$VER" "release/FacilityOS-$VER.exe" "release/FacilityOS-$VER.exe.sha256" "scripts/windows/Update einrichten.bat" --title "FacilityOS $VER" --notes-file release-notes.md --target "$GITHUB_SHA" --latest
+            gh release create "v$VER" "release/FacilityOS-$VER.exe" "release/FacilityOS-$VER.exe.sha256" "release/FacilityOS-Update-$VER.fosupdate" "scripts/windows/Update einrichten.bat" --title "FacilityOS $VER" --notes-file release-notes.md --target "$GITHUB_SHA" --latest
           fi
       # Öffentliches Update-Repository (nur fertige Programmdateien, kein Quellcode): daraus holt die App ihre Updates
       # ohne Zugriffsschlüssel. Braucht das Secret UPDATES_TOKEN (Schreibrecht „Contents“ nur für workshop-pro-updates).
@@ -82,7 +84,7 @@ jobs:
             echo "Öffentliches Release v$VER gibt es schon."
           else
             (cd release && sha256sum "FacilityOS-$VER.exe" > "FacilityOS-$VER.exe.sha256")
-            gh release create "v$VER" "release/FacilityOS-$VER.exe" "release/FacilityOS-$VER.exe.sha256" "scripts/windows/Update einrichten.bat" --repo jiuh9uio/workshop-pro-updates --title "FacilityOS $VER" --notes-file release-notes.md --target main --latest
+            gh release create "v$VER" "release/FacilityOS-$VER.exe" "release/FacilityOS-$VER.exe.sha256" "release/FacilityOS-Update-$VER.fosupdate" "scripts/windows/Update einrichten.bat" --repo jiuh9uio/workshop-pro-updates --title "FacilityOS $VER" --notes-file release-notes.md --target main --latest
           fi
       # Speicher freihalten: ältere Build-Dateien löschen – danach liegt nur der neueste Build bereit
       - name: Alte Build-Dateien löschen

@@ -271,9 +271,65 @@ async function checkUpdate(url, token) {
   const cur = active();
   if (core.compareVersions(manifest.version, cur.version) <= 0) return { status: 'aktuell', version: cur.version };
   fs.mkdirSync(contentDir(), { recursive: true });
-  await core.installContent({ base, manifest, contentDir: contentDir(), fetchBytes });
-  return { status: 'bereit', version: manifest.version };
+  const stats = {};
+  await core.installContent({ base, manifest, contentDir: contentDir(), fetchBytes, reuse: core.localIndex(cur.dir), stats });
+  return { status: 'bereit', version: manifest.version, loaded: stats.loaded, reused: stats.reused, bytes: stats.bytes, shellNeu: shellChanged(manifest.shellHash) };
 }
+// Fingerabdruck der eigenen Programmhülle – unterscheidet sich der eines Updates, braucht es für alles die neue .exe
+let ownShell = null;
+const shellChanged = (h) => { try { ownShell ??= core.shellHash(__dirname); } catch { ownShell = ''; } return typeof h === 'string' && /^[0-9a-f]{64}$/.test(h) && !!ownShell && h !== ownShell; };
+
+// Update-Paket (.fosupdate): eine Datei mit allen App-Dateien, ohne Internet einzuspielen.
+// Gelesen und vollständig geprüft wird im Hauptprozess; die Oberfläche bekommt nur eine Zusammenfassung.
+let pendingPkg = null;
+const pkgSummary = (pkg, file, where) => {
+  const cur = active();
+  return { version: pkg.version, current: cur.version, newer: core.compareVersions(pkg.version, cur.version) > 0, files: pkg.manifest.files.length, size: pkg.size, created: pkg.created, name: path.basename(file), where, shellNeu: shellChanged(pkg.shellHash) };
+};
+const readPkgFile = (file) => {
+  const st = fs.statSync(file);
+  if (!st.isFile() || st.size > 64 * 1024 * 1024) throw new Error('Die Datei ist zu groß für ein Update-Paket.');
+  return core.readPackage(fs.readFileSync(file));
+};
+ipcMain.handle('update-package-open', async (event) => {
+  if (!fromApp(event)) return { error: 'Ungültige Anfrage.' };
+  const r = await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender), { title: 'Update-Paket öffnen', filters: [{ name: 'FacilityOS-Update', extensions: ['fosupdate'] }], properties: ['openFile'] });
+  if (r.canceled || !r.filePaths[0]) return { canceled: true };
+  try { const pkg = readPkgFile(r.filePaths[0]); pendingPkg = pkg; return pkgSummary(pkg, r.filePaths[0], 'gewählt'); } catch (e) { pendingPkg = null; return { error: e instanceof Error ? e.message : 'Fehler' }; }
+});
+// Beim Start: liegt ein neueres Paket im Programmordner oder in „Downloads“? Dann anbieten (nicht ohne Nachfrage einspielen).
+ipcMain.handle('update-package-find', (event) => {
+  if (!fromApp(event)) return null;
+  const dirs = [[process.env.PORTABLE_EXECUTABLE_DIR, 'Programmordner'], [app.getPath('downloads'), 'Downloads']].filter((d) => d[0]);
+  let best = null;
+  for (const [dir, where] of dirs) {
+    let names = [];
+    try { names = fs.readdirSync(dir).filter((n) => n.toLowerCase().endsWith('.fosupdate')).slice(0, 20); } catch { continue; }
+    for (const n of names) {
+      const file = path.join(dir, n);
+      // nach dem Dateinamen vorsortieren: ältere Pakete gar nicht erst öffnen
+      const named = /(\d+\.\d+\.\d+)\.fosupdate$/i.exec(n);
+      if (named && core.compareVersions(named[1], active().version) <= 0) continue;
+      try { const pkg = readPkgFile(file); if (core.compareVersions(pkg.version, active().version) > 0 && (!best || core.compareVersions(pkg.version, best.pkg.version) > 0)) best = { pkg, file, where }; } catch { /* keine gültige Datei – übergehen */ }
+    }
+  }
+  if (!best) return null;
+  pendingPkg = best.pkg;
+  return pkgSummary(best.pkg, best.file, best.where);
+});
+ipcMain.handle('update-package-install', async (event) => {
+  if (!fromApp(event)) return { status: 'fehler', message: 'Ungültige Anfrage.' };
+  const pkg = pendingPkg;
+  if (!pkg) return { status: 'fehler', message: 'Kein Update-Paket geöffnet.' };
+  const cur = active();
+  if (core.compareVersions(pkg.version, cur.version) <= 0) return { status: 'aktuell', version: cur.version, message: `Das Paket (Version ${pkg.version}) ist nicht neuer als der eingespielte Stand.` };
+  try {
+    fs.mkdirSync(contentDir(), { recursive: true });
+    await core.installPackage({ pkg, contentDir: contentDir(), reuse: core.localIndex(cur.dir) });
+    pendingPkg = null;
+    return { status: 'bereit', version: pkg.version, shellNeu: shellChanged(pkg.shellHash) };
+  } catch (e) { return { status: 'fehler', message: e instanceof Error ? e.message : 'Fehler' }; }
+});
 // Einrichtung aus „Update einrichten.bat“: Datei im Benutzerprofil (oder neben der Exe) einmalig übernehmen und löschen.
 // Festool-Geräte: Bluetooth-Werbung unter Windows passiv mithören (PowerShell + WinRT), nichts senden
 let ftProc = null;

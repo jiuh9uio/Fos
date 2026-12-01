@@ -1,0 +1,44 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+
+afterEach(() => { cleanup(); localStorage.clear(); vi.resetModules(); delete (window as unknown as { workshopDesktop?: unknown }).workshopDesktop; });
+const desk = (x: Record<string, unknown>) => { (window as unknown as { workshopDesktop: unknown }).workshopDesktop = { checkUpdate: vi.fn().mockResolvedValue({ status: 'aktuell' }), applyUpdate: vi.fn(), updateInfo: vi.fn().mockResolvedValue(null), resetUpdate: vi.fn(), ...x }; };
+
+describe('Update-Paket (Oberfläche)', () => {
+  it('Einstellungen: Paket öffnen, Zusammenfassung, einspielen, neu laden', async () => {
+    const applyUpdate = vi.fn();
+    const updatePackageInstall = vi.fn().mockResolvedValue({ status: 'bereit', version: '0.118.0' });
+    desk({ applyUpdate, updatePackageOpen: vi.fn().mockResolvedValue({ version: '0.118.0', current: '0.117.0', newer: true, files: 165, size: 2_100_000, name: 'FacilityOS-Update-0.118.0.fosupdate', shellNeu: true }), updatePackageInstall });
+    const { PackagePanel } = await import('../ui/DesktopUpdate');
+    const v = render(<PackagePanel />);
+    fireEvent.click(v.container.querySelector('[data-open-package]')!);
+    await waitFor(() => expect(v.container.querySelector('[data-package-info]')).toBeTruthy());
+    expect(v.container.textContent).toContain('Version 0.118.0, 165 Dateien, 2,1 MB');
+    expect(v.container.textContent).toContain('neue Programmdatei (.exe)');
+    fireEvent.click(v.container.querySelector('[data-install-package]')!);
+    await waitFor(() => expect(v.container.textContent).toContain('Version 0.118.0 ist eingespielt'));
+    fireEvent.click(v.getByText('Jetzt neu laden'));
+    expect(applyUpdate).toHaveBeenCalledTimes(1);
+  });
+  it('älteres Paket: kein Einspielen-Knopf; Fehler werden angezeigt', async () => {
+    desk({ updatePackageOpen: vi.fn().mockResolvedValueOnce({ version: '0.100.0', current: '0.117.0', newer: false, files: 3, size: 100, name: 'alt.fosupdate' }).mockResolvedValueOnce({ error: 'Das ist keine gültige FacilityOS-Update-Datei (Kennung fehlt).' }), updatePackageInstall: vi.fn() });
+    const { PackagePanel } = await import('../ui/DesktopUpdate');
+    const v = render(<PackagePanel />);
+    fireEvent.click(v.container.querySelector('[data-open-package]')!);
+    await waitFor(() => expect(v.container.textContent).toContain('nicht neuer'));
+    expect(v.container.querySelector('[data-install-package]')).toBeNull();
+    fireEvent.click(v.container.querySelector('[data-open-package]')!);
+    await waitFor(() => expect(v.container.textContent).toContain('Kennung fehlt'));
+  });
+  it('beim Start gefundenes Paket wird angeboten und auf Knopfdruck eingespielt', async () => {
+    const applyUpdate = vi.fn();
+    desk({ applyUpdate, updatePackageFind: vi.fn().mockResolvedValue({ version: '0.118.0', current: '0.117.0', newer: true, name: 'FacilityOS-Update-0.118.0.fosupdate', where: 'Downloads' }), updatePackageInstall: vi.fn().mockResolvedValue({ status: 'bereit', version: '0.118.0' }) });
+    const { UpdateBanner } = await import('../ui/DesktopUpdate');
+    const v = render(<MemoryRouter><UpdateBanner /></MemoryRouter>);
+    await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+    expect(v.container.querySelector('[data-package-banner]')!.textContent).toContain('Version 0.118.0 gefunden (Downloads');
+    fireEvent.click(v.getByText('Jetzt einspielen'));
+    await waitFor(() => expect(applyUpdate).toHaveBeenCalledTimes(1));
+  });
+});

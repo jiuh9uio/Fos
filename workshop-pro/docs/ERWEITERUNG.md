@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.117.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.118.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -644,3 +644,11 @@ Schrauben-Etiketten bleiben, wo sie sind (eigene Bogenlogik) und sind vom Druckm
 - Suche findet Verteiler, Lichtplaner und IP-Schutzarten.
 
 **Bewusst nicht enthalten:** Gleichzeitigkeitsfaktoren (DIN 18015-1), zulässige Unsymmetrie (TAB des Netzbetreibers), Selektivität und Schmelzsicherungen – dafür gilt die jeweilige Unterlage.
+
+## 0.118.0 – Update-Pakete und kleinere Online-Updates
+
+- **Update-Paket (`.fosupdate`):** eine Datei mit allen App-Dateien einer Version (rund 2 MB statt 105 MB Exe). Aufbau: Kennung, Kopf mit Version, Prüfliste und Fingerabdruck der Programmhülle, danach alle Dateien – gzip-gepackt (`buildPackage`/`readPackage` in `electron/update-core.cjs`). Vor dem Einspielen wird jede Datei per SHA-256 geprüft; umgeschaltet wird erst, wenn alles stimmt (gleicher Ablauf wie das Online-Update).
+- **Einspielen:** Einstellungen › Programm-Update › „Update-Paket öffnen …“ – oder die Datei in den Programmordner bzw. nach „Downloads“ legen: Beim Start bietet FacilityOS ein neueres Paket an (nie ohne Nachfrage).
+- **Online-Update lädt nur Geändertes:** Dateien mit gleicher Prüfsumme werden vom eigenen Stand übernommen (`localIndex`), die Meldung nennt geladene und übernommene Dateien.
+- **Programmhülle:** `update.json` und Paket tragen einen Fingerabdruck der `electron/*.cjs`. Weicht er vom laufenden Programm ab, sagt FacilityOS, dass für Drucker-/Geräteteile zusätzlich die neue Exe nötig ist. Diese Teile lassen sich bewusst nicht per Paket ersetzen: Das Paket ist nicht signiert, und Programmcode aus einer losen Datei auszuführen wäre ein Einfallstor.
+- **Bauen:** `npm run update-paket` (auch in `publish:web`) legt `release/FacilityOS-Update-<Version>.fosupdate` an und prüft es gleich wieder; der GitHub-Workflow hängt es an jedes Release.

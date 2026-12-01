@@ -2,6 +2,7 @@
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
+const zlib = require('node:zlib');
 
 const MAX_FILES = 600;
 const MAX_BYTES = 60 * 1024 * 1024;
@@ -103,16 +104,26 @@ const sha256 = (buf) => crypto.createHash('sha256').update(buf).digest('hex');
  * danach um. Schlägt irgendetwas fehl, bleibt der bisherige Stand unverändert.
  * `fetchBytes(url)` liefert einen Buffer (injiziert, damit die Funktion ohne Netz testbar ist).
  */
-async function installContent({ base, manifest, contentDir, fetchBytes }) {
+async function installContent({ base, manifest, contentDir, fetchBytes, reuse, stats }) {
   const m = validateManifest(manifest);
+  const st = stats || {};
+  st.loaded = 0; st.reused = 0; st.bytes = 0;
   const target = path.join(contentDir, m.version);
   const tmp = `${target}.tmp`;
   fs.rmSync(tmp, { recursive: true, force: true });
   fs.mkdirSync(tmp, { recursive: true });
   try {
     for (const f of m.files) {
-      const data = await fetchBytes(base + f.path);
-      if (data.length !== f.size || sha256(data) !== f.sha256) throw new Error(`Prüfsumme stimmt nicht: ${f.path}`);
+      // unveränderte Dateien vom eigenen Stand übernehmen (gleiche Prüfsumme) – geladen wird nur, was neu ist
+      let data = null;
+      const local = reuse && reuse.get(f.sha256);
+      if (local) { try { const d = fs.readFileSync(local); if (d.length === f.size && sha256(d) === f.sha256) data = d; } catch { /* dann laden */ } }
+      if (data) st.reused += 1;
+      else {
+        data = await fetchBytes(base + f.path);
+        if (data.length !== f.size || sha256(data) !== f.sha256) throw new Error(`Prüfsumme stimmt nicht: ${f.path}`);
+        st.loaded += 1; st.bytes += data.length;
+      }
       const dest = path.join(tmp, ...f.path.split('/'));
       if (!dest.startsWith(tmp + path.sep)) throw new Error('Unzulässiger Zielpfad.');
       fs.mkdirSync(path.dirname(dest), { recursive: true });
@@ -142,4 +153,86 @@ function activeContent(contentDir, bundledDir, bundledVersion) {
   return { dir: bundledDir, version: bundledVersion, source: 'programm' };
 }
 
-module.exports = { PUBLIC_BASE, githubPageToRaw, githubBase, authHeadersFor, compareVersions, normalizeBase, validateManifest, installContent, activeContent, sha256 };
+/** Alle Dateien eines Inhaltsordners nach Prüfsumme (für die Wiederverwendung beim Update). */
+function localIndex(dir) {
+  const map = new Map();
+  let n = 0;
+  const walk = (d) => {
+    let names;
+    try { names = fs.readdirSync(d); } catch { return; }
+    for (const name of names) {
+      if (++n > MAX_FILES * 2) return;
+      const full = path.join(d, name);
+      let st;
+      try { st = fs.statSync(full); } catch { continue; }
+      if (st.isDirectory()) walk(full);
+      else if (st.size <= MAX_BYTES) { try { map.set(sha256(fs.readFileSync(full)), full); } catch { /* übergehen */ } }
+    }
+  };
+  walk(dir);
+  return map;
+}
+
+/** Fingerabdruck der Programmhülle (alle .cjs-Dateien des electron-Ordners): zeigt, ob ein Update auch Programmteile ändert. */
+function shellHash(dir) {
+  const h = crypto.createHash('sha256');
+  for (const name of fs.readdirSync(dir).filter((n) => n.endsWith('.cjs')).sort()) h.update(`${name}\n${sha256(fs.readFileSync(path.join(dir, name)))}\n`);
+  return h.digest('hex');
+}
+
+// ── Update-Paket: eine Datei mit allen App-Dateien, zum Einspielen ohne Internet ─────────────────────────────
+const PKG_MAGIC = Buffer.from('FACILITYOS-UPDATE-PAKET-1\n', 'latin1');
+const PKG_FORMAT = 'facilityos-update-paket';
+const MAX_PKG = 64 * 1024 * 1024;
+
+/** Paket bauen: Kennung, Kopf (Version, Prüfliste) und alle Dateien in der Reihenfolge der Prüfliste – gzip-gepackt. */
+function buildPackage({ manifest, readFile, shell = '', created = new Date().toISOString() }) {
+  const m = validateManifest(manifest);
+  const head = Buffer.from(JSON.stringify({ format: PKG_FORMAT, version: m.version, shellHash: shell, created, manifest: m }), 'utf8');
+  const len = Buffer.alloc(4); len.writeUInt32BE(head.length);
+  const parts = [PKG_MAGIC, len, head];
+  for (const f of m.files) {
+    const d = readFile(f.path);
+    if (d.length !== f.size || sha256(d) !== f.sha256) throw new Error(`Datei passt nicht zur Prüfliste: ${f.path}`);
+    parts.push(d);
+  }
+  return zlib.gzipSync(Buffer.concat(parts), { level: 9 });
+}
+
+/** Paket lesen und vollständig prüfen, bevor irgendetwas verwendet wird. */
+function readPackage(buf) {
+  const bad = (why) => new Error(`Das ist keine gültige FacilityOS-Update-Datei (${why}).`);
+  if (!Buffer.isBuffer(buf) || buf.length < 20 || buf.length > MAX_PKG) throw bad('Größe');
+  let raw;
+  try { raw = zlib.gunzipSync(buf, { maxOutputLength: MAX_BYTES + 4 * 1024 * 1024 }); } catch { throw bad('nicht lesbar oder zu groß'); }
+  if (raw.length < PKG_MAGIC.length + 4 || !raw.subarray(0, PKG_MAGIC.length).equals(PKG_MAGIC)) throw bad('Kennung fehlt');
+  const hl = raw.readUInt32BE(PKG_MAGIC.length);
+  if (hl < 2 || hl > 2 * 1024 * 1024) throw bad('Kopf');
+  let head;
+  try { head = JSON.parse(raw.subarray(PKG_MAGIC.length + 4, PKG_MAGIC.length + 4 + hl).toString('utf8')); } catch { throw bad('Kopf'); }
+  if (!head || head.format !== PKG_FORMAT) throw bad('Format');
+  const m = validateManifest(head.manifest);
+  if (head.version !== m.version) throw bad('Version');
+  const files = new Map();
+  let off = PKG_MAGIC.length + 4 + hl;
+  for (const f of m.files) {
+    if (off + f.size > raw.length) throw bad('unvollständig');
+    const d = raw.subarray(off, off + f.size);
+    if (sha256(d) !== f.sha256) throw new Error(`Die Update-Datei ist beschädigt (Prüfsumme stimmt nicht: ${f.path}).`);
+    files.set(f.path, d);
+    off += f.size;
+  }
+  if (off !== raw.length) throw bad('überzählige Daten');
+  return { version: m.version, shellHash: typeof head.shellHash === 'string' ? head.shellHash : '', created: typeof head.created === 'string' ? head.created : '', manifest: m, files, size: buf.length };
+}
+
+/** Geprüftes Paket als neuen Stand einrichten (gleicher sicherer Ablauf wie beim Online-Update). */
+async function installPackage({ pkg, contentDir, reuse, stats }) {
+  return installContent({ base: '', manifest: pkg.manifest, contentDir, reuse, stats, fetchBytes: async (p) => {
+    const d = pkg.files.get(p);
+    if (!d) throw new Error(`Datei fehlt im Paket: ${p}`);
+    return Buffer.from(d);
+  } });
+}
+
+module.exports = { PUBLIC_BASE, githubPageToRaw, githubBase, authHeadersFor, compareVersions, normalizeBase, validateManifest, installContent, activeContent, sha256, localIndex, shellHash, buildPackage, readPackage, installPackage, PKG_FORMAT };

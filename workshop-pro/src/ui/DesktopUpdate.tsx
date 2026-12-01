@@ -1,15 +1,18 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { RefreshCw } from 'lucide-react';
+import { FolderOpen, PackageCheck, RefreshCw } from 'lucide-react';
 import { GITHUB_UPDATE_URL, readGithubToken, updateSettings, useSettings, writeGithubToken } from '../store/settings';
 import { Card, Field, Notice } from './components';
 
 interface UpdateInfo { shell: string; version: string; source: 'programm' | 'update' }
-interface UpdateResult { status: 'aktuell' | 'bereit' | 'fehler'; version?: string; message?: string }
+interface UpdateResult { status: 'aktuell' | 'bereit' | 'fehler'; version?: string; message?: string; loaded?: number; reused?: number; bytes?: number; shellNeu?: boolean }
+export interface PackageInfo { version?: string; current?: string; newer?: boolean; files?: number; size?: number; created?: string; name?: string; where?: string; shellNeu?: boolean; error?: string; canceled?: boolean }
+interface PackageApi { updatePackageOpen?: () => Promise<PackageInfo>; updatePackageFind?: () => Promise<PackageInfo | null>; updatePackageInstall?: () => Promise<UpdateResult> }
 interface UpdateSetup { url?: string; token?: string; auto?: boolean; error?: string }
 export interface ShellCheck { supported?: boolean; current?: string; latest?: string; available?: boolean; notes?: string; url?: string; size?: number | null; error?: string; checkedAt?: string }
 export interface ShellStatus { installing: boolean; step: 'check' | 'download' | 'verify' | 'restart' | null; received: number; total: number | null; attempt: number; error: string | null }
 interface UpdateApi { shellUpdateCheck?: (t: string) => Promise<ShellCheck>; shellUpdateInstall?: (t: string) => Promise<{ ok: boolean; error?: string }>; shellUpdateStatus?: () => Promise<ShellStatus | null>; onShellUpdateProgress?: (f: (s: ShellStatus) => void) => void; takeUpdateSetup?: () => Promise<UpdateSetup | null>; updateInfo: () => Promise<UpdateInfo | null>; checkUpdate: (url: string, token?: string) => Promise<UpdateResult>; applyUpdate: () => Promise<boolean>; resetUpdate: () => Promise<boolean> }
+const pkgApi = (): PackageApi | undefined => (window as unknown as { workshopDesktop?: PackageApi }).workshopDesktop;
 const api = (): UpdateApi | undefined => {
   const d = (window as unknown as { workshopDesktop?: Partial<UpdateApi> }).workshopDesktop;
   return d && typeof d.checkUpdate === 'function' ? (d as UpdateApi) : undefined;
@@ -19,6 +22,9 @@ const STATUS_KEY = 'wp.updateStatus';
 export interface UpdateStatus { at: string; status: UpdateResult['status']; version?: string; message?: string }
 export const readUpdateStatus = (): UpdateStatus | null => { try { const v = JSON.parse(localStorage.getItem(STATUS_KEY) ?? 'null') as UpdateStatus | null; return v && typeof v.at === 'string' && typeof v.status === 'string' ? v : null; } catch { return null; } };
 const writeUpdateStatus = (r: UpdateResult) => { try { localStorage.setItem(STATUS_KEY, JSON.stringify({ at: new Date().toISOString(), status: r.status, version: r.version, message: r.message })); } catch { /* nur Anzeige */ } };
+
+const SHELL_HINT = 'Diese Version ändert auch Programmteile (z. B. Drucker- oder Geräteanbindung). Die übrigen Neuerungen laufen sofort; für diese Teile braucht es zusätzlich die neue Programmdatei (.exe) – unten unter „Programm (Exe) aktualisieren“.';
+const mbText = (n?: number) => (typeof n === 'number' ? `${(n / 1e6).toLocaleString('de-DE', { maximumFractionDigits: 1 })} MB` : '');
 
 /** Abstand der automatischen Prüfungen, solange das Programm läuft. */
 export const RECHECK_MS = 4 * 60 * 60 * 1000;
@@ -68,6 +74,18 @@ export function UpdateBanner() {
     window.addEventListener('online', run);
     return () => { window.clearInterval(t); window.removeEventListener('online', run); };
   }, [source, autoUpdate]);
+  // Liegt ein neueres Update-Paket im Programmordner oder in „Downloads“? Dann anbieten.
+  const [found, setFound] = useState<PackageInfo | null>(null);
+  const [pkgBusy, setPkgBusy] = useState(false);
+  const [pkgMsg, setPkgMsg] = useState<string | null>(null);
+  useEffect(() => { pkgApi()?.updatePackageFind?.().then((r) => { if (r?.newer) setFound(r); }).catch(() => undefined); }, []);
+  if (found) return (
+    <div className="update-banner no-print" role="status" data-package-banner>
+      <span>{pkgMsg ?? `Update-Paket für Version ${found.version} gefunden (${found.where}: ${found.name}). Installiert ist ${found.current}.`}</span>
+      {!pkgMsg && <button className="btn small primary" disabled={pkgBusy} onClick={() => { setPkgBusy(true); pkgApi()?.updatePackageInstall?.().then((r) => { if (r.status === 'bereit') { void api()?.applyUpdate(); } else setPkgMsg(r.message ?? 'Einspielen nicht möglich.'); }).catch(() => setPkgMsg('Einspielen nicht möglich.')).finally(() => setPkgBusy(false)); }}><PackageCheck size={15} /> {pkgBusy ? 'Spiele ein …' : 'Jetzt einspielen'}</button>}
+      <button className="btn small ghost" onClick={() => setFound(null)}>{pkgMsg ? 'OK' : 'Später'}</button>
+    </div>
+  );
   if (setupMsg) return (
     <div className={`update-banner no-print ${setupMsg.startsWith('Update-Einrichtung nicht') ? 'warn' : ''}`} role="status" data-update-setup>
       <span>{setupMsg}</span>
@@ -144,15 +162,46 @@ export function UpdateCard() {
         {info?.source === 'update' && <button className="btn ghost" onClick={() => { if (confirm('Nachgeladene Version entfernen und zur mitgelieferten Version des Programms zurückkehren?')) a.resetUpdate(); }}>Zur mitgelieferten Version zurück</button>}
       </div>
       {res?.status === 'aktuell' && <Notice kind="ok">Das Programm ist aktuell (Version {res.version}).</Notice>}
-      {res?.status === 'bereit' && <Notice kind="ok">Version {res.version} wurde vollständig geladen und geprüft. Sie wird nach dem Neuladen verwendet.</Notice>}
+      {res?.status === 'bereit' && <Notice kind="ok">Version {res.version} wurde vollständig geladen und geprüft. Sie wird nach dem Neuladen verwendet.{typeof res.loaded === 'number' ? ` Geladen wurden nur ${res.loaded} geänderte Datei(en) (${mbText(res.bytes)}); ${res.reused ?? 0} unveränderte kamen vom eigenen Stand.` : ''}</Notice>}
+      {res?.shellNeu && <Notice kind="warn">{SHELL_HINT}</Notice>}
       {res?.status === 'fehler' && <Notice kind="error">Update nicht möglich: {res.message}</Notice>}
+      <PackagePanel />
       <ShellUpdatePanel />
       <p className="muted small">
         Bequemer einrichten: die Datei „Update einrichten.bat“ neben das Programm legen und doppelklicken – sie fragt Link und Zugriffsschlüssel ab, prüft die Verbindung und trägt alles beim nächsten Start ein. Hier kannst du auch den normalen GitHub-Link aus dem Browser einfügen (…/tree/Zweig/werkstatt).
-        <br />Das Update lädt nur die App-Dateien (rund 1 MB) von der angegebenen Adresse, prüft jede Datei per Prüfsumme und schaltet erst danach um; deine Daten bleiben unberührt. Schlägt etwas fehl, bleibt die bisherige Version aktiv.
+        <br />Das Update lädt nur die App-Dateien, die sich seit deinem Stand geändert haben (unveränderte werden übernommen), von der angegebenen Adresse, prüft jede Datei per Prüfsumme und schaltet erst danach um; deine Daten bleiben unberührt. Schlägt etwas fehl, bleibt die bisherige Version aktiv.
         Vertraut wird dabei der eingetragenen Quelle – nur die eigene eintragen. Neue Versionen erscheinen bei GitHub wenige Minuten nach dem Hochladen. Die Programmhülle selbst (Fenster, Druckanbindung) wird so nicht erneuert; dafür ist gelegentlich eine neue Exe nötig.
       </p>
     </Card>
+  );
+}
+
+/** Update-Paket (.fosupdate) öffnen und einspielen – ohne Internet. */
+export function PackagePanel() {
+  const p = pkgApi();
+  const [info, setInfo] = useState<PackageInfo | null>(null);
+  const [res, setRes] = useState<UpdateResult | null>(null);
+  const [busy, setBusy] = useState(false);
+  if (!p?.updatePackageOpen || !p.updatePackageInstall) return null;
+  const open = async () => { setRes(null); setInfo(null); const r = await p.updatePackageOpen!().catch((e: unknown): PackageInfo => ({ error: e instanceof Error ? e.message : 'Fehler' })); if (!r.canceled) setInfo(r); };
+  const install = async () => { setBusy(true); try { setRes(await p.updatePackageInstall!()); } catch (e) { setRes({ status: 'fehler', message: e instanceof Error ? e.message : 'Fehler' }); } finally { setBusy(false); } };
+  return (
+    <div className="shell-update" data-package-panel>
+      <h3 className="sub-h">Update-Paket einspielen (ohne Internet)</h3>
+      <p className="small muted">Eine Datei „FacilityOS-Update-….fosupdate“ (rund 2 MB) enthält alle App-Dateien einer Version. Öffnen, prüfen lassen, einspielen – fertig. Oder die Datei einfach in den Ordner des Programms oder in „Downloads“ legen: Beim nächsten Start bietet FacilityOS sie von selbst an.</p>
+      <div className="row-actions"><button type="button" className="btn" data-open-package onClick={() => { void open(); }}><FolderOpen size={16} /> Update-Paket öffnen …</button></div>
+      {info?.error && <Notice kind="error">{info.error}</Notice>}
+      {info && !info.error && (
+        <div data-package-info>
+          <Notice kind={info.newer ? 'ok' : 'info'}>{info.name}: Version <strong>{info.version}</strong>, {info.files} Dateien, {mbText(info.size)} – vollständig geprüft. Installiert ist {info.current}.{info.newer ? '' : ' Das Paket ist nicht neuer – es gibt nichts einzuspielen.'}</Notice>
+          {info.shellNeu && <Notice kind="warn">{SHELL_HINT}</Notice>}
+          {info.newer && !res && <div className="row-actions"><button type="button" className="btn primary" data-install-package disabled={busy} onClick={() => { void install(); }}><PackageCheck size={16} /> {busy ? 'Spiele ein …' : `Version ${info.version} einspielen`}</button></div>}
+        </div>
+      )}
+      {res?.status === 'bereit' && <><Notice kind="ok">Version {res.version} ist eingespielt.</Notice><div className="row-actions"><button type="button" className="btn primary" onClick={() => { void api()?.applyUpdate(); }}>Jetzt neu laden</button></div></>}
+      {res && res.status !== 'bereit' && <Notice kind={res.status === 'aktuell' ? 'info' : 'error'}>{res.message ?? 'Einspielen nicht möglich.'}</Notice>}
+      <p className="small muted">Eingespielt werden nur App-Dateien; deine Daten bleiben unberührt. Jede Datei wird per Prüfsumme geprüft, erst danach wird umgeschaltet – schlägt etwas fehl, bleibt der bisherige Stand. Nur Pakete aus der eigenen Quelle verwenden.</p>
+    </div>
   );
 }
 

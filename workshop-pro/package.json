@@ -1,7 +1,7 @@
 {
   "name": "workshop-pro",
   "private": true,
-  "version": "0.117.0",
+  "version": "0.118.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "desktop": "npm run build && electron .",
     "dist:win": "npm run build && electron-builder --win portable --x64",
-    "publish:web": "npm run build && node scripts/publish-web.mjs"
+    "publish:web": "npm run build && node scripts/make-update-package.mjs && node scripts/publish-web.mjs",
+    "update-paket": "node scripts/make-update-package.mjs"
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "^1.12.0",
