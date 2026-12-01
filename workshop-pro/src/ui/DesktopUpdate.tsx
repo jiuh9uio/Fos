@@ -12,6 +12,11 @@ interface UpdateSetup { url?: string; token?: string; auto?: boolean; error?: st
 export interface ShellCheck { supported?: boolean; current?: string; latest?: string; available?: boolean; notes?: string; url?: string; size?: number | null; error?: string; checkedAt?: string }
 export interface ShellStatus { installing: boolean; step: 'check' | 'download' | 'verify' | 'restart' | null; received: number; total: number | null; attempt: number; error: string | null }
 interface UpdateApi { shellUpdateCheck?: (t: string) => Promise<ShellCheck>; shellUpdateInstall?: (t: string) => Promise<{ ok: boolean; error?: string }>; shellUpdateStatus?: () => Promise<ShellStatus | null>; onShellUpdateProgress?: (f: (s: ShellStatus) => void) => void; takeUpdateSetup?: () => Promise<UpdateSetup | null>; updateInfo: () => Promise<UpdateInfo | null>; checkUpdate: (url: string, token?: string) => Promise<UpdateResult>; applyUpdate: () => Promise<boolean>; resetUpdate: () => Promise<boolean> }
+/**
+ * Welche Update-Wege angeboten werden. Vorerst nur Update-Pakete (.fosupdate): Online-Update und Programm-Update (Exe)
+ * sind ausgeblendet, bis das öffentliche Update-Repository eingerichtet ist. Zum Wiedereinschalten `online` auf true setzen.
+ */
+export const UPDATE_FLAGS = { online: false };
 const pkgApi = (): PackageApi | undefined => (window as unknown as { workshopDesktop?: PackageApi }).workshopDesktop;
 const api = (): UpdateApi | undefined => {
   const d = (window as unknown as { workshopDesktop?: Partial<UpdateApi> }).workshopDesktop;
@@ -23,7 +28,7 @@ export interface UpdateStatus { at: string; status: UpdateResult['status']; vers
 export const readUpdateStatus = (): UpdateStatus | null => { try { const v = JSON.parse(localStorage.getItem(STATUS_KEY) ?? 'null') as UpdateStatus | null; return v && typeof v.at === 'string' && typeof v.status === 'string' ? v : null; } catch { return null; } };
 const writeUpdateStatus = (r: UpdateResult) => { try { localStorage.setItem(STATUS_KEY, JSON.stringify({ at: new Date().toISOString(), status: r.status, version: r.version, message: r.message })); } catch { /* nur Anzeige */ } };
 
-const SHELL_HINT = 'Diese Version ändert auch Programmteile (z. B. Drucker- oder Geräteanbindung). Die übrigen Neuerungen laufen sofort; für diese Teile braucht es zusätzlich die neue Programmdatei (.exe) – unten unter „Programm (Exe) aktualisieren“.';
+const SHELL_HINT = 'Diese Version ändert auch Programmteile (z. B. Drucker- oder Geräteanbindung). Die übrigen Neuerungen laufen sofort; für diese Teile braucht es zusätzlich die neue Programmdatei (.exe) aus dem GitHub-Release.';
 const mbText = (n?: number) => (typeof n === 'number' ? `${(n / 1e6).toLocaleString('de-DE', { maximumFractionDigits: 1 })} MB` : '');
 
 /** Abstand der automatischen Prüfungen, solange das Programm läuft. */
@@ -46,6 +51,7 @@ export function UpdateBanner() {
   // Einrichtung aus der BAT-Datei übernehmen (einmalig beim Start)
   const [setupMsg, setSetupMsg] = useState<string | null>(null);
   useEffect(() => {
+    if (!UPDATE_FLAGS.online) return;
     api()?.takeUpdateSetup?.().then((st) => {
       if (!st) return;
       if (st.error) { setSetupMsg(`Update-Einrichtung nicht übernommen: ${st.error}`); return; }
@@ -56,7 +62,7 @@ export function UpdateBanner() {
   }, []);
   useEffect(() => {
     const a = api();
-    if (!a || !autoUpdate || !source) return;
+    if (!a || !autoUpdate || !source || !UPDATE_FLAGS.online) return;
     const run = () => {
       if (!navigator.onLine || Date.now() - lastCheck < 60 * 1000) return;
       lastCheck = Date.now();
@@ -121,6 +127,13 @@ export function UpdateCard() {
   const [token, setToken] = useState(readGithubToken);
   const last = readUpdateStatus();
   if (!a) return null;
+  if (!UPDATE_FLAGS.online) return (
+    <Card title="Programm-Update">
+      <p className="small">App-Version <strong>{info?.version ?? '–'}</strong>{info?.source === 'update' ? ' (aus Update-Paket)' : ''} · Programmdatei {info?.shell ?? '–'}</p>
+      <PackagePanel />
+      {info?.source === 'update' && <div className="row-actions"><button className="btn ghost" onClick={() => { if (confirm('Eingespielte Version entfernen und zur Version zurückkehren, die in der Programmdatei steckt?')) a.resetUpdate(); }}>Zur mitgelieferten Version zurückkehren</button></div>}
+    </Card>
+  );
   const source = s.updateUrl.trim();
   const onGithub = source !== GITHUB_UPDATE_URL && (source.startsWith('https://raw.githubusercontent.com/') || source.startsWith('https://github.com/'));
   const check = async () => {
@@ -270,7 +283,7 @@ export function ShellUpdateBanner() {
   const [avail, setAvail] = useState<ShellCheck | null>(null);
   useEffect(() => {
     const a = api();
-    if (!a?.shellUpdateCheck || !autoUpdate) return;
+    if (!a?.shellUpdateCheck || !autoUpdate || !UPDATE_FLAGS.online) return;
     let last = 0; try { last = Number(localStorage.getItem(SHELL_KEY)) || 0; } catch { /* egal */ }
     if (Date.now() - last < 20 * 3600_000) return;
     const t = window.setTimeout(() => {

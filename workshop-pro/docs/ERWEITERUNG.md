@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.118.1 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.119.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -659,3 +659,10 @@ Schrauben-Etiketten bleiben, wo sie sind (eigene Bogenlogik) und sind vom Druckm
 - Neuer Test `dateinamen.test.ts` meldet solche Namensgleichheiten sofort.
 - Zeitgrenze je Test auf 20 s erhöht (der Windows-Build-Rechner ist langsamer).
 - Die bisher hier unter Linux gebauten Programmdateien waren davon nicht betroffen.
+
+## 0.119.0 – Vorerst nur Update-Pakete
+
+- Online-Update und Programm-Update (Exe aus dem GitHub-Release) sind ausgeblendet: keine automatische Prüfung beim Start, keine Hinweisleisten dazu, in den Einstellungen nur noch „Update-Paket einspielen“ und „Zur mitgelieferten Version zurückkehren“.
+- Schalter: `UPDATE_FLAGS.online` in `src/ui/DesktopUpdate.tsx` – auf `true` gesetzt, ist alles wieder da (Code und Tests bleiben erhalten).
+- Releases enthalten Exe und Update-Paket; „Update einrichten.bat“ liegt nicht mehr bei.
+- Braucht eine Version eine neue Programmdatei, sagt das Paket es beim Einspielen (Hinweis auf die Exe im GitHub-Release).

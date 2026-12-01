@@ -10,6 +10,7 @@ async function mount(result: { status: string; version?: string; message?: strin
   (window as unknown as { workshopDesktop: unknown }).workshopDesktop = { checkUpdate, applyUpdate, updateInfo: vi.fn().mockResolvedValue(null), resetUpdate: vi.fn() };
   updateSettings({ autoUpdate: true, updateUrl: 'https://example.org/app/' });
   const mod = await import('../ui/DesktopUpdate');
+  mod.UPDATE_FLAGS.online = true;
   const view = render(<MemoryRouter><mod.UpdateBanner /></MemoryRouter>);
   await act(async () => { await Promise.resolve(); await Promise.resolve(); });
   return { checkUpdate, applyUpdate, view, mod };
