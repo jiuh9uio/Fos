@@ -1,0 +1,82 @@
+import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Printer } from 'lucide-react';
+import { fieldsOf, outside, resolve, type Data, type LabelTemplate } from '../../print/model';
+import { adapterOf, printerFor, usePrinters } from '../../print/printers';
+import { enqueue, STATUS_LABEL, useJobs } from '../../print/queue';
+import { records, SOURCE_LABEL } from '../../print/sources';
+import { allTemplates, useOwnTemplates } from '../../print/templates';
+import { Card, Field, Notice, NumInput } from '../../ui/components';
+import { LabelPreview } from './LabelPreview';
+
+/** Schnelldruck: Vorlage antippen, Datensätze wählen, drucken. Nach der Einrichtung zwei Schritte. */
+export function PrintQuick({ initialTemplate, initialRecord }: { initialTemplate?: string; initialRecord?: string }) {
+  const own = useOwnTemplates(), db = usePrinters(), jobs = useJobs();
+  const templates = allTemplates(own);
+  const [tid, setTid] = useState(initialTemplate && templates.some((t) => t.id === initialTemplate) ? initialTemplate : '');
+  const [picked, setPicked] = useState<string[]>(initialRecord ? [initialRecord] : []);
+  const [q, setQ] = useState(''), [copies, setCopies] = useState(1), [count, setCount] = useState(1), [start, setStart] = useState(1);
+  const [free, setFree] = useState<Data>({ text: '', zeile2: '', zeile3: '' });
+  const [printerId, setPrinterId] = useState(''), [lastJob, setLastJob] = useState('');
+  const first = Number.isFinite(start) ? Math.round(start) : 1;
+  const t: LabelTemplate | undefined = templates.find((x) => x.id === tid);
+  const recs = useMemo(() => (t ? records(t.source) : []), [t]);
+  const printer = db.profiles.find((p) => p.id === printerId) ?? printerFor('etikett', db);
+  const groups = [...new Set(templates.map((x) => x.group))];
+  if (!t) return (
+    <Card title="Was soll gedruckt werden?">
+      {groups.map((g) => (
+        <div key={g}><h3 className="sub-h">{g}</h3>
+          <div className="part-grid">{templates.filter((x) => x.group === g).map((x) => <button key={x.id} type="button" className="part-tile print-tile" data-template={x.id} onClick={() => { setTid(x.id); setPicked([]); setLastJob(''); }}><strong>{x.name}</strong><div className="small muted">{x.doc.w} × {x.doc.h} mm{x.doc.continuous ? ' · Endlosband' : ''} · {SOURCE_LABEL[x.source]}</div></button>)}</div>
+        </div>
+      ))}
+    </Card>
+  );
+  const isFree = t.source === 'frei';
+  const needle = q.trim().toLowerCase();
+  const shown = recs.filter((r) => !needle || `${r.title} ${r.sub}`.toLowerCase().includes(needle));
+  const chosen = recs.filter((r) => picked.includes(r.id));
+  const usesSerial = t.doc.elements.some((e) => (e.type === 'text' ? e.text : 'data' in e ? e.data : '').includes('{{nr'));
+  const docs = isFree ? Array.from({ length: usesSerial ? Math.max(1, Math.min(500, Math.round(count) || 1)) : 1 }, (_, i) => resolve(t.doc, free, i, first)) : chosen.map((r, i) => resolve(t.doc, r.data, i, first));
+  const sample = docs[0] ?? resolve(t.doc, isFree ? free : recs[0]?.data ?? {}, 0, first);
+  const over = outside(t.doc);
+  const job = jobs.find((j) => j.id === lastJob);
+  const print = () => { if (!printer || !docs.length) return; setLastJob(enqueue({ title: `${t.name}${docs.length > 1 ? ` (${docs.length})` : ''}`, profile: printer, docs, copies })); };
+  return (
+    <>
+      <p className="row-actions no-print"><button type="button" className="btn ghost" onClick={() => setTid('')}>← Andere Vorlage</button></p>
+      <Card title={t.name}>
+        {t.note && <Notice>{t.note}</Notice>}
+        <div className="print-quick">
+          <div>
+            {isFree ? (
+              <div className="form-grid">
+                {fieldsOf(t.doc).map((f) => <Field key={f} label={f === 'text' ? 'Text' : f === 'zeile2' ? 'Zweite Zeile' : f === 'zeile3' ? 'Dritte Zeile' : f}><input type="text" aria-label={f === 'text' ? 'Text' : f} value={free[f] ?? ''} onChange={(e) => setFree({ ...free, [f]: e.target.value })} /></Field>)}
+                {usesSerial && <><Field label="Anzahl Etiketten"><NumInput ariaLabel="Anzahl Etiketten" value={count} onChange={setCount} /></Field><Field label="Erste Nummer"><NumInput ariaLabel="Erste Nummer" value={start} onChange={setStart} /></Field></>}
+              </div>
+            ) : recs.length === 0 ? <Notice kind="warn">{t.source === 'pruefung' ? 'Es gibt noch kein Gerät mit dokumentierter Prüfung oder Kalibrierung. Prüfkennzeichnungen entstehen nur aus einem Eintrag „Prüfung“ in der Gerätehistorie (Inventar & Wartung).' : `Für „${SOURCE_LABEL[t.source]}“ sind noch keine Datensätze angelegt.`}</Notice> : (
+              <>
+                <input type="search" aria-label="Datensatz suchen" placeholder="Suchen …" value={q} onChange={(e) => setQ(e.target.value)} />
+                <p className="row-actions small"><button type="button" className="btn small" onClick={() => setPicked(shown.map((r) => r.id))}>Alle {shown.length} wählen</button><button type="button" className="btn small ghost" onClick={() => setPicked([])}>Keine</button><span className="muted">{chosen.length} gewählt</span></p>
+                <ul className="plain-list print-recs" data-print-records>{shown.slice(0, 200).map((r) => <li key={r.id}><label className="check grow"><input type="checkbox" checked={picked.includes(r.id)} onChange={(e) => setPicked((p) => (e.target.checked ? [...p, r.id] : p.filter((x) => x !== r.id)))} /> <span><strong>{r.title}</strong><br /><span className="small muted">{r.sub}</span></span></label></li>)}</ul>
+              </>
+            )}
+          </div>
+          <div className="print-side">
+            <div className="label-stage"><LabelPreview doc={sample} zoom={Math.min(3, 70 / sample.w)} /></div>
+            <p className="small muted">Vorschau vergrößert. Gedruckt wird {t.doc.w} × {t.doc.h} mm.</p>
+            {over.length > 0 && <Notice kind="warn">{over.length} Element(e) ragen über das Etikett hinaus.</Notice>}
+            {db.profiles.length === 0 ? <Notice kind="warn">Noch kein Drucker eingerichtet. <Link to="/drucken?reiter=drucker">Drucker einrichten</Link></Notice> : (
+              <>
+                <Field label="Drucker"><select aria-label="Drucker" value={printer?.id ?? ''} onChange={(e) => setPrinterId(e.target.value)}>{db.profiles.map((p) => <option key={p.id} value={p.id}>{p.name} – {adapterOf(p.adapter).label}</option>)}</select></Field>
+                <Field label="Kopien je Etikett"><NumInput ariaLabel="Kopien je Etikett" value={copies} onChange={(v) => setCopies(Math.max(1, Math.min(999, Math.round(v) || 1)))} /></Field>
+                <button type="button" className="btn primary print-go" data-print-go disabled={!printer || docs.length === 0} onClick={print}><Printer size={22} /> {docs.length > 1 ? `${docs.length} Etiketten drucken` : 'Etikett drucken'}</button>
+              </>
+            )}
+            {job && <div data-print-status={job.status}><Notice kind={job.status === 'bestaetigt' || job.status === 'uebergeben' || job.status === 'gespeichert' ? 'ok' : job.status === 'wartend' || job.status === 'laeuft' ? 'info' : 'warn'}><strong>{STATUS_LABEL[job.status]}.</strong> {job.message}{job.notes.map((n) => <div key={n} className="small">{n}</div>)}</Notice></div>}
+          </div>
+        </div>
+      </Card>
+    </>
+  );
+}

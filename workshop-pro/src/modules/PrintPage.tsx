@@ -1,0 +1,32 @@
+import { useEffect } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { setSerialSend, useJobs } from '../print/queue';
+import { serialSend } from '../print/serialSend';
+import { Card, PageHeader, Tabs } from '../ui/components';
+import { LabelEditor } from './print/LabelEditor';
+import { PrintJobs } from './print/PrintJobs';
+import { PrintMatrix } from './print/PrintMatrix';
+import { PrintPrinters } from './print/PrintPrinters';
+import { PrintQuick } from './print/PrintQuick';
+
+type Tab = 'drucken' | 'editor' | 'drucker' | 'auftraege' | 'geraete';
+const TABS: Tab[] = ['drucken', 'editor', 'drucker', 'auftraege', 'geraete'];
+/** Zentrales Druckmodul: Etiketten drucken, Vorlagen gestalten, Drucker verwalten, Aufträge nachsehen. */
+export default function PrintPage() {
+  const [params, setParams] = useSearchParams();
+  const r = params.get('reiter') as Tab, tab: Tab = TABS.includes(r) ? r : 'drucken';
+  const open = useJobs().filter((j) => j.status === 'wartend' || j.status === 'laeuft' || j.status === 'unklar' || j.status === 'gestoert').length;
+  useEffect(() => { setSerialSend(serialSend); }, []);
+  return (
+    <>
+      <PageHeader moduleId="drucken" title="Drucken & Etiketten" subtitle="Etiketten für Geräte, Lager, Räume und Elektro – auf jedem eingerichteten Drucker" />
+      <Tabs value={tab} onChange={(t) => setParams(t === 'drucken' ? {} : { reiter: t }, { replace: true })} tabs={[{ id: 'drucken', label: 'Etikett drucken' }, { id: 'editor', label: 'Vorlagen gestalten' }, { id: 'drucker', label: 'Drucker' }, { id: 'auftraege', label: open ? `Aufträge (${open})` : 'Aufträge' }, { id: 'geraete', label: 'Unterstützte Drucker' }]} />
+      {tab === 'drucken' && <><PrintQuick key={`${params.get('vorlage')}|${params.get('satz')}`} initialTemplate={params.get('vorlage') ?? undefined} initialRecord={params.get('satz') ?? undefined} />
+        <Card title="Weitere Druckwege"><ul className="plain-list"><li><Link to="/gewinde?teil=etiketten">Schrauben- und Sortierkasten-Etiketten (Bögen und Rollen)</Link></li><li><span>Listen, Protokolle und Pläne druckt der Drucker-Knopf oben rechts auf jeder Seite.</span></li></ul></Card></>}
+      {tab === 'editor' && <LabelEditor />}
+      {tab === 'drucker' && <PrintPrinters />}
+      {tab === 'auftraege' && <PrintJobs />}
+      {tab === 'geraete' && <PrintMatrix />}
+    </>
+  );
+}

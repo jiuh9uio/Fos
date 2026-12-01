@@ -1,0 +1,128 @@
+import { useEffect, useState } from 'react';
+import { Pencil, Plus, Printer, Radar, RefreshCw, Trash2 } from 'lucide-react';
+import { uid } from '../../core/num';
+import type { LabelDoc } from '../../print/model';
+import { ADAPTERS, adapterOf, emptyProfile, isRaw, profileError, removeProfile, saveProfile, setDefault, usePrinters, type AdapterId, type DocKind, type PrinterProfile } from '../../print/printers';
+import { enqueue, printApi } from '../../print/queue';
+import { parseHostStatus } from '../../print/zpl';
+import { Card, Field, Notice, NumInput } from '../../ui/components';
+
+interface WinPrinter { name: string; displayName?: string; isDefault?: boolean; status?: number | null; driver?: string; vendor?: string; adapter?: string }
+const listWin = (): Promise<WinPrinter[]> | undefined => (window as unknown as { workshopDesktop?: { listPrinters?: () => Promise<WinPrinter[]> } }).workshopDesktop?.listPrinters?.();
+const KINDS: { id: DocKind; label: string }[] = [{ id: 'etikett', label: 'Etiketten' }, { id: 'dokument', label: 'Dokumente' }, { id: 'plan', label: 'Pläne' }];
+
+/** Testetikett in der Größe des eingelegten Materials: Rahmen am Rand, Name, Maß – zeigt sofort, ob Größe und Lage stimmen. */
+export function testDoc(p: PrinterProfile): LabelDoc {
+  const { w, h } = p.media, s = Math.max(2, Math.min(4, h / 6));
+  return { w, h, continuous: p.media.continuous, elements: [
+    { id: uid('el'), type: 'rect', x: 1, y: 1, w: w - 2, h: h - 2, thickness: 0.3 },
+    { id: uid('el'), type: 'text', x: 2.5, y: 2.5, text: 'Testdruck', size: s * 2.6, bold: true },
+    { id: uid('el'), type: 'text', x: 2.5, y: 2.5 + s * 1.5, text: p.name, size: s * 2 },
+    { id: uid('el'), type: 'text', x: 2.5, y: 2.5 + s * 2.7, text: `${w} × ${h} mm · {{datum}}`, size: s * 1.8 },
+  ] };
+}
+
+function ProfileForm({ initial, win, onDone }: { initial: PrinterProfile; win: WinPrinter[]; onDone: () => void }) {
+  const [p, setP] = useState(initial), [err, setErr] = useState('');
+  const a = adapterOf(p.adapter), up = (x: Partial<PrinterProfile>) => setP({ ...p, ...x }), media = (x: Partial<PrinterProfile['media']>) => setP({ ...p, media: { ...p.media, ...x } });
+  const save = () => { const e = profileError(p); if (e) { setErr(e); return; } saveProfile({ ...p, name: p.name.trim(), host: p.host.trim(), serial: p.serial.trim() }); onDone(); };
+  return (
+    <Card title={initial.name ? `${initial.name} bearbeiten` : 'Drucker einrichten'}>
+      <div className="form-grid">
+        <Field label="Name" help="Frei wählbar, z. B. „Etikettendrucker Werkstatt“"><input type="text" aria-label="Name des Druckers" value={p.name} onChange={(e) => up({ name: e.target.value })} /></Field>
+        <Field label="Ansteuerung"><select aria-label="Ansteuerung" value={p.adapter} onChange={(e) => up({ adapter: e.target.value as AdapterId })}>{ADAPTERS.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}</select></Field>
+        {a.needs.includes('deviceName') && <Field label="Windows-Drucker" help={win.length ? undefined : 'Die Liste gibt es nur im Windows-Programm.'}><select aria-label="Windows-Drucker" value={p.deviceName} onChange={(e) => up({ deviceName: e.target.value })}><option value="">– wählen –</option>{p.deviceName && !win.some((w) => w.name === p.deviceName) && <option value={p.deviceName}>{p.deviceName}</option>}{win.map((w) => <option key={w.name} value={w.name}>{w.displayName || w.name}</option>)}</select></Field>}
+        {a.needs.includes('host') && <><Field label="Netzwerkadresse (IP)"><input type="text" inputMode="decimal" aria-label="Netzwerkadresse" placeholder="192.168.178.40" value={p.host} onChange={(e) => up({ host: e.target.value })} /></Field><Field label="Anschluss (Port)" help="Üblich: 9100"><NumInput ariaLabel="Port" value={p.port} onChange={(v) => up({ port: Math.round(v) })} /></Field></>}
+        {a.needs.includes('serial') && <><Field label="COM-Anschluss" help="Steht in Windows unter Bluetooth › Weitere Einstellungen › COM-Anschlüsse (ausgehend)"><input type="text" aria-label="COM-Anschluss" placeholder="COM5" value={p.serial} onChange={(e) => up({ serial: e.target.value })} /></Field><Field label="Baudrate"><NumInput ariaLabel="Baudrate" value={p.baud} onChange={(v) => up({ baud: Math.round(v) })} /></Field></>}
+        {isRaw(p.adapter) && <Field label="Druckauflösung" help="Steht auf dem Typenschild oder im Datenblatt"><select aria-label="Druckauflösung" value={p.dpi} onChange={(e) => up({ dpi: Number(e.target.value) })}>{[203, 300, 600].map((d) => <option key={d} value={d}>{d} dpi</option>)}</select></Field>}
+        <Field label="Hersteller (Angabe)"><input type="text" aria-label="Hersteller" value={p.vendor} onChange={(e) => up({ vendor: e.target.value })} /></Field>
+      </div>
+      <p className="small muted">{a.text} <em>Prüfstand: {a.verified}</em></p>
+      <h3 className="sub-h">Eingelegtes Material</h3>
+      <p className="small muted">Von Hand eintragen. Eine automatische Erkennung von Band oder Rolle (Chip, RFID) ist nur über Hersteller-Software möglich und hier nicht angebunden.</p>
+      <div className="form-grid">
+        <Field label="Breite"><NumInput ariaLabel="Etikettenbreite" unit="mm" value={p.media.w} onChange={(v) => media({ w: v })} /></Field>
+        <Field label={p.media.continuous ? 'Übliche Abschnittlänge' : 'Höhe'}><NumInput ariaLabel="Etikettenhöhe" unit="mm" value={p.media.h} onChange={(v) => media({ h: v })} /></Field>
+        <Field label="Art"><select aria-label="Materialart" value={p.media.continuous ? 'endlos' : 'gestanzt'} onChange={(e) => media({ continuous: e.target.value === 'endlos' })}><option value="gestanzt">Gestanzte Etiketten</option><option value="endlos">Endlosband</option></select></Field>
+        {!p.media.continuous && isRaw(p.adapter) && <Field label="Lücke zwischen Etiketten"><NumInput ariaLabel="Lücke" unit="mm" value={p.media.gap} onChange={(v) => media({ gap: v })} /></Field>}
+        <Field label="Material (Notiz)"><input type="text" aria-label="Material" placeholder="z. B. Polyester weiß" value={p.media.material} onChange={(e) => media({ material: e.target.value })} /></Field>
+        <Field label="Farbband (Notiz)"><input type="text" aria-label="Farbband" value={p.media.ribbon} onChange={(e) => media({ ribbon: e.target.value })} /></Field>
+      </div>
+      {err && <Notice kind="error">{err}</Notice>}
+      <p className="row-actions"><button type="button" className="btn primary" data-save-printer onClick={save}>Speichern</button><button type="button" className="btn ghost" onClick={onDone}>Abbrechen</button></p>
+    </Card>
+  );
+}
+
+/** Druckerverwaltung: gefundene Windows- und Netzwerkdrucker übernehmen, von Hand einrichten, Standard je Dokumentart, Testdruck, Status. */
+export function PrintPrinters() {
+  const db = usePrinters(), api = printApi();
+  const [win, setWin] = useState<WinPrinter[]>([]), [edit, setEdit] = useState<PrinterProfile | null>(null);
+  const [hosts, setHosts] = useState<{ host: string; info: string }[] | null>(null), [scanning, setScanning] = useState(false);
+  const [status, setStatus] = useState<Record<string, string>>({});
+  const loadWin = () => { void listWin()?.then(setWin).catch(() => setWin([])); };
+  useEffect(loadWin, []);
+  const scan = async () => {
+    if (!api?.scan) return;
+    setScanning(true); setHosts(null);
+    const found = await api.scan().catch(() => [] as string[]);
+    const out: { host: string; info: string }[] = [];
+    for (const host of found) {
+      // ~HI ist die dokumentierte ZPL-Abfrage „Host Identification“; antwortet nur ein ZPL-Drucker
+      const r = await api.ask?.({ host, port: 9100, what: 'zpl-id' }).catch(() => undefined);
+      out.push({ host, info: r?.reply ? r.reply.replace(/[\x02\x03\r\n]/g, '').trim() : '' });
+    }
+    setHosts(out); setScanning(false);
+  };
+  const ask = async (p: PrinterProfile) => {
+    setStatus((s) => ({ ...s, [p.id]: 'Frage Drucker …' }));
+    const r = await api?.ask?.({ host: p.host, port: p.port, what: 'zpl-status' }).catch(() => undefined);
+    const st = r?.reply ? parseHostStatus(r.reply) : null;
+    const text = !r || r.state === 'nicht-verbunden' ? `Nicht erreichbar${r?.error ? ` – ${r.error}` : ''}.` : !st ? 'Erreichbar, aber keine auswertbare Statusantwort.' : [st.paperOut && 'Kein Material', st.headOpen && 'Druckkopf offen', st.ribbonOut && 'Farbband fehlt', st.paused && 'Pause'].filter(Boolean).join(' · ') || 'Bereit.';
+    setStatus((s) => ({ ...s, [p.id]: text }));
+  };
+  if (edit) return <ProfileForm initial={edit} win={win} onDone={() => setEdit(null)} />;
+  const known = (w: WinPrinter) => db.profiles.some((p) => p.deviceName === w.name);
+  return (
+    <>
+      <Card title="Eingerichtete Drucker" actions={<button type="button" className="btn small" data-new-printer onClick={() => setEdit(emptyProfile())}><Plus size={15} /> Von Hand einrichten</button>}>
+        {db.profiles.length === 0 ? <Notice>Noch kein Drucker eingerichtet. Unten einen gefundenen Drucker übernehmen – oder „PDF-Datei“ einrichten, um ohne Drucker zu testen.</Notice> : (
+          <ul className="plain-list" data-printer-list>{db.profiles.map((p) => (
+            <li key={p.id}>
+              <span className="print-info"><strong>{p.name}</strong><br /><span className="small muted">{adapterOf(p.adapter).label}{p.deviceName ? ` · ${p.deviceName}` : ''}{p.host ? ` · ${p.host}:${p.port}` : ''}{p.serial ? ` · ${p.serial}` : ''} · Material {p.media.w} × {p.media.h} mm{p.media.continuous ? ' endlos' : ''}</span>
+                <span className="small"><br />Standard für: {KINDS.map((k) => { const raw = isRaw(p.adapter) && k.id !== 'etikett'; return <label key={k.id} className="check inline" title={raw ? 'Dieser Drucker versteht nur Etiketten.' : undefined}><input type="checkbox" disabled={raw} checked={db.defaults[k.id] === p.id} onChange={(e) => setDefault(k.id, e.target.checked ? p.id : '')} /> {k.label}</label>; })}</span>
+                {status[p.id] && <span className="small"><br />{status[p.id]}</span>}</span>
+              <span className="row-actions">
+                <button type="button" className="btn small" data-test-print onClick={() => enqueue({ title: `Testdruck ${p.name}`, profile: p, docs: [testDoc(p)] })}><Printer size={15} /> Testdruck</button>
+                {p.adapter === 'zpl-tcp' && api?.ask && <button type="button" className="btn small" onClick={() => void ask(p)}><RefreshCw size={15} /> Status</button>}
+                <button type="button" className="btn small icon" aria-label={`${p.name} bearbeiten`} onClick={() => setEdit(p)}><Pencil size={15} /></button>
+                <button type="button" className="btn small icon" aria-label={`${p.name} entfernen`} onClick={() => { if (confirm(`Drucker „${p.name}“ entfernen?`)) removeProfile(p.id); }}><Trash2 size={15} /></button>
+              </span>
+            </li>
+          ))}</ul>
+        )}
+        <p className="row-actions"><button type="button" className="btn small" data-add-pdf disabled={db.profiles.some((p) => p.adapter === 'pdf')} onClick={() => saveProfile(emptyProfile({ name: 'PDF-Datei', adapter: 'pdf' }))}>PDF-Ausgabe hinzufügen</button></p>
+      </Card>
+      <Card title="In Windows eingerichtete Drucker" actions={<button type="button" className="btn small" onClick={loadWin}><RefreshCw size={15} /> Neu lesen</button>}>
+        {!api ? <Notice kind="warn">Die Druckerliste gibt es nur im Windows-Programm. Im Browser bleibt der Weg über den Druckdialog des Browsers.</Notice> : win.length === 0 ? <p className="muted">Windows meldet keinen Drucker.</p> : (
+          <ul className="plain-list" data-win-printers>{win.map((w) => (
+            <li key={w.name}><span className="print-info"><strong>{w.displayName || w.name}</strong>{w.isDefault && <span className="badge">Windows-Standard</span>}{known(w) && <span className="badge good">eingerichtet</span>}<br /><span className="small muted">{w.driver || 'Treiber unbekannt'}{w.vendor ? ` · vermutlich ${w.vendor} (aus dem Namen geschlossen)` : ''}</span></span>
+              <button type="button" className="btn small" onClick={() => setEdit(emptyProfile({ name: w.displayName || w.name, deviceName: w.name, vendor: w.vendor ?? '', adapter: 'windows' }))}>Übernehmen</button></li>
+          ))}</ul>
+        )}
+        <p className="small muted">USB-, WLAN- und Bluetooth-Drucker erscheinen hier, sobald Windows sie mit Treiber eingerichtet hat. Übernommen wird zunächst immer der Treiberweg; bei Zebra- oder TSC-Druckern lässt sich in der Bearbeitung auf die direkte Ansteuerung umstellen.</p>
+      </Card>
+      <Card title="Netzwerkdrucker suchen">
+        <p className="small">Fragt im eigenen Netz jede Adresse einmal, ob der Druckeranschluss 9100 offen ist. Es wird nichts gedruckt und nichts mitgelesen.</p>
+        <p className="row-actions"><button type="button" className="btn" data-scan disabled={!api?.scan || scanning} onClick={() => void scan()}><Radar size={16} /> {scanning ? 'Suche läuft …' : 'Netz durchsuchen'}</button></p>
+        {!api?.scan && <Notice kind="warn">Die Netzsuche gibt es nur im Windows-Programm.</Notice>}
+        {hosts && (hosts.length === 0 ? <p className="muted">Kein Gerät mit offenem Druckeranschluss gefunden. Drucker eingeschaltet und im selben Netz?</p> : (
+          <ul className="plain-list">{hosts.map((h) => (
+            <li key={h.host}><span className="print-info"><strong>{h.host}</strong><br /><span className="small muted">{h.info ? `Meldet sich als Zebra-Drucker: ${h.info}` : 'Anschluss 9100 offen. Hersteller nicht erkennbar – Druckersprache bitte selbst wählen.'}</span></span>
+              <button type="button" className="btn small" onClick={() => setEdit(emptyProfile({ name: h.info ? `Zebra ${h.info.split(',')[0]}` : `Drucker ${h.host}`, host: h.host, adapter: h.info ? 'zpl-tcp' : 'tspl-tcp', vendor: h.info ? 'Zebra' : '', dpi: /12dpm/i.test(h.info) ? 300 : /24dpm/i.test(h.info) ? 600 : 203 }))}>Übernehmen</button></li>
+          ))}</ul>
+        ))}
+      </Card>
+    </>
+  );
+}

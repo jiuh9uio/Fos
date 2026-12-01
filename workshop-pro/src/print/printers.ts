@@ -1,0 +1,59 @@
+/** Druckerprofile, Standarddrucker je Dokumentart und die Liste der Ansteuerungen (Adapter). */
+import { uid } from '../core/num';
+import { createStore, useStore } from '../store/storage';
+
+export type AdapterId = 'windows' | 'pdf' | 'zpl-tcp' | 'tspl-tcp' | 'zpl-win' | 'tspl-win' | 'zpl-serial' | 'tspl-serial';
+export type DocKind = 'etikett' | 'dokument' | 'plan';
+export interface Media { w: number; h: number; continuous: boolean; gap: number; material: string; ribbon: string }
+export interface PrinterProfile {
+  id: string; name: string; adapter: AdapterId; vendor: string;
+  /** Windows-Druckername (Treiber- und Spooler-Wege) */ deviceName: string;
+  /** Netzwerkdrucker */ host: string; port: number;
+  /** Bluetooth/seriell: Teil des Anschlussnamens, z. B. „COM5“ */ serial: string; baud: number;
+  /** Druckauflösung in dpi (für ZPL/TSPL maßgeblich) */ dpi: number;
+  /** eingelegtes Material – von Hand gepflegt, solange der Drucker es nicht selbst meldet */ media: Media;
+}
+export const ADAPTERS: { id: AdapterId; label: string; text: string; needs: ('deviceName' | 'host' | 'serial')[]; native: boolean; verified: string }[] = [
+  { id: 'windows', label: 'Windows-Druckertreiber', text: 'Jeder in Windows eingerichtete Drucker: A4/A3, Etikettendrucker, virtuelle Drucker. Druckt das Etikett als Grafik in Originalgröße.', needs: ['deviceName'], native: false, verified: 'Druckweg von Chromium/Windows; Bildschirmvorschau und PDF geprüft, an Hardware noch nicht.' },
+  { id: 'pdf', label: 'PDF-Datei', text: 'Speichert das Etikett oder Dokument als PDF in Originalgröße.', needs: [], native: false, verified: 'Im Programm geprüft.' },
+  { id: 'zpl-tcp', label: 'Zebra ZPL – Netzwerk (LAN/WLAN)', text: 'Sendet ZPL direkt an den Drucker (üblich Anschluss 9100) und fragt danach den Druckerstatus ab.', needs: ['host'], native: true, verified: 'Befehle laut ZPL-II-Handbuch; gegen nachgebauten Drucker geprüft, an Hardware noch nicht.' },
+  { id: 'tspl-tcp', label: 'TSC TSPL – Netzwerk (LAN/WLAN)', text: 'Sendet TSPL direkt an den Drucker (üblich Anschluss 9100).', needs: ['host'], native: true, verified: 'Befehle laut TSPL-Handbuch; gegen nachgebauten Drucker geprüft, an Hardware noch nicht.' },
+  { id: 'zpl-win', label: 'Zebra ZPL – über Windows (USB)', text: 'Sendet ZPL als Rohdaten an einen in Windows eingerichteten Drucker (Spooler, Datentyp RAW).', needs: ['deviceName'], native: true, verified: 'Spooler-Schnittstelle laut Microsoft; unter Windows noch nicht ausgeführt.' },
+  { id: 'tspl-win', label: 'TSC TSPL – über Windows (USB)', text: 'Sendet TSPL als Rohdaten an einen in Windows eingerichteten Drucker.', needs: ['deviceName'], native: true, verified: 'Spooler-Schnittstelle laut Microsoft; unter Windows noch nicht ausgeführt.' },
+  { id: 'zpl-serial', label: 'Zebra ZPL – Bluetooth/seriell (COM)', text: 'Für klassisches Bluetooth: Drucker in Windows koppeln, der dabei angelegte COM-Anschluss wird hier gewählt.', needs: ['serial'], native: true, verified: 'An Hardware noch nicht geprüft.' },
+  { id: 'tspl-serial', label: 'TSC TSPL – Bluetooth/seriell (COM)', text: 'Wie oben, mit TSPL.', needs: ['serial'], native: true, verified: 'An Hardware noch nicht geprüft.' },
+];
+export const adapterOf = (id: AdapterId) => ADAPTERS.find((a) => a.id === id) ?? ADAPTERS[0];
+export const isRaw = (a: AdapterId) => a !== 'windows' && a !== 'pdf';
+export const langOf = (a: AdapterId): 'zpl' | 'tspl' | null => (a.startsWith('zpl') ? 'zpl' : a.startsWith('tspl') ? 'tspl' : null);
+
+export interface PrinterDb { profiles: PrinterProfile[]; defaults: Partial<Record<DocKind, string>> }
+const MEDIA: Media = { w: 62, h: 29, continuous: false, gap: 2, material: '', ribbon: '' };
+export const emptyProfile = (p: Partial<PrinterProfile> = {}): PrinterProfile => ({ id: uid('dr'), name: '', adapter: 'windows', vendor: '', deviceName: '', host: '', port: 9100, serial: '', baud: 9600, dpi: 203, ...p, media: { ...MEDIA, ...(p.media ?? {}) } });
+export const printerStore = createStore<PrinterDb>('wp.printers', { profiles: [], defaults: {} }, (raw) => {
+  const r = (raw ?? {}) as Partial<PrinterDb>;
+  const profiles = Array.isArray(r.profiles) ? r.profiles.filter((p) => p && typeof p.id === 'string').map((p) => emptyProfile(p)) : [];
+  const d = (r.defaults ?? {}) as PrinterDb['defaults'];
+  // Standardzuweisungen auf gelöschte Profile verfallen
+  return { profiles, defaults: Object.fromEntries(Object.entries(d).filter(([, id]) => profiles.some((p) => p.id === id))) as PrinterDb['defaults'] };
+});
+export const usePrinters = () => useStore(printerStore);
+export const saveProfile = (p: PrinterProfile) => printerStore.set((s) => ({ ...s, profiles: s.profiles.some((x) => x.id === p.id) ? s.profiles.map((x) => (x.id === p.id ? p : x)) : [...s.profiles, p] }));
+export const removeProfile = (id: string) => printerStore.set((s) => ({ profiles: s.profiles.filter((p) => p.id !== id), defaults: Object.fromEntries(Object.entries(s.defaults).filter(([, v]) => v !== id)) as PrinterDb['defaults'] }));
+export const setDefault = (kind: DocKind, id: string) => printerStore.set((s) => ({ ...s, defaults: { ...s.defaults, [kind]: id } }));
+/** Drucker für eine Dokumentart: Standardzuweisung, sonst der erste passende. */
+export function printerFor(kind: DocKind, db: PrinterDb = printerStore.get()): PrinterProfile | null {
+  const d = db.profiles.find((p) => p.id === db.defaults[kind]);
+  if (d) return d;
+  return db.profiles.find((p) => (kind === 'etikett' ? true : !isRaw(p.adapter))) ?? null;
+}
+export function profileError(p: PrinterProfile): string | null {
+  if (!p.name.trim()) return 'Bitte einen Namen für den Drucker vergeben.';
+  const a = adapterOf(p.adapter);
+  if (a.needs.includes('deviceName') && !p.deviceName) return 'Bitte den Windows-Drucker auswählen.';
+  if (a.needs.includes('host') && !/^\d{1,3}(\.\d{1,3}){3}$/.test(p.host.trim())) return 'Bitte die Netzwerkadresse des Druckers eintragen, z. B. 192.168.178.40.';
+  if (a.needs.includes('serial') && !p.serial.trim()) return 'Bitte den COM-Anschluss eintragen, z. B. COM5.';
+  if (isRaw(p.adapter) && !(p.dpi >= 100 && p.dpi <= 1200)) return 'Bitte die Druckauflösung eintragen (üblich 203, 300 oder 600 dpi).';
+  if (!(p.media.w > 0 && p.media.h > 0)) return 'Bitte Breite und Höhe des eingelegten Etiketts eintragen.';
+  return null;
+}

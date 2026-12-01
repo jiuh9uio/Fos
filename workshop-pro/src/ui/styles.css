@@ -1840,3 +1840,37 @@ a.flow-row:hover, button.flow-row:hover { border-color: var(--border); backgroun
 /* Kreuzlinienlaser */
 .line-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.5rem 0.8rem; margin: 0 0 1rem; border: 1px dashed var(--border); border-radius: 10px; }
 .line-use { margin-left: 0.6rem; padding: 0 0.4rem; font-size: 0.75rem; color: #d6e2ee; }
+
+/* ── Druckmodul ── */
+.label-preview { background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25); line-height: 0; flex: none; }
+.label-preview svg { display: block; }
+.label-stage { display: flex; justify-content: center; padding: 1rem; background: var(--surface-2); border-radius: 10px; overflow: auto; }
+.print-quick { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 380px); gap: 1.2rem; align-items: start; }
+@media (max-width: 860px) { .print-quick { grid-template-columns: 1fr; } }
+.print-side { display: grid; gap: 0.7rem; }
+.print-recs { max-height: 26rem; overflow: auto; }
+.print-tile { text-align: left; min-height: 4.2rem; cursor: pointer; }
+.btn.print-go { min-height: 60px; font-size: 1.15rem; justify-content: center; width: 100%; }
+.print-info { flex: 1 1 260px; min-width: 0; }
+.check.inline { margin-left: 0.7rem; min-height: 32px; }
+.plain-fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.editor-add { margin-bottom: 0.7rem; }
+.editor-stage { padding: 12px; background: var(--surface-2); border-radius: 10px; overflow: auto; display: flex; justify-content: center; }
+.editor-canvas { position: relative; flex: none; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3); touch-action: none; }
+.editor-canvas::after { content: ''; position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(to right, rgba(0, 90, 200, 0.13) 1px, transparent 1px), linear-gradient(to bottom, rgba(0, 90, 200, 0.13) 1px, transparent 1px); background-size: inherit; }
+.editor-canvas .label-preview { position: absolute; inset: 0; width: 100% !important; height: 100% !important; box-shadow: none; pointer-events: none; }
+.el-box { position: absolute; cursor: grab; border: 1px dashed transparent; touch-action: none; }
+.el-box:hover { border-color: rgba(0, 90, 200, 0.5); }
+.el-box.sel { border: 2px solid #0a5ac8; background: rgba(10, 90, 200, 0.08); }
+.el-box.out { border-color: #c00; background: rgba(200, 0, 0, 0.1); }
+.editor-table input { width: 7rem; }
+.matrix-row { border-top: 1px solid var(--border); padding-bottom: 0.4rem; }
+.matrix-row:first-child { border-top: 0; }
+.matrix-row dl { display: grid; grid-template-columns: 7rem 1fr; gap: 0.25rem 0.8rem; margin: 0; }
+.matrix-row dt { color: var(--muted); } .matrix-row dd { margin: 0; }
+.print-dialog-back { position: fixed; inset: 0; z-index: 400; background: rgba(0, 0, 0, 0.45); display: flex; align-items: center; justify-content: center; padding: 1rem; }
+.print-dialog { background: var(--surface); color: var(--text); border-radius: 14px; padding: 1.1rem 1.2rem; width: min(640px, 100%); max-height: 92vh; overflow: auto; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35); }
+.print-dialog header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 0.6rem; }
+.print-dialog h2 { margin: 0; font-size: 1.15rem; }
+.print-dialog .print-go { width: auto; flex: 1 1 220px; }
+.editor-add select, .card-actions select { width: auto; max-width: 16rem; min-height: 40px; }

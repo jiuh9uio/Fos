@@ -206,6 +206,7 @@ function AssetDetail({ asset, onBack }: { asset: Asset; onBack: () => void }) {
               <p className="small">{url ? 'Scannen öffnet diese Geräteseite in der App.' : 'Der Code enthält Inventarnummer und Gerätename – das Handy zeigt sie beim Scannen an; in der App über die Suche nach der Nummer finden.'}</p>
               <p className="small muted" style={{ overflowWrap: 'anywhere' }}>{qrText}</p>
               <button className="btn no-print" onClick={() => { setPrintMode(true, w, h); setTimeout(() => window.print(), 50); }}><Printer size={16} /> Etikett drucken ({w} × {h} mm)</button>
+              <p className="row-actions no-print"><Link className="btn small" to={`/drucken?vorlage=std-betriebsmittel&satz=${asset.id}`}>Geräteetikett im Druckmodul</Link><Link className="btn small" to="/drucken?vorlage=std-wartung">Wartungsetikett</Link><Link className="btn small" to="/drucken?vorlage=std-pruefung">Prüfkennzeichnung</Link></p>
             </div>
           </div>
         )}

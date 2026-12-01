@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.110.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.111.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -570,3 +570,24 @@ Orientiert am Funktionsumfang verbreiteter OBD-Apps, soweit er über die **genor
 - **Knopfleiste in den Modulen** (`LineLaserBar`): Unterkonstruktion, Trockenbau, Boden & Terrasse, Messen, Möbelbau – verbinden und die angelernten Befehle auslösen; ohne angelernte Befehle Verweis zur Einrichtung; abschaltbar.
 - Windows-Programm: eigener Suchmodus für den Linienlaser (`bt-mode`), damit nicht der gemerkte Entfernungsmesser gewählt wird; gemerkter Linienlaser in `linienlaser.json`.
 - Am echten Laser noch nicht erprobt – ob er eine der üblichen Dienst-Kennungen nutzt und Befehle so annimmt, zeigt erst der Versuch.
+
+## 0.111.0 – Zentrales Druck- und Etikettenmodul
+
+**Bestand vorher:** Schrauben-Etiketten (`LabelsTab`, Bogen/Rolle über den Windows-Dialog), QR-Etikett im Inventar, `window.print()` in der Kopfzeile.
+Schrauben-Etiketten bleiben, wo sie sind (eigene Bogenlogik) und sind vom Druckmodul aus verlinkt; der Lager-Knopf führt jetzt ins Druckmodul.
+
+**Aufbau (`src/print/`, ohne Oberfläche testbar):**
+- `model.ts` – einheitliche Druckbeschreibung `LabelDoc` in mm (Text, QR, DataMatrix, Code 128, Linie, Rahmen, Bild, Tabelle), Platzhalter `{{feld}}`, `{{datum}}`, `{{nr:4}}`.
+- `renderSvg.ts` – SVG in echten Millimetern (Vorschau = Druckbild für Windows-Treiber und PDF). Codes aus `bwip-js`.
+- `zpl.ts`, `tspl.ts` – Übersetzung in ZPL II bzw. TSPL; was eine Sprache nicht kann (Bilder), meldet `…Notes`.
+- `sources.ts` – Datensätze aus Inventar, Wartung, Lager, Räumen, Messprotokollen. Prüfkennzeichnung nur aus dokumentierten Prüfeinträgen.
+- `templates.ts` – 16 eingebaute Vorlagen (unveränderlich) und eigene (`wp.labeltemplates`).
+- `printers.ts` – Druckerprofile, Adapterliste, Standard je Dokumentart (`wp.printers`).
+- `queue.ts` – Aufträge (`wp.printjobs`): jeder Auftrag wird genau einmal gesendet; „übergeben“ ≠ „bestätigt“; nach Absturz „unklar“ statt Wiederholung.
+- `matrix.ts` – Kompatibilitätsmatrix (auch in der Oberfläche).
+- `electron/print-core.cjs` – TCP-Versand (nur private Adressen), Suche nach Anschluss 9100, RAW über den Windows-Spooler (PowerShell/winspool).
+
+**Oberfläche:** `/drucken` (Etikett drucken · Vorlagen gestalten · Drucker · Aufträge · Unterstützte Drucker), `ui/PrintDialog.tsx` für Seiten und Pläne (Kopfzeilen-Knopf, nur im Windows-Programm; im Browser weiter der Browserdialog).
+
+**Bewusst nicht enthalten (keine belegte, frei nutzbare Schnittstelle oder nicht prüfbar):** Brother b-PAC, Brady-SDK, Epson LabelWorks-SDK, cab JScript, MakeID-SDK, Zebra CPCL/Link-OS, BLE-Druck, Material-Erkennung per Chip/RFID, fester Planmaßstab (1:n), Dokumentdrucke in der Auftragshistorie. Diese Drucker laufen über den Windows-Treiber.
+**Nicht an Hardware erprobt:** alle Druckwege – geprüft sind erzeugte Daten, Abläufe und ein nachgebauter Netzwerkdrucker.

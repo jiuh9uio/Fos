@@ -191,7 +191,7 @@ function RoomDetail({ room }: { room: HotelRoom }) {
   return (
     <>
       <p className="no-print"><Link className="btn small" to="/raeume"><ArrowLeft size={14} /> Alle Räume</Link></p>
-      <Card title={room.name} actions={<span className={`badge ${STATUS_BADGE[room.status]}`}>{ROOM_STATUS[room.status]}</span>}>
+      <Card title={room.name} actions={<span className="row-actions"><Link className="btn small no-print" to={`/drucken?vorlage=std-raum&satz=${room.id}`}>Türschild drucken</Link><span className={`badge ${STATUS_BADGE[room.status]}`}>{ROOM_STATUS[room.status]}</span></span>}>
         <div className="form-grid">
           <label className="field"><span className="field-label">Bezeichnung</span><input type="text" value={room.name} onChange={(e) => updateRoom(room.id, { name: e.target.value })} /></label>
           <FloorSelect value={room.area} onChange={(area) => updateRoom(room.id, { area })} />

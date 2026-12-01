@@ -1,0 +1,113 @@
+/**
+ * Druckaufträge: Warteschlange, Ausführung genau einmal, Historie, Wiederholungsdruck.
+ * Status trennt bewusst: „an den Drucker übergeben“ (Daten sind raus) von „vom Drucker bestätigt“ (Drucker meldet: verarbeitet).
+ * Bricht die Verbindung während des Sendens ab, ist der Auftrag „unklar“ – er wird NICHT von selbst wiederholt.
+ */
+import { uid } from '../core/num';
+import { createStore, useStore } from '../store/storage';
+import type { LabelDoc } from './model';
+import { adapterOf, langOf, printerStore, type PrinterProfile } from './printers';
+import { labelsHtml } from './renderSvg';
+import { toTspl, tsplNotes } from './tspl';
+import { parseHostStatus, toZpl, zplNotes } from './zpl';
+
+export type JobStatus = 'wartend' | 'laeuft' | 'uebergeben' | 'bestaetigt' | 'gespeichert' | 'gestoert' | 'unklar' | 'fehler' | 'abgebrochen';
+export const STATUS_LABEL: Record<JobStatus, string> = { wartend: 'wartet', laeuft: 'wird gesendet', uebergeben: 'an den Drucker übergeben', bestaetigt: 'vom Drucker bestätigt', gespeichert: 'als PDF gespeichert', gestoert: 'übergeben – Drucker meldet Störung', unklar: 'unklar – bitte am Drucker prüfen', fehler: 'nicht gedruckt', abgebrochen: 'abgebrochen' };
+export interface PrintJob { id: string; title: string; profileId: string; printerName: string; docs: LabelDoc[]; copies: number; status: JobStatus; message: string; notes: string[]; created: string; finished: string }
+export const jobStore = createStore<PrintJob[]>('wp.printjobs', [], (raw) => (Array.isArray(raw) ? (raw as PrintJob[]).filter((j) => j && typeof j.id === 'string' && Array.isArray(j.docs))
+  // Programm wurde während eines Auftrags beendet: Ausgang unbekannt, nie automatisch neu senden
+  .map((j) => (j.status === 'laeuft' ? { ...j, status: 'unklar' as const, message: 'Das Programm wurde während des Druckens beendet – am Drucker prüfen, ob das Etikett kam.' } : j.status === 'wartend' ? { ...j, status: 'abgebrochen' as const, message: 'Nicht mehr gestartet (Programm wurde beendet).' } : j)) : []));
+export const useJobs = () => useStore(jobStore);
+const patch = (id: string, p: Partial<PrintJob>) => jobStore.set((l) => l.map((j) => (j.id === id ? { ...j, ...p } : j)));
+
+interface Res { state: string; error?: string; reply?: string; path?: string }
+export interface PrintApi {
+  html: (o: { html: string; deviceName: string; widthMm: number; heightMm: number; copies: number }) => Promise<Res>;
+  htmlPdf: (o: { html: string; widthMm: number; heightMm: number; fileName: string }) => Promise<Res>;
+  rawTcp: (o: { jobId: string; host: string; port: number; data: string; ask?: string }) => Promise<Res>;
+  rawWin: (o: { deviceName: string; data: string }) => Promise<Res>;
+  cancel: (id: string) => Promise<boolean>;
+  scan?: () => Promise<string[]>; ask?: (o: { host: string; port: number; what: string }) => Promise<Res>;
+  page?: (o: object) => Promise<Res>; pagePdf?: (o: object) => Promise<Res>;
+}
+export const printApi = (): PrintApi | undefined => (window as unknown as { workshopDesktop?: { print?: PrintApi } }).workshopDesktop?.print;
+/** Rohdaten über einen seriellen Anschluss (klassisches Bluetooth als COM). Wird von der Oberfläche gesetzt, weil es den Browser braucht. */
+export type SerialSend = (portName: string, baud: number, data: string) => Promise<Res>;
+let serialSend: SerialSend | null = null;
+export const setSerialSend = (f: SerialSend | null) => { serialSend = f; };
+
+/** Druckdaten eines Auftrags für einen Rohdaten-Drucker. Kopien zählt der Drucker selbst – es wird nichts mehrfach gesendet. */
+export function rawData(docs: LabelDoc[], p: PrinterProfile, copies: number): string {
+  return langOf(p.adapter) === 'zpl' ? docs.map((d) => toZpl(d, p.dpi, copies)).join('\n') : docs.map((d) => toTspl(d, p.dpi, copies, p.media.gap)).join('');
+}
+export function jobNotes(docs: LabelDoc[], p: PrinterProfile): string[] {
+  const lang = langOf(p.adapter), out = new Set<string>();
+  for (const d of docs) for (const n of lang === 'zpl' ? zplNotes(d) : lang === 'tspl' ? tsplNotes(d) : []) out.add(n);
+  const d = docs[0];
+  if (d && (Math.abs(d.w - p.media.w) > 0.5 || (!d.continuous && Math.abs(d.h - p.media.h) > 0.5))) out.add(`Die Vorlage ist ${d.w} × ${d.h} mm, im Drucker liegt laut Profil ${p.media.w} × ${p.media.h} mm.`);
+  return [...out];
+}
+
+/** Einen Auftrag ausführen – genau ein Sendeversuch. */
+export async function execute(job: PrintJob, p: PrinterProfile, api: PrintApi | undefined): Promise<{ status: JobStatus; message: string }> {
+  if (!job.docs.length) return { status: 'fehler', message: 'Der Auftrag enthält keine Etiketten.' };
+  const d = job.docs[0];
+  if (!api) return { status: 'fehler', message: 'Drucken geht nur im Windows-Programm von FacilityOS.' };
+  const fail = (r: Res): { status: JobStatus; message: string } => (r.state === 'nicht-verbunden' ? { status: 'fehler', message: `${r.error ?? 'Drucker nicht erreichbar.'} Es wurde nichts gesendet.` } : r.state === 'unklar' ? { status: 'unklar', message: `${r.error ?? 'Verbindung abgebrochen.'} Der Drucker kann einen Teil erhalten haben – erst am Drucker nachsehen, dann bei Bedarf „Erneut drucken“.` } : r.state === 'abgebrochen' ? { status: 'abgebrochen', message: 'Abgebrochen.' } : { status: 'fehler', message: r.error ?? 'Unbekannter Fehler.' });
+  switch (p.adapter) {
+    case 'windows': { const r = await api.html({ html: labelsHtml(job.docs), deviceName: p.deviceName, widthMm: d.w, heightMm: d.h, copies: job.copies }); return r.state === 'uebergeben' ? { status: 'uebergeben', message: 'An Windows übergeben. Windows meldet nicht zurück, ob das Etikett wirklich herauskam.' } : fail(r); }
+    case 'pdf': { const r = await api.htmlPdf({ html: labelsHtml(job.docs.flatMap((x) => Array.from({ length: job.copies }, () => x))), widthMm: d.w, heightMm: d.h, fileName: `${job.title || 'Etikett'}.pdf` }); return r.state === 'gespeichert' ? { status: 'gespeichert', message: r.path ?? '' } : fail(r); }
+    case 'zpl-tcp': case 'tspl-tcp': {
+      const zpl = p.adapter === 'zpl-tcp';
+      const r = await api.rawTcp({ jobId: job.id, host: p.host, port: p.port, data: rawData(job.docs, p, job.copies), ask: zpl ? 'zpl-status' : undefined });
+      if (r.state !== 'gesendet') return fail(r);
+      const st = zpl && r.reply ? parseHostStatus(r.reply) : null;
+      if (!st) return { status: 'uebergeben', message: zpl ? 'Daten übergeben. Der Drucker hat keinen Status zurückgemeldet.' : 'Daten übergeben. TSPL-Drucker bestätigen den Druck über diese Verbindung nicht.' };
+      const bad = [st.paperOut && 'Etiketten fehlen', st.ribbonOut && 'Farbband fehlt', st.headOpen && 'Druckkopf offen', st.paused && 'Drucker pausiert'].filter(Boolean);
+      if (bad.length) return { status: 'gestoert', message: `Daten übergeben, aber der Drucker meldet: ${bad.join(', ')}. Störung beheben – der Auftrag liegt im Drucker und wird danach meist von selbst gedruckt. Nicht erneut senden, bevor das geprüft ist.` };
+      return st.formatsInBuffer === 0 ? { status: 'bestaetigt', message: 'Der Drucker meldet: Auftrag verarbeitet, keine Störung.' } : { status: 'uebergeben', message: `Daten übergeben; der Drucker arbeitet noch (${st.formatsInBuffer} Etikett(e) im Speicher).` };
+    }
+    case 'zpl-win': case 'tspl-win': { const r = await api.rawWin({ deviceName: p.deviceName, data: rawData(job.docs, p, job.copies) }); return r.state === 'uebergeben' ? { status: 'uebergeben', message: 'An Windows übergeben (Rohdaten).' } : fail(r); }
+    case 'zpl-serial': case 'tspl-serial': { if (!serialSend) return { status: 'fehler', message: 'Der serielle Anschluss ist hier nicht verfügbar.' }; const r = await serialSend(p.serial, p.baud, rawData(job.docs, p, job.copies)); return r.state === 'gesendet' ? { status: 'uebergeben', message: 'Daten über den COM-Anschluss übergeben.' } : fail(r); }
+  }
+}
+
+let running = false;
+/** Wartende Aufträge der Reihe nach abarbeiten. */
+export async function runQueue(api: PrintApi | undefined = printApi()): Promise<void> {
+  if (running) return;
+  running = true;
+  try {
+    for (;;) {
+      const job = jobStore.get().find((j) => j.status === 'wartend');
+      if (!job) break;
+      const p = printerStore.get().profiles.find((x) => x.id === job.profileId);
+      if (!p) { patch(job.id, { status: 'fehler', message: 'Der Drucker dieses Auftrags wurde gelöscht.', finished: new Date().toISOString() }); continue; }
+      patch(job.id, { status: 'laeuft', message: '' });
+      let res: { status: JobStatus; message: string };
+      try { res = await execute({ ...job, status: 'laeuft' }, p, api); } catch (e) { res = { status: 'unklar', message: `Unerwarteter Fehler beim Senden: ${e instanceof Error ? e.message : e}. Am Drucker prüfen.` }; }
+      // inzwischen abgebrochen? Dann bleibt es beim Abbruch, wenn nichts gesendet wurde
+      patch(job.id, { ...res, finished: new Date().toISOString() });
+    }
+  } finally { running = false; }
+}
+/** Auftrag anlegen und starten. Gibt die Auftragskennung zurück. */
+export function enqueue(o: { title: string; profile: PrinterProfile; docs: LabelDoc[]; copies?: number }, api?: PrintApi): string {
+  const job: PrintJob = { id: uid('job'), title: o.title, profileId: o.profile.id, printerName: `${o.profile.name} (${adapterOf(o.profile.adapter).label})`, docs: o.docs, copies: Math.max(1, Math.round(o.copies ?? 1)), status: 'wartend', message: '', notes: jobNotes(o.docs, o.profile), created: new Date().toISOString(), finished: '' };
+  jobStore.set((l) => [job, ...l].slice(0, 100));
+  void runQueue(api);
+  return job.id;
+}
+/** Abbrechen: wartende Aufträge sofort; ein laufender Netzwerkauftrag wird an der Verbindung abgebrochen. */
+export async function cancelJob(id: string, api: PrintApi | undefined = printApi()): Promise<void> {
+  const j = jobStore.get().find((x) => x.id === id);
+  if (!j) return;
+  if (j.status === 'wartend') patch(id, { status: 'abgebrochen', message: 'Vor dem Senden abgebrochen.', finished: new Date().toISOString() });
+  else if (j.status === 'laeuft') await api?.cancel(id);
+}
+/** Wiederholungsdruck: immer ein neuer, eigener Auftrag – nie ein stilles erneutes Senden. */
+export function reprint(id: string, api?: PrintApi): string | null {
+  const j = jobStore.get().find((x) => x.id === id), p = j && printerStore.get().profiles.find((x) => x.id === j.profileId);
+  return j && p ? enqueue({ title: j.title, profile: p, docs: j.docs, copies: j.copies }, api) : null;
+}
+export const clearHistory = () => jobStore.set((l) => l.filter((j) => j.status === 'wartend' || j.status === 'laeuft'));

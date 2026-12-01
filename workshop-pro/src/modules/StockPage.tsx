@@ -1,12 +1,10 @@
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Minus, Plus, Tag, Trash2 } from 'lucide-react';
-import { fmt, uid, money } from '../core/num';
-import { readDraft, writeDraft } from '../store/projects';
+import { fmt, money } from '../core/num';
 import { addArticle, book, orderList, removeArticle, STOCK_CATEGORIES, stockValue, updateArticle, useStock, type Article } from '../store/stock';
 import { Card, Field, Notice, NumInput, PageHeader, Stat, Tabs } from '../ui/components';
 import { fmtDate } from '../core/date';
-import { LABEL_DEFAULTS, LABEL_MODULE } from './LabelsTab';
 
 
 function ArticleRow({ a }: { a: Article }) {
@@ -50,12 +48,8 @@ function ArticleRow({ a }: { a: Article }) {
               <Field label="Buchungsgrund (für die nächste Buchung)"><input type="text" value={reason} placeholder="z. B. Projekt Schrank Müller" onChange={(e) => setReason(e.target.value)} /></Field>
             </div>
             <div className="row-actions">
-              <button className="btn small" onClick={() => {
-                // Verknüpfung Lager → Etikettendruck: Artikel als Etikett in die Etikettenliste übernehmen
-                const d = readDraft<{ labels?: unknown[] }>(LABEL_MODULE, {});
-                writeDraft(LABEL_MODULE, { ...LABEL_DEFAULTS, ...d, labels: [...(Array.isArray(d.labels) ? d.labels : []), { id: uid('lb'), title: a.category, size: a.name, detail: [a.number, a.location].filter(Boolean).join(' · '), copies: 1 }] });
-                navigate('/gewinde?teil=etiketten');
-              }}><Tag size={14} /> Etikett für Lagerplatz</button>
+              <button className="btn small" onClick={() => navigate(`/drucken?vorlage=std-ersatzteil&satz=${a.id}`)}><Tag size={14} /> Etikett drucken</button>
+              {a.location.trim() && <button className="btn small" onClick={() => navigate(`/drucken?vorlage=std-lagerplatz&satz=${encodeURIComponent(`platz:${a.location.trim()}`)}`)}><Tag size={14} /> Etikett für Lagerplatz</button>}
               <button className="btn small danger" onClick={() => { if (confirm(`Artikel „${a.name}“ mit allen Buchungen löschen?`)) removeArticle(a.id); }}><Trash2 size={14} /> Artikel löschen</button>
             </div>
           </div>

@@ -9,6 +9,7 @@ const shellUp = require('./shell-update.cjs');
 const btPick = require('./bt-pick.cjs');
 const festool = require('./festool.cjs');
 const { createNet } = require('./net-core.cjs');
+const printCore = require('./print-core.cjs');
 
 // Eigenes Schema statt file://: ES-Module und localStorage verhalten sich damit wie auf einem Webserver.
 const BUNDLED = path.join(__dirname, '..', 'dist');
@@ -141,7 +142,85 @@ app.on('second-instance', () => {
 });
 // Etikettendruck: nur Aufrufe aus der eigenen App, Maße werden geprüft.
 const fromApp = (event) => event.senderFrame && event.senderFrame.url.startsWith('app://workshop/');
-ipcMain.handle('printers', async (event) => (fromApp(event) ? (await event.sender.getPrintersAsync()).map((p) => ({ name: p.name, displayName: p.displayName, isDefault: p.isDefault })) : []));
+ipcMain.handle('printers', async (event) => (fromApp(event) ? (await event.sender.getPrintersAsync()).map((p) => ({ name: p.name, displayName: p.displayName, isDefault: p.isDefault, status: typeof p.status === 'number' ? p.status : null, driver: (p.options && (p.options['printer-make-and-model'] || p.options.system_driverinfo)) || '', ...printCore.guessVendor(`${p.name} ${(p.options && p.options['printer-make-and-model']) || ''}`) })) : []));
+
+// ── Zentrales Druckmodul ────────────────────────────────────────────────────────────────────────────────
+// Etiketten und Dokumente als HTML an einen Windows-Drucker (unsichtbares Fenster, Seitengröße in mm) oder als PDF;
+// Rohdaten (ZPL/TSPL) an Netzwerkdrucker oder über den Windows-Spooler. Jeder Auftrag wird genau einmal ausgeführt.
+const os = require('node:os');
+const { execFile } = require('node:child_process');
+const { dialog } = require('electron');
+const mm = (v) => Math.round(Number(v) * 1000);
+const okSize = (w, h) => w >= 5 && w <= 1300 && h >= 5 && h <= 2000;
+async function withHtml(html, fn) {
+  const w = new BrowserWindow({ show: false, webPreferences: { sandbox: true, javascript: false } });
+  try { await w.loadURL(`data:text/html;charset=utf-8;base64,${Buffer.from(String(html), 'utf8').toString('base64')}`); return await fn(w.webContents); } finally { w.destroy(); }
+}
+const printCancels = new Map();
+ipcMain.handle('print-html', async (event, o) => {
+  const w = Number(o && o.widthMm), h = Number(o && o.heightMm);
+  if (!fromApp(event) || !okSize(w, h) || typeof o.html !== 'string' || o.html.length > 20_000_000) return { state: 'fehler', error: 'Ungültige Anfrage.' };
+  return withHtml(o.html, (wc) => new Promise((resolve) => wc.print({ silent: true, deviceName: String(o.deviceName || ''), printBackground: true, margins: { marginType: 'none' }, pageSize: { width: mm(w), height: mm(h) }, copies: Math.max(1, Math.min(999, Number(o.copies) || 1)), landscape: !!o.landscape },
+    (ok, reason) => resolve(ok ? { state: 'uebergeben' } : { state: 'fehler', error: reason === 'cancelled' ? 'Abgebrochen.' : `Windows hat den Auftrag nicht angenommen${reason ? ` (${reason})` : ''}.` })))).catch((e) => ({ state: 'fehler', error: e instanceof Error ? e.message : 'Fehler' }));
+});
+ipcMain.handle('print-html-pdf', async (event, o) => {
+  const w = Number(o && o.widthMm), h = Number(o && o.heightMm);
+  if (!fromApp(event) || !okSize(w, h) || typeof o.html !== 'string') return { state: 'fehler', error: 'Ungültige Anfrage.' };
+  try {
+    const pdf = await withHtml(o.html, (wc) => wc.printToPDF({ printBackground: true, preferCSSPageSize: true, pageSize: { width: w / 25.4, height: h / 25.4 }, margins: { top: 0, bottom: 0, left: 0, right: 0 }, landscape: !!o.landscape }));
+    const r = await dialog.showSaveDialog(BrowserWindow.fromWebContents(event.sender), { defaultPath: String(o.fileName || 'FacilityOS.pdf').replace(/[\\/:*?"<>|]/g, '-'), filters: [{ name: 'PDF', extensions: ['pdf'] }] });
+    if (r.canceled || !r.filePath) return { state: 'abgebrochen' };
+    fs.writeFileSync(r.filePath, pdf);
+    return { state: 'gespeichert', path: r.filePath };
+  } catch (e) { return { state: 'fehler', error: e instanceof Error ? e.message : 'Fehler' }; }
+});
+ipcMain.handle('print-raw-tcp', async (event, o) => {
+  if (!fromApp(event) || !o || typeof o.data !== 'string' || o.data.length > 5_000_000) return { state: 'nicht-verbunden', error: 'Ungültige Anfrage.' };
+  const id = String(o.jobId || '');
+  const r = await printCore.sendTcp({ host: String(o.host || ''), port: Number(o.port) || 9100, data: o.data, ask: o.ask === 'zpl-status' ? '~HS' : undefined, onSocket: (abort) => { if (id) printCancels.set(id, abort); } });
+  printCancels.delete(id);
+  return r;
+});
+ipcMain.handle('print-cancel', (event, id) => { const a = printCancels.get(String(id || '')); if (a) a(); return !!a; });
+ipcMain.handle('print-raw-win', async (event, o) => {
+  if (!fromApp(event) || !o || typeof o.data !== 'string' || typeof o.deviceName !== 'string' || !o.deviceName) return { state: 'fehler', error: 'Ungültige Anfrage.' };
+  if (process.platform !== 'win32') return { state: 'fehler', error: 'Rohdruck über den Windows-Spooler geht nur unter Windows.' };
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'facilityos-druck-'));
+  const ps = path.join(dir, 'raw.ps1'), dat = path.join(dir, 'auftrag.bin');
+  fs.writeFileSync(ps, printCore.RAW_PS, 'utf8'); fs.writeFileSync(dat, Buffer.from(o.data, 'utf8'));
+  return new Promise((resolve) => execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', ps, '-Printer', o.deviceName, '-File', dat], { windowsHide: true, timeout: 30000 }, (err, out) => {
+    try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* egal */ }
+    if (!err && /OK/.test(String(out))) resolve({ state: 'uebergeben' });
+    else resolve({ state: 'fehler', error: err && err.killed ? 'Windows hat nicht rechtzeitig geantwortet.' : printCore.rawError(err && typeof err.code === 'number' ? err.code : 0) });
+  }));
+});
+ipcMain.handle('print-scan', async (event) => (fromApp(event) ? printCore.scan9100() : []));
+ipcMain.handle('print-ask', async (event, o) => {
+  if (!fromApp(event) || !o) return { state: 'nicht-verbunden' };
+  const cmd = { 'zpl-id': '~HI', 'zpl-status': '~HS', 'tspl-id': '~!T\r\n' }[o.what];
+  if (!cmd) return { state: 'nicht-verbunden', error: 'Unbekannte Abfrage.' };
+  return printCore.sendTcp({ host: String(o.host || ''), port: Number(o.port) || 9100, data: '', ask: cmd, replyMs: 1200 });
+});
+const PAGE = { A3: { width: 297000, height: 420000 }, A4: 'A4', A5: 'A5', Letter: 'Letter' };
+const pageOpts = (o) => ({ pageSize: PAGE[o && o.paper] || 'A4', landscape: !!(o && o.landscape), printBackground: true, scaleFactor: Math.max(10, Math.min(200, Number(o && o.scale) || 100)) });
+ipcMain.handle('print-page', (event, o) => {
+  if (!fromApp(event)) return { state: 'fehler', error: 'Ungültige Anfrage.' };
+  const device = String((o && o.deviceName) || '');
+  return new Promise((resolve) => event.sender.print({ ...pageOpts(o), silent: !!device, deviceName: device, copies: Math.max(1, Math.min(99, Number(o && o.copies) || 1)), margins: { marginType: o && o.margins === 'keine' ? 'none' : o && o.margins === 'schmal' ? 'printableArea' : 'default' } },
+    (ok, reason) => resolve(ok ? { state: 'uebergeben' } : { state: reason === 'cancelled' ? 'abgebrochen' : 'fehler', error: reason && reason !== 'cancelled' ? `Windows hat den Auftrag nicht angenommen (${reason}).` : undefined })));
+});
+ipcMain.handle('print-page-pdf', async (event, o) => {
+  if (!fromApp(event)) return { state: 'fehler', error: 'Ungültige Anfrage.' };
+  try {
+    const m = o && o.margins === 'keine' ? 0 : o && o.margins === 'schmal' ? 0.2 : 0.4;
+    const size = PAGE[o && o.paper] || 'A4';
+    const pdf = await event.sender.printToPDF({ printBackground: true, landscape: !!(o && o.landscape), scale: pageOpts(o).scaleFactor / 100, pageSize: typeof size === 'string' ? size : { width: size.width / 25400, height: size.height / 25400 }, margins: { top: m, bottom: m, left: m, right: m }, preferCSSPageSize: !!(o && o.cssPage) });
+    const r = await dialog.showSaveDialog(BrowserWindow.fromWebContents(event.sender), { defaultPath: String((o && o.fileName) || 'FacilityOS.pdf').replace(/[\\/:*?"<>|]/g, '-'), filters: [{ name: 'PDF', extensions: ['pdf'] }] });
+    if (r.canceled || !r.filePath) return { state: 'abgebrochen' };
+    fs.writeFileSync(r.filePath, pdf);
+    return { state: 'gespeichert', path: r.filePath };
+  } catch (e) { return { state: 'fehler', error: e instanceof Error ? e.message : 'Fehler' }; }
+});
 ipcMain.handle('print-labels', (event, opts) => {
   const w = Number(opts && opts.widthMm);
   const h = Number(opts && opts.heightMm);

@@ -42,5 +42,16 @@ contextBridge.exposeInMainWorld('workshopDesktop', {
     fritzBlock: (ip, block) => ipcRenderer.invoke('net-fritz-block', { ip: String(ip || ''), block: !!block }),
     fritzAction: (a) => ipcRenderer.invoke('net-fritz-action', a === 'reboot' ? 'reboot' : 'reconnect'),
   },
+  print: {
+    html: (o) => ipcRenderer.invoke('print-html', { html: String(o.html || ''), deviceName: String(o.deviceName || ''), widthMm: Number(o.widthMm), heightMm: Number(o.heightMm), copies: Number(o.copies) || 1, landscape: !!o.landscape }),
+    htmlPdf: (o) => ipcRenderer.invoke('print-html-pdf', { html: String(o.html || ''), widthMm: Number(o.widthMm), heightMm: Number(o.heightMm), fileName: String(o.fileName || ''), landscape: !!o.landscape }),
+    rawTcp: (o) => ipcRenderer.invoke('print-raw-tcp', { jobId: String(o.jobId || ''), host: String(o.host || ''), port: Number(o.port) || 9100, data: String(o.data || ''), ask: o.ask === 'zpl-status' ? 'zpl-status' : '' }),
+    rawWin: (o) => ipcRenderer.invoke('print-raw-win', { deviceName: String(o.deviceName || ''), data: String(o.data || '') }),
+    cancel: (id) => ipcRenderer.invoke('print-cancel', String(id || '')),
+    scan: () => ipcRenderer.invoke('print-scan'),
+    ask: (o) => ipcRenderer.invoke('print-ask', { host: String(o.host || ''), port: Number(o.port) || 9100, what: String(o.what || '') }),
+    page: (o) => ipcRenderer.invoke('print-page', { deviceName: String(o.deviceName || ''), paper: String(o.paper || 'A4'), landscape: !!o.landscape, margins: String(o.margins || 'normal'), scale: Number(o.scale) || 100, copies: Number(o.copies) || 1 }),
+    pagePdf: (o) => ipcRenderer.invoke('print-page-pdf', { paper: String(o.paper || 'A4'), landscape: !!o.landscape, margins: String(o.margins || 'normal'), scale: Number(o.scale) || 100, fileName: String(o.fileName || ''), cssPage: !!o.cssPage }),
+  },
   printLabels: (opts) => ipcRenderer.invoke('print-labels', { deviceName: String(opts.deviceName || ''), widthMm: Number(opts.widthMm), heightMm: Number(opts.heightMm) }),
 });

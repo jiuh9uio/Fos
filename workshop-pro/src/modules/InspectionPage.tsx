@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Copy, Play, Plus, Printer, Save, Trash2 } from 'lucide-react';
 import { circuitVerdict, evaluateCircuit, guideSteps, summary, type CircuitRow, type InspectionLimits, type Verdict, type YesNo } from '../calc/inspection';
 import { Badge } from './ElektroTest';
@@ -105,7 +105,7 @@ function Detail({ p, onBack }: { p: Inspection; onBack: () => void }) {
           <p className="muted small no-print">Editierbare Vorlage mit üblichen Punkten – keine vollständige Checkliste nach Norm. Punkte ergänzen oder streichen, wie es die Anlage erfordert.</p>
         </Card>
 
-        <Card title={stepTitle(3, 'Messungen je Stromkreis')} actions={<button className="btn no-print" onClick={() => set({ circuits: [...p.circuits, newCircuit(`Stromkreis ${p.circuits.length + 1}`)] })}><Plus size={16} /> Stromkreis</button>}>
+        <Card title={stepTitle(3, 'Messungen je Stromkreis')} actions={<span className="row-actions no-print">{p.circuits.length > 0 && <Link className="btn small" to="/drucken?vorlage=std-stromkreis">Stromkreise beschriften</Link>}<button className="btn" onClick={() => set({ circuits: [...p.circuits, newCircuit(`Stromkreis ${p.circuits.length + 1}`)] })}><Plus size={16} /> Stromkreis</button></span>}>
           <div className="stats no-print">
             <Stat label="Innerhalb der Grenzwerte" value={sum.ok} />
             <Stat label="Außerhalb" value={sum.fail} primary={sum.fail > 0} />

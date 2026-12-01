@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { PrintDialog, pageApi } from './PrintDialog';
 import { AlertTriangle, Check, ChevronDown, History, Info, Printer, Save, Star } from 'lucide-react';
 import type { ValueKind } from '../core/calcdef';
 import { fmt, parseNum, round } from '../core/num';
@@ -47,6 +48,7 @@ export function ProjectChip() {
 export function PageHeader({ moduleId, title, subtitle, children }: { moduleId?: string; title: string; subtitle?: string; children?: ReactNode }) {
   const { favorites } = useSettings();
   const fav = moduleId ? favorites.includes(moduleId) : false;
+  const [printing, setPrinting] = useState(false);
   const mod = moduleId ? MODULES.find((m) => m.id === moduleId) : undefined;
   return (
     <div className="page-head">
@@ -59,7 +61,8 @@ export function PageHeader({ moduleId, title, subtitle, children }: { moduleId?:
       </div>
       <div className="page-head-actions no-print">
         {children}
-        {moduleId && <button className="btn icon" data-print-page onClick={() => window.print()} title="Diese Seite drucken oder als PDF speichern" aria-label="Seite drucken"><Printer size={18} /></button>}
+        {moduleId && <button className="btn icon" data-print-page onClick={() => (pageApi()?.page ? setPrinting(true) : window.print())} title="Diese Seite drucken oder als PDF speichern" aria-label="Seite drucken"><Printer size={18} /></button>}
+        {printing && <PrintDialog title={title} onClose={() => setPrinting(false)} />}
         {moduleId && (
           <button className={`btn icon ${fav ? 'active' : ''}`} onClick={() => toggleFavorite(moduleId)} aria-pressed={fav} title={fav ? 'Aus Favoriten entfernen' : 'Zu Favoriten hinzufügen'}>
             <Star size={18} fill={fav ? 'currentColor' : 'none'} />

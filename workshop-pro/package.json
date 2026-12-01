@@ -1,7 +1,7 @@
 {
   "name": "workshop-pro",
   "private": true,
-  "version": "0.110.0",
+  "version": "0.111.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -66,5 +66,8 @@
       "de",
       "en-US"
     ]
+  },
+  "dependencies": {
+    "bwip-js": "^4.11.4"
   }
 }

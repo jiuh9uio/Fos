@@ -1,0 +1,51 @@
+/**
+ * Datenquellen für Etiketten: Felder kommen aus den vorhandenen Datensätzen des Programms – nichts wird neu eingetippt.
+ * Prüfkennzeichnungen gibt es nur für Geräte mit dokumentierter Prüfung oder Kalibrierung (Eintrag in der Gerätehistorie).
+ */
+import { dueInfo } from '../calc/maintenance';
+import { assetStore, KIND_LABEL, type Asset } from '../store/assets';
+import { inspectionStore } from '../store/inspections';
+import { roomStore } from '../store/rooms';
+import { stockStore } from '../store/stock';
+import type { Data, SourceId } from './model';
+
+export interface Rec { id: string; title: string; sub: string; data: Data }
+const de = (iso: string) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ''); return m ? `${m[3]}.${m[2]}.${m[1]}` : ''; };
+const assetData = (a: Asset, room: string): Data => ({ code: a.code, name: a.name, art: KIND_LABEL[a.kind], kategorie: a.category, hersteller: a.manufacturer, modell: a.model, seriennummer: a.serial, standort: a.location, raum: room, kennung: `inv:${a.code}` });
+
+export const SOURCE_LABEL: Record<SourceId, string> = { frei: 'Freie Eingabe', inventar: 'Inventar: Geräte, Maschinen, Werkzeuge', pruefung: 'Dokumentierte Prüfungen', wartung: 'Wartungsaufgaben', lager: 'Lager: Artikel und Lagerplätze', raum: 'Räume', stromkreis: 'Stromkreise aus Messprotokollen' };
+/** Felder, die eine Quelle liefert (für den Editor: „Feld einfügen“). */
+export const SOURCE_FIELDS: Record<SourceId, string[]> = {
+  frei: ['text', 'zeile2', 'zeile3'],
+  inventar: ['code', 'name', 'art', 'kategorie', 'hersteller', 'modell', 'seriennummer', 'standort', 'raum', 'kennung'],
+  pruefung: ['code', 'name', 'seriennummer', 'pruefart', 'pruefdatum', 'pruefer', 'ergebnis', 'naechste', 'kennung'],
+  wartung: ['code', 'name', 'aufgabe', 'intervall', 'zuletzt', 'faellig', 'kennung'],
+  lager: ['nummer', 'name', 'lagerplatz', 'kategorie', 'einheit', 'kennung'],
+  raum: ['name', 'bereich', 'art', 'kennung'],
+  stromkreis: ['name', 'schutz', 'rcd', 'querschnitt', 'anlage', 'protokoll'],
+};
+
+export function records(source: SourceId, todayIso = new Date().toISOString().slice(0, 10)): Rec[] {
+  const rooms = roomStore.get(), roomName = (id?: string) => rooms.find((r) => r.id === id)?.name ?? '';
+  switch (source) {
+    case 'frei': return [];
+    case 'inventar': return assetStore.get().assets.map((a) => ({ id: a.id, title: `${a.code} · ${a.name}`, sub: [KIND_LABEL[a.kind], a.category, a.location].filter(Boolean).join(' · '), data: assetData(a, roomName(a.roomId)) }));
+    case 'pruefung': return assetStore.get().assets.flatMap((a) => {
+      // nur tatsächlich dokumentierte Prüfungen: jüngster Eintrag der Art Prüfung oder Kalibrierung
+      const log = [...a.log].filter((l) => l.type === 'pruefung' || l.type === 'kalibrierung').sort((x, y) => y.date.localeCompare(x.date))[0];
+      if (!log) return [];
+      const task = a.tasks.find((t) => t.id === log.taskId) ?? a.tasks.find((t) => /prüf|pruef|kalibr|dguv|vde/i.test(t.title));
+      const next = task ? dueInfo({ ...task, lastDone: task.lastDone || log.date }, todayIso).nextDue : null;
+      return [{ id: `${a.id}:${log.id}`, title: `${a.code} · ${a.name}`, sub: `${log.type === 'pruefung' ? 'Prüfung' : 'Kalibrierung'} vom ${de(log.date)}${log.by ? ` · ${log.by}` : ''}`, data: { ...assetData(a, roomName(a.roomId)), pruefart: log.type === 'pruefung' ? 'Geprüft' : 'Kalibriert', pruefdatum: de(log.date), pruefer: log.by, ergebnis: log.measurements || log.text, naechste: next ? de(next) : '' } }];
+    });
+    case 'wartung': return assetStore.get().assets.flatMap((a) => a.tasks.map((t) => { const d = dueInfo(t, todayIso); return { id: `${a.id}:${t.id}`, title: `${a.code} · ${t.title}`, sub: `${a.name}${d.nextDue ? ` · fällig ${de(d.nextDue)}` : ''}`, data: { ...assetData(a, roomName(a.roomId)), aufgabe: t.title, intervall: t.intervalDays ? `alle ${t.intervalDays} Tage` : '', zuletzt: de(t.lastDone), faellig: d.nextDue ? de(d.nextDue) : '' } }; }));
+    case 'lager': {
+      const arts = stockStore.get().articles;
+      const places = [...new Set(arts.map((a) => a.location.trim()).filter(Boolean))].sort();
+      return [...arts.map((a) => ({ id: a.id, title: `${a.number} · ${a.name}`, sub: [a.category, a.location].filter(Boolean).join(' · '), data: { nummer: a.number, name: a.name, lagerplatz: a.location, kategorie: a.category, einheit: a.unit, kennung: `art:${a.number}` } })),
+        ...places.map((p) => ({ id: `platz:${p}`, title: `Lagerplatz ${p}`, sub: `${arts.filter((a) => a.location.trim() === p).length} Artikel`, data: { nummer: '', name: `Lagerplatz ${p}`, lagerplatz: p, kategorie: '', einheit: '', kennung: `platz:${p}` } }))];
+    }
+    case 'raum': return rooms.map((r) => ({ id: r.id, title: r.name, sub: [r.area, r.kind].filter(Boolean).join(' · '), data: { name: r.name, bereich: r.area, art: r.kind, kennung: `raum:${r.name}` } }));
+    case 'stromkreis': return inspectionStore.get().flatMap((p) => p.circuits.map((c) => ({ id: `${p.id}:${c.id}`, title: c.name || 'Stromkreis', sub: `${p.title}${p.object ? ` · ${p.object}` : ''}`, data: { name: c.name, schutz: `${c.characteristic}${Number.isFinite(c.rated) ? c.rated : ''} A`, rcd: Number.isFinite(c.rcdRated) && c.rcdRated > 0 ? `RCD ${c.rcdRated} mA` : '', querschnitt: Number.isFinite(c.area) ? `${String(c.area).replace('.', ',')} mm²` : '', anlage: p.object, protokoll: p.title } })));
+  }
+}
