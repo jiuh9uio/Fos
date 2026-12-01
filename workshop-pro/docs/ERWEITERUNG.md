@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.114.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.115.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -617,3 +617,9 @@ Schrauben-Etiketten bleiben, wo sie sind (eigene Bogenlogik) und sind vom Druckm
 - **Helligkeit:** grobe Schätzung (Lichtstrom × Anteil aus der Voute × Reflexionsgrad ÷ Raumfläche), ausdrücklich als Schätzung.
 - **Richtwerte, als solche gekennzeichnet und änderbar:** Reserve 20 %, Spannungsfall 3 %, Anteil aus der Voute 60 %, Reflexionsgrade, Faustregel Lichtpunkte, Einordnung in Lux. Streifenwerte (W/m, lm/m, Winkel, Länge je Einspeisung) trägt der Nutzer vom Datenblatt ein; ohne sie wird nichts gerechnet.
 - Hinweis im Programm: 230-V-Seite nur durch die Elektrofachkraft.
+
+## 0.115.0 – Lichtplaner: Verlegeplan im Raum
+
+- Schritt 5 „Verlegeplan im Raum“ (`layout` in `calc/lightPlan.ts`): Draufsicht mit Streifen-Abschnitten, Einspeisepunkten, Netzteil und Leitungswegen; Schnittliste und Zuleitungstabelle mit Strom, Spannungsfall und Mindestquerschnitt je Leitung.
+- Regeln: Wände im Uhrzeigersinn abgewickelt, zusammenhängende Wände bilden einen Lauf, Teilung in gleich lange Abschnitte ≤ „größte Länge je Einspeisung“, Einspeisung am netzteilnahen Ende, Leitung auf dem kürzeren Weg an der Wand entlang.
+- Grenzen: nur rechteckige Räume; Leitungslängen ohne Zugabe; Türen, Fenster und Unterbrechungen werden nicht berücksichtigt; ein Netzteil.

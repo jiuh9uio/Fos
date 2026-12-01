@@ -1889,3 +1889,10 @@ a.flow-row:hover, button.flow-row:hover { border-color: var(--border); backgroun
 .light-wiring .lw-plus-t { fill: #c62828; } .light-wiring .lw-minus-t { fill: #1565c0; }
 .hint-list { margin: 0.5rem 0; padding-left: 1.2rem; display: grid; gap: 0.3rem; }
 .guide-steps { padding-left: 1.3rem; display: grid; gap: 0.45rem; }
+.light-plan { width: 100%; max-width: 680px; max-height: 520px; display: block; margin: 0.6rem auto; }
+.light-plan .lp-room { fill: var(--surface-2); stroke: var(--text); } .light-plan .lp-t { fill: var(--text); font-weight: 600; }
+.light-plan .lp-cable { fill: none; stroke: #c62828; } .light-plan .lp-feed { fill: #fff; stroke: #c62828; } .light-plan .lp-feed-t { fill: #c62828; font-weight: 700; }
+.light-plan .lp-psu { fill: #263238; stroke: #fff; } .light-plan .lp-psu-t { fill: #fff; font-weight: 700; }
+.seg-dot { display: inline-block; width: 0.8rem; height: 0.8rem; border-radius: 3px; vertical-align: -1px; }
+@media print { .light-section { background: #fff; border: 1px solid #999; } .light-section .ls-text { fill: #000; } .light-section .ls-dim { stroke: #000; } }
+table.list th { text-align: left; padding: 0.4rem; font-size: 0.85rem; color: var(--muted); } table.list td.good { color: var(--ok); } table.list td.bad { color: var(--danger); font-weight: 600; }

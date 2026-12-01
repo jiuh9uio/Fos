@@ -1,11 +1,13 @@
-import { beam, brightness, CROSS_SECTIONS, electric, LIGHT_DEFAULTS, SURFACES, type Feed, type LightInput } from '../calc/lightPlan';
+import { alongPerimeter, beam, brightness, CROSS_SECTIONS, electric, layout, LIGHT_DEFAULTS, perimeterPoint, SURFACES, WALLS, type Feed, type Layout, type LightInput, type Wall } from '../calc/lightPlan';
 import { useModuleState } from '../store/useModuleState';
 import { Card, Field, Notice, NumInput, SaveBar, Stat } from '../ui/components';
 
 export const LIGHT_MODULE = 'lichtplaner';
 type Target = 'decke' | 'wand' | 'boden';
-interface State extends LightInput { target: Target }
-const DEFAULTS: State = { ...LIGHT_DEFAULTS, target: 'decke' };
+interface State extends LightInput { target: Target; walls: Wall[]; psuWall: Wall; psuOff: number }
+const DEFAULTS: State = { ...LIGHT_DEFAULTS, target: 'decke', walls: [], psuWall: 'oben', psuOff: 0 };
+const WALL_LABEL: Record<Wall, string> = { oben: 'Wand oben', rechts: 'Wand rechts', unten: 'Wand unten', links: 'Wand links' };
+const SEG_COLORS = ['#e8a400', '#1e88e5', '#43a047', '#d81b60', '#8e24aa', '#00897b'];
 const TARGET: Record<Target, { label: string; surface: string; dat: string; akk: string; back: string; text: string }> = {
   decke: { label: 'Voute – Licht an die Decke', surface: 'Decke', dat: 'der Decke', akk: 'die Decke', back: 'Wand', text: 'Der Streifen liegt auf einem Sims oder in einer abgehängten Kante und strahlt nach oben.' },
   wand: { label: 'Hinter Möbel, Spiegel oder TV – Licht an die Wand', surface: 'Wand', dat: 'der Wand', akk: 'die Wand', back: 'Möbelkante', text: 'Der Streifen sitzt auf der Rückseite und strahlt zur Wand; das Licht tritt seitlich aus.' },
@@ -62,12 +64,46 @@ function Wiring({ segments, feed, voltage }: { segments: number; feed: Feed; vol
   );
 }
 
+/** Draufsicht: Raum, Streifen-Abschnitte in Farben, Einspeisepunkte, Netzteil und Leitungswege entlang der Wand. */
+function PlanView({ p, L, W }: { p: Layout; L: number; W: number }) {
+  const k = 100, pad = 70, s = Math.max(L, W) * k / 520; // 1 m = 100 Einheiten; s skaliert Schrift und Linien
+  const pt = (pos: number, inset: number) => { const q = perimeterPoint(pos, L, W); return { x: Math.min(Math.max(q.x * k, inset), L * k - inset), y: Math.min(Math.max(q.y * k, inset), W * k - inset) }; };
+  // Linienzug am Umfang von a nach b (über die Ecken), um „inset“ nach innen versetzt
+  const path = (a: number, b: number, dir: 1 | -1, inset: number) => {
+    const P = p.perimeter, corners = [0, L, L + W, 2 * L + W], out = [pt(a, inset)];
+    const dist = dir === 1 ? (((b - a) % P) + P) % P : (((a - b) % P) + P) % P;
+    const hits = corners.map((c) => (dir === 1 ? (((c - a) % P) + P) % P : (((a - c) % P) + P) % P)).filter((d) => d > 1e-6 && d < dist - 1e-6).sort((x, y) => x - y);
+    for (const d of hits) out.push(pt(a + dir * d, inset));
+    out.push(pt(b, inset));
+    return out.map((q) => `${q.x},${q.y}`).join(' ');
+  };
+  const psu = pt(p.psu, 0), de2 = (v: number) => de(v, 2);
+  return (
+    <svg className="light-plan" data-light-plan viewBox={`${-pad * s} ${-pad * s} ${L * k + 2 * pad * s} ${W * k + 2 * pad * s}`} role="img" aria-label={`Verlegeplan: ${p.segs.length} Abschnitt(e), ${p.feeds.length} Einspeisung(en)`}>
+      <rect x={0} y={0} width={L * k} height={W * k} className="lp-room" strokeWidth={3 * s} />
+      <text x={(L * k) / 2} y={-pad * s * 0.55} textAnchor="middle" fontSize={15 * s} className="lp-t">{de2(L)} m</text>
+      <text x={-pad * s * 0.55} y={(W * k) / 2} textAnchor="middle" fontSize={15 * s} className="lp-t" transform={`rotate(-90 ${-pad * s * 0.55} ${(W * k) / 2})`}>{de2(W)} m</text>
+      {p.feeds.map((f) => { const r = alongPerimeter(p.psu, f.pos, p.perimeter); return f.cable > 0 ? <polyline key={`c${f.nr}`} points={path(p.psu, f.pos, r.dir, (26 + f.nr * 7) * s)} className="lp-cable" strokeWidth={2.2 * s} strokeDasharray={`${7 * s} ${5 * s}`} /> : null; })}
+      {p.segs.map((sg) => { const mid = pt((sg.from + sg.to) / 2, 34 * s); return (
+        <g key={sg.nr}>
+          <polyline points={path(sg.from, sg.to, 1, 12 * s)} fill="none" stroke={SEG_COLORS[(sg.nr - 1) % SEG_COLORS.length]} strokeWidth={8 * s} strokeLinecap="butt" />
+          <text x={mid.x} y={mid.y + 5 * s} textAnchor="middle" fontSize={14 * s} className="lp-t">{sg.nr}: {de2(sg.length)} m</text>
+        </g>); })}
+      {p.feeds.map((f) => { const q = pt(f.pos, 12 * s); return <g key={`f${f.nr}`}><circle cx={q.x} cy={q.y} r={9 * s} className="lp-feed" strokeWidth={2 * s} /><text x={q.x} y={q.y + 4 * s} textAnchor="middle" fontSize={11 * s} className="lp-feed-t">{String.fromCharCode(64 + f.nr)}</text></g>; })}
+      <rect x={psu.x - 13 * s} y={psu.y - 13 * s} width={26 * s} height={26 * s} rx={4 * s} className="lp-psu" strokeWidth={2 * s} />
+      <text x={psu.x} y={psu.y + 5 * s} textAnchor="middle" fontSize={12 * s} className="lp-psu-t">N</text>
+    </svg>
+  );
+}
+
 /** Lichtplaner: indirektes Licht mit LED-Streifen – Abstrahlung, Helligkeit, Netzteil, Einspeisung, Anschluss. */
 export function ElektroLight() {
   const { state: i, patch } = useModuleState<State>(LIGHT_MODULE, DEFAULTS);
   const b = beam(i), e = electric(i), lx = brightness(i), t = TARGET[i.target] ?? TARGET.decke;
   const num = (label: string, key: keyof LightInput, unit: string, help?: string) => <Field label={label} help={help}><NumInput ariaLabel={label} unit={unit} allowEmpty value={i[key] as number} onChange={(v) => patch({ [key]: v } as Partial<State>)} /></Field>;
   const surface = SURFACES.find((s) => s.rho === i.rho);
+  const walls = (Array.isArray(i.walls) ? i.walls : []).filter((w) => WALLS.includes(w));
+  const plan = layout({ roomL: i.roomL, roomW: i.roomW, walls, psuWall: i.psuWall, psuOff: i.psuOff, maxRun: i.maxRun, voltage: i.voltage, wPerM: i.wPerM, area: i.area, dropLimit: i.dropLimit, reserve: i.reserve });
   return (
     <>
       <Card title="1 · Wo sitzt das Licht?">
@@ -143,14 +179,46 @@ export function ElektroLight() {
           </>
         )}
       </Card>
-      <Card title="5 · Wie hell wird es? (grobe Schätzung)">
+      <Card title="5 · Verlegeplan im Raum">
+        <p className="small">Draufsicht auf den Raum. Wände antippen, an denen der Streifen laufen soll, und angeben, wo das Netzteil sitzt. Der Plan teilt den Streifen in Abschnitte, setzt die Einspeisepunkte und führt die Leitungen an der Wand entlang.</p>
         <div className="form-grid">
-          {num('Raumlänge', 'roomL', 'm')}
-          {num('Raumbreite', 'roomW', 'm')}
+          {num('Raumlänge', 'roomL', 'm', 'Im Plan waagerecht')}
+          {num('Raumbreite', 'roomW', 'm', 'Im Plan senkrecht')}
+          <Field label="Netzteil sitzt an"><select aria-label="Netzteil sitzt an" value={i.psuWall} onChange={(ev) => patch({ psuWall: ev.target.value as Wall })}>{WALLS.map((w) => <option key={w} value={w}>{WALL_LABEL[w]}</option>)}</select></Field>
+          <Field label="Netzteil: Abstand vom Wandanfang" help="Im Uhrzeigersinn gemessen: oben von links, rechts von oben, unten von rechts, links von unten"><NumInput ariaLabel="Netzteil: Abstand vom Wandanfang" unit="m" value={i.psuOff} onChange={(v) => patch({ psuOff: Number.isFinite(v) ? Math.max(0, v) : 0 })} /></Field>
+        </div>
+        <p className="row-actions" data-light-walls>{WALLS.map((w) => <label key={w} className="check"><input type="checkbox" checked={walls.includes(w)} onChange={(ev) => patch({ walls: ev.target.checked ? WALLS.filter((x) => x === w || walls.includes(x)) : walls.filter((x) => x !== w) })} /> Streifen an: {WALL_LABEL[w]}</label>)}<button type="button" className="btn small" onClick={() => patch({ walls: [...WALLS] })}>Rundum</button></p>
+        {!plan ? <Notice>Raumlänge und Raumbreite eintragen und mindestens eine Wand wählen.</Notice> : (
+          <>
+            <PlanView p={plan} L={i.roomL} W={i.roomW} />
+            <p className="small muted">N = Netzteil · Buchstaben = Einspeisepunkte · farbige Balken = Streifen-Abschnitte mit Länge · gestrichelt = Zuleitungen (am kürzeren Weg an der Wand entlang).</p>
+            <div className="stats" data-light-plan-stats>
+              <Stat primary label="Streifen gesamt" value={`${de(plan.stripTotal, 2)} m`} sub={`${plan.segs.length} Abschnitt(e)${plan.closed ? ', rundum geschlossen' : ''}`} />
+              <Stat label="Zuleitung gesamt" value={`${de(plan.cableTotal, 2)} m`} sub={`zweiadrig, ${plan.feeds.length} Einspeisung(en) · ohne Zugabe`} />
+              {Number.isFinite(plan.power) && <Stat label="Netzteil mindestens" value={`${de(plan.psuW, 0)} W`} sub={`${de(plan.power)} W Streifen · ${de(plan.current, 2)} A`} />}
+              {plan.corners > 0 && <Stat label="Ecken im Streifen" value={plan.corners} sub="Eckverbinder oder kurzes Kabelstück löten" />}
+            </div>
+            <h3 className="sub-h">Schnittliste Streifen</h3>
+            <div className="table-wrap"><table className="list" data-light-cuts><thead><tr><th>Abschnitt</th><th>Länge</th><th>Ecken</th><th>gespeist an</th></tr></thead><tbody>{plan.segs.map((sg) => { const f = plan.feeds.find((x) => x.segs.includes(sg.nr))!; return <tr key={sg.nr}><td><span className="seg-dot" style={{ background: SEG_COLORS[(sg.nr - 1) % SEG_COLORS.length] }} /> {sg.nr}</td><td>{de(sg.length, 2)} m</td><td>{sg.corners || '–'}</td><td>Punkt {String.fromCharCode(64 + f.nr)}</td></tr>; })}</tbody></table></div>
+            <h3 className="sub-h">Zuleitungen</h3>
+            <div className="table-wrap"><table className="list" data-light-feeds><thead><tr><th>Punkt</th><th>Leitungslänge</th><th>versorgt</th><th>Strom</th><th>Spannungsfall bei {String(i.area).replace('.', ',')} mm²</th><th>mindestens</th></tr></thead><tbody>{plan.feeds.map((f) => <tr key={f.nr}><td>{String.fromCharCode(64 + f.nr)}</td><td>{de(f.cable, 2)} m</td><td>Abschnitt {f.segs.join(' + ')}</td><td>{f.current ? `${de(f.current, 2)} A` : '–'}</td><td className={Number.isFinite(f.dropPct) ? (f.dropOk ? 'good' : 'bad') : ''}>{Number.isFinite(f.dropPct) ? `${de(f.dropPct)} % – ${f.dropOk ? 'in Ordnung' : 'zu hoch'}` : '–'}</td><td>{f.minArea ? `${String(f.minArea).replace('.', ',')} mm²` : f.current ? 'Netzteil näher setzen' : '–'}</td></tr>)}</tbody></table></div>
+            {!Number.isFinite(plan.power) && <Notice>Für Strom und Spannungsfall fehlt die Leistung je Meter (Schritt 2).</Notice>}
+            {plan.feeds.some((f) => Number.isFinite(f.dropPct) && !f.dropOk) && <Notice kind="warn">Mindestens eine Zuleitung ist zu lang oder zu dünn. Dickeren Querschnitt laut Tabelle nehmen, das Netzteil mittiger setzen oder ein zweites Netzteil für die entfernten Abschnitte vorsehen.</Notice>}
+            <ul className="hint-list">
+              <li>Leitungslängen sind reine Wandstrecken. Für Anschlüsse, Höhenversatz und Reserve je Leitung etwas zugeben.</li>
+              <li>Teilen sich zwei Abschnitte einen Punkt, gehen von dort beide Streifenenden ab (Einspeisung in der Mitte).</li>
+              {plan.closed && <li>Rundum verlegt: Die Abschnitte stoßen aneinander, werden aber elektrisch nicht miteinander verbunden.</li>}
+            </ul>
+            <p className="row-actions no-print"><button type="button" className="btn small" data-take-length onClick={() => patch({ length: plan.stripTotal })}>Streifenlänge {de(plan.stripTotal, 2)} m in Schritt 4 und in die Helligkeit übernehmen</button></p>
+          </>
+        )}
+      </Card>
+      <Card title="6 · Wie hell wird es? (grobe Schätzung)">
+        <div className="form-grid">
           <Field label={`Oberfläche: ${t.surface}`} help="Reflexionsgrad, Richtwert"><select aria-label="Oberfläche" value={surface?.id ?? ''} onChange={(ev) => { const s = SURFACES.find((x) => x.id === ev.target.value); if (s) patch({ rho: s.rho }); }}>{!surface && <option value="">eigener Wert</option>}{SURFACES.map((s) => <option key={s.id} value={s.id}>{s.label} (ca. {Math.round(s.rho * 100)} %)</option>)}</select></Field>
           <Field label="Anteil, der die Voute verlässt" help="Richtwert 60 %; enge Vouten schlucken mehr"><NumInput ariaLabel="Anteil, der die Voute verlässt" unit="%" value={Math.round(i.outShare * 100)} onChange={(v) => { if (Number.isFinite(v)) patch({ outShare: Math.max(0, Math.min(100, v)) / 100 }); }} /></Field>
         </div>
-        {!lx ? <Notice>Lichtstrom je Meter, Streifenlänge und Raummaße eintragen.</Notice> : (
+        {!lx ? <Notice>Es fehlen noch: Lichtstrom je Meter (Schritt 2), Streifenlänge (Schritt 4) oder Raummaße (Schritt 5).</Notice> : (
           <>
             <div className="stats" data-light-lux>
               <Stat primary label="Mittlere Helligkeit im Raum" value={`ca. ${lx.lux} lx`} sub={`${lx.useful} lm nutzbar auf ${de(lx.area, 1)} m²`} />

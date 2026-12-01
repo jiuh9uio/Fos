@@ -72,3 +72,68 @@ export function brightness(i: LightInput): Brightness | null {
   const flux = i.lmPerM * i.length, useful = flux * Math.min(1, Math.max(0, i.outShare)) * Math.min(1, Math.max(0, i.rho)), area = i.roomL * i.roomW;
   return { flux: Math.round(flux), useful: Math.round(useful), lux: Math.round(useful / area), area: r1(area, 2) };
 }
+
+// ── Verlegeplan im Raum (Draufsicht) ───────────────────────────────────────────────────────────────
+// Der Raumumfang wird im Uhrzeigersinn ab der Ecke oben links abgewickelt: oben → rechts → unten → links.
+// Belegte Wände bilden zusammenhängende Läufe; jeder Lauf wird in gleich lange Abschnitte ≤ „größte Länge je Einspeisung“ geteilt.
+// Jeder Abschnitt wird an dem Ende eingespeist, das näher am Netzteil liegt; treffen sich dort zwei Abschnitte, teilen sie sich die Zuleitung.
+// Die Zuleitung läuft am Umfang entlang (kürzerer Weg). Das sind Verlegeregeln der Geometrie, keine Normvorgaben.
+export type Wall = 'oben' | 'rechts' | 'unten' | 'links';
+export const WALLS: Wall[] = ['oben', 'rechts', 'unten', 'links'];
+export interface LayoutInput { roomL: number; roomW: number; walls: Wall[]; psuWall: Wall; /** Abstand des Netzteils vom Wandanfang (im Uhrzeigersinn), m */ psuOff: number; maxRun: number; voltage: number; wPerM: number; area: number; dropLimit: number; reserve: number }
+export interface Seg { nr: number; from: number; to: number; length: number; corners: number; feed: number }
+export interface FeedPoint { nr: number; pos: number; cable: number; segs: number[]; current: number; dropPct: number; dropOk: boolean; minArea: number }
+export interface Layout { perimeter: number; psu: number; segs: Seg[]; feeds: FeedPoint[]; stripTotal: number; cableTotal: number; corners: number; power: number; psuW: number; current: number; closed: boolean }
+
+/** Punkt auf dem Umfang (m ab Ecke oben links, im Uhrzeigersinn) → Koordinaten im Raum. */
+export function perimeterPoint(pos: number, L: number, W: number): { x: number; y: number } {
+  const P = 2 * (L + W), p = ((pos % P) + P) % P;
+  if (p <= L) return { x: p, y: 0 };
+  if (p <= L + W) return { x: L, y: p - L };
+  if (p <= 2 * L + W) return { x: L - (p - L - W), y: W };
+  return { x: 0, y: W - (p - 2 * L - W) };
+}
+const wallStart = (w: Wall, L: number, W: number) => ({ oben: 0, rechts: L, unten: L + W, links: 2 * L + W })[w];
+const wallLen = (w: Wall, L: number, W: number) => (w === 'oben' || w === 'unten' ? L : W);
+/** Kürzester Weg am Umfang entlang und die Richtung (+1 im Uhrzeigersinn). */
+export function alongPerimeter(a: number, b: number, P: number): { dist: number; dir: 1 | -1 } {
+  const cw = (((b - a) % P) + P) % P;
+  return cw <= P - cw ? { dist: cw, dir: 1 } : { dist: P - cw, dir: -1 };
+}
+export function layout(i: LayoutInput): Layout | null {
+  const { roomL: L, roomW: W } = i;
+  if (!ok(L) || !ok(W) || !ok(i.maxRun) || !i.walls.length) return null;
+  const P = 2 * (L + W), eps = 1e-9;
+  // Läufe aus zusammenhängenden Wänden
+  const runs: { start: number; len: number }[] = [];
+  for (const w of WALLS) if (i.walls.includes(w)) { const s = wallStart(w, L, W), last = runs[runs.length - 1]; if (last && Math.abs(last.start + last.len - s) < eps) last.len += wallLen(w, L, W); else runs.push({ start: s, len: wallLen(w, L, W) }); }
+  const closed = runs.length === 1 && Math.abs(runs[0].len - P) < eps;
+  if (!closed && runs.length > 1 && runs[0].start === 0 && Math.abs(runs[runs.length - 1].start + runs[runs.length - 1].len - P) < eps) { const tail = runs.pop()!; runs[0] = { start: tail.start, len: tail.len + runs[0].len }; }
+  const psu = wallStart(i.psuWall, L, W) + Math.max(0, Math.min(wallLen(i.psuWall, L, W), Number.isFinite(i.psuOff) ? i.psuOff : 0));
+  const cornersAt = [L, L + W, 2 * L + W, P];
+  const segs: Seg[] = [];
+  for (const r of runs) {
+    const n = Math.max(1, Math.ceil(r.len / i.maxRun - eps));
+    for (let k = 0; k < n; k++) {
+      const from = r.start + (k * r.len) / n, to = r.start + ((k + 1) * r.len) / n;
+      const corners = cornersAt.flatMap((c) => [c, c + P]).filter((c) => c > from + eps && c < to - eps).length;
+      const feed = alongPerimeter(psu, from, P).dist <= alongPerimeter(psu, to, P).dist ? from : to;
+      segs.push({ nr: segs.length + 1, from, to, length: r1(to - from, 3), corners, feed: ((feed % P) + P) % P });
+    }
+  }
+  const lim = ok(i.dropLimit) ? i.dropLimit : 3, feeds: FeedPoint[] = [];
+  for (const s of segs) {
+    let f = feeds.find((x) => Math.abs(x.pos - s.feed) < 1e-6 || Math.abs(Math.abs(x.pos - s.feed) - P) < 1e-6);
+    if (!f) { f = { nr: feeds.length + 1, pos: s.feed, cable: r1(alongPerimeter(psu, s.feed, P).dist, 2), segs: [], current: 0, dropPct: NaN, dropOk: false, minArea: 0 }; feeds.push(f); }
+    f.segs.push(s.nr);
+  }
+  const canCalc = ok(i.wPerM) && ok(i.voltage);
+  for (const f of feeds) {
+    if (!canCalc) continue;
+    const amps = (f.segs.reduce((n, nr) => n + segs[nr - 1].length, 0) * i.wPerM) / i.voltage;
+    const pct = (a: number) => (((2 * f.cable * amps) / (KAPPA_CU * a)) / i.voltage) * 100;
+    f.current = r1(amps, 2); f.dropPct = ok(i.area) ? r1(pct(i.area)) : NaN; f.dropOk = Number.isFinite(f.dropPct) && f.dropPct <= lim; f.minArea = CROSS_SECTIONS.find((a) => pct(a) <= lim) ?? 0;
+  }
+  const stripTotal = r1(segs.reduce((n, s) => n + s.length, 0), 2), power = canCalc ? stripTotal * i.wPerM : NaN;
+  return { perimeter: P, psu, segs, feeds, stripTotal, cableTotal: r1(feeds.reduce((n, f) => n + f.cable, 0), 2), corners: segs.reduce((n, s) => n + s.corners, 0), power: r1(power), psuW: r1(power * (1 + (i.reserve >= 0 ? i.reserve : 20) / 100)), current: canCalc ? r1(power / i.voltage, 2) : NaN, closed };
+}
