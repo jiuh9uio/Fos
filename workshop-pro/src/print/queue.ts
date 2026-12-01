@@ -30,6 +30,7 @@ export interface PrintApi {
   rawWin: (o: { deviceName: string; data: string; b64?: boolean }) => Promise<Res>;
   cancel: (id: string) => Promise<boolean>;
   makeid?: (o: { what: 'list' | 'print' | 'preview'; jobId?: string; printer?: string; hasDrive?: string; copies?: number; labels?: { w: number; h: number; png: string }[] }) => Promise<Res & { printers?: { printer: string; dots: number; hasDrive: string; usbId: string }[]; image?: string; done?: number; total?: number }>;
+  makeidSetup?: (what: 'info' | 'run') => Promise<{ bundled?: boolean; version?: string; windows?: boolean; started?: boolean; error?: string }>;
   scan?: () => Promise<string[]>; ask?: (o: { host: string; port: number; what: string }) => Promise<Res>;
   page?: (o: object) => Promise<Res>; pagePdf?: (o: object) => Promise<Res>;
 }

@@ -8,6 +8,8 @@ const http = require('node:http');
 const crypto = require('node:crypto');
 
 const PORT = 18188;
+/** Mitgelieferter Druckdienst (Installer aus dem MakeID-SDK) – muss zu scripts/fetch-makeid-server.mjs passen. */
+const SERVER = { version: '2.4.1', sha256: '0380ed1ac0cc9019ccae0f83035d3349846feb50ef9a0c4f216bd270daae2a20', size: 47850992 };
 const CHUNK = 20; // so viele Etiketten schickt das SDK je Anfrage
 const asText = (v) => JSON.parse(JSON.stringify(v), (_k, x) => (typeof x === 'number' ? String(x) : x));
 
@@ -119,4 +121,4 @@ async function preview({ printer, hasDrive, label, port, keepMs = 30000 }) {
   } finally { const t = setTimeout(host.close, keepMs); if (t.unref) t.unref(); }
 }
 
-module.exports = { PORT, CHUNK, post, listPrinters, printLabels, preview, request, errorText, serveImages };
+module.exports = { SERVER, PORT, CHUNK, post, listPrinters, printLabels, preview, request, errorText, serveImages };

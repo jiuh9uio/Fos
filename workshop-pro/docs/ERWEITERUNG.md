@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.119.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.120.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -666,3 +666,10 @@ Schrauben-Etiketten bleiben, wo sie sind (eigene Bogenlogik) und sind vom Druckm
 - Schalter: `UPDATE_FLAGS.online` in `src/ui/DesktopUpdate.tsx` – auf `true` gesetzt, ist alles wieder da (Code und Tests bleiben erhalten).
 - Releases enthalten Exe und Update-Paket; „Update einrichten.bat“ liegt nicht mehr bei.
 - Braucht eine Version eine neue Programmdatei, sagt das Paket es beim Einspielen (Hinweis auf die Exe im GitHub-Release).
+
+## 0.120.0 – MakeID-Druckdienst im Programm enthalten
+
+- Der Windows-Installer des offiziellen MakeID-Druckdienstes („label-print-server“ 2.4.1 aus github.com/MakeID-Developer/label-print, signiert von Chongqing Pinsheng Technology Co., Ltd.) wird beim Bauen geladen (`scripts/fetch-makeid-server.mjs`, fester Stand, Prüfsumme) und als `extraResources` in die Exe gepackt. Die SDK-Lizenz erlaubt die Weitergabe nur als Bestandteil der eigenen Software – deshalb nicht einzeln im Release.
+- Drucker › MakeID-Drucker › „MakeID-Druckdienst einrichten“: Prüfsumme prüfen, in einen eigenen Ordner kopieren, mit Windows starten (der Installer fragt selbst nach Rechten). Danach fragt FacilityOS den Dienst alle 4 s ab (bis 10 min) und zeigt die Drucker, sobald er antwortet.
+- Die Exe wird dadurch rund 45 MB größer. Nicht per Update-Paket möglich (betrifft die Programmdatei).
+- Nicht erprobt: Installation auf einem echten Windows-Gerät und der Dienst mit echtem Drucker.

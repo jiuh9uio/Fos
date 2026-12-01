@@ -201,6 +201,27 @@ const pngOf = (l) => {
   const w = Math.round(Number(l && l.w)), h = Math.round(Number(l && l.h));
   return m && w >= 20 && w <= 6000 && h >= 20 && h <= 20000 ? { w, h, png: Buffer.from(m[1], 'base64') } : null;
 };
+// MakeID-Druckdienst einrichten: Der Installer aus dem MakeID-SDK ist im Programm enthalten (Lizenz: nur als Bestandteil).
+// Er wird geprüft, in einen eigenen Ordner kopiert und mit Windows-Mitteln gestartet – Windows fragt dabei selbst nach Rechten.
+const makeidInstaller = () => [process.resourcesPath && path.join(process.resourcesPath, 'makeid', 'label-print-server.exe'), path.join(__dirname, '..', 'vendor', 'makeid', 'label-print-server.exe')]
+  .filter(Boolean).find((f) => { try { return fs.statSync(f).size === makeid.SERVER.size; } catch { return false; } });
+ipcMain.handle('makeid-setup', async (event, what) => {
+  if (!fromApp(event)) return { error: 'Ungültige Anfrage.' };
+  const file = makeidInstaller();
+  if (what === 'info') return { bundled: !!file, version: makeid.SERVER.version, windows: process.platform === 'win32' };
+  if (what !== 'run') return { error: 'Unbekannte Anfrage.' };
+  if (process.platform !== 'win32') return { error: 'Die Einrichtung des MakeID-Druckdienstes geht nur unter Windows.' };
+  if (!file) return { error: 'Der MakeID-Druckdienst ist in dieser Programmversion nicht enthalten.' };
+  try {
+    const buf = fs.readFileSync(file);
+    if (core.sha256(buf) !== makeid.SERVER.sha256) return { error: 'Der mitgelieferte Installer ist beschädigt (Prüfsumme stimmt nicht) – nicht gestartet.' };
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'facilityos-makeid-'));
+    const exe = path.join(dir, `MakeID-Druckdienst-${makeid.SERVER.version}-Setup.exe`);
+    fs.writeFileSync(exe, buf);
+    const err = await shell.openPath(exe);
+    return err ? { error: `Windows hat den Installer nicht gestartet: ${err}` } : { started: true };
+  } catch (e) { return { error: e instanceof Error ? e.message : 'Fehler' }; }
+});
 ipcMain.handle('print-makeid', async (event, o) => {
   if (!fromApp(event) || !o) return { state: 'fehler', error: 'Ungültige Anfrage.' };
   try {

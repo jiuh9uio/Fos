@@ -86,6 +86,26 @@ export function PrintPrinters() {
   const [status, setStatus] = useState<Record<string, string>>({});
   const [mk, setMk] = useState<{ busy: boolean; error?: string; list?: { printer: string; dots: number; hasDrive: string; usbId: string }[] }>({ busy: false });
   const [shots, setShots] = useState<Record<string, string>>({});
+  const [setup, setSetup] = useState<{ bundled?: boolean; version?: string; windows?: boolean } | null>(null);
+  const [setupState, setSetupState] = useState<{ phase: 'idle' | 'wait' | 'done' | 'timeout'; error?: string }>({ phase: 'idle' });
+  useEffect(() => { void api?.makeidSetup?.('info').then(setSetup).catch(() => setSetup(null)); }, [api]);
+  // nach dem Start des Installers den Dienst abfragen, bis er antwortet (höchstens 10 Minuten)
+  useEffect(() => {
+    if (setupState.phase !== 'wait' || !api?.makeid) return;
+    let n = 0;
+    const t = window.setInterval(() => {
+      n += 1;
+      void api.makeid!({ what: 'list' }).then((r) => {
+        if (r.state === 'ok') { window.clearInterval(t); setMk({ busy: false, list: r.printers ?? [] }); setSetupState({ phase: 'done' }); }
+        else if (n >= 150) { window.clearInterval(t); setSetupState({ phase: 'timeout' }); }
+      }).catch(() => undefined);
+    }, 4000);
+    return () => window.clearInterval(t);
+  }, [setupState.phase, api]);
+  const runSetup = async () => {
+    const r: { started?: boolean; error?: string } | undefined = await api?.makeidSetup?.('run').catch((e: unknown) => ({ error: e instanceof Error ? e.message : 'Fehler' }));
+    setSetupState(r?.started ? { phase: 'wait' } : { phase: 'idle', error: r?.error ?? 'Der Installer ließ sich nicht starten.' });
+  };
   const askMakeid = async () => {
     if (!api?.makeid) return;
     setMk({ busy: true });
@@ -165,10 +185,22 @@ export function PrintPrinters() {
         <p className="small muted">USB-, WLAN- und Bluetooth-Drucker erscheinen hier, sobald Windows sie mit Treiber eingerichtet hat. Übernommen wird zunächst immer der Treiberweg; bei Zebra- oder TSC-Druckern lässt sich in der Bearbeitung auf die direkte Ansteuerung umstellen.</p>
       </Card>
       <Card title="MakeID-Drucker">
-        <p className="small">MakeID-Drucker laufen am Rechner über den Druckdienst von MakeID („label-print-server“). Er gehört zum offiziellen MakeID-SDK und muss einmal installiert und gestartet sein; der Drucker hängt per USB am Rechner. Bezug: beim MakeID-Support oder im SDK unter github.com/MakeID-Developer/label-print (Ordner JS).</p>
+        <p className="small">MakeID-Drucker laufen am Rechner über den Druckdienst von MakeID („label-print-server“). Er muss einmal installiert sein und laufen; der Drucker hängt per USB am Rechner.</p>
         <p className="row-actions"><button type="button" className="btn" data-makeid-ask disabled={!api?.makeid || mk.busy} onClick={() => void askMakeid()}><Radar size={16} /> {mk.busy ? 'Frage Dienst …' : 'MakeID-Dienst abfragen'}</button></p>
         {!api?.makeid && <Notice kind="warn">Den MakeID-Dienst erreicht nur das Windows-Programm.</Notice>}
         {mk.error && <Notice kind="warn">{mk.error}</Notice>}
+        {setup?.bundled && setup.windows && !mk.list?.length && (
+          <div className="subform" data-makeid-setup>
+            <strong>Druckdienst noch nicht eingerichtet?</strong>
+            <p className="small">Der MakeID-Druckdienst (Version {setup.version}) ist in FacilityOS enthalten – nichts herunterladen. Ein Klick startet die Installation; Windows fragt dabei nach der Erlaubnis. Im Installationsfenster einfach durchklicken.</p>
+            {setupState.phase === 'idle' && <p className="row-actions"><button type="button" className="btn primary" data-run-makeid-setup onClick={() => { void runSetup(); }}>MakeID-Druckdienst einrichten</button></p>}
+            {setupState.phase === 'wait' && <Notice>Installation läuft. FacilityOS wartet, bis der Druckdienst antwortet, und zeigt dann die Drucker an. Drucker dabei per USB anschließen und einschalten.</Notice>}
+            {setupState.phase === 'done' && <Notice kind="ok">Der Druckdienst läuft.{mk.list?.length ? '' : ' Er meldet noch keinen Drucker – Drucker per USB anschließen, einschalten und „MakeID-Dienst abfragen“ drücken.'}</Notice>}
+            {setupState.phase === 'timeout' && <Notice kind="warn">Der Druckdienst antwortet noch nicht. Wurde die Installation abgeschlossen? Dann das neu installierte MakeID-Programm einmal über das Startmenü starten und „MakeID-Dienst abfragen“ drücken.</Notice>}
+            {setupState.error && <Notice kind="error">{setupState.error}</Notice>}
+            <p className="small muted">Mitgeliefert ist der unveränderte, vom Hersteller signierte Installer aus dem offiziellen MakeID-SDK; vor dem Start prüft FacilityOS seine Prüfsumme.</p>
+          </div>
+        )}
         {mk.list && (mk.list.length === 0 ? <p className="muted">Der Dienst läuft, meldet aber keinen Drucker. Drucker einschalten und per USB anschließen, dann erneut abfragen.</p> : (
           <ul className="plain-list" data-makeid-list>{mk.list.map((m) => (
             <li key={m.printer}><span className="print-info"><strong>{m.printer}</strong>{db.profiles.some((p) => p.adapter === 'makeid' && p.deviceName === m.printer) && <span className="badge good">eingerichtet</span>}<br /><span className="small muted">{m.dots ? `${m.dots} Punkte je mm (≈ ${Math.round(m.dots * 25.4)} dpi)` : 'Auflösung nicht gemeldet'} · {m.hasDrive === '1' ? 'über Windows-Treiber' : 'direkt über USB'}{m.usbId ? ` · ${m.usbId}` : ''}</span></span>
