@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.111.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.112.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -589,5 +589,13 @@ Schrauben-Etiketten bleiben, wo sie sind (eigene Bogenlogik) und sind vom Druckm
 
 **Oberfläche:** `/drucken` (Etikett drucken · Vorlagen gestalten · Drucker · Aufträge · Unterstützte Drucker), `ui/PrintDialog.tsx` für Seiten und Pläne (Kopfzeilen-Knopf, nur im Windows-Programm; im Browser weiter der Browserdialog).
 
-**Bewusst nicht enthalten (keine belegte, frei nutzbare Schnittstelle oder nicht prüfbar):** Brother b-PAC, Brady-SDK, Epson LabelWorks-SDK, cab JScript, MakeID-SDK, Zebra CPCL/Link-OS, BLE-Druck, Material-Erkennung per Chip/RFID, fester Planmaßstab (1:n), Dokumentdrucke in der Auftragshistorie. Diese Drucker laufen über den Windows-Treiber.
+**Bewusst nicht enthalten (keine belegte, frei nutzbare Schnittstelle oder nicht prüfbar):** Brother b-PAC, Brady-SDK, Epson LabelWorks-SDK, cab JScript, Zebra CPCL/Link-OS, BLE-Druck, Material-Erkennung per Chip/RFID, fester Planmaßstab (1:n), Dokumentdrucke in der Auftragshistorie. Diese Drucker laufen über den Windows-Treiber.
 **Nicht an Hardware erprobt:** alle Druckwege – geprüft sind erzeugte Daten, Abläufe und ein nachgebauter Netzwerkdrucker.
+
+## 0.112.0 – MakeID-Anbindung über den offiziellen Druckdienst
+
+- **Quelle:** offizielles MakeID-SDK (github.com/MakeID-Developer/label-print, Ordner `JS`, Bibliothek `WewinPrintService.js` v2.0.9). Am PC arbeitet das SDK über einen lokalen Druckdienst („label-print-server“), der per HTTP auf `127.0.0.1:18188` Druckdaten annimmt. Lizenz laut SDK: kostenlose Einbindung, nur für MakeID-Drucker.
+- **Umsetzung** (`electron/makeid-core.cjs`, Adapter `makeid`): Druckerliste (`handleType 0`), Drucken (`1`, bei voller Warteschlange erneut mit `3`), Vorschau des Dienstes (`2`). Pakete zu 20 Etiketten, Kopien als wiederholte Etiketten – so wie die SDK-Bibliothek es sendet.
+- **Nur die Bild-Funktion** des Dienstes wird genutzt (Block-Typ 3): `print/raster.ts` zeichnet das Etikett als Schwarz-Weiß-PNG in Druckerauflösung; das Windows-Programm stellt es kurzzeitig unter `127.0.0.1` bereit, der Dienst holt es ab. Dadurch druckt MakeID genau das Bild aus dem Editor. Es wird **kein MakeID-Code ausgeführt oder mitgeliefert**; der Dienst selbst muss von MakeID installiert werden.
+- **Oberfläche:** Drucker › „MakeID-Dienst abfragen“ › Übernehmen; „Vorschau vom Dienst“ zeigt ohne Druck, was der Dienst aus dem Bild macht.
+- **Nicht erprobt:** mit echtem Dienst und Drucker. Offen ist vor allem, ob der Dienst Bilder von einer `http://127.0.0.1`-Adresse abholt (im SDK-Beispiel ist es eine Web-Adresse) – genau das zeigt die Dienst-Vorschau. Nicht genutzt: RFID, Text-/Code-Blöcke des Dienstes. Bluetooth vom PC bietet das SDK nicht.

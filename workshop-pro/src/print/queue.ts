@@ -3,6 +3,7 @@
  * Status trennt bewusst: „an den Drucker übergeben“ (Daten sind raus) von „vom Drucker bestätigt“ (Drucker meldet: verarbeitet).
  * Bricht die Verbindung während des Sendens ab, ist der Auftrag „unklar“ – er wird NICHT von selbst wiederholt.
  */
+import { dotsPerMm, rasterPng, type Raster } from './raster';
 import { uid } from '../core/num';
 import { createStore, useStore } from '../store/storage';
 import type { LabelDoc } from './model';
@@ -27,6 +28,7 @@ export interface PrintApi {
   rawTcp: (o: { jobId: string; host: string; port: number; data: string; ask?: string }) => Promise<Res>;
   rawWin: (o: { deviceName: string; data: string }) => Promise<Res>;
   cancel: (id: string) => Promise<boolean>;
+  makeid?: (o: { what: 'list' | 'print' | 'preview'; jobId?: string; printer?: string; hasDrive?: string; copies?: number; labels?: { w: number; h: number; png: string }[] }) => Promise<Res & { printers?: { printer: string; dots: number; hasDrive: string; usbId: string }[]; image?: string; done?: number; total?: number }>;
   scan?: () => Promise<string[]>; ask?: (o: { host: string; port: number; what: string }) => Promise<Res>;
   page?: (o: object) => Promise<Res>; pagePdf?: (o: object) => Promise<Res>;
 }
@@ -35,6 +37,16 @@ export const printApi = (): PrintApi | undefined => (window as unknown as { work
 export type SerialSend = (portName: string, baud: number, data: string) => Promise<Res>;
 let serialSend: SerialSend | null = null;
 export const setSerialSend = (f: SerialSend | null) => { serialSend = f; };
+
+let raster: Raster = rasterPng;
+/** Bilderzeugung austauschen (Tests laufen ohne echten Browser). */
+export const setRaster = (f: Raster | null) => { raster = f ?? rasterPng; };
+/** Etiketten als Bilder für den MakeID-Dienst (Größe in Druckpunkten). */
+export async function makeidLabels(docs: LabelDoc[], p: PrinterProfile): Promise<{ w: number; h: number; png: string }[]> {
+  const dots = dotsPerMm(p.dpi), out = [];
+  for (const d of docs) out.push({ w: Math.round(d.w * dots), h: Math.round(d.h * dots), png: await raster(d, dots) });
+  return out;
+}
 
 /** Druckdaten eines Auftrags für einen Rohdaten-Drucker. Kopien zählt der Drucker selbst – es wird nichts mehrfach gesendet. */
 export function rawData(docs: LabelDoc[], p: PrinterProfile, copies: number): string {
@@ -66,6 +78,16 @@ export async function execute(job: PrintJob, p: PrinterProfile, api: PrintApi | 
       const bad = [st.paperOut && 'Etiketten fehlen', st.ribbonOut && 'Farbband fehlt', st.headOpen && 'Druckkopf offen', st.paused && 'Drucker pausiert'].filter(Boolean);
       if (bad.length) return { status: 'gestoert', message: `Daten übergeben, aber der Drucker meldet: ${bad.join(', ')}. Störung beheben – der Auftrag liegt im Drucker und wird danach meist von selbst gedruckt. Nicht erneut senden, bevor das geprüft ist.` };
       return st.formatsInBuffer === 0 ? { status: 'bestaetigt', message: 'Der Drucker meldet: Auftrag verarbeitet, keine Störung.' } : { status: 'uebergeben', message: `Daten übergeben; der Drucker arbeitet noch (${st.formatsInBuffer} Etikett(e) im Speicher).` };
+    }
+    case 'makeid': {
+      if (!api.makeid) return { status: 'fehler', message: 'Diese Programmversion kann den MakeID-Dienst noch nicht ansprechen.' };
+      let labels;
+      try { labels = await makeidLabels(job.docs, p); } catch (e) { return { status: 'fehler', message: `Das Etikett ließ sich nicht als Bild erzeugen (${e instanceof Error ? e.message : e}). Es wurde nichts gesendet.` }; }
+      const r = await api.makeid({ what: 'print', jobId: job.id, printer: p.deviceName, hasDrive: p.hasDrive, copies: job.copies, labels });
+      if (r.state === 'uebergeben') return { status: 'uebergeben', message: 'Vom MakeID-Druckdienst angenommen. Ob das Etikett herauskam, meldet der Dienst nicht.' };
+      if (r.state === 'teilweise') return { status: 'gestoert', message: `${r.done ?? 0} von ${r.total ?? job.docs.length} Etiketten hat der MakeID-Dienst angenommen, dann: ${r.error ?? 'Fehler'}. Nur den Rest neu drucken.` };
+      if (r.state === 'abgebrochen') return { status: 'abgebrochen', message: r.done ? `Abgebrochen – ${r.done} Etikett(e) waren schon übergeben.` : 'Abgebrochen, bevor etwas gesendet wurde.' };
+      return fail(r);
     }
     case 'zpl-win': case 'tspl-win': { const r = await api.rawWin({ deviceName: p.deviceName, data: rawData(job.docs, p, job.copies) }); return r.state === 'uebergeben' ? { status: 'uebergeben', message: 'An Windows übergeben (Rohdaten).' } : fail(r); }
     case 'zpl-serial': case 'tspl-serial': { if (!serialSend) return { status: 'fehler', message: 'Der serielle Anschluss ist hier nicht verfügbar.' }; const r = await serialSend(p.serial, p.baud, rawData(job.docs, p, job.copies)); return r.state === 'gesendet' ? { status: 'uebergeben', message: 'Daten über den COM-Anschluss übergeben.' } : fail(r); }

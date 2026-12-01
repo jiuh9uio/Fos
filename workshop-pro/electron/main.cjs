@@ -10,6 +10,7 @@ const btPick = require('./bt-pick.cjs');
 const festool = require('./festool.cjs');
 const { createNet } = require('./net-core.cjs');
 const printCore = require('./print-core.cjs');
+const makeid = require('./makeid-core.cjs');
 
 // Eigenes Schema statt file://: ES-Module und localStorage verhalten sich damit wie auf einem Webserver.
 const BUNDLED = path.join(__dirname, '..', 'dist');
@@ -193,6 +194,26 @@ ipcMain.handle('print-raw-win', async (event, o) => {
     if (!err && /OK/.test(String(out))) resolve({ state: 'uebergeben' });
     else resolve({ state: 'fehler', error: err && err.killed ? 'Windows hat nicht rechtzeitig geantwortet.' : printCore.rawError(err && typeof err.code === 'number' ? err.code : 0) });
   }));
+});
+// MakeID: offizieller Druckdienst auf diesem Rechner (nur 127.0.0.1). Etiketten kommen als fertige PNG-Bilder aus dem Programm.
+const pngOf = (l) => {
+  const m = l && typeof l.png === 'string' && l.png.length < 8_000_000 ? /^data:image\/png;base64,([A-Za-z0-9+/=]+)$/.exec(l.png) : null;
+  const w = Math.round(Number(l && l.w)), h = Math.round(Number(l && l.h));
+  return m && w >= 20 && w <= 6000 && h >= 20 && h <= 20000 ? { w, h, png: Buffer.from(m[1], 'base64') } : null;
+};
+ipcMain.handle('print-makeid', async (event, o) => {
+  if (!fromApp(event) || !o) return { state: 'fehler', error: 'Ungültige Anfrage.' };
+  try {
+    if (o.what === 'list') return await makeid.listPrinters();
+    const printer = String(o.printer || '').slice(0, 200), hasDrive = String(o.hasDrive ?? '').slice(0, 4);
+    const labels = (Array.isArray(o.labels) ? o.labels.slice(0, 500) : []).map(pngOf);
+    if (!printer || !labels.length || labels.some((l) => !l)) return { state: 'fehler', error: 'Ungültige Druckdaten.' };
+    if (o.what === 'preview') return await makeid.preview({ printer, hasDrive, label: labels[0] });
+    if (o.what !== 'print') return { state: 'fehler', error: 'Unbekannte Anfrage.' };
+    const id = String(o.jobId || ''); let cancelled = false;
+    if (id) printCancels.set(id, () => { cancelled = true; });
+    try { return await makeid.printLabels({ printer, hasDrive, labels, copies: Math.max(1, Math.min(99, Math.round(Number(o.copies)) || 1)), isCancelled: () => cancelled }); } finally { printCancels.delete(id); }
+  } catch (e) { return { state: 'fehler', error: e instanceof Error ? e.message : 'Fehler' }; }
 });
 ipcMain.handle('print-scan', async (event) => (fromApp(event) ? printCore.scan9100() : []));
 ipcMain.handle('print-ask', async (event, o) => {

@@ -49,6 +49,7 @@ contextBridge.exposeInMainWorld('workshopDesktop', {
     rawWin: (o) => ipcRenderer.invoke('print-raw-win', { deviceName: String(o.deviceName || ''), data: String(o.data || '') }),
     cancel: (id) => ipcRenderer.invoke('print-cancel', String(id || '')),
     scan: () => ipcRenderer.invoke('print-scan'),
+    makeid: (o) => ipcRenderer.invoke('print-makeid', { what: String(o.what || ''), jobId: String(o.jobId || ''), printer: String(o.printer || ''), hasDrive: String(o.hasDrive ?? ''), copies: Number(o.copies) || 1, labels: Array.isArray(o.labels) ? o.labels.map((l) => ({ w: Number(l.w), h: Number(l.h), png: String(l.png || '') })) : [] }),
     ask: (o) => ipcRenderer.invoke('print-ask', { host: String(o.host || ''), port: Number(o.port) || 9100, what: String(o.what || '') }),
     page: (o) => ipcRenderer.invoke('print-page', { deviceName: String(o.deviceName || ''), paper: String(o.paper || 'A4'), landscape: !!o.landscape, margins: String(o.margins || 'normal'), scale: Number(o.scale) || 100, copies: Number(o.copies) || 1 }),
     pagePdf: (o) => ipcRenderer.invoke('print-page-pdf', { paper: String(o.paper || 'A4'), landscape: !!o.landscape, margins: String(o.margins || 'normal'), scale: Number(o.scale) || 100, fileName: String(o.fileName || ''), cssPage: !!o.cssPage }),

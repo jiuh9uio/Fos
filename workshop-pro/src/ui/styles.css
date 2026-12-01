@@ -1874,3 +1874,4 @@ a.flow-row:hover, button.flow-row:hover { border-color: var(--border); backgroun
 .print-dialog h2 { margin: 0; font-size: 1.15rem; }
 .print-dialog .print-go { width: auto; flex: 1 1 220px; }
 .editor-add select, .card-actions select { width: auto; max-width: 16rem; min-height: 40px; }
+.service-shot { max-width: min(100%, 420px); border: 1px solid var(--border); background: #fff; margin-top: 0.3rem; }

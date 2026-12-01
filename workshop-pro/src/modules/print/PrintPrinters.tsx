@@ -3,7 +3,8 @@ import { Pencil, Plus, Printer, Radar, RefreshCw, Trash2 } from 'lucide-react';
 import { uid } from '../../core/num';
 import type { LabelDoc } from '../../print/model';
 import { ADAPTERS, adapterOf, emptyProfile, isRaw, profileError, removeProfile, saveProfile, setDefault, usePrinters, type AdapterId, type DocKind, type PrinterProfile } from '../../print/printers';
-import { enqueue, printApi } from '../../print/queue';
+import { enqueue, makeidLabels, printApi } from '../../print/queue';
+import { resolve } from '../../print/model';
 import { parseHostStatus } from '../../print/zpl';
 import { Card, Field, Notice, NumInput } from '../../ui/components';
 
@@ -32,9 +33,10 @@ function ProfileForm({ initial, win, onDone }: { initial: PrinterProfile; win: W
         <Field label="Name" help="Frei wählbar, z. B. „Etikettendrucker Werkstatt“"><input type="text" aria-label="Name des Druckers" value={p.name} onChange={(e) => up({ name: e.target.value })} /></Field>
         <Field label="Ansteuerung"><select aria-label="Ansteuerung" value={p.adapter} onChange={(e) => up({ adapter: e.target.value as AdapterId })}>{ADAPTERS.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}</select></Field>
         {a.needs.includes('deviceName') && <Field label="Windows-Drucker" help={win.length ? undefined : 'Die Liste gibt es nur im Windows-Programm.'}><select aria-label="Windows-Drucker" value={p.deviceName} onChange={(e) => up({ deviceName: e.target.value })}><option value="">– wählen –</option>{p.deviceName && !win.some((w) => w.name === p.deviceName) && <option value={p.deviceName}>{p.deviceName}</option>}{win.map((w) => <option key={w.name} value={w.name}>{w.displayName || w.name}</option>)}</select></Field>}
+        {a.needs.includes('makeid') && <Field label="Druckername laut MakeID-Dienst" help="Wird beim Übernehmen vom Dienst eingetragen"><input type="text" aria-label="Druckername laut MakeID-Dienst" value={p.deviceName} onChange={(e) => up({ deviceName: e.target.value })} /></Field>}
         {a.needs.includes('host') && <><Field label="Netzwerkadresse (IP)"><input type="text" inputMode="decimal" aria-label="Netzwerkadresse" placeholder="192.168.178.40" value={p.host} onChange={(e) => up({ host: e.target.value })} /></Field><Field label="Anschluss (Port)" help="Üblich: 9100"><NumInput ariaLabel="Port" value={p.port} onChange={(v) => up({ port: Math.round(v) })} /></Field></>}
         {a.needs.includes('serial') && <><Field label="COM-Anschluss" help="Steht in Windows unter Bluetooth › Weitere Einstellungen › COM-Anschlüsse (ausgehend)"><input type="text" aria-label="COM-Anschluss" placeholder="COM5" value={p.serial} onChange={(e) => up({ serial: e.target.value })} /></Field><Field label="Baudrate"><NumInput ariaLabel="Baudrate" value={p.baud} onChange={(v) => up({ baud: Math.round(v) })} /></Field></>}
-        {isRaw(p.adapter) && <Field label="Druckauflösung" help="Steht auf dem Typenschild oder im Datenblatt"><select aria-label="Druckauflösung" value={p.dpi} onChange={(e) => up({ dpi: Number(e.target.value) })}>{[203, 300, 600].map((d) => <option key={d} value={d}>{d} dpi</option>)}</select></Field>}
+        {isRaw(p.adapter) && <Field label="Druckauflösung" help="Steht auf dem Typenschild oder im Datenblatt"><select aria-label="Druckauflösung" value={p.dpi} onChange={(e) => up({ dpi: Number(e.target.value) })}>{[...new Set([203, 300, 600, p.dpi])].sort((x, y) => x - y).map((d) => <option key={d} value={d}>{d} dpi</option>)}</select></Field>}
         <Field label="Hersteller (Angabe)"><input type="text" aria-label="Hersteller" value={p.vendor} onChange={(e) => up({ vendor: e.target.value })} /></Field>
       </div>
       <p className="small muted">{a.text} <em>Prüfstand: {a.verified}</em></p>
@@ -60,6 +62,24 @@ export function PrintPrinters() {
   const [win, setWin] = useState<WinPrinter[]>([]), [edit, setEdit] = useState<PrinterProfile | null>(null);
   const [hosts, setHosts] = useState<{ host: string; info: string }[] | null>(null), [scanning, setScanning] = useState(false);
   const [status, setStatus] = useState<Record<string, string>>({});
+  const [mk, setMk] = useState<{ busy: boolean; error?: string; list?: { printer: string; dots: number; hasDrive: string; usbId: string }[] }>({ busy: false });
+  const [shots, setShots] = useState<Record<string, string>>({});
+  const askMakeid = async () => {
+    if (!api?.makeid) return;
+    setMk({ busy: true });
+    const r = await api.makeid({ what: 'list' }).catch(() => ({ state: 'fehler', error: 'Abfrage fehlgeschlagen.' } as Awaited<ReturnType<NonNullable<typeof api.makeid>>>));
+    setMk(r.state === 'ok' ? { busy: false, list: r.printers ?? [] } : { busy: false, error: r.error ?? 'Der MakeID-Dienst antwortet nicht.' });
+  };
+  const servicePreview = async (p: PrinterProfile) => {
+    if (!api?.makeid) return;
+    setStatus((s) => ({ ...s, [p.id]: 'Frage den MakeID-Dienst …' })); setShots((s) => ({ ...s, [p.id]: '' }));
+    try {
+      const labels = await makeidLabels([resolve(testDoc(p), {})], p);
+      const r = await api.makeid({ what: 'preview', printer: p.deviceName, hasDrive: p.hasDrive, labels });
+      if (r.state === 'ok' && r.image) { setShots((s) => ({ ...s, [p.id]: r.image! })); setStatus((s) => ({ ...s, [p.id]: 'So stellt der MakeID-Dienst das Testetikett dar (nichts gedruckt):' })); }
+      else setStatus((s) => ({ ...s, [p.id]: r.error ?? 'Der MakeID-Dienst hat keine Vorschau geliefert.' }));
+    } catch (e) { setStatus((s) => ({ ...s, [p.id]: `Vorschau nicht möglich (${e instanceof Error ? e.message : e}).` })); }
+  };
   const loadWin = () => { void listWin()?.then(setWin).catch(() => setWin([])); };
   useEffect(loadWin, []);
   const scan = async () => {
@@ -91,9 +111,10 @@ export function PrintPrinters() {
             <li key={p.id}>
               <span className="print-info"><strong>{p.name}</strong><br /><span className="small muted">{adapterOf(p.adapter).label}{p.deviceName ? ` · ${p.deviceName}` : ''}{p.host ? ` · ${p.host}:${p.port}` : ''}{p.serial ? ` · ${p.serial}` : ''} · Material {p.media.w} × {p.media.h} mm{p.media.continuous ? ' endlos' : ''}</span>
                 <span className="small"><br />Standard für: {KINDS.map((k) => { const raw = isRaw(p.adapter) && k.id !== 'etikett'; return <label key={k.id} className="check inline" title={raw ? 'Dieser Drucker versteht nur Etiketten.' : undefined}><input type="checkbox" disabled={raw} checked={db.defaults[k.id] === p.id} onChange={(e) => setDefault(k.id, e.target.checked ? p.id : '')} /> {k.label}</label>; })}</span>
-                {status[p.id] && <span className="small"><br />{status[p.id]}</span>}</span>
+                {status[p.id] && <span className="small"><br />{status[p.id]}</span>}{shots[p.id] && <><br /><img className="service-shot" data-service-shot alt="Vorschau des MakeID-Dienstes" src={shots[p.id]} /></>}</span>
               <span className="row-actions">
                 <button type="button" className="btn small" data-test-print onClick={() => enqueue({ title: `Testdruck ${p.name}`, profile: p, docs: [testDoc(p)] })}><Printer size={15} /> Testdruck</button>
+                {p.adapter === 'makeid' && api?.makeid && <button type="button" className="btn small" data-service-preview onClick={() => void servicePreview(p)}><RefreshCw size={15} /> Vorschau vom Dienst</button>}
                 {p.adapter === 'zpl-tcp' && api?.ask && <button type="button" className="btn small" onClick={() => void ask(p)}><RefreshCw size={15} /> Status</button>}
                 <button type="button" className="btn small icon" aria-label={`${p.name} bearbeiten`} onClick={() => setEdit(p)}><Pencil size={15} /></button>
                 <button type="button" className="btn small icon" aria-label={`${p.name} entfernen`} onClick={() => { if (confirm(`Drucker „${p.name}“ entfernen?`)) removeProfile(p.id); }}><Trash2 size={15} /></button>
@@ -111,6 +132,19 @@ export function PrintPrinters() {
           ))}</ul>
         )}
         <p className="small muted">USB-, WLAN- und Bluetooth-Drucker erscheinen hier, sobald Windows sie mit Treiber eingerichtet hat. Übernommen wird zunächst immer der Treiberweg; bei Zebra- oder TSC-Druckern lässt sich in der Bearbeitung auf die direkte Ansteuerung umstellen.</p>
+      </Card>
+      <Card title="MakeID-Drucker">
+        <p className="small">MakeID-Drucker laufen am Rechner über den Druckdienst von MakeID („label-print-server“). Er gehört zum offiziellen MakeID-SDK und muss einmal installiert und gestartet sein; der Drucker hängt per USB am Rechner. Bezug: beim MakeID-Support oder im SDK unter github.com/MakeID-Developer/label-print (Ordner JS).</p>
+        <p className="row-actions"><button type="button" className="btn" data-makeid-ask disabled={!api?.makeid || mk.busy} onClick={() => void askMakeid()}><Radar size={16} /> {mk.busy ? 'Frage Dienst …' : 'MakeID-Dienst abfragen'}</button></p>
+        {!api?.makeid && <Notice kind="warn">Den MakeID-Dienst erreicht nur das Windows-Programm.</Notice>}
+        {mk.error && <Notice kind="warn">{mk.error}</Notice>}
+        {mk.list && (mk.list.length === 0 ? <p className="muted">Der Dienst läuft, meldet aber keinen Drucker. Drucker einschalten und per USB anschließen, dann erneut abfragen.</p> : (
+          <ul className="plain-list" data-makeid-list>{mk.list.map((m) => (
+            <li key={m.printer}><span className="print-info"><strong>{m.printer}</strong>{db.profiles.some((p) => p.adapter === 'makeid' && p.deviceName === m.printer) && <span className="badge good">eingerichtet</span>}<br /><span className="small muted">{m.dots ? `${m.dots} Punkte je mm (≈ ${Math.round(m.dots * 25.4)} dpi)` : 'Auflösung nicht gemeldet'} · {m.hasDrive === '1' ? 'über Windows-Treiber' : 'direkt über USB'}{m.usbId ? ` · ${m.usbId}` : ''}</span></span>
+              <button type="button" className="btn small" disabled={!m.dots} onClick={() => setEdit(emptyProfile({ name: m.printer, adapter: 'makeid', vendor: 'MakeID', deviceName: m.printer, hasDrive: m.hasDrive, dpi: Math.round(m.dots * 25.4) }))}>Übernehmen</button></li>
+          ))}</ul>
+        ))}
+        <p className="small muted">Nach dem Übernehmen bitte Breite und Höhe des eingelegten Etiketts eintragen. „Vorschau vom Dienst“ zeigt ohne Papierverbrauch, ob der Dienst unser Etikettenbild richtig übernimmt; danach „Testdruck“.</p>
       </Card>
       <Card title="Netzwerkdrucker suchen">
         <p className="small">Fragt im eigenen Netz jede Adresse einmal, ob der Druckeranschluss 9100 offen ist. Es wird nichts gedruckt und nichts mitgelesen.</p>

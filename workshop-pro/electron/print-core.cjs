@@ -87,7 +87,7 @@ function guessVendor(name) {
   if (/brady|\bbmp|\bm611|\bm211|\bi\d{4}\b/.test(n)) return { vendor: 'Brady', adapter: 'windows' };
   if (/epson|labelworks|\blw-/.test(n)) return { vendor: 'Epson', adapter: 'windows' };
   if (/\bcab\b|\bsquix|\bmach\d|\beos\d/.test(n)) return { vendor: 'cab', adapter: 'windows' };
-  if (/makeid|\bep53|\be1\b/.test(n)) return { vendor: 'MakeID', adapter: 'windows' };
+  if (/makeid|\bep53|\bgp53|\be1\b/.test(n)) return { vendor: 'MakeID', adapter: 'windows' };
   if (/pdf|xps|onenote|fax/.test(n)) return { vendor: 'Virtuell', adapter: 'windows' };
   return { vendor: '', adapter: 'windows' };
 }
