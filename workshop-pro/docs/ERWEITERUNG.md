@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.107.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.108.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -549,3 +549,10 @@ Orientiert am Funktionsumfang verbreiteter OBD-Apps, soweit er über die **genor
 - Anleitung „Unbefugte dauerhaft aussperren“ (WLAN-Kennwort ändern, Gastnetz, nur bekannte Geräte zulassen, WPS aus).
 - Bewusst nicht enthalten: Mitlesen von Datenverkehr und Angriffstechniken zum „Rauswerfen“ (Deauthentifizierung, ARP-Umleitung) – gesperrt wird ausschließlich an der eigenen FRITZ!Box. Hersteller-Erkennung aus der MAC-Adresse ist nicht hinterlegt (keine belegte Liste).
 - Nach AVMs Beschreibung umgesetzt und gegen eine nachgebaute Box getestet; an einer echten FRITZ!Box noch nicht erprobt.
+
+## 0.108.0 – Modul „Messen“, Drucken auf jeder Seite
+
+- **Messen** (`/messen`, `calc/measure.ts`, `MeasurePage.tsx`, `store/measurements.ts`): Wand, Boden oder Raum aufmessen – von Hand, geführt (drei Messstellen je Maß, auch mit Laser) oder als genaue Form Wand für Wand. Türen und Fenster, Diagonalen-Kontrolle der Rechtwinkligkeit, Kennzahlen (Flächen, Umfang, Wand- und Deckenfläche), maßstäbliche Skizze, Speichern als Aufmaß.
+- **Werte übertragen in …**: nur passende Rechner – Wand → Unterkonstruktion, Trockenbau-Wand, Farbe, Wandfliesen, Tapete · Boden → Bodenplaner, Terrasse, Trockenbau-Decke, Bodenbeschichtung, Sockel · Raum → alles vom Boden plus Wände/Decke streichen und tapezieren. Eine Wand lässt sich nicht in einen Boden-Rechner übertragen (auch in der Logik gesperrt). Der bisherige Stand des Zielrechners wird gesichert (`replaceDraft`); die Übergabe nutzt `draftsFor` des Projekt-Assistenten.
+- **Drucken**: Jede Modulseite hat im Kopf einen Knopf „Seite drucken“ – damit sind alle Pläne druckbar, auch dort, wo es bisher keinen eigenen Knopf gab (Unterkonstruktion, Korpus, Holzverbindungen, Profil biegen, Bohren, Fräsen, Elektro …). Bedienelemente werden beim Druck ausgeblendet.
+- Startseite: „Wand, Boden oder Raum messen“ steht jetzt unter „Boden, Wand & Decke“ (ersetzt dort den Verweis auf den Dübel-Berater, der unter „Bohren & Fräsen“ bleibt).

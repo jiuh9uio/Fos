@@ -67,6 +67,7 @@ export const MODULES: ModuleDef[] = [
   { id: 'metall', section: 'Metall & Fahrzeug', path: '/metall', title: 'Metall & Mechanik', icon: Anvil, status: 'fertig', description: 'Profilgewichte, Zerspanung, Schweißen, Mechanik, Hydraulik, Druckluft', component: lazy(() => import('./MetallPage')) },
   { id: 'rundgang', section: 'Haus & Renovierung', path: '/rundgang', title: 'Rundgang', icon: Footprints, status: 'fertig', description: 'Raum für Raum durchgehen: mit einem Tipp „in Ordnung“ oder Mangel melden – fürs Tablet', component: lazy(() => import('./RundgangPage')) },
   { id: 'plan', section: 'Haus & Renovierung', path: '/plan', title: 'Hausmeister-Plan', icon: CalendarCheck, status: 'fertig', description: 'Wiederkehrende Aufgaben: heute fällig abhaken, Wochenplan drucken, Vorlagen wie Müll, Heizungsdruck, Außenbereich', component: lazy(() => import('./PlanPage')) },
+  { id: 'messen', section: 'Haus & Renovierung', path: '/messen', title: 'Messen', icon: Ruler, status: 'fertig', description: 'Wand, Boden oder Raum aufmessen (auch geführt mit Laser) und die Maße in den passenden Rechner übernehmen', component: lazy(() => import('./MeasurePage')) },
   { id: 'raeume', section: 'Haus & Renovierung', path: '/raeume', title: 'Räume & Mängel', icon: DoorOpen, status: 'fertig', description: 'Zimmer und Bereiche, offene Mängel mit passender Anleitung, Material, Kosten, Fotos', component: lazy(() => import('./RoomsPage')) },
   { id: 'internet', section: 'Elektro', path: '/internet', title: 'Internet & Hausnetz', icon: Wifi, status: 'fertig', description: 'Internetverbindung und Ausfallprotokoll, FRITZ!Box, Geräte im Netz, Gäste-WLAN-Aushang (aus dem PMS)', component: lazy(() => import('./InternetPage')) },
   { id: 'festool', section: 'Geräte, Lager & Betrieb', path: '/festool', title: 'Festool-Akkus', icon: BatteryCharging, status: 'fertig', description: 'Ladestand der Festool-Bluetooth-Akkus und Festool-Geräte in der Nähe (Windows-Programm, nur mithören)', component: lazy(() => import('./FestoolPage')) },
@@ -99,7 +100,7 @@ export const MODULES: ModuleDef[] = [
 
 /** Sortierung nach Gewerk: oben Haus und Renovierung, dann je Gewerk ein Abschnitt, unten Betrieb und Wissen. */
 const SECTION_ORDER: ModuleSection[] = ['Start', 'Haus & Renovierung', 'Holz', 'Boden, Wand & Decke', 'Elektro', 'Sanitär & Heizung', 'Metall & Fahrzeug', 'Geräte, Lager & Betrieb', 'Wissen', 'System'];
-const MODULE_ORDER = ['raeume', 'grundriss', 'rundgang', 'plan', 'anleitungen', 'diagnose', 'zuschnitt', 'saegen', 'bohren', 'fraesen', 'verbindungen', 'moebelbau', 'programme', 'boden', 'trockenbau', 'unterkonstruktion', 'bau', 'elektro', 'pruefung', 'internet', 'haustechnik', 'zaehler', 'metall', 'profilbiegen', 'gewinde', 'obd', 'geraete', 'festool', 'inventar', 'ausleihe', 'lager', 'einkauf', 'kalkulation', 'projekte'];
+const MODULE_ORDER = ['messen', 'raeume', 'grundriss', 'rundgang', 'plan', 'anleitungen', 'diagnose', 'zuschnitt', 'saegen', 'bohren', 'fraesen', 'verbindungen', 'moebelbau', 'programme', 'boden', 'trockenbau', 'unterkonstruktion', 'bau', 'elektro', 'pruefung', 'internet', 'haustechnik', 'zaehler', 'metall', 'profilbiegen', 'gewinde', 'obd', 'geraete', 'festool', 'inventar', 'ausleihe', 'lager', 'einkauf', 'kalkulation', 'projekte'];
 MODULES.sort((a, b) => SECTION_ORDER.indexOf(a.section) - SECTION_ORDER.indexOf(b.section) || MODULE_ORDER.indexOf(a.id) - MODULE_ORDER.indexOf(b.id));
 export const SECTIONS = SECTION_ORDER;
 
@@ -171,11 +172,11 @@ export const TASKS: TaskDef[] = [
     { module: 'gewinde', label: 'Schrauben, Dübel, Gewinde', text: 'Die richtige Schraube und das richtige Vorbohrmaß.' },
   ] },
   { id: 'ausbau', title: 'Boden, Wand & Decke', hint: 'Fliesen, Parkett, Trockenbau, Farbe', icon: LayoutGrid, tone: 'bau', goals: [
+    { module: 'messen', label: 'Wand, Boden oder Raum messen', text: 'Aufmessen – auch geführt mit Laser – und die Maße direkt in den passenden Rechner übernehmen.' },
     { module: 'boden', label: 'Boden oder Terrasse verlegen', text: 'Raum zeichnen, Belag wählen – Verlegeplan und Materialliste.' },
     { module: 'trockenbau', label: 'Trockenbau-Wand oder -Decke', text: 'Maße eingeben – fertige Einkaufsliste für den Baumarkt.' },
     { module: 'unterkonstruktion', label: 'Wand verkleiden (Paneele)', text: 'Fläche vermessen – Latten, Zuschnitt, Holz in Standardlängen, Dübel.' },
     { module: 'bau', label: 'Streichen, Mauern, Beton, Dach', text: 'Wie viel Farbe, Putz, Beton oder Steine gebraucht werden.' },
-    { module: 'gewinde', path: '/gewinde?teil=duebel', label: 'Etwas an der Wand befestigen', text: 'Welcher Dübel für welche Wand – Beton, Ziegel, Gipskarton, Porenbeton.' },
   ] },
   { id: 'reparieren', title: 'Reparieren & Tauschen', hint: 'Anleitungen, Störungen, Geräte', icon: Wrench, tone: 'bau', goals: [
     { module: 'anleitungen', label: 'Anleitung Schritt für Schritt', text: 'Armatur, Heizkörper, Steckdose, Tür … zum Abhaken.' },

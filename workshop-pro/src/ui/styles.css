@@ -1828,3 +1828,10 @@ a.flow-row:hover, button.flow-row:hover { border-color: var(--border); backgroun
 .serial-time { color: #7f8c99; } .serial-line.tx .serial-data, .serial-line.tx .serial-dir { color: #f2c14e; } .serial-line.rx .serial-dir { color: #5fd08a; }
 .serial-send { display: grid; grid-template-columns: auto 1fr auto auto; gap: 0.5rem; margin-top: 0.6rem; align-items: center; }
 @media (max-width: 700px) { .serial-send { grid-template-columns: 1fr; } }
+
+/* Messen */
+.measure-sketch { max-height: 320px; width: 100%; margin: 0.6rem 0; }
+.measure-sketch polygon { fill: var(--surface-2); stroke: var(--text); stroke-width: 2px; vector-effect: non-scaling-stroke; fill-opacity: 1; }
+.measure-sketch rect { fill: var(--surface); stroke: var(--text); stroke-width: 1.5px; vector-effect: non-scaling-stroke; stroke-dasharray: 6 4; }
+.measure-sketch text { fill: var(--text); }
+.part-tile.on { border-color: var(--accent); background: var(--accent-bg); }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { AlertTriangle, Check, ChevronDown, History, Info, Save, Star } from 'lucide-react';
+import { AlertTriangle, Check, ChevronDown, History, Info, Printer, Save, Star } from 'lucide-react';
 import type { ValueKind } from '../core/calcdef';
 import { fmt, parseNum, round } from '../core/num';
 import { fmtArea, fmtLength, fmtVolume, fromMm, toMm, type LengthUnit } from '../core/units';
@@ -59,6 +59,7 @@ export function PageHeader({ moduleId, title, subtitle, children }: { moduleId?:
       </div>
       <div className="page-head-actions no-print">
         {children}
+        {moduleId && <button className="btn icon" data-print-page onClick={() => window.print()} title="Diese Seite drucken oder als PDF speichern" aria-label="Seite drucken"><Printer size={18} /></button>}
         {moduleId && (
           <button className={`btn icon ${fav ? 'active' : ''}`} onClick={() => toggleFavorite(moduleId)} aria-pressed={fav} title={fav ? 'Aus Favoriten entfernen' : 'Zu Favoriten hinzufügen'}>
             <Star size={18} fill={fav ? 'currentColor' : 'none'} />
