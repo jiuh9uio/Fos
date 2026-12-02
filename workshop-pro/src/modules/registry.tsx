@@ -150,12 +150,12 @@ export const TASKS: TaskDef[] = [
     { module: 'raeume', label: 'Offene Mängel', text: 'Alle Mängel aller Räume, dringende zuerst, mit passender Anleitung.' },
     { module: 'grundriss', label: 'Grundriss zeichnen', text: 'Etage für Etage: Räume mit allen Wänden und Winkeln einzeichnen – Fläche und Umfang sofort.' },
   ] },
-  { id: 'verwalten', title: 'Verwalten', hint: 'Zähler, Schlüssel, Inventar & Wartung', icon: KeyRound, tone: 'betrieb', goals: [
+  { id: 'verwalten', title: 'Verwalten', hint: 'Zähler, Schlüssel, Werkzeuge, Wartung', icon: KeyRound, tone: 'betrieb', goals: [
     { module: 'zaehler', path: '/zaehler?ansicht=runde', label: 'Zähler ablesen', text: 'Strom, Wasser, Gas: Zähler für Zähler den Stand eintippen – Verbrauch und Auffälliges sofort sehen.' },
     { module: 'ausleihe', label: 'Schlüssel ausgeben', text: 'Wer hat welchen Schlüssel oder welches Werkzeug? Ausgeben, zurücknehmen, Überfälliges sehen.' },
+    { module: 'inventar', path: '/inventar?neu=werkzeug', label: 'Werkzeug oder Akku hinzufügen', text: 'Marke eintragen, was es ist und welches Akku-System – Akkus, Ladegeräte und Geräte stehen dann zusammen.' },
     { module: 'inventar', label: 'Geräte und Wartung', text: 'Inventar aller Anlagen, Werkzeuge und Maschinen: was ist fällig, Störungen, Seriennummern, Prüfprotokolle, QR-Etiketten.' },
     { module: 'drucken', label: 'Etiketten drucken', text: 'Geräte, Lagerplätze, Räume, Kabel und Sicherungen beschriften – auf Etikettendrucker, Bürodrucker oder als PDF.' },
-    { module: 'internet', label: 'Internet & WLAN', text: 'Ist das Internet da? Ausfälle, FRITZ!Box-Meldungen, Geräte im Netz, WLAN-Aushang.' },
   ] },
   { id: 'zuschneiden', title: 'Zuschneiden', hint: 'Platten, Leisten, Sägen', icon: Grid2x2, tone: 'holz', goals: [
     { module: 'zuschnitt', label: 'Platten aufteilen', text: 'Teile eingeben – die App zeigt, wie sie auf die Platte passen und führt Schnitt für Schnitt.' },
@@ -182,11 +182,12 @@ export const TASKS: TaskDef[] = [
     { module: 'unterkonstruktion', label: 'Wand verkleiden (Paneele)', text: 'Fläche vermessen – Latten, Zuschnitt, Holz in Standardlängen, Dübel.' },
     { module: 'bau', label: 'Streichen, Mauern, Beton, Dach', text: 'Wie viel Farbe, Putz, Beton oder Steine gebraucht werden.' },
   ] },
-  { id: 'reparieren', title: 'Reparieren & Tauschen', hint: 'Anleitungen, Störungen, Geräte', icon: Wrench, tone: 'bau', goals: [
+  { id: 'reparieren', title: 'Reparieren & Tauschen', hint: 'Anleitungen, Störungen, Internet', icon: Wrench, tone: 'bau', goals: [
     { module: 'anleitungen', label: 'Anleitung Schritt für Schritt', text: 'Armatur, Heizkörper, Steckdose, Tür … zum Abhaken.' },
     { module: 'diagnose', label: 'Etwas geht nicht', text: 'Fragen beantworten und die Störung eingrenzen.' },
     { module: 'nachschlagen', label: 'Gerät nachschlagen', text: 'Hersteller und Seriennummer eingeben – Anleitung, Ersatzteile, Fehlercodes.' },
     { module: 'haustechnik', label: 'Heizung und Wasser berechnen', text: 'Leitungen, Rohre, Heizlast und mehr.' },
+    { module: 'internet', label: 'Internet & WLAN', text: 'Ist das Internet da? Ausfälle, FRITZ!Box-Meldungen, Geräte im Netz, WLAN-Aushang.' },
   ] },
   { id: 'elektro', title: 'Elektro, Fahrzeug & Laser', hint: 'Prüfen, Auto auslesen, Laser verbinden', icon: Zap, tone: 'bau', goals: [
     { module: 'elektro', label: 'Messwert in Ordnung?', text: 'Geführt messen oder Wert eintippen – sofort i. O. oder n. i. O., für Installation und Geräte.' },

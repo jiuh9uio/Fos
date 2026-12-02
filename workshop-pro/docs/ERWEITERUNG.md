@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.137.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.138.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -944,3 +944,12 @@ Unter **Boden & Terrasse** gibt es den neuen Reiter **„Wand: Fliesen & Paneele
 - Schlägt der Start fehl, bleibt der Startbildschirm mit Fehlermeldung stehen (statt leerer Seite); die Meldung landet zusätzlich im Fehlerprotokoll. Hängt der Start länger als 20 s, erscheint ein Hinweis.
 - **Windows-EXE:** `build.portable.splashImage` = `build/splash.bmp` (480 × 280, 24 Bit). Electron-builder zeigt das Bild, während die portable EXE sich entpackt (dokumentierte Option, siehe `nsisOptions.d.ts`). Wird erst mit der neuen EXE aus dem Release wirksam, nicht über das Update-Paket; das Aussehen unter Windows ist noch nicht gesehen.
 - Test: `src/test/startbildschirm.test.ts`.
+
+## 0.138.0 – Werkzeuge und Akkus erfassen
+
+- **Verknüpfung auf der Startseite:** „Verwalten“ → „Werkzeug oder Akku hinzufügen“ (`/inventar?neu=werkzeug`) öffnet im Inventar direkt den Assistenten. „Internet & WLAN“ ist dafür zu „Reparieren & Tauschen“ gewandert (max. 5 Ziele je Aufgabe).
+- **Assistent** (`src/modules/inventory/ToolWizard.tsx`): Werkzeug, Akku oder Ladegerät wählen; Marke, was es ist, Modell; Stromversorgung (Akku / Kabel / ohne Strom); Akku-System; bei Akkus Spannung, Kapazität und Anzahl gleicher Stück (jedes mit eigener Kennung). Marke und Akku-System bleiben für das nächste Teil stehen. Vorschläge für Marken, Gerätearten und Akku-Systeme, freie Eingabe immer möglich.
+- **Akkus nach System:** Übersicht im Reiter Werkzeuge mit Anzahl Akkus, Summe Ah, Ladegeräten und Geräten je System; Hinweise „kein Akku“ / „kein Ladegerät eingetragen“. Gruppiert wird nur nach dem eingetragenen System (Schreibweise wie „18V“/„18 Volt“ egal). Die App macht **keine Aussage, welcher Akku passt** – das sagt der Hersteller. Die Liste der Akku-Systeme sind nur Namensvorschläge.
+- Neue optionale Felder am Gerät: `power`, `batterySystem`, `voltage`, `capacityAh` (auch in der Gerätekarte bearbeitbar); bestehende Daten bleiben unverändert.
+- Logik: `src/calc/toolBatteries.ts`. Test: `src/test/werkzeug-akku.test.tsx` (8 Tests).
+- **Update:** Nur App-Dateien geändert, daher per Update-Paket einspielbar.

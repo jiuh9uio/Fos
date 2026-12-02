@@ -38,6 +38,10 @@ export interface LogEntry {
 
 export interface AssetTask extends DueTask { checklist: string }
 
+/** Stromversorgung eines Werkzeugs: Akku, Netzkabel oder ohne Strom (Handwerkzeug). */
+export type PowerSource = 'akku' | 'kabel' | 'ohne';
+export const POWER_LABEL: Record<PowerSource, string> = { akku: 'Akku', kabel: 'Netzkabel', ohne: 'ohne Strom' };
+
 export interface Asset {
   id: string;
   kind: AssetKind;
@@ -57,6 +61,13 @@ export interface Asset {
   /** Links zu Anleitung, Datenblatt, Fotos (URLs) – eine je Zeile */
   links: string;
   notes: string;
+  /** Werkzeuge: Stromversorgung */
+  power?: PowerSource;
+  /** Werkzeuge, Akkus, Ladegeräte: Akku-System, wie der Nutzer es einträgt (z. B. „Makita LXT 18 V“) */
+  batterySystem?: string;
+  /** Akkus: Spannung in V und Kapazität in Ah laut Aufdruck */
+  voltage?: number;
+  capacityAh?: number;
   tasks: AssetTask[];
   log: LogEntry[];
 }
@@ -72,8 +83,12 @@ function normalize(raw: unknown): AssetDb {
   return {
     sites: Array.isArray(r.sites) ? r.sites.filter((s) => s && typeof s.id === 'string') : [],
     assets: assets.map((a) => {
-      const { roomId, ...rest } = a;
-      const base = { ...rest, tasks: Array.isArray(a.tasks) ? a.tasks : [], log: Array.isArray(a.log) ? a.log : [] };
+      const { roomId, power, batterySystem, voltage, capacityAh, ...rest } = a;
+      const base: Asset = { ...rest, tasks: Array.isArray(a.tasks) ? a.tasks : [], log: Array.isArray(a.log) ? a.log : [] };
+      if (power === 'akku' || power === 'kabel' || power === 'ohne') base.power = power;
+      if (typeof batterySystem === 'string' && batterySystem.trim()) base.batterySystem = batterySystem;
+      if (typeof voltage === 'number' && Number.isFinite(voltage) && voltage > 0) base.voltage = voltage;
+      if (typeof capacityAh === 'number' && Number.isFinite(capacityAh) && capacityAh > 0) base.capacityAh = capacityAh;
       return typeof roomId === 'string' && roomId ? { ...base, roomId } : base;
     }),
     counters: r.counters && typeof r.counters === 'object' ? r.counters : {},
@@ -93,13 +108,14 @@ export const updateSite = (id: string, p: Partial<Site>) => assetStore.set((db) 
 export const removeSite = (id: string) => assetStore.set((db) => ({ ...db, sites: db.sites.filter((s) => s.id !== id), assets: db.assets.map((a) => (a.siteId === id ? { ...a, siteId: null } : a)) }));
 
 /** Eindeutige, fortlaufende Kennung je Geräteart, z. B. A-0007. Nummern werden nie neu vergeben. */
-export function addAsset(kind: AssetKind, name: string, siteId: string | null = null): Asset {
+export type AssetExtra = Partial<Omit<Asset, 'id' | 'kind' | 'code' | 'tasks' | 'log'>>;
+export function addAsset(kind: AssetKind, name: string, siteId: string | null = null, extra: AssetExtra = {}): Asset {
   let created!: Asset;
   assetStore.set((db) => {
     const n = (db.counters[kind] ?? 0) + 1;
     created = {
       id: uid('ger'), kind, code: `${KIND_PREFIX[kind]}-${String(n).padStart(4, '0')}`, name: name.trim() || KIND_LABEL[kind], category: ASSET_CATEGORIES[kind][0],
-      siteId, location: '', manufacturer: '', model: '', serial: '', purchaseDate: '', price: null, warrantyUntil: '', links: '', notes: '', tasks: [], log: [],
+      siteId, location: '', manufacturer: '', model: '', serial: '', purchaseDate: '', price: null, warrantyUntil: '', links: '', notes: '', ...extra, tasks: [], log: [],
     };
     return { ...db, assets: [...db.assets, created], counters: { ...db.counters, [kind]: n } };
   });

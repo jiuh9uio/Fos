@@ -6,9 +6,11 @@ import { ArrowLeft, Check, Plus, Printer, Trash2 } from 'lucide-react';
 import { DUE_LABEL, dueInfo, dueList, INTERVAL_PRESETS, today, type DueStatus } from '../calc/maintenance';
 import { fmt, money } from '../core/num';
 import {
-  addAsset, addLog, addSite, addTask, ASSET_CATEGORIES, assetCost, KIND_LABEL, LOG_LABEL, openIssues, removeAsset, removeLog, removeSite, removeTask,
-  setAssetRoom, updateAsset, updateLog, updateSite, updateTask, useAssetDb, type Asset, type AssetKind, type LogType,
+  addAsset, addLog, addSite, addTask, ASSET_CATEGORIES, assetCost, KIND_LABEL, LOG_LABEL, openIssues, POWER_LABEL, removeAsset, removeLog, removeSite, removeTask,
+  setAssetRoom, updateAsset, updateLog, updateSite, updateTask, useAssetDb, type Asset, type AssetKind, type LogType, type PowerSource,
 } from '../store/assets';
+import { systemSuggestions } from '../calc/toolBatteries';
+import { BatteryOverview, ToolWizard } from './inventory/ToolWizard';
 import { MACHINE_LABEL } from '../calc/cutting/machines';
 import { machinesOfAsset, unlinkAsset, useMachines } from '../store/machines';
 import { readDraft } from '../store/projects';
@@ -82,6 +84,33 @@ function LogForm({ asset, taskId, onDone }: { asset: Asset; taskId?: string; onD
   );
 }
 
+/** Werkzeuge: Stromversorgung und Akku-System; Akkus zusätzlich Spannung und Kapazität. */
+function ToolPowerFields({ asset, assets }: { asset: Asset; assets: Asset[] }) {
+  const set = (p: Partial<Asset>) => updateAsset(asset.id, p);
+  const battery = asset.category === 'Akku', charger = asset.category === 'Ladegerät';
+  const showSystem = battery || charger || asset.power === 'akku';
+  return (
+    <div className="form-grid" data-tool-power>
+      {!battery && !charger && (
+        <Field label="Stromversorgung">
+          <select value={asset.power ?? ''} onChange={(e) => set({ power: (e.target.value || undefined) as PowerSource | undefined })}>
+            <option value="">– nicht angegeben –</option>
+            {(Object.keys(POWER_LABEL) as PowerSource[]).map((p) => <option key={p} value={p}>{POWER_LABEL[p]}</option>)}
+          </select>
+        </Field>
+      )}
+      {showSystem && (
+        <Field label="Akku-System" help="Gleicher Eintrag bei Akku und Gerät – dann stehen sie zusammen unter „Akkus nach System“.">
+          <input type="text" list={`sys-${asset.id}`} value={asset.batterySystem ?? ''} placeholder="z. B. Makita LXT 18 V" onChange={(e) => set({ batterySystem: e.target.value || undefined })} />
+          <datalist id={`sys-${asset.id}`}>{systemSuggestions(assets, asset.manufacturer).map((x) => <option key={x} value={x} />)}</datalist>
+        </Field>
+      )}
+      {battery && <Field label="Spannung"><NumInput value={asset.voltage ?? NaN} allowEmpty unit="V" ariaLabel="Spannung" onChange={(v) => set({ voltage: Number.isFinite(v) && v > 0 ? v : undefined })} /></Field>}
+      {battery && <Field label="Kapazität"><NumInput value={asset.capacityAh ?? NaN} allowEmpty unit="Ah" ariaLabel="Kapazität" onChange={(v) => set({ capacityAh: Number.isFinite(v) && v > 0 ? v : undefined })} /></Field>}
+    </div>
+  );
+}
+
 function AssetDetail({ asset, onBack }: { asset: Asset; onBack: () => void }) {
   const db = useAssetDb();
   const rooms = useRooms();
@@ -128,6 +157,7 @@ function AssetDetail({ asset, onBack }: { asset: Asset; onBack: () => void }) {
           <Field label="Kaufpreis netto"><NumInput value={asset.price ?? NaN} allowEmpty unit="€" onChange={(v) => set({ price: Number.isNaN(v) ? null : v })} ariaLabel="Kaufpreis" /></Field>
           <Field label="Garantie bis"><input type="date" value={asset.warrantyUntil} onChange={(e) => set({ warrantyUntil: e.target.value })} /></Field>
         </div>
+        {asset.kind === 'werkzeug' && <ToolPowerFields asset={asset} assets={db.assets} />}
         {(() => {
           const room = rooms.find((r) => r.id === asset.roomId);
           return room ? <p className="small" data-asset-room={room.id}>Steht in: <Link to={`/raeume?id=${room.id}`}>{room.name}</Link></p> : null;
@@ -227,7 +257,9 @@ export default function InventoryPage() {
   const db = useAssetDb();
   const rooms = useRooms();
   const [params, setParams] = useSearchParams();
-  const [tab, setTab] = useState<Tab>('faellig');
+  const wantTool = params.get('neu') === 'werkzeug';
+  const [tab, setTab] = useState<Tab>(wantTool ? 'werkzeug' : 'faellig');
+  const [wizard, setWizard] = useState(wantTool);
   const [q, setQ] = useState('');
   const [name, setName] = useState('');
   const selected = db.assets.find((a) => a.id === params.get('id'));
@@ -244,7 +276,7 @@ export default function InventoryPage() {
 
   const kind = tab === 'faellig' || tab === 'objekte' ? null : tab;
   const needle = q.trim().toLowerCase();
-  const list = kind ? db.assets.filter((a) => a.kind === kind && (!needle || [a.code, a.name, a.category, a.location, a.manufacturer, a.model, a.serial].join(' ').toLowerCase().includes(needle))) : [];
+  const list = kind ? db.assets.filter((a) => a.kind === kind && (!needle || [a.code, a.name, a.category, a.location, a.manufacturer, a.model, a.serial, a.batterySystem ?? ''].join(' ').toLowerCase().includes(needle))) : [];
   return (
     <>
       <PageHeader moduleId="inventar" title="Inventar & Wartung" subtitle="Objekte, Anlagen, Werkzeuge und Messgeräte mit Wartungsfristen, Historie und QR-Codes" />
@@ -269,22 +301,26 @@ export default function InventoryPage() {
           {issues.length > 0 && <Card title="Offene Mängel und Störungen"><ul className="plain-list">{issues.map(({ a, l }) => <li key={l.id}><button className="linklike grow" onClick={() => open(a.id)}><strong>{a.code} {a.name}</strong><br /><span className="small">{day(l.date)} · {l.text}</span></button></li>)}</ul></Card>}
         </>
       )}
+      {kind === 'werkzeug' && (wizard
+        ? <ToolWizard onOpen={open} onClose={() => { setWizard(false); if (wantTool) setParams({}); }} />
+        : <p><button className="btn primary" data-open-tool-wizard onClick={() => setWizard(true)}><Plus size={16} /> Werkzeug, Akku oder Ladegerät hinzufügen</button></p>)}
       {kind && (
         <Card>
-          <form className="savebar" onSubmit={(e) => { e.preventDefault(); const a = addAsset(kind, name); setName(''); open(a.id); }}>
+          {kind !== 'werkzeug' && <form className="savebar" onSubmit={(e) => { e.preventDefault(); const a = addAsset(kind, name); setName(''); open(a.id); }}>
             <input type="text" value={name} placeholder={`${KIND_LABEL[kind]} anlegen – Bezeichnung`} aria-label="Bezeichnung des neuen Geräts" onChange={(e) => setName(e.target.value)} />
             <button className="btn primary" type="submit"><Plus size={16} /> Anlegen</button>
-          </form>
+          </form>}
           {db.assets.some((a) => a.kind === kind) && <input type="search" value={q} placeholder="Suchen: Kennung, Name, Standort, Hersteller, Seriennummer …" aria-label="Geräte durchsuchen" onChange={(e) => setQ(e.target.value)} />}
           <ul className="plain-list">
             {list.map((a) => {
               const worst = dueList([a], t)[0];
-              return <li key={a.id}><button className="linklike grow" onClick={() => open(a.id)}><strong>{a.code} · {a.name}</strong><br /><span className="small muted">{[a.category, db.sites.find((s) => s.id === a.siteId)?.name, rooms.find((r) => r.id === a.roomId)?.name, a.location, a.manufacturer, a.model].filter(Boolean).join(' · ')}</span></button>{worst && <StatusBadge status={worst.info.status} days={worst.info.daysLeft} />}{openIssues(a).length > 0 && <span className="badge bad">{openIssues(a).length} Mangel</span>}</li>;
+              return <li key={a.id}><button className="linklike grow" onClick={() => open(a.id)}><strong>{a.code} · {a.name}</strong><br /><span className="small muted">{[a.category, a.batterySystem, a.capacityAh ? `${fmt(a.capacityAh, 1)} Ah` : '', db.sites.find((s) => s.id === a.siteId)?.name, rooms.find((r) => r.id === a.roomId)?.name, a.location, a.manufacturer, a.model].filter(Boolean).join(' · ')}</span></button>{worst && <StatusBadge status={worst.info.status} days={worst.info.daysLeft} />}{openIssues(a).length > 0 && <span className="badge bad">{openIssues(a).length} Mangel</span>}</li>;
             })}
           </ul>
           {list.length === 0 && <p className="muted">{needle ? 'Kein Treffer.' : 'Noch nichts angelegt.'}</p>}
         </Card>
       )}
+      {kind === 'werkzeug' && <BatteryOverview onOpen={open} />}
       {tab === 'objekte' && (
         <>
           <Card>
