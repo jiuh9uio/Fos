@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.136.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.137.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -936,3 +936,11 @@ Unter **Boden & Terrasse** gibt es den neuen Reiter **„Wand: Fliesen & Paneele
   - Zu lange Zelleninhalte werden schmaler gesetzt, statt in die Nachbarzelle zu laufen. Die Stauchwarnung und die automatische Bandlänge berücksichtigen Tabellenzellen.
 - **Tests:** `src/test/schrauben-tabelle-ptouch.test.tsx` (9 Tests).
 - **Update:** Nur App-Dateien geändert, daher per Update-Paket einspielbar.
+
+## 0.137.0 – Startbildschirm
+
+- **Startbildschirm beim Hochfahren** (`index.html`, `src/ui/bootScreen.ts`): Logo, Name, Version, Fortschrittsbalken und der gerade laufende Startschritt. Er steht ohne Skript sofort da und verschwindet mit kurzem Ausblenden, sobald die Oberfläche gezeichnet ist (mindestens ~0,7 s sichtbar, damit er nicht nur aufblitzt).
+- Die Schritte sind die **tatsächlichen Startschritte** (Fehlerprotokoll → gespeicherte Daten → Darstellung → Programmteile → Oberfläche). Der Balken zeigt den Anteil erledigter Schritte, keine Zeitschätzung. `main.tsx` lädt dafür die Programmteile nacheinander per `import()`.
+- Schlägt der Start fehl, bleibt der Startbildschirm mit Fehlermeldung stehen (statt leerer Seite); die Meldung landet zusätzlich im Fehlerprotokoll. Hängt der Start länger als 20 s, erscheint ein Hinweis.
+- **Windows-EXE:** `build.portable.splashImage` = `build/splash.bmp` (480 × 280, 24 Bit). Electron-builder zeigt das Bild, während die portable EXE sich entpackt (dokumentierte Option, siehe `nsisOptions.d.ts`). Wird erst mit der neuen EXE aus dem Release wirksam, nicht über das Update-Paket; das Aussehen unter Windows ist noch nicht gesehen.
+- Test: `src/test/startbildschirm.test.ts`.

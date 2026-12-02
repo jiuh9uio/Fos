@@ -6,33 +6,26 @@
     <meta name="theme-color" content="#0e2238" />
     <link rel="icon" type="image/svg+xml" href="./icon.svg" />
     <title>FacilityOS</title>
-    <script type="module" crossorigin src="./assets/index-BG8uj-qL.js"></script>
+    <style>html,body{background:#14171c;margin:0}#boot{z-index:9999;color:#e9ebee;background:radial-gradient(at 50% 35%,#1d2a22 0%,#14171c 62%);place-items:center;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;transition:opacity .35s;display:grid;position:fixed;inset:0}#boot.done{opacity:0;pointer-events:none}#boot .box{text-align:center;justify-items:center;gap:14px;width:min(340px,86vw);display:grid}#boot img{border-radius:22px;width:96px;height:96px;animation:.5s ease-out both boot-pop;box-shadow:0 10px 40px #22a04347}#boot h1{letter-spacing:.01em;margin:6px 0 0;font-size:28px;font-weight:700}#boot .ver{color:#9ba3af;min-height:1em;margin:-8px 0 6px;font-size:13px}#boot .bar{background:#262b33;border-radius:6px;width:100%;height:6px;overflow:hidden}#boot .bar i{background:linear-gradient(90deg,#22a043,#5fd27c);border-radius:6px;width:8%;height:100%;transition:width .3s;display:block}#boot .step{color:#c3c9d1;min-height:1.3em;font-size:14px}#boot .err{color:#f0b3ad;max-width:340px;font-size:13px;display:none}@keyframes boot-pop{0%{opacity:0;transform:scale(.86)}to{opacity:1;transform:none}}@media (prefers-reduced-motion:reduce){#boot img{animation:none}#boot,#boot .bar i{transition:none}}</style>
+    <script type="module" crossorigin src="./assets/index-CSM52Yu3.js"></script>
     <link rel="modulepreload" crossorigin href="./assets/rolldown-runtime-XKyaHtl9.js">
-    <link rel="modulepreload" crossorigin href="./assets/storage-BKjVJ8i4.js">
-    <link rel="modulepreload" crossorigin href="./assets/preload-helper-DclECHGd.js">
-    <link rel="modulepreload" crossorigin href="./assets/components-BjkHleSh.js">
-    <link rel="modulepreload" crossorigin href="./assets/search-VHJV_UVb.js">
-    <link rel="modulepreload" crossorigin href="./assets/materials-DSbxUgEc.js">
-    <link rel="modulepreload" crossorigin href="./assets/tiles-D6T-bP9q.js">
-    <link rel="modulepreload" crossorigin href="./assets/threads-D5gnHr7_.js">
-    <link rel="modulepreload" crossorigin href="./assets/sonstiges-C4DCI8al.js">
-    <link rel="modulepreload" crossorigin href="./assets/chevron-right-INUxxsHU.js">
-    <link rel="modulepreload" crossorigin href="./assets/pencil-BCpumuQ5.js">
-    <link rel="modulepreload" crossorigin href="./assets/renderMode-BUMjJmD4.js">
-    <link rel="modulepreload" crossorigin href="./assets/Iso-DvL4voFC.js">
-    <link rel="modulepreload" crossorigin href="./assets/Scenes3D-BLrlpD0u.js">
-    <link rel="modulepreload" crossorigin href="./assets/CalcPicker-pm88G7N6.js">
-    <link rel="modulepreload" crossorigin href="./assets/CalcRunner-DuSgSqAR.js">
-    <link rel="modulepreload" crossorigin href="./assets/useModuleState-DfXRKPDR.js">
-    <link rel="modulepreload" crossorigin href="./assets/CalcCollection-bQmMGNxA.js">
-    <link rel="modulepreload" crossorigin href="./assets/external-link-thdRutJB.js">
-    <link rel="modulepreload" crossorigin href="./assets/maintenance-stwYVaVT.js">
-    <link rel="modulepreload" crossorigin href="./assets/references-DF9b6-jX.js">
-    <link rel="modulepreload" crossorigin href="./assets/WebLookup-BrUlIEMj.js">
-    <link rel="modulepreload" crossorigin href="./assets/TechnikPage-B7aEYYCy.js">
     <link rel="stylesheet" crossorigin href="./assets/index-O9P0cWBu.css">
   <link rel="manifest" href="./manifest.webmanifest"></head>
   <body>
+    <div id="boot" role="status" aria-live="polite" aria-label="FacilityOS startet">
+      <div class="box">
+        <img src="./icon.svg" alt="" />
+        <h1>FacilityOS</h1>
+        <p class="ver" id="boot-ver"></p>
+        <div class="bar" aria-hidden="true"><i id="boot-bar"></i></div>
+        <p class="step" id="boot-step">Programm wird geladen …</p>
+        <p class="err" id="boot-err">Der Start dauert ungewöhnlich lange. Falls nichts passiert: Programm schließen und neu öffnen – deine Daten bleiben erhalten.</p>
+      </div>
+    </div>
     <div id="root"></div>
+    <script>
+      // Nach 20 s ohne fertigen Start einen Hinweis zeigen (kein Skriptmodul nötig – greift auch, wenn das Laden hängt)
+      setTimeout(function () { var b = document.getElementById('boot'); if (b && !b.classList.contains('done')) document.getElementById('boot-err').style.display = 'block'; }, 20000);
+    </script>
   </body>
 </html>

@@ -2,23 +2,41 @@ import './boot';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
-import App from './App';
-import { applyTheme, settingsStore } from './store/settings';
 import './ui/styles.css';
-import { applyPerformance } from './ui/renderMode';
-import { migrateDraftScope } from './store/projects';
+import { bootDone, bootFailed, bootStep, bootVersion } from './ui/bootScreen';
 
-// Rechner-Stände gehören ab 0.81 zum Projekt: bisherige Stände einmalig dem aktiven Projekt zuordnen
-migrateDraftScope();
-applyTheme(settingsStore.get().theme);
-applyPerformance(settingsStore.get().performance);
-// Service Worker nur über http(s); in der Desktop-App (file://) sind alle Dateien ohnehin lokal.
-if (location.protocol.startsWith('http')) registerSW({ immediate: true });
-// Täglicher Sicherungsstand – etwas später, damit der Start nicht wartet
-setTimeout(() => { void import('./store/snapshots').then((m) => m.dailySnapshot(__APP_VERSION__)).catch((e) => import('./store/diag').then((d) => d.logError('Tägliche Sicherung', e))); }, 8000);
+/** Dem Browser zwischen zwei Startschritten Zeit zum Zeichnen geben, damit der Startbildschirm den Schritt auch zeigt. */
+const frame = () => new Promise<void>((r) => { requestAnimationFrame(() => r()); setTimeout(r, 60); });
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+async function start() {
+  bootVersion(__APP_VERSION__);
+  bootStep('Gespeicherte Daten werden gelesen …', 45);
+  await frame();
+  const [{ applyTheme, settingsStore }, { migrateDraftScope }, { applyPerformance }] = await Promise.all([import('./store/settings'), import('./store/projects'), import('./ui/renderMode')]);
+  // Rechner-Stände gehören ab 0.81 zum Projekt: bisherige Stände einmalig dem aktiven Projekt zuordnen
+  migrateDraftScope();
+  bootStep('Darstellung wird eingestellt …', 60);
+  await frame();
+  applyTheme(settingsStore.get().theme);
+  applyPerformance(settingsStore.get().performance);
+  // Service Worker nur über http(s); in der Desktop-App (file://) sind alle Dateien ohnehin lokal.
+  if (location.protocol.startsWith('http')) registerSW({ immediate: true });
+  // Täglicher Sicherungsstand – etwas später, damit der Start nicht wartet
+  setTimeout(() => { void import('./store/snapshots').then((m) => m.dailySnapshot(__APP_VERSION__)).catch((e) => import('./store/diag').then((d) => d.logError('Tägliche Sicherung', e))); }, 8000);
+  bootStep('Programmteile werden geladen …', 75);
+  await frame();
+  const { default: App } = await import('./App');
+  bootStep('Oberfläche wird aufgebaut …', 90);
+  await frame();
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  );
+  bootDone();
+}
+
+start().catch((e: unknown) => {
+  bootFailed(e instanceof Error ? e.message : String(e));
+  void import('./store/diag').then((d) => d.logError('Programmstart', e)).catch(() => undefined);
+});
