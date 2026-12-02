@@ -48,7 +48,7 @@ export const allTemplates = (own: LabelTemplate[]) => [...own, ...BUILTIN];
 const cloneDoc = (d: LabelDoc): LabelDoc => ({ ...d, elements: d.elements.map((e) => ({ ...e, id: uid('el'), ...(e.type === 'table' ? { rows: e.rows.map((r) => [...r]) } : {}) })) as LabelEl[] });
 /** Vorlage als eigene Kopie anlegen (eingebaute bleiben unverändert). */
 export function duplicateTemplate(t: LabelTemplate): LabelTemplate {
-  const copy: LabelTemplate = { id: uid('vorl'), name: `${t.name} (eigene)`, group: 'Eigene Vorlagen', source: t.source, note: t.note, doc: cloneDoc(t.doc) };
+  const copy: LabelTemplate = { id: uid('vorl'), name: `${t.name} (eigene)`, group: 'Eigene Vorlagen', source: t.source, note: t.note, ...(t.hints ? { hints: { ...t.hints } } : {}), doc: cloneDoc(t.doc) };
   templateStore.set((l) => [copy, ...l]);
   return copy;
 }

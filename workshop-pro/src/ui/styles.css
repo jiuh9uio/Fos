@@ -1917,3 +1917,18 @@ table.list th { text-align: left; padding: 0.4rem; font-size: 0.85rem; color: va
 .board-table input.short { width: 4.2rem; }
 .board-table td:nth-child(2) input { min-width: 11rem; }
 .board-table td:nth-child(5) { min-width: 7.5rem; }
+
+/* Etiketten-Bibliothek */
+.lib-printers { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin-bottom: .75rem; }
+.lib-dot { display: inline-flex; align-items: center; gap: .35rem; white-space: nowrap; }
+.lib-dot > i { width: .7rem; height: .7rem; border-radius: 50%; flex: none; background: var(--muted, #888); opacity: .5; }
+.lib-dot.ja > i { background: #2e9e4f; opacity: 1; }
+.lib-dot.unbekannt > i { background: #d9a21b; opacity: 1; }
+.lib-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+.lib-card { background: var(--surface, #fff); border: 1px solid var(--border, #ddd); border-radius: 12px; padding: .9rem; display: flex; flex-direction: column; gap: .35rem; }
+.lib-card h3 { margin: .2rem 0 0; font-size: 1rem; }
+.lib-card p { margin: 0; }
+.lib-card .row-actions { margin-top: auto; padding-top: .4rem; }
+.lib-preview { display: flex; justify-content: center; align-items: center; min-height: 90px; padding: .5rem; background: var(--surface-2); border-radius: 8px; overflow: hidden; }
+.lib-fit { display: flex; flex-direction: column; gap: .2rem; font-size: .9rem; }
+.lib-fit .lib-dot { white-space: normal; }

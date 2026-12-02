@@ -5,12 +5,13 @@ import { serialExchange, serialSend } from '../print/serialSend';
 import { Card, PageHeader, Tabs } from '../ui/components';
 import { LabelEditor } from './print/LabelEditor';
 import { PrintJobs } from './print/PrintJobs';
+import { PrintLibrary } from './print/PrintLibrary';
 import { PrintMatrix } from './print/PrintMatrix';
 import { PrintPrinters } from './print/PrintPrinters';
 import { PrintQuick } from './print/PrintQuick';
 
-type Tab = 'drucken' | 'editor' | 'drucker' | 'auftraege' | 'geraete';
-const TABS: Tab[] = ['drucken', 'editor', 'drucker', 'auftraege', 'geraete'];
+type Tab = 'drucken' | 'bibliothek' | 'editor' | 'drucker' | 'auftraege' | 'geraete';
+const TABS: Tab[] = ['drucken', 'bibliothek', 'editor', 'drucker', 'auftraege', 'geraete'];
 /** Zentrales Druckmodul: Etiketten drucken, Vorlagen gestalten, Drucker verwalten, Aufträge nachsehen. */
 export default function PrintPage() {
   const [params, setParams] = useSearchParams();
@@ -20,9 +21,10 @@ export default function PrintPage() {
   return (
     <>
       <PageHeader moduleId="drucken" title="Drucken & Etiketten" subtitle="Etiketten für Geräte, Lager, Räume und Elektro – auf jedem eingerichteten Drucker" />
-      <Tabs value={tab} onChange={(t) => setParams(t === 'drucken' ? {} : { reiter: t }, { replace: true })} tabs={[{ id: 'drucken', label: 'Etikett drucken' }, { id: 'editor', label: 'Vorlagen gestalten' }, { id: 'drucker', label: 'Drucker' }, { id: 'auftraege', label: open ? `Aufträge (${open})` : 'Aufträge' }, { id: 'geraete', label: 'Unterstützte Drucker' }]} />
-      {tab === 'drucken' && <><PrintQuick key={`${params.get('vorlage')}|${params.get('satz')}`} initialTemplate={params.get('vorlage') ?? undefined} initialRecord={params.get('satz') ?? undefined} />
+      <Tabs value={tab} onChange={(t) => setParams(t === 'drucken' ? {} : { reiter: t }, { replace: true })} tabs={[{ id: 'drucken', label: 'Etikett drucken' }, { id: 'bibliothek', label: 'Bibliothek' }, { id: 'editor', label: 'Vorlagen gestalten' }, { id: 'drucker', label: 'Drucker' }, { id: 'auftraege', label: open ? `Aufträge (${open})` : 'Aufträge' }, { id: 'geraete', label: 'Unterstützte Drucker' }]} />
+      {tab === 'drucken' && <><PrintQuick key={`${params.get('vorlage')}|${params.get('satz')}|${params.get('drucker')}`} initialTemplate={params.get('vorlage') ?? undefined} initialRecord={params.get('satz') ?? undefined} initialPrinter={params.get('drucker') ?? undefined} />
         <Card title="Weitere Druckwege"><ul className="plain-list"><li><Link to="/gewinde?teil=etiketten">Schrauben- und Sortierkasten-Etiketten (Bögen und Rollen)</Link></li><li><span>Listen, Protokolle und Pläne druckt der Drucker-Knopf oben rechts auf jeder Seite.</span></li></ul></Card></>}
+      {tab === 'bibliothek' && <PrintLibrary />}
       {tab === 'editor' && <LabelEditor />}
       {tab === 'drucker' && <PrintPrinters />}
       {tab === 'auftraege' && <PrintJobs />}

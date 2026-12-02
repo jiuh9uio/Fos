@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.123.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.124.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -696,3 +696,18 @@ Schrauben-Etiketten bleiben, wo sie sind (eigene Bogenlogik) und sind vom Druckm
 - Vorlagen „P-touch-Band“: 24 mm zwei Zeilen, 12 mm eine Zeile, 9 mm Stromkreis – Inhalte im bedruckbaren Mittelstreifen (24 mm: rund 18 mm).
 - Nur App-Dateien geändert → per Update-Paket einspielbar.
 - Nicht erprobt am Gerät; ob es sich als COM-Anschluss koppeln lässt, ist offen. Nicht enthalten: Halbschnitt, Kettendruck, Bluetooth LE.
+
+## 0.124.0 – Etiketten-Bibliothek (MakeID, Brother, alle Drucker)
+
+- Neuer Reiter „Bibliothek“ im Druckmodul: fertige Etiketten in den Gruppen Schrauben & Befestigung, Elektro, Prüfung & Wartung, Inventar & Geräte, Lager & Ordnung, Räume & Gebäude, Versand & Allgemein – jede Gestaltung in mehreren Formaten von 6-mm-Band bis 100 × 150 mm (4 × 6 Zoll). Erzeugt in `print/library.ts`.
+- Formate: TZe-Band 6, 9, 12, 18, 24 mm (Länge je Vorlage) sowie Etiketten 50 × 25, 62 × 29, 100 × 50, 100 × 100, 100 × 150 mm. Auf Band liegt alles im bedruckbaren Mittelstreifen (Werte aus `print/ptouch.ts`); Schrift mindestens 5 pt; QR-Codes auf Band erst ab 12 mm.
+- Je Vorlage: Vorschau, benötigtes Material („TZe-Band 12 mm (z. B. TZe-231) oder Endlosrolle 12 mm“ bzw. „Etikett 100 × 50 mm“) und je eingerichtetem Drucker eine Ampel (`print/compat.ts`):
+  - P-touch: nur Band; passt, wenn das im Profil eingetragene Band die Breite hat.
+  - Brother QL: nach eingelegter Rolle und Modell (QL-Tabelle).
+  - MakeID, Windows, Zebra, TSC: nach dem im Profil eingetragenen Material (auch um 90° gedreht). Eine verlässliche Liste aller MakeID-Rollen liegt nicht vor – darum zählt das eingelegte Material.
+  - PDF: passt immer.
+- Erreichbarkeit („Verbindungen prüfen“, ohne zu drucken): Windows-Drucker über die Windows-Druckerliste (Status-Bits offline 0x80 / nicht verfügbar 0x1000), MakeID über die Geräteliste des Druckdienstes, Netzwerkdrucker über die vorhandenen Statusabfragen; Bluetooth/COM erst beim Druck prüfbar (gelb).
+- Grün = passendes Material und Drucker bereit → „Drucken“ öffnet den Schnelldruck mit diesem Drucker. Kein passender oder erreichbarer Drucker → „Drucken“ ausgegraut. „Anpassen“ legt eine eigene Kopie im Vorlagen-Editor an.
+- Schnelldruck: Eingabefelder tragen die Beschriftung der Vorlage (z. B. „Größe, z. B. M6 × 20“); passt der gewählte Drucker nicht zum Material, erscheint ein Hinweis.
+- Prüf-Vorlagen nutzen ausschließlich dokumentierte Prüfungen aus der Gerätehistorie. Hinweis-Etiketten ersetzen keine genormten Sicherheitszeichen.
+- Nicht enthalten: HSe-Schrumpfschlauch und FLe-Fahnenetiketten (Rastergeometrie nicht belegt), Halbschnitt. Nur App-Dateien geändert → per Update-Paket einspielbar.

@@ -1,0 +1,156 @@
+/**
+ * Etiketten-Bibliothek: viele fertige Etiketten für alle Bereiche, jeweils in mehreren Formaten –
+ * von TZe-Band (Brother P-touch, 6 bis 24 mm) bis 100 × 150 mm (4 × 6 Zoll).
+ *
+ * Jede Vorlage entsteht aus einem Inhalt (Zeilen, Kopfzeile, Code) und einem Format. Die Anordnung wird
+ * gerechnet: Bei Bändern nur im bedruckbaren Mittelstreifen (Werte aus `ptouch.ts`), bei Etiketten mit Rand.
+ * Text, der zu lang ist, wird beim Druck schmaler gesetzt (feste Breite) – er läuft nie über den Rand.
+ */
+import type { LabelEl, LabelTemplate, SourceId } from './model';
+import { PT, boxOf } from './model';
+import { PT_TAPES, printableMm, ptTape } from './ptouch';
+
+export type FormatId = 'band6' | 'band9' | 'band12' | 'band18' | 'band24' | 'e50x25' | 'e62x29' | 'e100x50' | 'e100x100' | 'e100x150';
+export interface LibFormat { id: FormatId; name: string; w: number; h: number; band: boolean }
+const BAND = (mm: number): LibFormat => ({ id: `band${mm}` as FormatId, name: `Band ${mm} mm`, w: 0, h: mm, band: true });
+export const FORMATS: Record<FormatId, LibFormat> = {
+  band6: BAND(6), band9: BAND(9), band12: BAND(12), band18: BAND(18), band24: BAND(24),
+  e50x25: { id: 'e50x25', name: '50 × 25 mm', w: 50, h: 25, band: false },
+  e62x29: { id: 'e62x29', name: '62 × 29 mm', w: 62, h: 29, band: false },
+  e100x50: { id: 'e100x50', name: '100 × 50 mm', w: 100, h: 50, band: false },
+  e100x100: { id: 'e100x100', name: '100 × 100 mm', w: 100, h: 100, band: false },
+  e100x150: { id: 'e100x150', name: '100 × 150 mm (4 × 6 Zoll)', w: 100, h: 150, band: false },
+};
+export const CATEGORIES = ['Schrauben & Befestigung', 'Elektro', 'Prüfung & Wartung', 'Inventar & Geräte', 'Lager & Ordnung', 'Räume & Gebäude', 'Versand & Allgemein'] as const;
+export type Category = (typeof CATEGORIES)[number];
+
+interface Line { t: string; w?: number; bold?: boolean }
+export interface Design {
+  id: string; name: string; cat: Category; source: SourceId;
+  /** Beschriftung der Eingabefelder bei freier Eingabe */ hints?: Record<string, string>;
+  head?: string; lines: Line[];
+  code?: { type: 'qr' | 'barcode' | 'datamatrix'; data: string };
+  formats: FormatId[];
+  /** Länge auf dem Band in mm (Vorgabe 50) */ bandLen?: number;
+  frame?: boolean;
+  /** zwei gleiche Hälften (Kabelfahne) */ twin?: boolean;
+  note?: string;
+}
+
+const FREI3 = (a: string, b?: string, c?: string) => ({ text: a, ...(b ? { zeile2: b } : {}), ...(c ? { zeile3: c } : {}) });
+export const DESIGNS: Design[] = [
+  // Schrauben & Befestigung
+  { id: 'schraube', name: 'Schrauben, Muttern, Scheiben', cat: 'Schrauben & Befestigung', source: 'frei', hints: FREI3('Größe, z. B. M6 × 20', 'Art und Norm, z. B. Zylinderkopf ISO 4762', 'Werkstoff, z. B. 8.8 verzinkt'), lines: [{ t: '{{text}}', w: 2, bold: true }, { t: '{{zeile2}}' }, { t: '{{zeile3}}' }], formats: ['band12', 'band18', 'band24', 'e50x25', 'e62x29', 'e100x50'], bandLen: 60 },
+  { id: 'duebel', name: 'Dübel und Anker', cat: 'Schrauben & Befestigung', source: 'frei', hints: FREI3('Dübel, z. B. Spreizdübel 8 × 40', 'Bohrer, z. B. Ø 8 mm, 50 mm tief', 'Schraube, z. B. 5–6 mm'), lines: [{ t: '{{text}}', w: 2, bold: true }, { t: '{{zeile2}}' }, { t: '{{zeile3}}' }], formats: ['band18', 'band24', 'e50x25', 'e62x29', 'e100x50'], bandLen: 70 },
+  { id: 'sortiment', name: 'Sortimentskasten', cat: 'Schrauben & Befestigung', source: 'frei', hints: FREI3('Inhalt, z. B. Holzschrauben 4 mm', 'Längen, z. B. 16 – 60 mm', 'Ort, z. B. Regal 2'), head: 'SORTIMENT', lines: [{ t: '{{text}}', w: 2, bold: true }, { t: '{{zeile2}}' }, { t: '{{zeile3}}' }], formats: ['band24', 'e62x29', 'e100x50', 'e100x100'], frame: true, bandLen: 80 },
+  { id: 'fach', name: 'Schubfach (nur Größe)', cat: 'Schrauben & Befestigung', source: 'frei', hints: FREI3('z. B. M8'), lines: [{ t: '{{text}}', bold: true }], formats: ['band9', 'band12', 'band18', 'band24', 'e50x25'], bandLen: 30 },
+  // Elektro
+  { id: 'stromkreis', name: 'Stromkreis', cat: 'Elektro', source: 'stromkreis', lines: [{ t: '{{name}}', w: 2, bold: true }, { t: '{{schutz}} {{rcd}}' }, { t: '{{querschnitt}}' }], formats: ['band12', 'band18', 'band24', 'e50x25', 'e62x29'], bandLen: 60 },
+  { id: 'sicherung', name: 'Sicherung / Leitungsschutzschalter', cat: 'Elektro', source: 'stromkreis', lines: [{ t: '{{name}}', w: 2, bold: true }, { t: '{{schutz}}' }], formats: ['band6', 'band9', 'band12', 'e50x25'], bandLen: 30 },
+  { id: 'verteiler', name: 'Verteiler', cat: 'Elektro', source: 'frei', hints: FREI3('Verteiler, z. B. UV 1.OG', 'gespeist von, z. B. HV Keller F12', 'Ort, z. B. Flur'), head: 'VERTEILER', lines: [{ t: '{{text}}', w: 2, bold: true }, { t: '{{zeile2}}' }, { t: '{{zeile3}}' }], formats: ['band24', 'e62x29', 'e100x50'], frame: true, bandLen: 80 },
+  { id: 'leitung', name: 'Leitung / Kabel', cat: 'Elektro', source: 'frei', hints: FREI3('Bezeichnung, z. B. W12', 'Ziel oder Leitung, z. B. Küche · NYM-J 3×2,5'), lines: [{ t: '{{text}}', w: 2, bold: true }, { t: '{{zeile2}}' }], formats: ['band6', 'band9', 'band12', 'band18', 'e50x25'], bandLen: 50, note: 'Zum Umwickeln von Leitungen eignet sich flexibles Band (TZe-FX).' },
+  { id: 'kabelfahne', name: 'Kabelfahne (beidseitig lesbar)', cat: 'Elektro', source: 'frei', hints: FREI3('Bezeichnung, z. B. W12', 'Ziel, z. B. Küche'), lines: [{ t: '{{text}}', w: 2, bold: true }, { t: '{{zeile2}}' }], formats: ['band9', 'band12', 'band18'], bandLen: 70, twin: true, note: 'Um die Leitung legen und die Hälften zusammenkleben – Inhalt steht auf beiden Seiten.' },
+  { id: 'klemme', name: 'Klemme / Ader', cat: 'Elektro', source: 'frei', hints: FREI3('z. B. X1.3'), lines: [{ t: '{{text}}', bold: true }], formats: ['band6', 'band9'], bandLen: 20 },
+  { id: 'steckdose', name: 'Steckdose / Schalter', cat: 'Elektro', source: 'frei', hints: FREI3('Stromkreis, z. B. F7', 'Raum oder Nummer, z. B. Büro 2'), lines: [{ t: '{{text}}', w: 2, bold: true }, { t: '{{zeile2}}' }], formats: ['band9', 'band12', 'e50x25'], bandLen: 30 },
+  { id: 'hinweis', name: 'Hinweis (Text, kein Sicherheitszeichen)', cat: 'Elektro', source: 'frei', hints: FREI3('Hinweis, z. B. Nicht einschalten', 'Grund, z. B. Arbeiten im Gange', 'Name, Datum'), lines: [{ t: '{{text}}', w: 2, bold: true }, { t: '{{zeile2}}' }, { t: '{{zeile3}}' }], formats: ['band18', 'band24', 'e62x29', 'e100x50'], frame: true, bandLen: 90, note: 'Ersetzt keine genormten Sicherheitszeichen und kein Schild nach den fünf Sicherheitsregeln.' },
+  // Prüfung & Wartung
+  { id: 'pruefung', name: 'Prüfkennzeichnung', cat: 'Prüfung & Wartung', source: 'pruefung', head: '{{pruefart}}', lines: [{ t: 'am {{pruefdatum}}', bold: true }, { t: 'durch {{pruefer}}' }, { t: 'nächste {{naechste}}', bold: true }], code: { type: 'qr', data: '{{kennung}}' }, formats: ['band24', 'e50x25', 'e62x29', 'e100x50'], frame: true, bandLen: 70, note: 'Nur für Geräte mit dokumentierter Prüfung (Gerätehistorie).' },
+  { id: 'naechste', name: 'Nächste Prüfung', cat: 'Prüfung & Wartung', source: 'pruefung', head: 'NÄCHSTE PRÜFUNG', lines: [{ t: '{{naechste}}', bold: true }], formats: ['band12', 'band18', 'band24', 'e50x25'], bandLen: 50, note: 'Nur für Geräte mit dokumentierter Prüfung (Gerätehistorie).' },
+  { id: 'wartung', name: 'Wartung', cat: 'Prüfung & Wartung', source: 'wartung', head: 'WARTUNG', lines: [{ t: '{{aufgabe}}', w: 2, bold: true }, { t: 'zuletzt {{zuletzt}}' }, { t: 'fällig {{faellig}}', bold: true }], code: { type: 'qr', data: '{{kennung}}' }, formats: ['band24', 'e62x29', 'e100x50'], frame: true, bandLen: 80 },
+  // Inventar & Geräte
+  { id: 'inventar', name: 'Inventar mit QR-Code', cat: 'Inventar & Geräte', source: 'inventar', head: '{{art}}', lines: [{ t: '{{name}}', w: 2, bold: true }, { t: '{{code}}', bold: true }], code: { type: 'qr', data: '{{kennung}}' }, formats: ['band18', 'band24', 'e50x25', 'e62x29', 'e100x50'], bandLen: 60 },
+  { id: 'seriennummer', name: 'Seriennummer mit Strichcode', cat: 'Inventar & Geräte', source: 'inventar', lines: [{ t: '{{name}}', bold: true }, { t: 'SN {{seriennummer}}' }], code: { type: 'barcode', data: '{{seriennummer}}' }, formats: ['band24', 'e62x29', 'e100x50'], bandLen: 80 },
+  { id: 'werkzeug', name: 'Werkzeug', cat: 'Inventar & Geräte', source: 'inventar', lines: [{ t: '{{code}}', w: 2, bold: true }, { t: '{{name}}' }], formats: ['band9', 'band12', 'band18', 'e50x25'], bandLen: 40 },
+  { id: 'geraet', name: 'Gerät / Maschine (ausführlich)', cat: 'Inventar & Geräte', source: 'inventar', head: '{{art}}', lines: [{ t: '{{name}}', w: 2, bold: true }, { t: '{{hersteller}} {{modell}}' }, { t: 'SN {{seriennummer}}' }, { t: '{{code}} · {{standort}}', bold: true }], code: { type: 'qr', data: '{{kennung}}' }, formats: ['e62x29', 'e100x50', 'e100x100'] },
+  { id: 'eigentum', name: 'Eigentum von …', cat: 'Inventar & Geräte', source: 'frei', hints: FREI3('Name oder Firma', 'Telefon'), head: 'EIGENTUM', lines: [{ t: '{{text}}', w: 2, bold: true }, { t: '{{zeile2}}' }], formats: ['band12', 'band18', 'band24', 'e50x25'], bandLen: 60 },
+  // Lager & Ordnung
+  { id: 'lagerplatz', name: 'Lagerplatz', cat: 'Lager & Ordnung', source: 'lager', head: 'LAGERPLATZ', lines: [{ t: '{{lagerplatz}}', w: 3, bold: true }, { t: '{{name}}' }], code: { type: 'qr', data: '{{kennung}}' }, formats: ['band24', 'e62x29', 'e100x50', 'e100x100'], frame: true, bandLen: 70 },
+  { id: 'artikel', name: 'Artikel mit Strichcode', cat: 'Lager & Ordnung', source: 'lager', lines: [{ t: '{{name}}', bold: true }, { t: 'Nr. {{nummer}} · {{lagerplatz}}' }], code: { type: 'barcode', data: '{{nummer}}' }, formats: ['band24', 'e62x29', 'e100x50'], bandLen: 80 },
+  { id: 'regal', name: 'Regal / Fach (groß)', cat: 'Lager & Ordnung', source: 'frei', hints: FREI3('z. B. Regal B · Fach 3', 'Inhalt'), lines: [{ t: '{{text}}', w: 3, bold: true }, { t: '{{zeile2}}' }], formats: ['band18', 'band24', 'e50x25', 'e100x50'], bandLen: 70 },
+  { id: 'kiste', name: 'Kiste / Behälter', cat: 'Lager & Ordnung', source: 'frei', hints: FREI3('Inhalt', 'Ort', 'Datum oder Hinweis'), lines: [{ t: '{{text}}', w: 2, bold: true }, { t: '{{zeile2}}' }, { t: '{{zeile3}}' }], formats: ['e62x29', 'e100x50', 'e100x100', 'e100x150'] },
+  // Räume & Gebäude
+  { id: 'tuer', name: 'Türschild', cat: 'Räume & Gebäude', source: 'raum', lines: [{ t: '{{name}}', w: 3, bold: true }, { t: '{{bereich}}' }, { t: '{{art}}' }], formats: ['band24', 'e62x29', 'e100x50'], frame: true, bandLen: 90 },
+  { id: 'raumnummer', name: 'Raum (nur Name)', cat: 'Räume & Gebäude', source: 'raum', lines: [{ t: '{{name}}', bold: true }], formats: ['band12', 'band18', 'band24', 'e50x25'], bandLen: 50 },
+  { id: 'schluessel', name: 'Schlüssel', cat: 'Räume & Gebäude', source: 'frei', hints: FREI3('Schlüssel, z. B. S-14', 'Tür oder Raum'), lines: [{ t: '{{text}}', w: 2, bold: true }, { t: '{{zeile2}}' }], formats: ['band9', 'band12', 'e50x25'], bandLen: 30 },
+  // Versand & Allgemein
+  { id: 'versand', name: 'Versand / Paket', cat: 'Versand & Allgemein', source: 'frei', hints: FREI3('Empfänger', 'Straße und Hausnummer', 'PLZ und Ort'), head: 'AN', lines: [{ t: '{{text}}', w: 2, bold: true }, { t: '{{zeile2}}', w: 2 }, { t: '{{zeile3}}', w: 2, bold: true }], formats: ['e100x100', 'e100x150'], frame: true },
+  { id: 'frei1', name: 'Freitext – eine Zeile', cat: 'Versand & Allgemein', source: 'frei', hints: FREI3('Text'), lines: [{ t: '{{text}}', bold: true }], formats: ['band6', 'band9', 'band12', 'band18', 'band24', 'e50x25', 'e62x29', 'e100x50'], bandLen: 50 },
+  { id: 'frei2', name: 'Freitext – zwei Zeilen', cat: 'Versand & Allgemein', source: 'frei', hints: FREI3('Erste Zeile', 'Zweite Zeile'), lines: [{ t: '{{text}}', w: 3, bold: true }, { t: '{{zeile2}}', w: 2 }], formats: ['band12', 'band18', 'band24', 'e50x25', 'e62x29', 'e100x50'], bandLen: 60 },
+  { id: 'frei3', name: 'Freitext – drei Zeilen', cat: 'Versand & Allgemein', source: 'frei', hints: FREI3('Erste Zeile', 'Zweite Zeile', 'Dritte Zeile'), lines: [{ t: '{{text}}', w: 2, bold: true }, { t: '{{zeile2}}' }, { t: '{{zeile3}}' }], formats: ['band18', 'band24', 'e62x29', 'e100x50', 'e100x100'], bandLen: 70 },
+  { id: 'qr', name: 'QR-Code mit Beschriftung', cat: 'Versand & Allgemein', source: 'frei', hints: FREI3('Inhalt des QR-Codes, z. B. eine Web-Adresse', 'Beschriftung'), lines: [{ t: '{{zeile2}}', bold: true }], code: { type: 'qr', data: '{{text}}' }, formats: ['band24', 'e50x25', 'e62x29', 'e100x100'], bandLen: 50 },
+];
+
+let n = 0;
+const nid = () => `l${++n}`;
+const r2 = (v: number) => Math.floor(v * 100) / 100;
+/** Schriftgröße in pt für eine Zeilenhöhe in mm (Kasten = Größe · 0,3528 · 1,2). */
+const ptFor = (lineMm: number) => r2((lineMm / (PT * 1.2)) * 0.98);
+
+/** Zeilen in einem Rechteck anordnen (oben → unten, Höhe nach Gewicht). */
+function textBlock(lines: Line[], head: string | undefined, x: number, y: number, w: number, h: number): LabelEl[] {
+  const all = [...(head ? [{ t: head, w: 0.7 }] : []), ...lines];
+  const sum = all.reduce((s, l) => s + (l.w ?? 1), 0);
+  const out: LabelEl[] = [];
+  let cy = y;
+  for (const l of all) {
+    const lh = (h * (l.w ?? 1)) / sum;
+    const size = Math.min(ptFor(lh), 72);
+    out.push({ id: nid(), type: 'text', x: r2(x), y: r2(cy), size, text: l.t, w: r2(w), ...(l.bold ? { bold: true } : {}) });
+    cy += lh;
+  }
+  return out;
+}
+
+/** Eine Vorlage aus Inhalt und Format bauen. */
+export function buildTemplate(d: Design, fid: FormatId): LabelTemplate {
+  const f = FORMATS[fid];
+  const els: LabelEl[] = [];
+  let w: number, h: number;
+  if (f.band) {
+    const tape = ptTape(f.h)!;
+    h = f.h; w = d.bandLen ?? 50;
+    const m = (h - printableMm(tape)) / 2 + 0.15; // nur im bedruckbaren Streifen
+    const bh = h - 2 * m;
+    let x = 1.5;
+    const codeOk = d.code && (d.code.type === 'qr' ? bh >= 9.5 : bh >= 16);
+    if (d.twin) {
+      const half = w / 2;
+      els.push(...textBlock(d.lines, undefined, 1.5, m, half - 3, bh), { id: nid(), type: 'line', x: r2(half), y: r2(m), w: r2(bh), thickness: 0.25, rot: 90 }, ...textBlock(d.lines, undefined, half + 1.5, m, half - 3, bh));
+    } else {
+      if (codeOk && d.code!.type === 'qr') { const s = r2(bh); els.push({ id: nid(), type: 'qr', x, y: r2(m), size: s, data: d.code!.data }); x += s + 1.5; }
+      // auf schmalen Bändern höchstens zwei Zeilen, auf 6 mm eine
+      const maxLines = h <= 6 ? 1 : h <= 12 ? 2 : 3;
+      const lines = d.lines.slice(0, maxLines), head = h >= 18 && lines.length < 3 ? d.head : undefined;
+      if (codeOk && d.code!.type === 'barcode') {
+        const tw = r2((w - x - 1.5) * 0.45);
+        els.push(...textBlock(lines, head, x, m, tw, bh), { id: nid(), type: 'barcode', x: r2(x + tw + 1.5), y: r2(m), w: r2(w - x - tw - 3), h: r2(bh), data: d.code!.data });
+      } else els.push(...textBlock(lines, head, x, m, w - x - 1.5, bh));
+    }
+  } else {
+    w = f.w; h = f.h;
+    const pad = w <= 50 ? 1.5 : 2.5;
+    if (d.frame) els.push({ id: nid(), type: 'rect', x: 0.6, y: 0.6, w: r2(w - 1.2), h: r2(h - 1.2), thickness: 0.3 });
+    const inner = { x: pad, y: pad, w: w - 2 * pad, h: h - 2 * pad };
+    if (d.code && d.code.type !== 'barcode') {
+      if (h > w) { // hoch: Code unten mittig
+        const s = r2(Math.min(inner.w * 0.6, inner.h * 0.4));
+        els.push(...textBlock(d.lines, d.head, inner.x, inner.y, inner.w, inner.h - s - 2), { id: nid(), type: d.code.type, x: r2((w - s) / 2), y: r2(inner.y + inner.h - s), size: s, data: d.code.data });
+      } else {
+        const s = r2(Math.min(inner.h, inner.w * 0.42));
+        els.push(...textBlock(d.lines, d.head, inner.x, inner.y, inner.w - s - 1.5, inner.h), { id: nid(), type: d.code.type, x: r2(inner.x + inner.w - s), y: r2(inner.y + (inner.h - s) / 2), size: s, data: d.code.data });
+      }
+    } else if (d.code) { // Strichcode unten über die Breite
+      const bh = r2(Math.min(inner.h * 0.42, 22));
+      els.push(...textBlock(d.lines, d.head, inner.x, inner.y, inner.w, inner.h - bh - 1), { id: nid(), type: 'barcode', x: r2(inner.x), y: r2(inner.y + inner.h - bh), w: r2(inner.w), h: bh, data: d.code.data, text: true });
+    } else els.push(...textBlock(d.lines, d.head, inner.x, inner.y, inner.w, inner.h));
+  }
+  return { id: `lib-${d.id}-${fid}`, name: `${d.name} – ${f.name}`, group: d.cat, source: d.source, doc: { w, h, continuous: f.band, elements: els }, builtin: true, note: d.note, ...(d.hints ? { hints: d.hints } : {}) };
+}
+
+/** Alle Vorlagen der Bibliothek. */
+export const LIBRARY: LabelTemplate[] = DESIGNS.flatMap((d) => d.formats.map((f) => buildTemplate(d, f)));
+export const libraryFormat = (t: LabelTemplate): LibFormat | undefined => { const m = /-(band\d+|e\d+x\d+)$/.exec(t.id); return m ? FORMATS[m[1] as FormatId] : undefined; };
+/** Bänder der P-touch-Reihe, die für ein Band-Format gebraucht werden. */
+export const tapeFor = (mm: number) => PT_TAPES.find((t) => t.mm === mm);
+/** sichere Kontrolle für Tests: Unterkante eines Elements */
+export const bottomOf = (e: LabelEl) => e.y + boxOf(e).h;

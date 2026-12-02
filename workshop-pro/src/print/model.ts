@@ -15,7 +15,7 @@ export type LabelEl = TextEl | CodeEl | BarcodeEl | LineEl | RectEl | ImageEl | 
 export type ElType = LabelEl['type'];
 
 export interface LabelDoc { w: number; h: number; /** Endlosband: Höhe = Abschnittlänge */ continuous?: boolean; elements: LabelEl[] }
-export interface LabelTemplate { id: string; name: string; group: string; doc: LabelDoc; /** aus welchem Datenbestand die Felder kommen */ source: SourceId; builtin?: boolean; note?: string }
+export interface LabelTemplate { id: string; name: string; group: string; doc: LabelDoc; /** aus welchem Datenbestand die Felder kommen */ source: SourceId; builtin?: boolean; note?: string; /** Beschriftung der Eingabefelder bei freier Eingabe */ hints?: Record<string, string> }
 export type SourceId = 'frei' | 'inventar' | 'pruefung' | 'wartung' | 'lager' | 'raum' | 'stromkreis';
 
 export type Data = Record<string, string>;
