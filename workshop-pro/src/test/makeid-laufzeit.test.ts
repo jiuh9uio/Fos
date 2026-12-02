@@ -14,7 +14,7 @@ const mk = createRequire(import.meta.url)('../../electron/makeid-core.cjs') as {
 
 describe('MakeID: Microsoft-Laufzeit und Druckdienst finden', () => {
   it('Laufzeit: auf 64-Bit-Windows zählt SysWOW64, sonst System32; beide DLLs nötig', () => {
-    const has = (list: string[]) => (p: string) => list.some((x) => p.replace(/\\\\/g, '/').endsWith(x));
+    const has = (list: string[]) => (p: string) => list.some((x) => p.replace(/\\/g, '/').endsWith(x));
     expect(mk.runtimeOk('C:/Windows', has(['SysWOW64', 'SysWOW64/vcruntime140.dll', 'SysWOW64/msvcp140.dll']))).toBe(true);
     expect(mk.runtimeOk('C:/Windows', has(['SysWOW64', 'System32/vcruntime140.dll', 'System32/msvcp140.dll']))).toBe(false); // 64-Bit-DLLs reichen nicht
     expect(mk.runtimeOk('C:/Windows', has(['SysWOW64', 'SysWOW64/vcruntime140.dll']))).toBe(false);
