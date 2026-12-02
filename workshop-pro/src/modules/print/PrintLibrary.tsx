@@ -31,7 +31,7 @@ export function PrintLibrary() {
   const db = usePrinters(), navigate = useNavigate();
   const [cat, setCat] = useState<string>(''), [q, setQ] = useState(''), [only, setOnly] = useState(false), [shown, setShown] = useState(PAGE), [kind, setKind] = useState<'' | 'band' | 'etikett'>('');
   const [online, setOnline] = useState<Record<string, Online>>({}), [checking, setChecking] = useState(false);
-  const [open, setOpen] = useState(''), [c, setC] = useState<Custom>({ vals: {}, heads: {}, lens: {}, recs: {} });
+  const [forP, setForP] = useState(''), [open, setOpen] = useState(''), [c, setC] = useState<Custom>({ vals: {}, heads: {}, lens: {}, recs: {} });
   const check = useCallback(async () => {
     setChecking(true);
     const win = await (listWin()?.catch(() => null) ?? Promise.resolve(null));
@@ -71,7 +71,7 @@ export function PrintLibrary() {
 
   const needle = q.trim().toLowerCase();
   const rows = LIBRARY.map((t) => ({ base: t, v: view(t) }));
-  const list = rows.filter(({ base, v }) => (!cat || base.group === cat) && (!only || !!v.best) && (!kind || (kind === 'band') === !!base.doc.continuous) && (!needle || `${base.name} ${base.group} ${needText(base.doc)}`.toLowerCase().includes(needle)));
+  const list = rows.filter(({ base, v }) => (!forP || v.fits.some((x) => x.p.id === forP && x.fit !== 'nein')) && (!cat || base.group === cat) && (!only || !!v.best) && (!kind || (kind === 'band') === !!base.doc.continuous) && (!needle || `${base.name} ${base.group} ${needText(base.doc)}`.toLowerCase().includes(needle)));
   const adapt = (t: LabelTemplate) => { duplicateTemplate(t); navigate('/drucken?reiter=editor'); };
   const set = <K extends keyof Custom>(k: K, key: string, v: Custom[K][string] | undefined) => setC((s) => { const m = { ...s[k] } as Record<string, unknown>; if (v === undefined) delete m[key]; else m[key] = v; return { ...s, [k]: m }; });
   const fitList = (v: ReturnType<typeof view>) => <div className="lib-fit">{v.fits.length === 0 ? <span className="small muted">kein Drucker eingerichtet</span> : v.fits.map((x) => <span key={x.p.id} className={`lib-dot ${stateOf(x)}`} title={`${x.why}${x.on === 'nein' ? ' – Drucker nicht erreichbar' : ''}`}><i />{x.p.name}{x.fit !== 'passt' && <span className="small muted"> · {x.why}</span>}{x.fit === 'passt' && x.on === 'nein' && <span className="small muted"> · nicht erreichbar</span>}</span>)}</div>;
@@ -154,6 +154,7 @@ export function PrintLibrary() {
           {CATEGORIES.map((x) => <button key={x} type="button" className={`btn small ${cat === x ? 'active' : ''}`} onClick={() => { setCat(x); setShown(PAGE); }}>{x}</button>)}
         </div>
         <p className="row-actions">
+          {db.profiles.length > 0 && <select aria-label="Für Drucker" data-lib-for value={forP} onChange={(e) => { setForP(e.target.value); setShown(PAGE); }}><option value="">für alle Drucker</option>{db.profiles.map((p) => <option key={p.id} value={p.id}>nur für {p.name}</option>)}</select>}
           <select aria-label="Art" value={kind} onChange={(e) => { setKind(e.target.value as typeof kind); setShown(PAGE); }}><option value="">Band und Etiketten</option><option value="band">nur Band und Schlauch (P-touch)</option><option value="etikett">nur Etiketten</option></select>
           <label className="check"><input type="checkbox" checked={only} onChange={(e) => { setOnly(e.target.checked); setShown(PAGE); }} /> nur, was ich gerade drucken kann</label>
           <span className="small muted">{list.length} Treffer</span>

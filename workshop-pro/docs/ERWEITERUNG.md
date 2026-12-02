@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.132.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.133.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -812,4 +812,17 @@ Neu `print/validate.ts`, im Schnelldruck vor jedem Druck („Geprüft: …“ od
 - **Schriftart**: Standard (Arial), mit Serifen (Times New Roman), Schreibmaschine (Courier New) – Schriften, die auf jedem Windows vorhanden sind. Zebra/TSC drucken ihre eingebaute Schrift (Hinweis beim Auftrag).
 - **Größe vom Drucker übernehmen**: Breite, Höhe und Material (Etikett, Endlos, Band, Schrumpfschlauch) aus einem eingerichteten Drucker samt eingelegtem Material.
 - Tastatur wirkt nur, wenn kein Eingabefeld den Fokus hat.
+- Nur App-Dateien geändert → per Update-Paket einspielbar.
+
+## 0.133.0 – Audit Etappe G: Vorlagen, Kontextdruck, Abschluss
+
+- **Neue Vorlagenbereiche** (Bibliothek jetzt 235 Vorlagen aus 54 Gestaltungen in 10 Bereichen, dazu 19 Standardvorlagen):
+  - Maschinen & Werkstatt: Typenschild (aus dem Inventar, mit QR), QR zur Maschinenakte, Schmierstelle, Ersatzteil.
+  - Prüfung & Wartung: Gesperrt/außer Betrieb, Reparatur erforderlich, Gereinigt.
+  - Sicherheit & Hinweise: elektrische Spannung, heiße Oberfläche, Quetschgefahr/bewegte Teile, Zutritt nur für Befugte, Schutzausrüstung, Not-Halt-Beschriftung – **nur als Text**, ausdrücklich gekennzeichnet („ersetzt kein Sicherheitszeichen nach ISO 7010 / ASR A1.3“). Genormte Sicherheitszeichen und GHS-Gefahrstoffpiktogramme sind nicht enthalten, weil keine geprüften Vorlagen vorliegen.
+  - Gebäudetechnik: Rohrleitung mit Fließrichtung (Hinweis: Kennfarben DIN 2403 einfarbig nicht druckbar → Farbband), Wasserleitung, Absperrventil, Kühlgerät/Kühlraum.
+  - Lager: Mindestbestand/Nachbestellen (mit QR zum Buchen), Materialkennzeichnung. Elektro: Netzwerkdose/Patchfeld, Schaltanlage/Betriebsmittel.
+- **Bibliothek „für Drucker“**: erster Filter wählt den Drucker, danach nur Vorlagen, die er grundsätzlich kann (geführter Ablauf Drucker → Material → Bereich → Vorlage → Felder → Prüfung → Druck).
+- **Kontextdruck mit dem richtigen Datensatz**: Inventar – Wartungsetikett und Prüfkennzeichnung öffnen direkt mit Gerät und Aufgabe bzw. letzter dokumentierter Prüfung (ohne Prüfung: Hinweis statt Knopf). Verteiler – Etikett je Stromkreis.
+- **Inventar-QR vereinheitlicht**: Die Geräteseite druckte bisher einen eigenen Code (Web-Adresse bzw. Nummer und Name als Text), den die App beim Scannen nicht zuordnen konnte. Jetzt dieselbe dauerhafte Kennung wie überall; alte Web-Adressen werden beim Scannen weiter erkannt.
 - Nur App-Dateien geändert → per Update-Paket einspielbar.

@@ -17,6 +17,7 @@ import { book, useStock } from '../store/stock';
 import { Card, Field, Notice, NumInput, PageHeader, Stat, Tabs } from '../ui/components';
 import { QrCode } from '../ui/QrCode';
 import { labelSize, setPrintMode, LABEL_DEFAULTS, LABEL_MODULE } from './LabelsTab';
+import { identOf } from '../store/ident';
 import { fmtDate } from '../core/date';
 
 type Tab = 'faellig' | AssetKind | 'objekte';
@@ -88,9 +89,9 @@ function AssetDetail({ asset, onBack }: { asset: Asset; onBack: () => void }) {
   const [logFor, setLogFor] = useState<string | null | undefined>(undefined); // undefined = zu, null = freier Eintrag, string = Aufgabe
   const [newTask, setNewTask] = useState({ title: '', days: 365 });
   const set = (p: Partial<Asset>) => updateAsset(asset.id, p);
-  const url = assetUrl(asset.id);
-  // ohne Web-Adresse: QR-Code mit Inventarnummer und Name (Handy zeigt den Text an)
-  const qrText = url || [asset.code, asset.name].filter(Boolean).join(' · ');
+  // QR-Code mit der dauerhaften Kennung: „Scannen“ in FacilityOS öffnet dieses Gerät (offline, auch nach Umbenennen)
+  const qrText = identOf('inv', asset.id);
+  const lastCheck = [...asset.log].filter((l) => l.type === 'pruefung' || l.type === 'kalibrierung').sort((x, y) => y.date.localeCompare(x.date))[0];
   const t = today();
   const { w, h } = labelSize(readDraft(LABEL_MODULE, LABEL_DEFAULTS));
   useEffect(() => {
@@ -203,10 +204,10 @@ function AssetDetail({ asset, onBack }: { asset: Asset; onBack: () => void }) {
           <div className="qr-row">
             <QrCode text={qrText} />
             <div>
-              <p className="small">{url ? 'Scannen öffnet diese Geräteseite in der App.' : 'Der Code enthält Inventarnummer und Gerätename – das Handy zeigt sie beim Scannen an; in der App über die Suche nach der Nummer finden.'}</p>
+              <p className="small">Mit „Scannen“ in FacilityOS (Handscanner oder Kamera) öffnet der Code diese Geräteseite.</p>
               <p className="small muted" style={{ overflowWrap: 'anywhere' }}>{qrText}</p>
               <button className="btn no-print" onClick={() => { setPrintMode(true, w, h); setTimeout(() => window.print(), 50); }}><Printer size={16} /> Etikett drucken ({w} × {h} mm)</button>
-              <p className="row-actions no-print"><Link className="btn small" to={`/drucken?vorlage=std-betriebsmittel&satz=${asset.id}`}>Geräteetikett im Druckmodul</Link><Link className="btn small" to="/drucken?vorlage=std-wartung">Wartungsetikett</Link><Link className="btn small" to="/drucken?vorlage=std-pruefung">Prüfkennzeichnung</Link></p>
+              <p className="row-actions no-print"><Link className="btn small" to={`/drucken?vorlage=std-betriebsmittel&satz=${asset.id}`}>Geräteetikett im Druckmodul</Link>{asset.tasks[0] ? <Link className="btn small" data-print-maint to={`/drucken?vorlage=std-wartung&satz=${encodeURIComponent(`${asset.id}:${asset.tasks[0].id}`)}`}>Wartungsetikett</Link> : <span className="small muted">Wartungsetikett: erst eine Wartungsaufgabe anlegen</span>}{lastCheck ? <Link className="btn small" data-print-check-label to={`/drucken?vorlage=std-pruefung&satz=${encodeURIComponent(`${asset.id}:${lastCheck.id}`)}`}>Prüfkennzeichnung</Link> : <span className="small muted">Prüfkennzeichnung: erst eine Prüfung in der Historie eintragen</span>}</p>
             </div>
           </div>
         )}

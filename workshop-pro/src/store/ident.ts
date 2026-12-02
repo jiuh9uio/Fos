@@ -29,6 +29,9 @@ export interface ScanHit { kind: IdentKind; id: string; title: string; sub: stri
 export function resolveScan(raw: string): ScanHit | { error: string } {
   const p = parseIdent(raw);
   const plain = raw.trim();
+  // ältere Geräteetiketten aus der Web-Version: Adresse mit „#/inventar?id=…“
+  const web = /#\/inventar\?id=([^&\s]+)/.exec(plain);
+  if (!p && web) return resolveScan(identOf('inv', decodeURIComponent(web[1])));
   if (!p) {
     // kein FacilityOS-Code: vielleicht eine Artikelnummer (z. B. Strichcode auf dem Lageretikett)
     const a = stockStore.get().articles.find((x) => x.number && x.number === plain);

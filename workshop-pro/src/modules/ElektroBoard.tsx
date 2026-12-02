@@ -52,7 +52,7 @@ export function ElektroBoard() {
                 <td><input type="text" aria-label="RCD" className="short" placeholder="z. B. FI 1" value={c.rcd} onChange={(e) => setC(c.id, { rcd: e.target.value })} /></td>
                 <td><select aria-label="Querschnitt" value={Number.isFinite(c.area) ? c.area : ''} onChange={(e) => setC(c.id, { area: Number(e.target.value) })}>{AREAS.map((a) => <option key={a} value={a}>{String(a).replace('.', ',')} mm²</option>)}</select></td>
                 <td className={over ? 'bad' : ''}>{Number.isFinite(i) ? `${de(i)} A` : '–'}</td>
-                <td className="no-print"><button type="button" className="btn small icon" aria-label={`Stromkreis ${c.nr || c.name} entfernen`} onClick={() => updateBoard(board.id, (x) => ({ ...x, circuits: x.circuits.filter((y) => y.id !== c.id) }))}><Trash2 size={15} /></button></td>
+                <td className="no-print nowrap"><Link className="btn small icon" aria-label={`Etikett für Stromkreis ${c.nr || c.name}`} title="Sicherung beschriften" data-circuit-label to={`/drucken?vorlage=std-sicherung&satz=${encodeURIComponent(`vt:${board.id}:${c.id}`)}`}><Printer size={15} /></Link><button type="button" className="btn small icon" aria-label={`Stromkreis ${c.nr || c.name} entfernen`} onClick={() => updateBoard(board.id, (x) => ({ ...x, circuits: x.circuits.filter((y) => y.id !== c.id) }))}><Trash2 size={15} /></button></td>
               </tr>); })}</tbody>
           </table>
         </div>
