@@ -1,12 +1,14 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Library, Printer } from 'lucide-react';
-import { fitFor } from '../../print/compat';
+import { checkOnline, fitFor, type Online } from '../../print/compat';
+import { consumableOf } from '../../print/consumables';
+import { validateJob } from '../../print/validate';
 import { exampleData, hintExample, hintLabel, withExamples } from '../../print/examples';
 import { LIBRARY, libraryTemplate, type LibOptions } from '../../print/library';
-import { fieldsOf, outside, resolve, type Data, type LabelTemplate } from '../../print/model';
+import { fieldsOf, resolve, type Data, type LabelTemplate } from '../../print/model';
 import { adapterOf, printerFor, usePrinters } from '../../print/printers';
-import { enqueue, STATUS_LABEL, useJobs } from '../../print/queue';
+import { enqueue, printApi, STATUS_LABEL, useJobs } from '../../print/queue';
 import { records, SOURCE_LABEL } from '../../print/sources';
 import { allTemplates, useOwnTemplates } from '../../print/templates';
 import { Card, Field, Notice, NumInput } from '../../ui/components';
@@ -23,6 +25,7 @@ export function PrintQuick({ initialTemplate, initialRecord, initialPrinter, ini
   const [q, setQ] = useState(''), [copies, setCopies] = useState(1), [count, setCount] = useState(1), [start, setStart] = useState(1);
   const [free, setFree] = useState<Data>({ text: '', zeile2: '', zeile3: '', ...initialFree });
   const [printerId, setPrinterId] = useState(initialPrinter ?? ''), [lastJob, setLastJob] = useState('');
+  const [online, setOnline] = useState<Online>('unbekannt');
   const first = Number.isFinite(start) ? Math.round(start) : 1;
   const found = known.find((x) => x.id === tid);
   /** Bibliotheks-Vorlage mit eigener Überschrift bzw. Bandlänge aus der Bibliothek */
@@ -30,6 +33,15 @@ export function PrintQuick({ initialTemplate, initialRecord, initialPrinter, ini
   const t: LabelTemplate | undefined = useMemo(() => (found && tid === initialTemplate && tid.startsWith('lib-') && (head !== undefined || bandLen !== undefined) ? libraryTemplate(tid, { head, bandLen }) ?? found : found), [found, tid, initialTemplate, head, bandLen]);
   const recs = useMemo(() => (t ? records(t.source) : []), [t]);
   const printer = db.profiles.find((p) => p.id === printerId) ?? printerFor('etikett', db);
+  // Erreichbarkeit des gewählten Druckers prüfen (ohne zu drucken)
+  useEffect(() => {
+    let live = true;
+    setOnline('unbekannt');
+    if (!printer) return;
+    const win = (window as unknown as { workshopDesktop?: { listPrinters?: () => Promise<{ name: string; status?: number | null }[]> } }).workshopDesktop?.listPrinters?.();
+    void (win ? win.catch(() => null) : Promise.resolve(null)).then((w) => checkOnline([printer], w, printApi())).then((r) => { if (live) setOnline(r[printer.id] ?? 'unbekannt'); });
+    return () => { live = false; };
+  }, [printer?.id, printer?.adapter, printer?.deviceName, printer?.host]); // eslint-disable-line react-hooks/exhaustive-deps
   const groups = [...new Set(templates.map((x) => x.group))];
   if (!t) return (
     <Card title="Was soll gedruckt werden?">
@@ -52,9 +64,10 @@ export function PrintQuick({ initialTemplate, initialRecord, initialPrinter, ini
   /** Vorschau: was gedruckt wird; solange nichts eingetragen bzw. gewählt ist, ein Beispiel */
   const showExample = isFree ? nothingTyped : chosen.length === 0;
   const sample = showExample ? resolve(t.doc, isFree ? withExamples(free, exampleData(t)) : recs[0]?.data ?? exampleData(t), 0, first) : docs[0] ?? resolve(t.doc, {}, 0, first);
-  const over = outside(t.doc);
   const job = jobs.find((j) => j.id === lastJob);
   const fit = printer ? fitFor(t.doc, printer) : undefined;
+  const issues = printer && docs.length && !nothingTyped ? validateJob(docs, printer, consumableOf(printer.consumable)) : [];
+  const blocked = issues.some((i) => i.level === 'fehler') || online === 'nein';
   const print = () => { if (!printer || !docs.length) return; setLastJob(enqueue({ title: `${t.name}${docs.length > 1 ? ` (${docs.length})` : ''}`, profile: printer, docs, copies })); };
   return (
     <>
@@ -80,13 +93,17 @@ export function PrintQuick({ initialTemplate, initialRecord, initialPrinter, ini
             <div className="label-stage"><LabelPreview doc={sample} zoom={Math.min(3, 70 / sample.w)} /></div>
             {showExample && <p className="lib-example" data-print-example>{isFree ? 'Beispiel – gedruckt wird nur, was du einträgst.' : 'Beispiel – gedruckt werden die Einträge, die du auswählst.'}</p>}
             <p className="small muted">Vorschau vergrößert. Gedruckt wird {t.doc.w} × {t.doc.h} mm.</p>
-            {over.length > 0 && <Notice kind="warn">{over.length} Element(e) ragen über das Etikett hinaus.</Notice>}
+
             {db.profiles.length === 0 ? <Notice kind="warn">Noch kein Drucker eingerichtet. <Link to="/drucken?reiter=drucker">Drucker einrichten</Link></Notice> : (
               <>
                 <Field label="Drucker"><select aria-label="Drucker" value={printer?.id ?? ''} onChange={(e) => setPrinterId(e.target.value)}>{db.profiles.map((p) => <option key={p.id} value={p.id}>{p.name} – {adapterOf(p.adapter).label}</option>)}</select></Field>
-                {fit && fit.fit !== 'passt' && <div data-print-fit={fit.fit}><Notice kind="warn">Passt nicht zum eingelegten Material: {fit.why}. Bitte das passende Material einlegen und im Druckerprofil eintragen – sonst wird abgelehnt, abgeschnitten oder verzerrt.</Notice></div>}
+                <div className="print-check" data-print-check {...(fit && fit.fit !== 'passt' ? { 'data-print-fit': fit.fit } : {})}>
+                  {online === 'nein' && <Notice kind="error">{printer?.name} ist nicht erreichbar – einschalten, verbinden und erneut wählen.</Notice>}
+                  {issues.map((i) => <Notice key={i.text} kind={i.level === 'fehler' ? 'error' : i.level === 'warnung' ? 'warn' : 'info'}>{i.text}</Notice>)}
+                  {!nothingTyped && docs.length > 0 && issues.length === 0 && online !== 'nein' && <Notice kind="ok">Geprüft: passt zu Drucker und Material, alles im Druckbereich.</Notice>}
+                </div>
                 <Field label="Kopien je Etikett"><NumInput ariaLabel="Kopien je Etikett" value={copies} onChange={(v) => setCopies(Math.max(1, Math.min(999, Math.round(v) || 1)))} /></Field>
-                <button type="button" className="btn primary print-go" data-print-go disabled={!printer || docs.length === 0 || nothingTyped} title={nothingTyped ? 'Erst oben eintragen, was draufstehen soll' : undefined} onClick={print}><Printer size={22} /> {docs.length > 1 ? `${docs.length} Etiketten drucken` : 'Etikett drucken'}</button>
+                <button type="button" className="btn primary print-go" data-print-go disabled={!printer || docs.length === 0 || nothingTyped || blocked} title={nothingTyped ? 'Erst oben eintragen, was draufstehen soll' : blocked ? 'Erst die rot markierten Punkte beheben' : undefined} onClick={print}><Printer size={22} /> {docs.length > 1 ? `${docs.length} Etiketten drucken` : 'Etikett drucken'}</button>
               </>
             )}
             {job && <div data-print-status={job.status}><Notice kind={job.status === 'bestaetigt' || job.status === 'uebergeben' || job.status === 'gespeichert' ? 'ok' : job.status === 'wartend' || job.status === 'laeuft' ? 'info' : 'warn'}><strong>{STATUS_LABEL[job.status]}.</strong> {job.message}{job.notes.map((n) => <div key={n} className="small">{n}</div>)}</Notice></div>}

@@ -55,3 +55,22 @@ export function labelsHtml(docs: LabelDoc[]): string {
   const d = docs[0];
   return `<!doctype html><html><head><meta charset="utf-8"><style>@page{size:${d.w}mm ${d.h}mm;margin:0}html,body{margin:0;padding:0;background:#fff}svg{display:block;page-break-after:always;break-after:page}svg:last-child{page-break-after:auto;break-after:auto}</style></head><body>${docs.map((x) => labelSvg(x)).join('')}</body></html>`;
 }
+
+const modCache = new Map<string, number | null>();
+/**
+ * Zahl der Module eines Codes quer (QR, DataMatrix: Kantenlänge; Code 128: Gesamtbreite inkl. Start/Stopp, ohne Ruhezone).
+ * bwip-js zeichnet bei scale 1 QR/DataMatrix mit 2 Bildpunkten je Modul, Code 128 mit 1. null = ungültiger Inhalt.
+ */
+export function codeModules(bcid: 'qrcode' | 'datamatrix' | 'code128', text: string): number | null {
+  const key = `${bcid}|${text}`;
+  if (modCache.has(key)) return modCache.get(key)!;
+  let n: number | null = null;
+  try {
+    const svg = bwipjs.toSVG({ bcid, text, scale: 1, ...(bcid === 'code128' ? { height: 10 } : {}) });
+    const vb = /viewBox="0 0 (\d+(?:\.\d+)?) /.exec(svg);
+    n = vb ? Number(vb[1]) / (bcid === 'code128' ? 1 : 2) : null;
+  } catch { n = null; }
+  if (modCache.size > 500) modCache.clear();
+  modCache.set(key, n);
+  return n;
+}

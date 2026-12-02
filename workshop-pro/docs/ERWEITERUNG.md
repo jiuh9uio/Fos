@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.129.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.130.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -774,3 +774,17 @@ Fehlerbehebung:
 - PNG-Dateien tragen die Auflösung im Block „pHYs“, damit Programme sie in Originalgröße öffnen.
 
 Tests: `druck-material.test.tsx` (Geräte, Codes→Breite, Kosten, Verbrauch, eigenes Material, Profil-Übernahme, Verbrauchszählung im Auftrag, PNG mit Auflösung, Oberfläche). Nur App-Dateien geändert → per Update-Paket einspielbar.
+
+## 0.130.0 – Audit Etappe D: Prüfung vor dem Druck
+
+Neu `print/validate.ts`, im Schnelldruck vor jedem Druck („Geprüft: …“ oder Liste). **Fehler sperren den Druck**, Warnungen und Hinweise nicht.
+- Passung zu Drucker und Material (P-touch/QL: Fehler, weil das Gerät sonst ablehnt; Treiber-/Bildwege: Warnung).
+- Etikettenrand: Elemente darüber hinaus → Fehler (vorher nur Hinweis).
+- Druckbereich: P-touch – außerhalb der gesendeten Rasterbreite → Fehler, im Randbereich außerhalb des von Brother angegebenen Druckbereichs → Warnung. Geräte mit bekannter Druckbreite (MakeID D50: 48 mm) → Teile außerhalb der mittleren 48 mm → Fehler.
+- Ausrichtung: gleiche Größe, aber gedreht (Treiberwege drehen nicht selbst) → Warnung.
+- Codes: werden mit demselben Encoder (bwip-js) erzeugt wie beim Druck; ungültiger oder leerer Inhalt → Fehler. Modulgröße in Druckpunkten bei der echten Auflösung: unter 2 → Fehler, unter 3 → Warnung (Richtwert); QR/DataMatrix-Modul unter 0,25 mm → Warnung (Richtwert Handy-Kamera). Ruhezone nach Norm (QR 4, DataMatrix 1, Code 128 10 Module): zu nah an anderem Aufdruck → Warnung, zu nah am Etikettenrand → Hinweis.
+- Kontrast aus der eingelegten Kassette: helle Schrift auf dunkel (umgekehrter Code) und dunkle Schrift auf farbigem Grund → Warnung; transparent → Hinweis.
+- Schrift unter 12 Druckpunkten Zeichenhöhe (Richtwert; 180 dpi ≈ 4,8 pt, 300 dpi ≈ 2,9 pt) und Stauchung über 30 % → Warnung.
+- Erreichbarkeit des gewählten Druckers (Windows-Liste, MakeID-Dienst, Netzwerkabfrage) → „nicht erreichbar“ sperrt den Druck.
+- Regressionstest: Jede der Bibliotheksvorlagen ist mit Beispieldaten auf ihrem passenden Material fehlerfrei.
+- Nur App-Dateien geändert → per Update-Paket einspielbar.

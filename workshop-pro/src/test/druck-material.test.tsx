@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render } from '@testing-library/react';
+import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import PrintPage from '../modules/PrintPage';
 import { addCustom, allConsumables, applyConsumable, BUILTIN_CONSUMABLES, consumableOf, consumableStore, forDevice, jobUsage, remaining, resetUsage, setStock, unitCost } from '../print/consumables';
@@ -136,5 +136,26 @@ describe('Druckereinrichtung mit Materialliste', () => {
     expect((v.getByLabelText('Eingelegtes Band') as HTMLSelectElement).value).toBe('18');
     fireEvent.change(v.getByLabelText('Eingelegtes Band'), { target: { value: '12' } });
     expect((v.getByLabelText('Kassette') as HTMLSelectElement).value).toBe('');
+  });
+});
+
+describe('Schnelldruck: Prüfung vor dem Druck', () => {
+  it('falsches Band am P-touch → Fehler, Drucken gesperrt; passendes Band → „Geprüft“', async () => {
+    printerStore.set(() => ({ profiles: [emptyProfile({ id: 'pt', name: 'P-touch', adapter: 'ptouch-win', deviceName: 'PT', model: 'PT-E560BT', ptTape: 12, device: 'pt-e560bt' })], defaults: {} }));
+    const v = render(<MemoryRouter initialEntries={['/drucken?vorlage=lib-schraube-band24&drucker=pt&feld.text=M8']}><PrintPage /></MemoryRouter>);
+    expect(v.container.querySelector('[data-print-check]')!.textContent).toContain('Braucht Band 24 mm');
+    expect((v.container.querySelector('[data-print-go]') as HTMLButtonElement).disabled).toBe(true);
+    cleanup();
+    const w = render(<MemoryRouter initialEntries={['/drucken?vorlage=lib-schraube-band12&drucker=pt&feld.text=M8']}><PrintPage /></MemoryRouter>);
+    expect(w.container.querySelector('[data-print-check]')!.textContent).toContain('Geprüft');
+    expect((w.container.querySelector('[data-print-go]') as HTMLButtonElement).disabled).toBe(false);
+  });
+  it('Windows-Drucker nicht in der Liste → nicht erreichbar, Drucken gesperrt', async () => {
+    (window as unknown as { workshopDesktop?: unknown }).workshopDesktop = { listPrinters: async () => [], print: {} };
+    printerStore.set(() => ({ profiles: [emptyProfile({ id: 'w', name: 'Büro', adapter: 'windows', deviceName: 'Weg', media: { w: 62, h: 29, continuous: false, gap: 2, material: '', ribbon: '' } })], defaults: {} }));
+    const v = render(<MemoryRouter initialEntries={['/drucken?vorlage=lib-schraube-e62x29&drucker=w&feld.text=M8']}><PrintPage /></MemoryRouter>);
+    await waitFor(() => expect(v.container.querySelector('[data-print-check]')!.textContent).toContain('nicht erreichbar'));
+    expect((v.container.querySelector('[data-print-go]') as HTMLButtonElement).disabled).toBe(true);
+    (window as unknown as { workshopDesktop?: unknown }).workshopDesktop = undefined;
   });
 });
