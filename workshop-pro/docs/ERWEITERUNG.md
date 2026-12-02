@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.134.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.135.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -876,3 +876,34 @@ Fünf getrennte Prüfungen haben jede Rechnung mit Beispielen nachgerechnet; jed
 
 **Bewusst offen (Erweiterungen, keine Fehler)**: Lagerreservierung über mehrere Projekte, Kantenbild je Teil, Riso-Grenzwert je Stromkreis (SELV), IT-System im Protokoll, Rechnungen mit Nummernkreis, Türen/Fenster je Wand im Grundriss, Dachschrägen.
 Nur App-Dateien geändert → per Update-Paket einspielbar.
+
+## 0.135.0 – Verlegeplan für Wände
+
+Unter **Boden & Terrasse** gibt es den neuen Reiter **„Wand: Fliesen & Paneele“**. Er ist auch in Projekten mit Grundriss erreichbar, dort neben „Boden (Grundriss)“.
+
+- **Einsatzbereiche:** Fliesenspiegel, Badwand, Küchenrückwand, Holz- und Paneelverkleidung.
+- **Die Wand:** Breite, Höhe der Verkleidung und Randfuge. Für einen Fliesenspiegel gibt man nur die gewünschte Höhe ein.
+- **Türen, Fenster, Aussparungen:** beliebig viele, gemessen ab der linken Wandecke und ab dem Fußboden. Neue Öffnungen werden in die breiteste freie Lücke gesetzt.
+  - Öffnungen über der Belagshöhe werden gekürzt oder weggelassen, mit Hinweis.
+  - Überschneidungen werden gemeldet.
+- **Muster:** alle Muster des Bodenplaners mit Vorschaubild (Fischgrät, Chevron, Verbände, Würfel, Flecht …).
+  - Lange Seite waagrecht oder senkrecht, gerade oder diagonal.
+  - Versatzregler wie am Boden.
+- **Rechnung:** dieselbe getestete Musterberechnung wie am Boden (`layPattern`). Die Wand wird dafür in Rechtecke ohne Öffnungen zerlegt (`calc/wallLayout.ts`).
+  - Bei Fliesen ist das Rastermaß = Fliese + Fuge.
+  - Bedarf = aufrunden(ganze · (1 + Zuschlag)) + Zuschnitte. Bei Reihenverbänden werden Reststücke weiterverwendet.
+- **Wandansicht:** zeigt ganze Stücke, Zuschnitte, Türen, Fenster und Maßketten. Die Rechenhilfsnähte zwischen den Teilflächen werden nicht als Fugen gezeichnet.
+- **Kennzahlen:** Wandfläche, abgezogene Öffnungen, Belagsfläche und Anschlusslänge. Die Anschlusslänge ist der Umfang der Belagsfläche: Boden, Decke, Ecken und Laibungen, unter Türen keine Kante.
+- **Einkaufsliste:**
+  - Fliesen: Kleber, Fugenmörtel und Kreuze wie am Boden (Verbrauchswerte laut Datenblatt eingeben), Silikon über die Anschlusslänge.
+  - Paneele/Holz: Stückzahl je Sorte, Pakete, Abschluss- und Eckleisten über die Anschlusslänge.
+  - Nicht enthalten: Unterkonstruktion, Befestigung, Abdichtung. Es gibt keine Aussage zur Tragfähigkeit.
+- **Korrigierte Texte im Parkett- und Fliesenplan:** Formel und Hinweis beschreiben jetzt die tatsächliche Rechnung. Der Zuschlag gilt nur für ganze Stücke, Zuschnitte werden einzeln gezählt, und bei Reihenverbänden werden Reste wiederverwendet.
+- **Tests:** `src/test/wand-verlegeplan.test.tsx`
+  - Flächenbilanz und Randfuge.
+  - Anschlusslänge.
+  - Alle 12 Muster: Summe der Stücke = Belagsfläche, kein Stück in Tür oder Fenster.
+  - Gleichheit mit dem Boden-Fliesenplan.
+  - Fliesenspiegel, Fehleingaben, Einkaufslisten.
+  - Oberflächentest.
+- **Update:** Nur App-Dateien geändert, daher per Update-Paket einspielbar.

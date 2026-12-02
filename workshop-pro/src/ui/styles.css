@@ -770,6 +770,16 @@ tr.row-done td:nth-child(2) { text-decoration: line-through; }
 .tile-svg .plan-piece:hover { fill: var(--accent); }
 .tile-outline { fill: none; stroke: var(--text); stroke-linejoin: miter; }
 .tile-dim line { stroke: var(--muted); } .tile-dim text { fill: var(--muted); stroke: none; font-family: var(--font); }
+.wall-opening rect { fill: var(--surface); stroke: var(--text); stroke-dasharray: 12 8; }
+.wall-opening text { fill: var(--muted); font-family: var(--font); }
+.wall-floor { stroke: var(--text); }
+.plan-piece.cutp.seamless { stroke: color-mix(in srgb, var(--holz) 34%, var(--surface)); }
+@media print { .plan-piece.cutp.seamless { stroke: #bbb; } }
+.wall-cut-edges { fill: none; stroke: var(--surface); stroke-linecap: square; }
+@media print { .wall-cut-edges { stroke: #fff; } }
+.wall-opening-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.wall-opening-row .form-grid { flex: 1 1 100%; }
+.row-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .plan-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1.4rem; padding: 0.2rem 1.1rem 0.7rem; color: var(--muted); font-size: 0.9rem; }
 .plan-legend i { display: inline-block; width: 14px; height: 14px; border-radius: 4px; margin-right: 0.45rem; vertical-align: -2px; border: 1px solid color-mix(in srgb, var(--text) 25%, transparent); }
 .lg-full { background: color-mix(in srgb, var(--accent) 20%, var(--surface)); } .lg-cut { background: color-mix(in srgb, var(--holz) 34%, var(--surface)); }

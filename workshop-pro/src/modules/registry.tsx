@@ -57,7 +57,7 @@ export const MODULES: ModuleDef[] = [
     planned: ['Korpusverbinder und Systemzargen (herstellerspezifische Bohrbilder)'],
     component: lazy(() => import('./CabinetPage')),
   },
-  { id: 'boden', section: 'Boden, Wand & Decke', path: '/boden', title: 'Boden & Terrasse', icon: LayoutGrid, status: 'fertig', description: 'Grundriss-Planer für Fliesen, Parkett, Laminat und Terrassenplatten mit Materialliste', component: lazy(() => import('./FloorPage')) },
+  { id: 'boden', section: 'Boden, Wand & Decke', path: '/boden', title: 'Boden & Terrasse', icon: LayoutGrid, status: 'fertig', description: 'Grundriss-Planer für Fliesen, Parkett, Laminat und Terrassenplatten – dazu Wandfliesen, Paneele und Holzverkleidung im Muster, mit Türen und Fenstern – jeweils mit Materialliste', component: lazy(() => import('./FloorPage')) },
   { id: 'trockenbau', section: 'Boden, Wand & Decke', path: '/trockenbau', title: 'Trockenbau', icon: PanelsTopLeft, status: 'fertig', description: 'Wände und Decken: Einkaufsliste mit Platten, Profilen, Schrauben, Dübeln, Spachtel', component: lazy(() => import('./DrywallPage')) },
   { id: 'unterkonstruktion', section: 'Boden, Wand & Decke', path: '/unterkonstruktion', title: 'Unterkonstruktion', icon: Rows3, status: 'fertig', description: 'Wand verkleiden: vermessen, Latten-Raster mit Skizze, Zuschnitt, Holz in Standardlängen, Dübel und Paneele', component: lazy(() => import('./BattenPage')) },
   { id: 'haustechnik', section: 'Sanitär & Heizung', path: '/haustechnik', title: 'Haustechnik', icon: Wrench, status: 'fertig', description: 'Sanitär, Heizung, Lüftung, Anzugsmomente, Energie', component: lazy(() => import('./TechnikPage')) },

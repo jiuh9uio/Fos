@@ -1,7 +1,9 @@
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import type { ShopItem } from '../calc/shopping';
+import { plankRows, type Room } from '../calc/flooring';
+import { layPattern, type PatternId } from '../calc/parquet';
 import { CalcError, fmt } from '../core/num';
 import { Card, Errors } from '../ui/components';
 import { ShopActions, ShopItems, useChecked } from '../ui/ShoppingList';
@@ -70,3 +72,32 @@ export function TileQuickCalcLink() {
     </Link>
   );
 }
+
+const THUMB_ROOM: Room = { length: 900, width: 600, cutLength: 0, cutWidth: 0 };
+const thumbCache = new Map<string, { pts: string; tone: number }[]>();
+
+function thumbPolys(key: string): { pts: string; tone: number }[] {
+  const hit = thumbCache.get(key);
+  if (hit) return hit;
+  let out: { pts: string; tone: number }[];
+  if (key === 'schiffsboden') {
+    const r = plankRows({ room: THUMB_ROOM, gap: 0, plankLength: 380, plankWidth: 50, direction: 'laenge', minPiece: 80, minRowWidth: 0, wastePercent: 0 });
+    out = r.rows.flatMap((row, ri) => row.segments.map((sg) => ({ tone: ri % 2, pts: `${row.x0 + sg.x},${row.y} ${row.x0 + sg.x + sg.length},${row.y} ${row.x0 + sg.x + sg.length},${row.y + row.width} ${row.x0 + sg.x},${row.y + row.width}` })));
+  } else {
+    const r = layPattern({ pattern: key as PatternId, room: THUMB_ROOM, gap: 0, plankLength: 250, plankWidth: 50, direction: 'laenge', diagonal: false, offsetX: 0, offsetY: 0, wastePercent: 0 });
+    out = r.pieces.flatMap((p) => p.polys.map((poly) => ({ tone: p.tone, pts: poly.map((q) => `${q.x.toFixed(1)},${q.y.toFixed(1)}`).join(' ') })));
+  }
+  thumbCache.set(key, out);
+  return out;
+}
+
+/** Vorschaubild eines Musters (Boden- und Wandplaner). */
+export function PatternThumb({ id }: { id: string }) {
+  const polys = useMemo(() => thumbPolys(id), [id]);
+  return (
+    <svg className="pattern-thumb" viewBox="0 0 900 600" aria-hidden>
+      {polys.map((p, i) => <polygon key={i} points={p.pts} className={`plank tone-${p.tone}`} />)}
+    </svg>
+  );
+}
+

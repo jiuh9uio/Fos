@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { LineLaserBar } from '../ui/LineLaser';
 import { MeasurePicker } from './MeasurePicker';
 import { PositionList } from '../ui/PositionList';
@@ -14,7 +14,8 @@ import { useSettings } from '../store/settings';
 import { useProjects } from '../store/projects';
 import { useModuleState } from '../store/useModuleState';
 import { FloorPlanner } from './FloorPlanner';
-import { attempt, PlanFrame, ShopCard, Slider, TileQuickCalcLink } from './FloorShared';
+import { attempt, PatternThumb, PlanFrame, ShopCard, Slider, TileQuickCalcLink } from './FloorShared';
+import { normalizeWall, WALL_DEFAULTS, WallPlanner, type WallState } from './WallPlanner';
 import { tilesForArea } from '../calc/tiles';
 import { Card, Errors, Notice, NumField, PageHeader, SaveBar, SelectField, Stat, Steps, Tabs } from '../ui/components';
 import { Deck3D } from '../ui/Scenes3D';
@@ -22,7 +23,7 @@ import { Deck3D } from '../ui/Scenes3D';
 export const FLOOR_MODULE = 'boden';
 
 interface FloorState {
-  tab: 'planer' | 'fischgraet' | 'dielen' | 'muster' | 'fliesen' | 'terrasse';
+  tab: 'planer' | 'fischgraet' | 'dielen' | 'muster' | 'fliesen' | 'terrasse' | 'wand';
   room: Room;
   gap: number;
   hb: { plankLength: number; plankWidth: number; direction: 'laenge' | 'breite'; diagonal: boolean; align: HerringboneAlign; wastePercent: number };
@@ -32,6 +33,7 @@ interface FloorState {
   tile: { pattern: 'parallel' | 'englisch' | 'drittel'; direction: 'laenge' | 'breite'; diagonal: boolean; offsetX: number; offsetY: number; wastePercent: number };
   tileShop: TileShopOptions;
   deck: DeckInput;
+  wall: WallState;
 }
 
 const DEFAULTS: FloorState = {
@@ -44,6 +46,7 @@ const DEFAULTS: FloorState = {
   shop: FLOOR_SHOP_DEFAULTS,
   tile: { pattern: 'englisch', direction: 'laenge', diagonal: false, offsetX: 0, offsetY: 0, wastePercent: 10 },
   tileShop: TILE_SHOP_DEFAULTS,
+  wall: WALL_DEFAULTS,
   deck: { length: 4000, width: 3000, boardWidth: 140, boardLength: 4000, gap: 5, joistSpacing: 500, overhang: 50, supportSpacing: 800, screwsPerCrossing: 2, slopePercent: 2, wastePercent: 5 },
 };
 
@@ -299,33 +302,6 @@ const GALLERY: GalleryItem[] = [
   { key: 'schiffsboden', name: 'Schiffsboden', group: 'Verbände', description: 'Unregelmäßiger (wilder) Verband: Reststück einer Reihe beginnt die nächste.' },
   ...PATTERNS.filter((p) => p.group !== 'Fischgrät').map((p) => ({ key: p.id as string, name: p.name, group: p.group as string, description: p.description })),
 ];
-const THUMB_ROOM: Room = { length: 900, width: 600, cutLength: 0, cutWidth: 0 };
-const thumbCache = new Map<string, { pts: string; tone: number }[]>();
-
-function thumbPolys(key: string): { pts: string; tone: number }[] {
-  const hit = thumbCache.get(key);
-  if (hit) return hit;
-  let out: { pts: string; tone: number }[];
-  if (key === 'schiffsboden') {
-    const r = plankRows({ room: THUMB_ROOM, gap: 0, plankLength: 380, plankWidth: 50, direction: 'laenge', minPiece: 80, minRowWidth: 0, wastePercent: 0 });
-    out = r.rows.flatMap((row, ri) => row.segments.map((sg) => ({ tone: ri % 2, pts: `${row.x0 + sg.x},${row.y} ${row.x0 + sg.x + sg.length},${row.y} ${row.x0 + sg.x + sg.length},${row.y + row.width} ${row.x0 + sg.x},${row.y + row.width}` })));
-  } else {
-    const r = layPattern({ pattern: key as PatternId, room: THUMB_ROOM, gap: 0, plankLength: 250, plankWidth: 50, direction: 'laenge', diagonal: false, offsetX: 0, offsetY: 0, wastePercent: 0 });
-    out = r.pieces.flatMap((p) => p.polys.map((poly) => ({ tone: p.tone, pts: poly.map((q) => `${q.x.toFixed(1)},${q.y.toFixed(1)}`).join(' ') })));
-  }
-  thumbCache.set(key, out);
-  return out;
-}
-
-function PatternThumb({ id }: { id: string }) {
-  const polys = useMemo(() => thumbPolys(id), [id]);
-  return (
-    <svg className="pattern-thumb" viewBox="0 0 900 600" aria-hidden>
-      {polys.map((p, i) => <polygon key={i} points={p.pts} className={`plank tone-${p.tone}`} />)}
-    </svg>
-  );
-}
-
 function FloorShop({ s, patch, pieces, netArea, name }: { s: FloorState; patch: (p: Partial<FloorState>) => void; pieces: FloorPiece[]; netArea: number; name: string }) {
   const set = (p: Partial<FloorShopOptions>) => patch({ shop: { ...s.shop, ...p } });
   const { value, error } = attempt(() => floorShopping(pieces, netArea, s.room, s.shop));
@@ -389,8 +365,8 @@ function Tiles({ s, patch }: { s: FloorState; patch: (p: Partial<FloorState>) =>
             <PatternSvg r={r} room={s.room} flat />
           </PlanFrame>
           {r.warnings.map((w, i) => <Notice key={i} kind="warn">{w}</Notice>)}
-          {byArea && <p className="muted small" data-by-area>Nur aus der Fläche gerechnet (wie der Schnellrechner „Fliesenbedarf“): {byArea.count} Fliesen. Der Verlegeplan zählt jeden Zuschnitt als eigene Fliese und liegt deshalb meist darüber.</p>}
-          <Steps steps={r.steps} formula={['Rastermaß = Fliesenmaß + Fugenbreite', 'Bedarf = aufrunden((ganze + angeschnittene) · (1 + Zuschlag))']} />
+          {byArea && <p className="muted small" data-by-area>Nur aus der Fläche gerechnet (wie der Schnellrechner „Fliesenbedarf“): {byArea.count} Fliesen. Der Verlegeplan zählt die Zuschnitte einzeln und liegt deshalb meist darüber.</p>}
+          <Steps steps={r.steps} formula={['Rastermaß = Fliesenmaß + Fugenbreite', 'Bedarf = aufrunden(ganze · (1 + Zuschlag)) + Zuschnitte (gerade verlegt: Reststücke werden in der nächsten Reihe weiterverwendet)']} />
         </Card>
       )}
       <TileQuickCalcLink />
@@ -487,16 +463,16 @@ function PatternPlan({ s, patch }: { s: FloorState; patch: (p: Partial<FloorStat
             <PatternSvg r={r} room={s.room} />
           </PlanFrame>
           <div className="stats">
-            {r.kinds.map((k) => <Stat key={k.key} label={`${k.label} ${fmtLength(k.length, lu, false)} × ${fmtLength(k.width, lu)}`} value={`${k.need} Stück`} sub={`${k.full} ganz + ${k.cut} angeschnitten + ${fmt(m.wastePercent, 1)} %`} />)}
+            {r.kinds.map((k) => <Stat key={k.key} label={`${k.label} ${fmtLength(k.length, lu, false)} × ${fmtLength(k.width, lu)}`} value={`${k.need} Stück`} sub={`${k.full} ganz + ${fmt(m.wastePercent, 1)} % Reserve, ${k.cut} Zuschnitte`} />)}
             <Stat label="Einkaufsmenge" value={fmtArea(r.purchaseArea, lu)} />
             {r.info.filter((x) => x.value > 0).map((x) => <Stat key={x.label} label={x.label} value={fmtLength(x.value, lu)} />)}
           </div>
           {r.warnings.map((w, i) => <Notice key={i} kind="warn">{w}</Notice>)}
           <Notice>
-            Jeder angeschnittene Stab ist als ganzer Stab gezählt. Die Rechnung ist rein geometrisch: Sortierung, Nut-Feder-Richtung (linke/rechte Stäbe), Mindeststücklängen und die Verlegevorgaben des Herstellers sind nicht berücksichtigt.
+            Jeder Zuschnitt ist als eigener Stab gezählt, der Verschnittzuschlag kommt nur auf die ganzen Stäbe; bei Reihenverbänden werden Reststücke in der nächsten Reihe weiterverwendet. Die Rechnung ist rein geometrisch: Sortierung, Nut-Feder-Richtung (linke/rechte Stäbe), Mindeststücklängen und die Verlegevorgaben des Herstellers sind nicht berücksichtigt.
             {m.pattern.startsWith('chevron') && ' Beim französischen Fischgrät werden die Stäbe werkseitig schräg abgelängt geliefert – linke und rechte Stäbe getrennt bestellen.'}
           </Notice>
-          <Steps steps={r.steps} formula={['Bedarf je Sorte = aufrunden((ganze + angeschnittene) · (1 + Zuschlag))', 'Kontrolle: Summe der Stabflächen = Verlegefläche']} />
+          <Steps steps={r.steps} formula={['Bedarf je Sorte = aufrunden(ganze · (1 + Zuschlag)) + Zuschnitte (Reihenverbände: Zuschnitte aus Reststücken)', 'Kontrolle: Summe der Stabflächen = Verlegefläche']} />
         </Card>
       )}
       {r && <FloorShop s={s} patch={patch} name={meta.name} netArea={r.netArea} pieces={r.kinds.map((k) => ({ label: k.label, length: k.length, width: k.width, need: k.need }))} />}
@@ -507,7 +483,7 @@ function PatternPlan({ s, patch }: { s: FloorState; patch: (p: Partial<FloorStat
 export default function FloorPage() {
   const { state: s, patch } = useModuleState<FloorState>(FLOOR_MODULE, DEFAULTS, (raw, d) => {
     const r = raw as Partial<FloorState>;
-    return { tab: (['planer', 'fischgraet', 'dielen', 'muster', 'fliesen', 'terrasse'] as const).find((t) => t === r.tab) ?? d.tab, gap: typeof r.gap === 'number' ? r.gap : d.gap, room: { ...d.room, ...(r.room ?? {}) }, hb: { ...d.hb, ...(r.hb ?? {}) }, rows: { ...d.rows, ...(r.rows ?? {}) }, mu: { ...d.mu, ...(r.mu ?? {}) }, shop: { ...d.shop, ...(r.shop ?? {}) }, tile: { ...d.tile, ...(r.tile ?? {}) }, tileShop: { ...d.tileShop, ...(r.tileShop ?? {}) }, deck: { ...d.deck, ...(r.deck ?? {}) } };
+    return { tab: (['planer', 'fischgraet', 'dielen', 'muster', 'fliesen', 'terrasse', 'wand'] as const).find((t) => t === r.tab) ?? d.tab, gap: typeof r.gap === 'number' ? r.gap : d.gap, room: { ...d.room, ...(r.room ?? {}) }, hb: { ...d.hb, ...(r.hb ?? {}) }, rows: { ...d.rows, ...(r.rows ?? {}) }, mu: { ...d.mu, ...(r.mu ?? {}) }, shop: { ...d.shop, ...(r.shop ?? {}) }, tile: { ...d.tile, ...(r.tile ?? {}) }, tileShop: { ...d.tileShop, ...(r.tileShop ?? {}) }, deck: { ...d.deck, ...(r.deck ?? {}) }, wall: r.wall ? normalizeWall(r.wall) : d.wall };
   });
   const [params, setParams] = useSearchParams();
   const wanted = params.get('muster');
@@ -515,7 +491,7 @@ export default function FloorPage() {
   const { activeProjectId } = useSettings();
   const project = useProjects().find((p) => p.id === activeProjectId);
   const roomPlan = !!project?.room;
-  useEffect(() => { if (roomPlan && s.tab !== 'planer') patch({ tab: 'planer' }); }, [roomPlan, s.tab, patch]);
+  useEffect(() => { if (roomPlan && s.tab !== 'planer' && s.tab !== 'wand') patch({ tab: 'planer' }); }, [roomPlan, s.tab, patch]);
   // Einstieg über Suche und Anleitungen: Muster und Fliesen öffnen den Planer, der wilde Verband den Einzelraum-Rechner
   const [forPlanner, setForPlanner] = useState<string | null>(null);
   useEffect(() => {
@@ -528,26 +504,30 @@ export default function FloorPage() {
     setParams({}, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wanted]);
-  const title = s.tab === 'fischgraet' ? 'Fischgrät' : s.tab === 'dielen' ? 'Dielenboden' : s.tab === 'muster' ? (PATTERNS.find((p) => p.id === s.mu.pattern)?.name ?? 'Parkett') : s.tab === 'fliesen' ? 'Fliesen' : 'Terrasse';
+  const title = s.tab === 'wand' ? 'Wand' : s.tab === 'fischgraet' ? 'Fischgrät' : s.tab === 'dielen' ? 'Dielenboden' : s.tab === 'muster' ? (PATTERNS.find((p) => p.id === s.mu.pattern)?.name ?? 'Parkett') : s.tab === 'fliesen' ? 'Fliesen' : 'Terrasse';
   return (
     <>
-      <PageHeader moduleId={FLOOR_MODULE} title="Boden & Terrasse" subtitle="Grundriss anlegen, Verlegung ausprobieren, Materialliste mitnehmen – für Fliesen, Parkett, Laminat und Terrassenplatten" />
+      <PageHeader moduleId={FLOOR_MODULE} title="Boden & Terrasse" subtitle="Grundriss anlegen, Verlegung ausprobieren, Materialliste mitnehmen – für Fliesen, Parkett, Laminat, Terrassenplatten und Wandverkleidung" />
       <LineLaserBar hint="rechtwinklige Startlinie für Fliesen und Dielen" />
       <MeasurePicker options={[{ targetId: 'boden', kinds: ['boden', 'raum'], label: 'In den Bodenplaner' }, { targetId: 'terrasse', kinds: ['boden', 'raum'], label: 'Als Terrasse' }]} />
       {roomPlan ? (
-        <Notice>Der Grundriss kommt aus dem Projekt „{project!.name}“ – Belag (Fliesen, Parkett, Laminat, Dielen) und Muster wählst du direkt im Planer. Die Einzelraum-Rechner braucht es hier nicht.</Notice>
+        <>
+          <Notice>Der Grundriss kommt aus dem Projekt „{project!.name}“ – Belag (Fliesen, Parkett, Laminat, Dielen) und Muster wählst du direkt im Planer. Die Einzelraum-Rechner braucht es hier nicht.</Notice>
+          <Tabs<'planer' | 'wand'> value={s.tab === 'wand' ? 'wand' : 'planer'} onChange={(t) => patch({ tab: t })} tabs={[{ id: 'planer', label: 'Boden (Grundriss)' }, { id: 'wand', label: 'Wand' }]} />
+        </>
       ) : (
-        <Tabs<'planer' | 'parkett' | 'fliesen' | 'terrasse'> value={s.tab === 'terrasse' || s.tab === 'fliesen' || s.tab === 'planer' ? s.tab : 'parkett'} onChange={(t) => patch({ tab: t === 'parkett' ? 'fischgraet' : t })} tabs={[{ id: 'planer', label: 'Grundriss-Planer' }, { id: 'parkett', label: 'Einzelraum: Parkett' }, { id: 'fliesen', label: 'Einzelraum: Fliesen' }, { id: 'terrasse', label: 'Holzterrasse' }]} />
+        <Tabs<'planer' | 'parkett' | 'fliesen' | 'terrasse' | 'wand'> value={s.tab === 'terrasse' || s.tab === 'fliesen' || s.tab === 'planer' || s.tab === 'wand' ? s.tab : 'parkett'} onChange={(t) => patch({ tab: t === 'parkett' ? 'fischgraet' : t })} tabs={[{ id: 'planer', label: 'Grundriss-Planer' }, { id: 'parkett', label: 'Einzelraum: Parkett' }, { id: 'fliesen', label: 'Einzelraum: Fliesen' }, { id: 'terrasse', label: 'Holzterrasse' }, { id: 'wand', label: 'Wand: Fliesen & Paneele' }]} />
       )}
       {s.tab === 'planer' && <FloorPlanner initialPattern={forPlanner} />}
-      {s.tab !== 'terrasse' && s.tab !== 'fliesen' && s.tab !== 'planer' && <PatternGallery s={s} patch={patch} />}
-      {s.tab !== 'terrasse' && s.tab !== 'planer' && <RoomFields s={s} patch={patch} />}
+      {s.tab === 'wand' && <WallPlanner s={s.wall} set={(p) => patch({ wall: { ...s.wall, ...p } })} />}
+      {s.tab !== 'terrasse' && s.tab !== 'fliesen' && s.tab !== 'planer' && s.tab !== 'wand' && <PatternGallery s={s} patch={patch} />}
+      {s.tab !== 'terrasse' && s.tab !== 'planer' && s.tab !== 'wand' && <RoomFields s={s} patch={patch} />}
       {s.tab === 'muster' && <PatternPlan s={s} patch={patch} />}
       {s.tab === 'fliesen' && <Tiles s={s} patch={patch} />}
       {s.tab === 'fischgraet' && <Herringbone s={s} patch={patch} />}
       {s.tab === 'dielen' && <PlankRows s={s} patch={patch} />}
       {s.tab === 'terrasse' && <Deck s={s} patch={patch} />}
-      {s.tab !== 'planer' && <SaveBar moduleId={FLOOR_MODULE} defaultTitle={`${title} ${fmt((s.tab === 'terrasse' ? s.deck.length : s.room.length) / 1000, 2)} × ${fmt((s.tab === 'terrasse' ? s.deck.width : s.room.width) / 1000, 2)} m`} input={s} />}
+      {s.tab !== 'planer' && <SaveBar moduleId={FLOOR_MODULE} defaultTitle={s.tab === 'wand' ? `Wand ${fmt(s.wall.width / 1000, 2)} × ${fmt(s.wall.height / 1000, 2)} m` : `${title} ${fmt((s.tab === 'terrasse' ? s.deck.length : s.room.length) / 1000, 2)} × ${fmt((s.tab === 'terrasse' ? s.deck.width : s.room.width) / 1000, 2)} m`} input={s} />}
     </>
   );
 }
