@@ -4,6 +4,7 @@
  * Bricht die Verbindung während des Sendens ab, ist der Auftrag „unklar“ – er wird NICHT von selbst wiederholt.
  */
 import { fromLatin1, parseQlStatus, qlFit, qlJob, qlLabel, qlModel, qlPlan, sameMedia, toBase64, type Bits } from './brotherQl';
+import { parsePtStatus, ptJob, ptLines, ptPlan, ptRotate, ptStatusRequest, ptTape, type Bits as PtBits } from './ptouch';
 import { dotsPerMm, rasterBits, rasterPng, type BitRaster, type Raster } from './raster';
 import { uid } from '../core/num';
 import { createStore, useStore } from '../store/storage';
@@ -37,6 +38,10 @@ export interface PrintApi {
 export const printApi = (): PrintApi | undefined => (window as unknown as { workshopDesktop?: { print?: PrintApi } }).workshopDesktop?.print;
 /** Rohdaten über einen seriellen Anschluss (klassisches Bluetooth als COM). Wird von der Oberfläche gesetzt, weil es den Browser braucht. */
 export type SerialSend = (portName: string, baud: number, data: string) => Promise<Res>;
+/** Binärdaten senden und danach optional Antwort lesen (Bluetooth als COM). */
+export type SerialExchange = (portName: string, baud: number, data: Uint8Array, readLen?: number, timeoutMs?: number) => Promise<Res & { bytes?: Uint8Array }>;
+let serialExchange: SerialExchange | null = null;
+export const setSerialExchange = (f: SerialExchange | null) => { serialExchange = f; };
 let serialSend: SerialSend | null = null;
 export const setSerialSend = (f: SerialSend | null) => { serialSend = f; };
 
@@ -65,6 +70,22 @@ export async function brotherData(docs: LabelDoc[], p: PrinterProfile, copies: n
   return { data: qlJob(pages, label, model, { redTape: p.redTape, copies }), pages: pages.length * copies };
 }
 
+/** Brother P-touch: Druckdaten (oder eine verständliche Absage, wenn Vorlage und Band nicht zusammenpassen). */
+export async function ptouchData(docs: LabelDoc[], p: PrinterProfile, copies: number): Promise<{ error: string } | { data: Uint8Array; labels: number }> {
+  const tape = ptTape(p.ptTape);
+  if (!tape) return { error: 'Im Druckerprofil fehlt die Bandbreite.' };
+  const labels: Uint8Array[][] = [];
+  for (const d of docs) {
+    const plan = ptPlan(d, tape);
+    if ('error' in plan) return plan;
+    let img: PtBits = { w: plan.drawW, h: plan.drawH, px: await bitRaster(d, plan.drawW, plan.drawH) };
+    if (plan.rotate) img = ptRotate(img);
+    const lines = ptLines(img, tape);
+    for (let c = 0; c < Math.max(1, Math.min(99, Math.round(copies))); c++) labels.push(lines);
+  }
+  return { data: ptJob(labels, tape), labels: labels.length };
+}
+
 /** Druckdaten eines Auftrags für einen Rohdaten-Drucker. Kopien zählt der Drucker selbst – es wird nichts mehrfach gesendet. */
 export function rawData(docs: LabelDoc[], p: PrinterProfile, copies: number): string {
   return langOf(p.adapter) === 'zpl' ? docs.map((d) => toZpl(d, p.dpi, copies)).join('\n') : docs.map((d) => toTspl(d, p.dpi, copies, p.media.gap)).join('');
@@ -73,7 +94,7 @@ export function jobNotes(docs: LabelDoc[], p: PrinterProfile): string[] {
   const lang = langOf(p.adapter), out = new Set<string>();
   for (const d of docs) for (const n of lang === 'zpl' ? zplNotes(d) : lang === 'tspl' ? tsplNotes(d) : []) out.add(n);
   const d = docs[0];
-  if (d && !p.adapter.startsWith('brother') && (Math.abs(d.w - p.media.w) > 0.5 || (!d.continuous && Math.abs(d.h - p.media.h) > 0.5))) out.add(`Die Vorlage ist ${d.w} × ${d.h} mm, im Drucker liegt laut Profil ${p.media.w} × ${p.media.h} mm.`);
+  if (d && !p.adapter.startsWith('brother') && !p.adapter.startsWith('ptouch') && (Math.abs(d.w - p.media.w) > 0.5 || (!d.continuous && Math.abs(d.h - p.media.h) > 0.5))) out.add(`Die Vorlage ist ${d.w} × ${d.h} mm, im Drucker liegt laut Profil ${p.media.w} × ${p.media.h} mm.`);
   return [...out];
 }
 
@@ -131,6 +152,26 @@ export async function execute(job: PrintJob, p: PrinterProfile, api: PrintApi | 
       if (bad) return { status: 'gestoert', message: `Daten übergeben, aber der Drucker meldet: ${bad.errors.join(', ') || 'Fehler'}. Am Drucker nachsehen, bevor erneut gedruckt wird.` };
       const doneCount = after.filter((x) => x.type === 1).length;
       return doneCount > 0 ? { status: 'bestaetigt', message: `Der Drucker meldet: ${doneCount >= built.pages ? 'Druck abgeschlossen' : `${doneCount} von ${built.pages} Etiketten gedruckt, der Rest läuft noch`}.` } : { status: 'uebergeben', message: `Daten übergeben. Der Drucker hat im Wartefenster keinen Abschluss gemeldet.${note}` };
+    }
+    case 'ptouch-win': case 'ptouch-serial': {
+      const tape = ptTape(p.ptTape);
+      if (!tape) return { status: 'fehler', message: 'Im Druckerprofil fehlt die Bandbreite. Es wurde nichts gesendet.' };
+      let built;
+      try { built = await ptouchData(job.docs, p, job.copies); } catch (e) { return { status: 'fehler', message: `Das Etikett ließ sich nicht als Bild erzeugen (${e instanceof Error ? e.message : e}). Es wurde nichts gesendet.` }; }
+      if ('error' in built) return { status: 'fehler', message: `${built.error} Es wurde nichts gesendet.` };
+      if (p.adapter === 'ptouch-win') { const r = await api.rawWin({ deviceName: p.deviceName, data: toBase64(built.data), b64: true }); return r.state === 'uebergeben' ? { status: 'uebergeben', message: 'An Windows übergeben (Rohdaten). Über USB meldet das Gerät nichts zurück – auch nicht, ob das Band passt.' } : fail(r); }
+      if (!serialExchange) return { status: 'fehler', message: 'Der serielle Anschluss ist hier nicht verfügbar.' };
+      // Bluetooth: erst fragen, was eingelegt ist – bei falschem Band oder Störung nicht senden
+      const q = await serialExchange(p.serial, p.baud, ptStatusRequest(), 32, 3000);
+      if (q.state === 'nicht-verbunden') return fail(q);
+      const st = q.bytes ? parsePtStatus(q.bytes) : null;
+      let note = '';
+      if (!st) note = ' Das Gerät hat vorab keinen Status gemeldet; das Band wurde nicht geprüft.';
+      else if (st.errors.length) return { status: 'fehler', message: `Das Gerät meldet: ${st.errors.join(', ')}. Es wurde nichts gesendet.` };
+      else if (st.width === 0) return { status: 'fehler', message: 'Im Gerät liegt kein Band. Es wurde nichts gesendet.' };
+      else if (st.width !== tape.statusWidth) return { status: 'fehler', message: `Im Gerät liegt ein ${st.tape?.name ?? `${st.width}-mm`}-Band, im Profil steht ${tape.name}. Es wurde nichts gesendet – Band wechseln oder im Druckerprofil „Band vom Gerät lesen“.` };
+      const r = await serialExchange(p.serial, p.baud, built.data);
+      return r.state === 'gesendet' ? { status: 'uebergeben', message: `Über Bluetooth übergeben (${built.labels} Etikett${built.labels === 1 ? '' : 'en'}).${note}` } : fail(r);
     }
     case 'zpl-win': case 'tspl-win': { const r = await api.rawWin({ deviceName: p.deviceName, data: rawData(job.docs, p, job.copies) }); return r.state === 'uebergeben' ? { status: 'uebergeben', message: 'An Windows übergeben (Rohdaten).' } : fail(r); }
     case 'zpl-serial': case 'tspl-serial': { if (!serialSend) return { status: 'fehler', message: 'Der serielle Anschluss ist hier nicht verfügbar.' }; const r = await serialSend(p.serial, p.baud, rawData(job.docs, p, job.copies)); return r.state === 'gesendet' ? { status: 'uebergeben', message: 'Daten über den COM-Anschluss übergeben.' } : fail(r); }

@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { setSerialSend, useJobs } from '../print/queue';
-import { serialSend } from '../print/serialSend';
+import { setSerialExchange, setSerialSend, useJobs } from '../print/queue';
+import { serialExchange, serialSend } from '../print/serialSend';
 import { Card, PageHeader, Tabs } from '../ui/components';
 import { LabelEditor } from './print/LabelEditor';
 import { PrintJobs } from './print/PrintJobs';
@@ -16,7 +16,7 @@ export default function PrintPage() {
   const [params, setParams] = useSearchParams();
   const r = params.get('reiter') as Tab, tab: Tab = TABS.includes(r) ? r : 'drucken';
   const open = useJobs().filter((j) => j.status === 'wartend' || j.status === 'laeuft' || j.status === 'unklar' || j.status === 'gestoert').length;
-  useEffect(() => { setSerialSend(serialSend); }, []);
+  useEffect(() => { setSerialSend(serialSend); setSerialExchange(serialExchange); }, []);
   return (
     <>
       <PageHeader moduleId="drucken" title="Drucken & Etiketten" subtitle="Etiketten für Geräte, Lager, Räume und Elektro – auf jedem eingerichteten Drucker" />

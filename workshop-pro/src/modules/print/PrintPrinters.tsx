@@ -6,6 +6,8 @@ import { ADAPTERS, adapterOf, emptyProfile, isRaw, profileError, removeProfile, 
 import { enqueue, makeidLabels, printApi } from '../../print/queue';
 import { resolve } from '../../print/model';
 import { fromLatin1, labelFromStatus, labelsFor, parseQlStatus, QL_DPI, QL_MODELS, qlLabel, qlModel } from '../../print/brotherQl';
+import { parsePtStatus, PT_MODELS, PT_TAPES, ptStatusRequest } from '../../print/ptouch';
+import { serialExchange } from '../../print/serialSend';
 import { parseHostStatus } from '../../print/zpl';
 import { Card, Field, Notice, NumInput } from '../../ui/components';
 
@@ -42,6 +44,17 @@ function ProfileForm({ initial, win, onDone }: { initial: PrinterProfile; win: W
     else if (!l) setRollMsg(`Der Drucker meldet ${st.mediaW} mm${st.media === 'gestanzt' ? ` × ${st.mediaLen} mm` : ' endlos'} – diese Rolle steht nicht in der Liste.`);
     else { setRoll(l.id); setRollMsg(`Erkannt: ${l.name}.${st.errors.length ? ` Der Drucker meldet außerdem: ${st.errors.join(', ')}.` : ''}`); }
   };
+  const readTape = async () => {
+    setRollMsg('Frage Gerät …');
+    const r = await serialExchange(p.serial.trim(), p.baud, ptStatusRequest(), 32, 3000).catch(() => undefined);
+    const st = r?.bytes ? parsePtStatus(r.bytes) : null;
+    if (!r || r.state === 'nicht-verbunden') { setRollMsg(`Gerät nicht erreichbar${r?.error ? ` – ${r.error}` : ''}.`); return; }
+    if (!st) { setRollMsg('Das Gerät hat keinen P-touch-Status gemeldet. Stimmt der COM-Anschluss?'); return; }
+    if (!st.width) { setRollMsg('Im Gerät liegt kein Band.'); return; }
+    if (!st.tape) { setRollMsg(`Das Gerät meldet ein ${st.width}-mm-Band – das kennt FacilityOS nicht.`); return; }
+    setP({ ...p, ptTape: st.tape.mm, dpi: 180, model: PT_MODELS.includes(p.model as never) ? p.model : PT_MODELS[0], media: { ...p.media, w: 60, h: st.tape.mm, continuous: true, gap: 0 } });
+    setRollMsg(`Erkannt: ${st.tape.name}-Band.${st.errors.length ? ` Das Gerät meldet außerdem: ${st.errors.join(', ')}.` : ''}`);
+  };
   const save = () => { const e = profileError(p); if (e) { setErr(e); return; } saveProfile({ ...p, name: p.name.trim(), host: p.host.trim(), serial: p.serial.trim() }); onDone(); };
   return (
     <Card title={initial.name ? `${initial.name} bearbeiten` : 'Drucker einrichten'}>
@@ -54,12 +67,17 @@ function ProfileForm({ initial, win, onDone }: { initial: PrinterProfile; win: W
           <Field label="Eingelegte Rolle" help="DK-Rolle: Breite, bei gestanzten Etiketten auch die Länge"><select aria-label="Eingelegte Rolle" value={p.qlLabel} onChange={(e) => setRoll(e.target.value)}><option value="">– wählen –</option>{(qlModel(p.model) ? labelsFor(qlModel(p.model)!) : []).map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select></Field>
           {qlModel(p.model)?.twoColor && <Field label="Rollenart"><label className="check"><input type="checkbox" checked={p.redTape} onChange={(e) => up({ redTape: e.target.checked })} /> Schwarz/Rot-Rolle (DK-22251) – gedruckt wird nur Schwarz</label></Field>}
         </>}
+        {a.needs.includes('ptouch') && <>
+          <Field label="P-touch-Modell"><select aria-label="P-touch-Modell" value={PT_MODELS.includes(p.model as never) ? p.model : PT_MODELS[0]} onChange={(e) => up({ model: e.target.value, dpi: 180 })}>{PT_MODELS.map((m) => <option key={m} value={m}>{m}</option>)}</select></Field>
+          <Field label="Eingelegtes Band (TZe)" help="Breite steht auf der Kassette"><select aria-label="Eingelegtes Band" value={p.ptTape} onChange={(e) => { const mm = Number(e.target.value); setP({ ...p, ptTape: mm, dpi: 180, model: PT_MODELS.includes(p.model as never) ? p.model : PT_MODELS[0], media: { ...p.media, w: 60, h: mm, continuous: true, gap: 0 } }); }}>{PT_TAPES.map((t) => <option key={t.mm} value={t.mm}>{t.name}</option>)}</select></Field>
+        </>}
         {a.needs.includes('makeid') && <Field label="Druckername laut MakeID-Dienst" help="Wird beim Übernehmen vom Dienst eingetragen"><input type="text" aria-label="Druckername laut MakeID-Dienst" value={p.deviceName} onChange={(e) => up({ deviceName: e.target.value })} /></Field>}
         {a.needs.includes('host') && <><Field label="Netzwerkadresse (IP)"><input type="text" inputMode="decimal" aria-label="Netzwerkadresse" placeholder="192.168.178.40" value={p.host} onChange={(e) => up({ host: e.target.value })} /></Field><Field label="Anschluss (Port)" help="Üblich: 9100"><NumInput ariaLabel="Port" value={p.port} onChange={(v) => up({ port: Math.round(v) })} /></Field></>}
         {a.needs.includes('serial') && <><Field label="COM-Anschluss" help="Steht in Windows unter Bluetooth › Weitere Einstellungen › COM-Anschlüsse (ausgehend)"><input type="text" aria-label="COM-Anschluss" placeholder="COM5" value={p.serial} onChange={(e) => up({ serial: e.target.value })} /></Field><Field label="Baudrate"><NumInput ariaLabel="Baudrate" value={p.baud} onChange={(v) => up({ baud: Math.round(v) })} /></Field></>}
-        {isRaw(p.adapter) && !a.needs.includes('brother') && <Field label="Druckauflösung" help="Steht auf dem Typenschild oder im Datenblatt"><select aria-label="Druckauflösung" value={p.dpi} onChange={(e) => up({ dpi: Number(e.target.value) })}>{[...new Set([203, 300, 600, p.dpi])].sort((x, y) => x - y).map((d) => <option key={d} value={d}>{d} dpi</option>)}</select></Field>}
+        {isRaw(p.adapter) && !a.needs.includes('brother') && !a.needs.includes('ptouch') && <Field label="Druckauflösung" help="Steht auf dem Typenschild oder im Datenblatt"><select aria-label="Druckauflösung" value={p.dpi} onChange={(e) => up({ dpi: Number(e.target.value) })}>{[...new Set([203, 300, 600, p.dpi])].sort((x, y) => x - y).map((d) => <option key={d} value={d}>{d} dpi</option>)}</select></Field>}
         <Field label="Hersteller (Angabe)"><input type="text" aria-label="Hersteller" value={p.vendor} onChange={(e) => up({ vendor: e.target.value })} /></Field>
       </div>
+      {p.adapter === 'ptouch-serial' && <p className="row-actions"><button type="button" className="btn small" data-read-tape disabled={!p.serial.trim()} onClick={() => void readTape()}><RefreshCw size={15} /> Band vom Gerät lesen</button>{roll && <span className="small" data-roll-msg>{roll}</span>}</p>}
       {p.adapter === 'brother-tcp' && <p className="row-actions"><button type="button" className="btn small" data-read-roll disabled={!qlModel(p.model) || !p.host.trim() || !printApi()?.ask} onClick={() => void readRoll()}><RefreshCw size={15} /> Rolle vom Drucker lesen</button>{roll && <span className="small" data-roll-msg>{roll}</span>}</p>}
       <p className="small muted">{a.text} <em>Prüfstand: {a.verified}</em></p>
       <h3 className="sub-h">Eingelegtes Material</h3>
@@ -181,7 +199,7 @@ export function PrintPrinters() {
         {!api ? <Notice kind="warn">Die Druckerliste gibt es nur im Windows-Programm. Im Browser bleibt der Weg über den Druckdialog des Browsers.</Notice> : win.length === 0 ? <p className="muted">Windows meldet keinen Drucker.</p> : (
           <ul className="plain-list" data-win-printers>{win.map((w) => (
             <li key={w.name}><span className="print-info"><strong>{w.displayName || w.name}</strong>{w.isDefault && <span className="badge">Windows-Standard</span>}{known(w) && <span className="badge good">eingerichtet</span>}<br /><span className="small muted">{w.driver || 'Treiber unbekannt'}{w.vendor ? ` · vermutlich ${w.vendor} (aus dem Namen geschlossen)` : ''}</span></span>
-              <button type="button" className="btn small" onClick={() => setEdit(emptyProfile({ name: w.displayName || w.name, deviceName: w.name, vendor: w.vendor ?? '', adapter: 'windows' }))}>Übernehmen</button>{w.adapter === 'brother' && <button type="button" className="btn small" data-win-brother title="Direkte Ansteuerung statt Treiber" onClick={() => setEdit(emptyProfile({ name: `${w.displayName || w.name} (direkt)`, deviceName: w.name, vendor: 'Brother', adapter: 'brother-win', dpi: QL_DPI, model: QL_MODELS.find((m) => (w.name + ' ' + (w.driver ?? '')).toUpperCase().includes(m.id))?.id ?? '' }))}>Direkt (Brother QL)</button>}</li>
+              <button type="button" className="btn small" onClick={() => setEdit(emptyProfile({ name: w.displayName || w.name, deviceName: w.name, vendor: w.vendor ?? '', adapter: 'windows' }))}>Übernehmen</button>{/PT-E(560|310)BT/i.test(`${w.name} ${w.driver ?? ''}`) && <button type="button" className="btn small" data-win-ptouch title="Direkte Ansteuerung statt Treiber" onClick={() => setEdit(emptyProfile({ name: `${w.displayName || w.name} (direkt)`, deviceName: w.name, vendor: 'Brother', adapter: 'ptouch-win', dpi: 180, model: /E310/i.test(w.name) ? 'PT-E310BT' : 'PT-E560BT', ptTape: 12, media: { w: 60, h: 12, continuous: true, gap: 0, material: '', ribbon: '' } }))}>Direkt (P-touch)</button>}{w.adapter === 'brother' && <button type="button" className="btn small" data-win-brother title="Direkte Ansteuerung statt Treiber" onClick={() => setEdit(emptyProfile({ name: `${w.displayName || w.name} (direkt)`, deviceName: w.name, vendor: 'Brother', adapter: 'brother-win', dpi: QL_DPI, model: QL_MODELS.find((m) => (w.name + ' ' + (w.driver ?? '')).toUpperCase().includes(m.id))?.id ?? '' }))}>Direkt (Brother QL)</button>}</li>
           ))}</ul>
         )}
         <p className="small muted">USB-, WLAN- und Bluetooth-Drucker erscheinen hier, sobald Windows sie mit Treiber eingerichtet hat. Übernommen wird zunächst immer der Treiberweg; bei Zebra- oder TSC-Druckern lässt sich in der Bearbeitung auf die direkte Ansteuerung umstellen.</p>

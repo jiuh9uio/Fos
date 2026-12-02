@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.122.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.123.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -686,3 +686,13 @@ Schrauben-Etiketten bleiben, wo sie sind (eigene Bogenlogik) und sind vom Druckm
 
 - Auf dem Gerät läuft der MakeID-Druckdienst (x86-Laufzeit selbst nachinstalliert). Mitgelieferter Installer und Microsoft-Laufzeit sind deshalb wieder aus der Exe entfernt (rund 60 MB kleiner).
 - Der Einrichtungsbereich erscheint nur, wenn die Installer enthalten sind – er ist damit ausgeblendet. Code und `scripts/fetch-makeid-server.mjs` bleiben für später; zum Wiedereinschalten `dist:win` und `extraResources` ergänzen.
+
+## 0.123.0 – Brother P-touch PT-E560BT (orange, L-BOXX) direkt
+
+- Gerät: Brother P-touch PT-E560BT (Set mit L-BOXX 136, orange/schwarz), TZe-Bänder 3,5–24 mm; PT-E310BT gleich angebunden.
+- Quelle: Brothers Entwicklerseiten sind von der Arbeitsumgebung aus nicht erreichbar. Befehlsfolge und Werte stammen aus dem offenen Linux-Werkzeug ptouch-print (Geräteliste: USB 04F9:2203, 128 Punkte, 180 dpi, Kennzeichen P700_INIT, USE_INFO_CMD, D460BT_MAGIC, ohne PackBits) und der Rasterreferenz der PT-Reihe (Status 32 Byte) – neu umgesetzt in `print/ptouch.ts`, kein Code übernommen.
+- Ablauf: 100 × 00, ESC @ · je Etikett ESC i a 01 · ESC i z 00 00 Breite 00 Zeilen(4) 02 00 · ESC i d 01 00 4D 00 · Zeilen 47 10 00 + 16 Byte · 1A.
+- Druckwege: `ptouch-win` (USB über Windows-Spooler, RAW, ohne Rückmeldung) und `ptouch-serial` (Bluetooth als COM-Anschluss; vorher Statusabfrage: Band und Störungen, Druck nur bei passendem Band; „Band vom Gerät lesen“). Serielle Antwort lesen: `serialExchange`.
+- Vorlagen „P-touch-Band“: 24 mm zwei Zeilen, 12 mm eine Zeile, 9 mm Stromkreis – Inhalte im bedruckbaren Mittelstreifen (24 mm: rund 18 mm).
+- Nur App-Dateien geändert → per Update-Paket einspielbar.
+- Nicht erprobt am Gerät; ob es sich als COM-Anschluss koppeln lässt, ist offen. Nicht enthalten: Halbschnitt, Kettendruck, Bluetooth LE.

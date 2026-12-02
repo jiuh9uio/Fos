@@ -2,8 +2,9 @@
 import { uid } from '../core/num';
 import { createStore, useStore } from '../store/storage';
 import { qlLabel, qlModel } from './brotherQl';
+import { ptTape } from './ptouch';
 
-export type AdapterId = 'windows' | 'pdf' | 'zpl-tcp' | 'tspl-tcp' | 'zpl-win' | 'tspl-win' | 'zpl-serial' | 'tspl-serial' | 'makeid' | 'brother-tcp' | 'brother-win';
+export type AdapterId = 'windows' | 'pdf' | 'zpl-tcp' | 'tspl-tcp' | 'zpl-win' | 'tspl-win' | 'zpl-serial' | 'tspl-serial' | 'makeid' | 'brother-tcp' | 'brother-win' | 'ptouch-win' | 'ptouch-serial';
 export type DocKind = 'etikett' | 'dokument' | 'plan';
 export interface Media { w: number; h: number; continuous: boolean; gap: number; material: string; ribbon: string }
 export interface PrinterProfile {
@@ -13,10 +14,11 @@ export interface PrinterProfile {
   /** Bluetooth/seriell: Teil des Anschlussnamens, z. B. „COM5“ */ serial: string; baud: number;
   /** MakeID-Dienst: Kennzeichen „über Windows-Treiber“ (1) oder direkt über USB (0), so wie der Dienst es meldet */ hasDrive: string;
   /** Brother QL: Modell (z. B. „QL-820NWB“), eingelegte Rolle (Kennung aus der Rollenliste), Schwarz/Rot-Rolle */ model: string; qlLabel: string; redTape: boolean;
+  /** Brother P-touch: eingelegte Bandbreite in mm (TZe) */ ptTape: number;
   /** Druckauflösung in dpi (für ZPL/TSPL maßgeblich) */ dpi: number;
   /** eingelegtes Material – von Hand gepflegt, solange der Drucker es nicht selbst meldet */ media: Media;
 }
-export const ADAPTERS: { id: AdapterId; label: string; text: string; needs: ('deviceName' | 'host' | 'serial' | 'makeid' | 'brother')[]; native: boolean; verified: string }[] = [
+export const ADAPTERS: { id: AdapterId; label: string; text: string; needs: ('deviceName' | 'host' | 'serial' | 'makeid' | 'brother' | 'ptouch')[]; native: boolean; verified: string }[] = [
   { id: 'windows', label: 'Windows-Druckertreiber', text: 'Jeder in Windows eingerichtete Drucker: A4/A3, Etikettendrucker, virtuelle Drucker. Druckt das Etikett als Grafik in Originalgröße.', needs: ['deviceName'], native: false, verified: 'Druckweg von Chromium/Windows; Bildschirmvorschau und PDF geprüft, an Hardware noch nicht.' },
   { id: 'pdf', label: 'PDF-Datei', text: 'Speichert das Etikett oder Dokument als PDF in Originalgröße.', needs: [], native: false, verified: 'Im Programm geprüft.' },
   { id: 'zpl-tcp', label: 'Zebra ZPL – Netzwerk (LAN/WLAN)', text: 'Sendet ZPL direkt an den Drucker (üblich Anschluss 9100) und fragt danach den Druckerstatus ab.', needs: ['host'], native: true, verified: 'Befehle laut ZPL-II-Handbuch; gegen nachgebauten Drucker geprüft, an Hardware noch nicht.' },
@@ -28,6 +30,8 @@ export const ADAPTERS: { id: AdapterId; label: string; text: string; needs: ('de
   { id: 'makeid', label: 'MakeID – über den MakeID-Druckdienst (USB)', text: 'Nutzt den offiziellen Druckdienst von MakeID („label-print-server“ aus dem MakeID-SDK), der auf diesem Rechner laufen muss. Das Etikett wird hier als Bild erzeugt und dem Dienst übergeben.', needs: ['makeid'], native: true, verified: 'Anfragen laut SDK-Quelltext v2.0.9; gegen nachgebauten Dienst geprüft, mit echtem Dienst und Drucker noch nicht.' },
   { id: 'brother-tcp', label: 'Brother QL – Netzwerk (LAN/WLAN)', text: 'Sendet das Etikett als Rasterbild direkt an einen Brother QL (Anschluss 9100). Fragt vorher die eingelegte Rolle ab und druckt nur, wenn sie passt.', needs: ['host', 'brother'], native: true, verified: 'Befehle laut Brothers Raster-Befehlsreferenz (QL-Reihe), Rollenmaße wie im Projekt brother_ql; gegen nachgebauten Drucker geprüft, an Hardware noch nicht.' },
   { id: 'brother-win', label: 'Brother QL – über Windows (USB)', text: 'Sendet dieselben Rasterdaten als Rohdaten an den in Windows eingerichteten Brother QL. Auf diesem Weg kommt keine Rückmeldung vom Drucker – die Rolle wird von Hand gewählt.', needs: ['deviceName', 'brother'], native: true, verified: 'Wie oben; Spooler-Weg unter Windows noch nicht ausgeführt.' },
+  { id: 'ptouch-win', label: 'Brother P-touch (PT-E560BT, PT-E310BT) – über Windows (USB)', text: 'Für das orange P-touch-Gerät aus der L-BOXX: Sendet das Etikett als Rasterbild an den in Windows eingerichteten Drucker (Brother-Treiber installiert, per USB verbunden). Über USB meldet das Gerät nichts zurück – die Bandbreite wird von Hand gewählt.', needs: ['deviceName', 'ptouch'], native: true, verified: 'Befehlsfolge wie im offenen Werkzeug ptouch-print (dort für PT-E560BT geführt); an diesem Gerät noch nicht erprobt.' },
+  { id: 'ptouch-serial', label: 'Brother P-touch (PT-E560BT, PT-E310BT) – Bluetooth (COM)', text: 'Gerät in Windows per Bluetooth koppeln; den dabei angelegten COM-Anschluss hier eintragen. Auf diesem Weg kann FacilityOS das eingelegte Band und Störungen abfragen.', needs: ['serial', 'ptouch'], native: true, verified: 'Wie oben; ob das Gerät sich als COM-Anschluss koppeln lässt, ist nicht geprüft.' },
 ];
 export const adapterOf = (id: AdapterId) => ADAPTERS.find((a) => a.id === id) ?? ADAPTERS[0];
 export const isRaw = (a: AdapterId) => a !== 'windows' && a !== 'pdf';
@@ -35,7 +39,7 @@ export const langOf = (a: AdapterId): 'zpl' | 'tspl' | null => (a.startsWith('zp
 
 export interface PrinterDb { profiles: PrinterProfile[]; defaults: Partial<Record<DocKind, string>> }
 const MEDIA: Media = { w: 62, h: 29, continuous: false, gap: 2, material: '', ribbon: '' };
-export const emptyProfile = (p: Partial<PrinterProfile> = {}): PrinterProfile => ({ id: uid('dr'), name: '', adapter: 'windows', vendor: '', deviceName: '', host: '', port: 9100, serial: '', baud: 9600, hasDrive: '', model: '', qlLabel: '', redTape: false, dpi: 203, ...p, media: { ...MEDIA, ...(p.media ?? {}) } });
+export const emptyProfile = (p: Partial<PrinterProfile> = {}): PrinterProfile => ({ id: uid('dr'), name: '', adapter: 'windows', vendor: '', deviceName: '', host: '', port: 9100, serial: '', baud: 9600, hasDrive: '', model: '', qlLabel: '', redTape: false, ptTape: 12, dpi: 203, ...p, media: { ...MEDIA, ...(p.media ?? {}) } });
 export const printerStore = createStore<PrinterDb>('wp.printers', { profiles: [], defaults: {} }, (raw) => {
   const r = (raw ?? {}) as Partial<PrinterDb>;
   const profiles = Array.isArray(r.profiles) ? r.profiles.filter((p) => p && typeof p.id === 'string').map((p) => emptyProfile(p)) : [];
@@ -59,6 +63,7 @@ export function profileError(p: PrinterProfile): string | null {
   if (a.needs.includes('deviceName') && !p.deviceName) return 'Bitte den Windows-Drucker auswählen.';
   if (a.needs.includes('makeid') && !p.deviceName.trim()) return 'Bitte den Drucker vom MakeID-Dienst übernehmen (Drucker › MakeID-Dienst abfragen).';
   if (a.needs.includes('brother') && (!qlModel(p.model) || !qlLabel(p.qlLabel))) return 'Bitte Brother-Modell und eingelegte Rolle wählen.';
+  if (a.needs.includes('ptouch') && !ptTape(p.ptTape)) return 'Bitte die eingelegte Bandbreite wählen.';
   if (a.needs.includes('host') && !/^\d{1,3}(\.\d{1,3}){3}$/.test(p.host.trim())) return 'Bitte die Netzwerkadresse des Druckers eintragen, z. B. 192.168.178.40.';
   if (a.needs.includes('serial') && !p.serial.trim()) return 'Bitte den COM-Anschluss eintragen, z. B. COM5.';
   if (isRaw(p.adapter) && !(p.dpi >= 100 && p.dpi <= 1200)) return 'Bitte die Druckauflösung eintragen (üblich 203, 300 oder 600 dpi).';

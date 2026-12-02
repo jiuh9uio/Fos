@@ -32,6 +32,10 @@ export const BUILTIN: LabelTemplate[] = [
   mk('stromkreis', 'Stromkreiskennzeichnung', 'Elektro', 'stromkreis', 50, 12, [T(1.5, 1.2, 10, '{{name}}', { bold: true, w: 47 }), T(1.5, 6.5, 8, '{{schutz}} · {{rcd}} · {{querschnitt}}', { w: 47 })], undefined, true),
   mk('sicherung', 'Sicherungsbeschriftung (Reiheneinbau 18 mm)', 'Elektro', 'stromkreis', 18, 10, [T(0.8, 1, 6.5, '{{name}}', { bold: true, w: 16.4, align: 'center' }), T(0.8, 5.2, 6, '{{schutz}}', { w: 16.4, align: 'center' })], 'Breite 18 mm = eine Teilungseinheit. Bei breiteren Geräten das Etikett im Editor anpassen.', true),
   mk('kabel', 'Kabelkennzeichnung (Fahne)', 'Elektro', 'frei', 60, 12, [T(2, 1.5, 9, '{{text}}', { bold: true, w: 26 }), T(2, 6.5, 7, '{{zeile2}}', { w: 26 }), LINE(30, 0.5, 0.25), T(32, 1.5, 9, '{{text}}', { bold: true, w: 26 }), T(32, 6.5, 7, '{{zeile2}}', { w: 26 })], 'Beide Hälften tragen denselben Text – um das Kabel legen und zusammenkleben.', true),
+  // Brother P-touch (TZe-Band): quer zum Band ist nur der mittlere Streifen bedruckbar (24 mm: rund 18 mm, 12 mm: rund 10,7 mm)
+  mk('pt24', 'P-touch-Band 24 mm: zwei Zeilen', 'P-touch-Band', 'frei', 80, 24, [T(3, 3.5, 22, '{{text}}', { bold: true, w: 74 }), T(3, 13.5, 16, '{{zeile2}}', { w: 74 })], 'Für 24-mm-TZe-Band. Bedruckbar ist der mittlere Streifen von rund 18 mm.', true),
+  mk('pt12', 'P-touch-Band 12 mm: eine Zeile', 'P-touch-Band', 'frei', 60, 12, [T(2, 1.3, 22, '{{text}}', { bold: true, w: 56 })], 'Für 12-mm-TZe-Band. Bedruckbar ist der mittlere Streifen von rund 10,7 mm.', true),
+  mk('pt9-stromkreis', 'P-touch-Band 9 mm: Stromkreis', 'P-touch-Band', 'stromkreis', 40, 9, [T(1.5, 1.1, 16, '{{name}}', { bold: true, w: 37 })], 'Für 9-mm-TZe-Band, z. B. an Klemmen und Leitungen.', true),
   mk('laufnummer', 'Fortlaufende Nummer', 'Allgemein', 'frei', 40, 12, [T(2, 2, 8, '{{text}}'), T(2, 5.5, 13, '{{nr:4}}', { bold: true })]),
   mk('frei', 'Freies Etikett (drei Zeilen)', 'Allgemein', 'frei', 62, 29, [T(2, 2.5, 14, '{{text}}', { bold: true, w: 58 }), T(2, 11, 10, '{{zeile2}}', { w: 58 }), T(2, 18, 9, '{{zeile3}}', { w: 58 })]),
 ];
