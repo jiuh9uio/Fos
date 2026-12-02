@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.139.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.140.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -963,4 +963,15 @@ Unter **Boden & Terrasse** gibt es den neuen Reiter **„Wand: Fliesen & Paneele
 - **Werkzeuge:** Akku/Ladegerät am Wort in der Bezeichnung erkannt (Akku mit V/Ah aus dem Text), „Akku-…“ = Elektrowerkzeug mit Akku, sonst „Sonstiges“. Optional ein Akku-System für alle Akku-Teile der Liste.
 - **Doppelte:** gleiche Seriennummer beim gleichen Hersteller (im Inventar oder weiter oben in der Liste) wird übersprungen; bestehende Einträge werden nie überschrieben.
 - Code: `src/core/tableFile.ts`, `src/calc/inventoryImport.ts`, `src/modules/inventory/ImportList.tsx`. Test: `src/test/inventar-import.test.tsx` (12 Tests, mit einer echten, per openpyxl erzeugten `.xlsx` in `src/test/fixtures`).
+- **Update:** Nur App-Dateien geändert, daher per Update-Paket einspielbar.
+
+## 0.140.0 – Scanner nimmt die Rückkamera
+
+- `facingMode: 'environment'` war nur ein Wunsch; Windows-Tablets und manche Handys öffneten trotzdem die Selfie-Kamera. Neu (`src/ui/cameraPick.ts`):
+  1. gemerkte Kamera des Nutzers (falls noch vorhanden),
+  2. strenge Anfrage `facingMode: { exact: 'environment' }`,
+  3. sonst normale Anfrage und Prüfung des gelieferten Bildes; ist es nicht die Rückkamera, Umschalten auf die Kamera, deren Name auf eine Rückkamera hinweist (z. B. „Microsoft Camera Rear“, „facing back“, „Back Camera“, „Rückkamera“).
+- Im Scan-Fenster: Name der aktiven Kamera, Knopf **„Andere Kamera“** (bei mehreren Kameras, Wahl wird gemerkt) und ein Hinweis, wenn es wohl die Kamera auf der Bildschirmseite ist.
+- Laptop mit nur einer Webcam: wird wie bisher benutzt.
+- Test: `src/test/scan-kamera.test.ts` (5 Tests mit nachgebildeten Geräten); im Browser mit Chromium-Testkamera geprüft. Auf einem echten Tablet/Handy **nicht getestet**.
 - **Update:** Nur App-Dateien geändert, daher per Update-Paket einspielbar.

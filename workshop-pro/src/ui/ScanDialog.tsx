@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Camera, CameraOff, Minus, Plus, ScanLine, X } from 'lucide-react';
+import { Camera, CameraOff, Minus, Plus, ScanLine, SwitchCamera, X } from 'lucide-react';
+import { listCameras, looksFront, openScanCamera, rankCameras, saveCamera, savedCamera, type CamInfo } from './cameraPick';
 import { resolveScan, type ScanHit } from '../store/ident';
 import { book, stockStore } from '../store/stock';
 import { Notice, NumInput } from './components';
@@ -62,18 +63,24 @@ export function ScanDialog({ initial = '', onClose }: { initial?: string; onClos
   );
 }
 
-/** Kamera-Erkennung mit jsQR (QR-Codes). Läuft nur, solange sie sichtbar ist; etwa 6 Bilder je Sekunde. */
+/** Kamera-Erkennung mit jsQR (QR-Codes). Läuft nur, solange sie sichtbar ist; etwa 6 Bilder je Sekunde. Nimmt die Rückkamera, nicht die Selfie-Kamera. */
 function CameraScan({ onCode, onError }: { onCode: (c: string) => void; onError: (m: string) => void }) {
   const video = useRef<HTMLVideoElement>(null), cb = useRef({ onCode, onError });
   cb.current = { onCode, onError };
+  const [choice, setChoice] = useState(savedCamera);
+  const [cams, setCams] = useState<CamInfo[]>([]);
+  const [current, setCurrent] = useState<{ id: string; label: string; front: boolean } | null>(null);
   useEffect(() => {
     const onCode = (c: string) => cb.current.onCode(c), onError = (m: string) => cb.current.onError(m);
     let stream: MediaStream | null = null, timer = 0, stop = false;
     (async () => {
       if (!navigator.mediaDevices?.getUserMedia) { onError('Dieses Gerät bietet keinen Kamerazugriff.'); return; }
-      try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 } } }); }
+      try { stream = await openScanCamera(choice); }
       catch { onError('Kamera nicht verfügbar oder Zugriff verweigert.'); return; }
       if (stop) { stream.getTracks().forEach((t) => t.stop()); return; }
+      const track = stream.getVideoTracks()[0], set = track?.getSettings?.() ?? {};
+      setCurrent({ id: set.deviceId ?? '', label: track?.label ?? '', front: set.facingMode === 'user' || (set.facingMode !== 'environment' && looksFront(track?.label ?? '')) });
+      void listCameras().then((l) => { if (!stop) setCams(rankCameras(l)); }).catch(() => undefined);
       const v = video.current!; v.srcObject = stream; await v.play().catch(() => {});
       const { default: jsQR } = await import('jsqr');
       const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true })!;
@@ -90,8 +97,26 @@ function CameraScan({ onCode, onError }: { onCode: (c: string) => void; onError:
       tick();
     })();
     return () => { stop = true; clearTimeout(timer); stream?.getTracks().forEach((t) => t.stop()); };
-  }, []);
-  return <div className="scan-cam"><video ref={video} muted playsInline aria-label="Kamerabild" /></div>;
+  }, [choice]);
+  const next = () => {
+    if (cams.length < 2) return;
+    const i = cams.findIndex((c) => c.deviceId === current?.id);
+    const n = cams[(i + 1) % cams.length];
+    saveCamera(n.deviceId);
+    setChoice(n.deviceId);
+  };
+  return (
+    <div className="scan-cam">
+      <video ref={video} muted playsInline aria-label="Kamerabild" />
+      {current && (
+        <p className="small row-actions" data-scan-cam-info>
+          <span className="muted">Kamera: {current.label || 'unbenannt'}</span>
+          {cams.length > 1 && <button type="button" className="btn small" data-scan-switch onClick={next}><SwitchCamera size={14} /> Andere Kamera</button>}
+        </p>
+      )}
+      {current?.front && cams.length > 1 && <Notice kind="warn">Das ist wohl die Kamera auf der Bildschirmseite. Mit „Andere Kamera“ auf die Rückkamera wechseln – die Wahl wird gemerkt.</Notice>}
+    </div>
+  );
 }
 
 /**
