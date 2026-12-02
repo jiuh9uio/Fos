@@ -4,7 +4,8 @@ import { MemoryRouter } from 'react-router-dom';
 import PrintPage from '../modules/PrintPage';
 import { checkOnline, fitFor, needText, printable } from '../print/compat';
 import { BAND_MAX, BAND_MIN, fitBandLength, LIBRARY, libraryTemplate, squeezeOf } from '../print/library';
-import { outside, resolve } from '../print/model';
+import { fieldsOf, outside, resolve } from '../print/model';
+import { exampleData, hintExample, hintLabel, withExamples } from '../print/examples';
 import { emptyProfile, printerStore } from '../print/printers';
 import { jobStore } from '../print/queue';
 
@@ -75,38 +76,65 @@ describe('Bibliothek – welches Material, welcher Drucker', () => {
 
 describe('Bibliothek – Oberfläche', () => {
   const open = () => render(<MemoryRouter initialEntries={['/drucken?reiter=bibliothek']}><PrintPage /></MemoryRouter>);
-  it('ohne Drucker: Hinweis, Drucken ist ausgegraut', () => {
+  const edit = (v: ReturnType<typeof open>, id: string) => { fireEvent.click(v.container.querySelector(`[data-lib="${id}"] [data-lib-edit]`)!); return () => v.container.querySelector('[data-lib-editor]')!; };
+  const search = (v: ReturnType<typeof open>) => fireEvent.change(v.getByLabelText('Bibliothek durchsuchen'), { target: { value: 'Schrauben, Muttern' } });
+  it('Karten zeigen Beispiele statt Platzhalter; ohne Drucker ist Drucken ausgegraut mit Begründung', () => {
     const v = open();
     expect(v.getByText(/Noch kein Drucker eingerichtet/)).toBeTruthy();
-    const btns = v.container.querySelectorAll('[data-lib-print]');
-    expect(btns.length).toBe(24);
-    btns.forEach((b) => expect((b as HTMLButtonElement).disabled).toBe(true));
+    const previews = [...v.container.querySelectorAll('[data-lib-grid] [data-label-preview]')];
+    expect(previews.length).toBe(24);
+    for (const p of previews) expect(p.textContent).not.toContain('{{');
+    expect(v.container.querySelectorAll('[data-lib-grid] [data-lib-edit]').length).toBe(24);
+    search(v);
+    const ed = edit(v, 'lib-schraube-band12');
+    expect(ed().querySelector('[data-lib-example]')).toBeTruthy();
+    expect(ed().querySelector('[data-label-preview]')!.textContent).toContain('M6 × 20');
+    expect((ed().querySelector('[data-lib-print]') as HTMLButtonElement).disabled).toBe(true);
+    expect(ed().querySelector('[data-lib-why]')!.textContent).toContain('Tippe zuerst');
+    fireEvent.change(v.getByLabelText('Text'), { target: { value: 'M8' } });
+    expect(ed().querySelector('[data-lib-why]')!.textContent).toContain('Richte zuerst einen Drucker ein');
   });
-  it('P-touch mit 12-mm-Band verbunden: passende Band-Vorlage grün und druckbar, 24 mm ausgegraut', async () => {
+  it('P-touch mit 12-mm-Band verbunden: 12 mm druckbar, bei 24 mm sagt es, was fehlt', async () => {
     printerStore.set(() => ({ profiles: [PT()], defaults: {} }));
     setDesktop({ listPrinters: async () => [{ name: 'Brother PT-E560BT', status: 0 }], print: {} });
     const v = open();
-    fireEvent.change(v.getByLabelText('Bibliothek durchsuchen'), { target: { value: 'Schrauben, Muttern' } });
+    search(v);
     await waitFor(() => expect(v.container.querySelector('[data-lib-printers] .lib-dot.ja')).toBeTruthy());
-    const card12 = v.container.querySelector('[data-lib="lib-schraube-band12"]')!, card24 = v.container.querySelector('[data-lib="lib-schraube-band24"]')!;
-    expect(card12.querySelector('.lib-fit .lib-dot.ja')).toBeTruthy();
-    const go = card12.querySelector('[data-lib-print]') as HTMLAnchorElement;
-    expect(go.tagName).toBe('A'); expect(go.getAttribute('href')).toContain('vorlage=lib-schraube-band12'); expect(go.getAttribute('href')).toContain('drucker=pt');
-    expect((card24.querySelector('[data-lib-print]') as HTMLButtonElement).disabled).toBe(true);
-    expect(card24.textContent).toContain('Braucht Band 24 mm (eingelegt: Band 12 mm)');
+    expect(v.container.querySelector('[data-lib="lib-schraube-band12"] .lib-fit .lib-dot.ja')).toBeTruthy();
+    expect(v.container.querySelector('[data-lib="lib-schraube-band24"]')!.textContent).toContain('Braucht Band 24 mm (eingelegt: Band 12 mm)');
+    const ed = edit(v, 'lib-schraube-band12');
+    fireEvent.change(v.getByLabelText('Text'), { target: { value: 'M8 × 30' } });
+    const go = ed().querySelector('[data-lib-print]') as HTMLAnchorElement;
+    expect(go.tagName).toBe('A'); expect(go.textContent).toContain('Drucken auf P-touch');
+    expect(go.getAttribute('href')).toContain('vorlage=lib-schraube-band12'); expect(go.getAttribute('href')).toContain('drucker=pt');
+    expect(ed().querySelector('[data-lib-example]')).toBeTruthy(); // Zeilen 2 und 3 noch leer → Beispiel
+    fireEvent.click(ed().querySelector('[data-lib-format="lib-schraube-band24"]')!);
+    expect((ed().querySelector('[data-lib-print]') as HTMLButtonElement).disabled).toBe(true);
+    expect(ed().querySelector('[data-lib-why]')!.textContent).toBe('P-touch: Braucht Band 24 mm (eingelegt: Band 12 mm).');
   });
-  it('Drucker nicht erreichbar: alles ausgegraut, auch bei passendem Band', async () => {
+  it('Drucker nicht erreichbar: ausgegraut mit Hinweis zum Einschalten', async () => {
     printerStore.set(() => ({ profiles: [PT()], defaults: {} }));
     setDesktop({ listPrinters: async () => [], print: {} });
     const v = open();
     await waitFor(() => expect(v.container.querySelector('[data-lib-printers] .lib-dot.nein')).toBeTruthy());
-    fireEvent.change(v.getByLabelText('Bibliothek durchsuchen'), { target: { value: 'Schrauben, Muttern' } });
-    expect((v.container.querySelector('[data-lib="lib-schraube-band12"] [data-lib-print]') as HTMLButtonElement).disabled).toBe(true);
+    search(v);
+    const ed = edit(v, 'lib-schraube-band12');
+    fireEvent.change(v.getByLabelText('Text'), { target: { value: 'M8' } });
+    expect((ed().querySelector('[data-lib-print]') as HTMLButtonElement).disabled).toBe(true);
+    expect(ed().querySelector('[data-lib-why]')!.textContent).toContain('nicht erreichbar');
   });
-  it('Bibliotheks-Vorlage öffnet im Schnelldruck mit Feldbeschriftungen und gewähltem Drucker', () => {
+  it('Schnelldruck: kurze Feldnamen, Beispiel als Vorschlag, leer nicht druckbar', () => {
     printerStore.set(() => ({ profiles: [MK(), PT()], defaults: {} }));
     const v = render(<MemoryRouter initialEntries={['/drucken?vorlage=lib-schraube-band12&drucker=pt']}><PrintPage /></MemoryRouter>);
-    expect(v.getByText('Größe, z. B. M6 × 20')).toBeTruthy();
+    expect(v.getByText('Größe')).toBeTruthy();
+    expect((v.getByLabelText('Text') as HTMLInputElement).placeholder).toBe('M6 × 20');
+    expect(v.container.querySelector('[data-print-example]')).toBeTruthy();
+    expect(v.container.querySelector('[data-label-preview]')!.textContent).toContain('M6 × 20');
+    expect((v.container.querySelector('[data-print-go]') as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(v.getByLabelText('Text'), { target: { value: 'M5' } });
+    expect((v.container.querySelector('[data-print-go]') as HTMLButtonElement).disabled).toBe(false);
+    expect(v.container.querySelector('[data-print-example]')).toBeNull();
+    expect(v.container.querySelector('[data-label-preview]')!.textContent).not.toContain('M6 × 20');
     expect((v.getByLabelText('Drucker') as HTMLSelectElement).value).toBe('pt');
     expect(v.container.querySelector('[data-print-fit]')).toBeNull();
     fireEvent.change(v.getByLabelText('Drucker'), { target: { value: 'mk' } });
@@ -146,7 +174,7 @@ describe('Bibliothek – direkt beschriften', () => {
     const t = v.container.querySelector('[data-lib-media]')!.textContent!;
     expect(t).toContain('HSe-Schrumpfschlauch 2:1'); expect(t).toContain('FLe-Fahnenetiketten'); expect(t).toContain('MakeID EP53');
   });
-  it('Oberfläche: Text eintippen → Vorschau in allen Größen, Drucken übernimmt Text, Überschrift und Länge', async () => {
+  it('Oberfläche: Text eintippen → Vorschau in allen Größen, Band wächst mit, Drucken übernimmt alles', async () => {
     printerStore.set(() => ({ profiles: [PT()], defaults: {} }));
     setDesktop({ listPrinters: async () => [{ name: 'Brother PT-E560BT', status: 0 }], print: {} });
     const v = render(<MemoryRouter initialEntries={['/drucken?reiter=bibliothek']}><PrintPage /></MemoryRouter>);
@@ -154,20 +182,24 @@ describe('Bibliothek – direkt beschriften', () => {
     fireEvent.click(v.container.querySelector('[data-lib="lib-schraube-band12"] [data-lib-edit]')!);
     const ed = () => v.container.querySelector('[data-lib-editor]')!;
     expect(ed().getAttribute('data-lib')).toBe('lib-schraube-band12');
-    expect(v.getByText('Größe, z. B. M6 × 20')).toBeTruthy();
+    const long = 'Zylinderkopfschraube ISO 4762 mit Innensechskant, galvanisch verzinkt, 8.8';
     fireEvent.change(v.getByLabelText('Text'), { target: { value: 'M6 × 20' } });
-    fireEvent.change(v.getByLabelText('Zweite Zeile'), { target: { value: 'Zylinderkopfschraube ISO 4762 mit Innensechskant, galvanisch verzinkt, 8.8' } });
-    expect(ed().querySelector('[data-label-preview]')!.textContent).toContain('M6 × 20');
+    fireEvent.change(v.getByLabelText('Zweite Zeile'), { target: { value: long } });
+    expect(ed().querySelector('[data-lib-example]')).toBeNull();
+    expect(ed().querySelector('[data-label-preview]')!.textContent).toContain(long);
     expect(v.container.querySelector('[data-lib="lib-schraube-band24"] [data-label-preview]')!.textContent).toContain('M6 × 20');
-    expect(ed().querySelector('[data-lib-squeeze]')).toBeTruthy();
-    fireEvent.click(ed().querySelector('[data-lib-fitlen]')!);
-    expect(ed().querySelector('[data-lib-squeeze]')).toBeNull();
+    // automatisch verlängert, nichts gestaucht
     const len = Number((v.getByLabelText('Bandlänge') as HTMLInputElement).value.replace(',', '.'));
     expect(len).toBeGreaterThan(60);
+    expect(ed().querySelector('[data-lib-squeeze]')).toBeNull();
+    expect(squeezeOf(resolve(libraryTemplate('lib-schraube-band12', { bandLen: len })!.doc, { text: 'M6 × 20', zeile2: long }))).toBe(1);
     await waitFor(() => expect(ed().querySelector('a[data-lib-print]')).toBeTruthy());
     const href = ed().querySelector('a[data-lib-print]')!.getAttribute('href')!;
     const p = new URLSearchParams(href.split('?')[1]);
     expect([p.get('vorlage'), p.get('drucker'), p.get('feld.text'), p.get('laenge')]).toEqual(['lib-schraube-band12', 'pt', 'M6 × 20', String(len)]);
+    // „so kurz wie möglich“ setzt die Länge von Hand
+    fireEvent.click(ed().querySelector('[data-lib-fitlen]')!);
+    expect(Number((v.getByLabelText('Bandlänge') as HTMLInputElement).value.replace(',', '.'))).toBeLessThanOrEqual(len);
     fireEvent.click(ed().querySelector('[data-lib-format="lib-schraube-band24"]')!);
     expect(ed().getAttribute('data-lib')).toBe('lib-schraube-band24');
     expect((v.getByLabelText('Text') as HTMLInputElement).value).toBe('M6 × 20');
@@ -175,6 +207,14 @@ describe('Bibliothek – direkt beschriften', () => {
     const q = render(<MemoryRouter initialEntries={[href]}><PrintPage /></MemoryRouter>);
     expect((q.getByLabelText('Text') as HTMLInputElement).value).toBe('M6 × 20');
     expect(q.getByText(`Vorschau vergrößert. Gedruckt wird ${len} × 12 mm.`)).toBeTruthy();
+  });
+  it('Beispiele: jedes freie Feld hat einen Namen und ein Beispiel; keine Vorschau zeigt Platzhalter', () => {
+    for (const t of LIBRARY) {
+      if (t.source === 'frei') for (const f of fieldsOf(t.doc)) { expect(hintLabel(t.hints![f]), `${t.id} ${f}`).toBeTruthy(); expect(hintExample(t.hints![f]), `${t.id} ${f}`).toBeTruthy(); }
+      const ex = resolve(t.doc, exampleData(t));
+      for (const e of ex.elements) if (e.type === 'text') expect(e.text, t.id).not.toMatch(/\{\{|\}\}/);
+    }
+    expect(withExamples({ text: ' ', zeile2: 'eigen' }, { text: 'Bsp', zeile2: 'x' })).toEqual({ text: 'Bsp', zeile2: 'eigen' });
   });
   it('Schnelldruck übernimmt eigene Überschrift', () => {
     const q = render(<MemoryRouter initialEntries={['/drucken?vorlage=lib-verteiler-e62x29&kopf=UNTERVERTEILUNG&feld.text=UV%201.OG']}><PrintPage /></MemoryRouter>);

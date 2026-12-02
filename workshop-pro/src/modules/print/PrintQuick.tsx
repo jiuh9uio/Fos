@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Library, Printer } from 'lucide-react';
 import { fitFor } from '../../print/compat';
+import { exampleData, hintExample, hintLabel, withExamples } from '../../print/examples';
 import { LIBRARY, libraryTemplate, type LibOptions } from '../../print/library';
 import { fieldsOf, outside, resolve, type Data, type LabelTemplate } from '../../print/model';
 import { adapterOf, printerFor, usePrinters } from '../../print/printers';
@@ -46,7 +47,11 @@ export function PrintQuick({ initialTemplate, initialRecord, initialPrinter, ini
   const chosen = recs.filter((r) => picked.includes(r.id));
   const usesSerial = t.doc.elements.some((e) => (e.type === 'text' ? e.text : 'data' in e ? e.data : '').includes('{{nr'));
   const docs = isFree ? Array.from({ length: usesSerial ? Math.max(1, Math.min(500, Math.round(count) || 1)) : 1 }, (_, i) => resolve(t.doc, free, i, first)) : chosen.map((r, i) => resolve(t.doc, r.data, i, first));
-  const sample = docs[0] ?? resolve(t.doc, isFree ? free : recs[0]?.data ?? {}, 0, first);
+  const freeFields = isFree ? fieldsOf(t.doc) : [];
+  const nothingTyped = isFree && freeFields.length > 0 && freeFields.every((f) => !(free[f] ?? '').trim());
+  /** Vorschau: was gedruckt wird; solange nichts eingetragen bzw. gewählt ist, ein Beispiel */
+  const showExample = isFree ? nothingTyped : chosen.length === 0;
+  const sample = showExample ? resolve(t.doc, isFree ? withExamples(free, exampleData(t)) : recs[0]?.data ?? exampleData(t), 0, first) : docs[0] ?? resolve(t.doc, {}, 0, first);
   const over = outside(t.doc);
   const job = jobs.find((j) => j.id === lastJob);
   const fit = printer ? fitFor(t.doc, printer) : undefined;
@@ -60,7 +65,7 @@ export function PrintQuick({ initialTemplate, initialRecord, initialPrinter, ini
           <div>
             {isFree ? (
               <div className="form-grid">
-                {fieldsOf(t.doc).map((f) => <Field key={f} label={t.hints?.[f] ?? (f === 'text' ? 'Text' : f === 'zeile2' ? 'Zweite Zeile' : f === 'zeile3' ? 'Dritte Zeile' : f)}><input type="text" aria-label={f === 'text' ? 'Text' : f} value={free[f] ?? ''} onChange={(e) => setFree({ ...free, [f]: e.target.value })} /></Field>)}
+                {fieldsOf(t.doc).map((f) => { const h = t.hints?.[f]; return <Field key={f} label={h ? hintLabel(h) : f === 'text' ? 'Text' : f === 'zeile2' ? 'Zweite Zeile' : f === 'zeile3' ? 'Dritte Zeile' : f}><input type="text" aria-label={f === 'text' ? 'Text' : f} placeholder={h ? hintExample(h) : ''} value={free[f] ?? ''} onChange={(e) => setFree({ ...free, [f]: e.target.value })} /></Field>; })}
                 {usesSerial && <><Field label="Anzahl Etiketten"><NumInput ariaLabel="Anzahl Etiketten" value={count} onChange={setCount} /></Field><Field label="Erste Nummer"><NumInput ariaLabel="Erste Nummer" value={start} onChange={setStart} /></Field></>}
               </div>
             ) : recs.length === 0 ? <Notice kind="warn">{t.source === 'pruefung' ? 'Es gibt noch kein Gerät mit dokumentierter Prüfung oder Kalibrierung. Prüfkennzeichnungen entstehen nur aus einem Eintrag „Prüfung“ in der Gerätehistorie (Inventar & Wartung).' : `Für „${SOURCE_LABEL[t.source]}“ sind noch keine Datensätze angelegt.`}</Notice> : (
@@ -73,6 +78,7 @@ export function PrintQuick({ initialTemplate, initialRecord, initialPrinter, ini
           </div>
           <div className="print-side">
             <div className="label-stage"><LabelPreview doc={sample} zoom={Math.min(3, 70 / sample.w)} /></div>
+            {showExample && <p className="lib-example" data-print-example>{isFree ? 'Beispiel – gedruckt wird nur, was du einträgst.' : 'Beispiel – gedruckt werden die Einträge, die du auswählst.'}</p>}
             <p className="small muted">Vorschau vergrößert. Gedruckt wird {t.doc.w} × {t.doc.h} mm.</p>
             {over.length > 0 && <Notice kind="warn">{over.length} Element(e) ragen über das Etikett hinaus.</Notice>}
             {db.profiles.length === 0 ? <Notice kind="warn">Noch kein Drucker eingerichtet. <Link to="/drucken?reiter=drucker">Drucker einrichten</Link></Notice> : (
@@ -80,7 +86,7 @@ export function PrintQuick({ initialTemplate, initialRecord, initialPrinter, ini
                 <Field label="Drucker"><select aria-label="Drucker" value={printer?.id ?? ''} onChange={(e) => setPrinterId(e.target.value)}>{db.profiles.map((p) => <option key={p.id} value={p.id}>{p.name} – {adapterOf(p.adapter).label}</option>)}</select></Field>
                 {fit && fit.fit !== 'passt' && <div data-print-fit={fit.fit}><Notice kind="warn">Passt nicht zum eingelegten Material: {fit.why}. Bitte das passende Material einlegen und im Druckerprofil eintragen – sonst wird abgelehnt, abgeschnitten oder verzerrt.</Notice></div>}
                 <Field label="Kopien je Etikett"><NumInput ariaLabel="Kopien je Etikett" value={copies} onChange={(v) => setCopies(Math.max(1, Math.min(999, Math.round(v) || 1)))} /></Field>
-                <button type="button" className="btn primary print-go" data-print-go disabled={!printer || docs.length === 0} onClick={print}><Printer size={22} /> {docs.length > 1 ? `${docs.length} Etiketten drucken` : 'Etikett drucken'}</button>
+                <button type="button" className="btn primary print-go" data-print-go disabled={!printer || docs.length === 0 || nothingTyped} title={nothingTyped ? 'Erst oben eintragen, was draufstehen soll' : undefined} onClick={print}><Printer size={22} /> {docs.length > 1 ? `${docs.length} Etiketten drucken` : 'Etikett drucken'}</button>
               </>
             )}
             {job && <div data-print-status={job.status}><Notice kind={job.status === 'bestaetigt' || job.status === 'uebergeben' || job.status === 'gespeichert' ? 'ok' : job.status === 'wartend' || job.status === 'laeuft' ? 'info' : 'warn'}><strong>{STATUS_LABEL[job.status]}.</strong> {job.message}{job.notes.map((n) => <div key={n} className="small">{n}</div>)}</Notice></div>}

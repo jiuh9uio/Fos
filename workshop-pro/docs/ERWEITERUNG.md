@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.126.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.127.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -730,4 +730,13 @@ Schrauben-Etiketten bleiben, wo sie sind (eigene Bogenlogik) und sind vom Druckm
 - Gesicherter Druckbereich: Vorlagen der Bibliothek liegen jetzt im Druckbereich laut Brother-Referenz (TZe 9 mm: 50, 12 mm: 70, 18 mm: 112 Punkte), etwas schmaler als die gesendete Rasterbreite aus ptouch-print – Inhalt wird damit sicher nicht angeschnitten.
 - Korrektur: PT-E310BT verarbeitet Band nur bis 18 mm (ptouch-print); 24 mm und Schlauch sind für ihn gesperrt (Profil-Prüfung, Ampel „nein“).
 - Material-Übersicht in der Bibliothek: Brother TZe, HSe 2:1 (angebunden), HSe 3:1 (nicht belegt), FLe 45 × 21 mm (nur PT-P900-/E800-Reihe, für PT-E560BT nicht aufgeführt – Fahnen dort mit TZe), MakeID-Etiketten (angebunden über Profilmaterial), MakeID EP53 T-/P-Flag und Wickeletiketten (Maße nur aus Händlerangaben, Druckgeometrie nicht belegt → keine Vorlagen), MakeID P31S Schrumpfschlauch (App-Gerät, keine dokumentierte PC-Schnittstelle).
+- Nur App-Dateien geändert → per Update-Paket einspielbar.
+
+## 0.127.0 – Beschriften ganz einfach, Beispiele statt Platzhalter
+
+- Bibliothek: Eine Karte hat nur noch „Beschriften“. Der Bereich führt in drei Schritten: 1 „Was soll draufstehen?“ (große Felder mit kurzem Namen und Beispiel als Vorschlag), 2 „Wie groß?“ (Größen mit Ampel, „Du brauchst: …“), 3 „Drucken auf …“. Ist Drucken nicht möglich, steht in einem Satz, warum (nichts eingetragen, kein Drucker, Drucker aus, anderes Band nötig).
+- Überschrift, Länge, Druckerliste und „Frei gestalten“ liegen unter „Mehr Einstellungen“.
+- Beispiele statt `{{…}}`: Vorschauen in Bibliothek, Schnelldruck und Vorlagen-Editor zeigen Beispielwerte (`print/examples.ts`: aus den Eingabehinweisen „…, z. B. …“, sonst neutrale Werte), gekennzeichnet als „Beispiel“. Gedruckt wird nur, was eingetragen oder ausgewählt ist; ein freies Etikett ohne Eintrag lässt sich nicht drucken.
+- Band wächst automatisch mit dem Text (5-mm-Schritte, bis die Schrift nicht mehr gestaucht wird), solange keine Länge von Hand gesetzt ist.
+- Vorlagen-Editor: „Beispiel zeigen“ ist voreingestellt.
 - Nur App-Dateien geändert → per Update-Paket einspielbar.

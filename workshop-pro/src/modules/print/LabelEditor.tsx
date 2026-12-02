@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from 
 import { ArrowDown, ArrowUp, Copy, Plus, RotateCw, Save, Trash2 } from 'lucide-react';
 import { uid } from '../../core/num';
 import { boxOf, outside, resolve, type LabelEl, type LabelTemplate, type Rot, type SourceId } from '../../print/model';
+import { exampleData } from '../../print/examples';
 import { records, SOURCE_FIELDS, SOURCE_LABEL } from '../../print/sources';
 import { allTemplates, duplicateTemplate, newTemplate, removeTemplate, saveTemplate, useOwnTemplates } from '../../print/templates';
 import { Card, Field, Notice, NumInput } from '../../ui/components';
@@ -25,7 +26,7 @@ const FIELD_LABEL = (f: string) => f.charAt(0).toUpperCase() + f.slice(1);
 export function LabelEditor() {
   const own = useOwnTemplates(), templates = allTemplates(own);
   const [t, setT] = useState<LabelTemplate>(() => own[0] ?? templates[0]);
-  const [sel, setSel] = useState(''), [grid, setGrid] = useState(1), [snap, setSnap] = useState(true), [real, setReal] = useState(false), [dirty, setDirty] = useState(false), [withData, setWithData] = useState(false);
+  const [sel, setSel] = useState(''), [grid, setGrid] = useState(1), [snap, setSnap] = useState(true), [real, setReal] = useState(false), [dirty, setDirty] = useState(false), [withData, setWithData] = useState(true);
   const stage = useRef<HTMLDivElement>(null), [stageW, setStageW] = useState(640);
   useEffect(() => { const m = () => setStageW(stage.current?.clientWidth || 640); m(); window.addEventListener('resize', m); return () => window.removeEventListener('resize', m); }, []);
   const doc = t.doc, pxPerMm = 96 / 25.4;
@@ -40,7 +41,7 @@ export function LabelEditor() {
   const editable = !t.builtin;
   const save = () => { saveTemplate(t); setDirty(false); };
   const ownCopy = () => { const c = duplicateTemplate(t); setT(c); setSel(''); setDirty(false); };
-  const sample = records(t.source)[0]?.data ?? Object.fromEntries(SOURCE_FIELDS[t.source].map((f) => [f, FIELD_LABEL(f)]));
+  const sample = records(t.source)[0]?.data ?? exampleData(t);
   const shown = withData ? resolve(doc, sample, 0, 1) : doc;
 
   // Ziehen: Zeigerweg in mm umrechnen, optional am Raster einrasten, im Etikett halten
@@ -79,7 +80,7 @@ export function LabelEditor() {
         {!editable && <Notice>Eingebaute Vorlagen bleiben unverändert. Mit „Eigene Kopie bearbeiten“ entsteht eine Kopie, die frei verändert werden kann.</Notice>}
         {t.source === 'pruefung' && <Notice kind="warn">Diese Vorlage druckt nur für Geräte mit dokumentierter Prüfung. Prüfdatum und Ergebnis kommen aus dem Eintrag – sie lassen sich hier nicht frei eintippen.</Notice>}
       </Card>
-      <Card title="Etikett gestalten" actions={<span className="row-actions"><label className="check"><input type="checkbox" checked={snap} onChange={(e) => setSnap(e.target.checked)} /> Einrasten</label><select aria-label="Raster" value={grid} onChange={(e) => setGrid(Number(e.target.value))}>{[0.5, 1, 2, 5].map((g) => <option key={g} value={g}>Raster {String(g).replace('.', ',')} mm</option>)}</select><label className="check"><input type="checkbox" checked={real} onChange={(e) => setReal(e.target.checked)} /> Originalgröße</label><label className="check"><input type="checkbox" checked={withData} onChange={(e) => setWithData(e.target.checked)} /> mit Beispieldaten</label></span>}>
+      <Card title="Etikett gestalten" actions={<span className="row-actions"><label className="check"><input type="checkbox" checked={snap} onChange={(e) => setSnap(e.target.checked)} /> Einrasten</label><select aria-label="Raster" value={grid} onChange={(e) => setGrid(Number(e.target.value))}>{[0.5, 1, 2, 5].map((g) => <option key={g} value={g}>Raster {String(g).replace('.', ',')} mm</option>)}</select><label className="check"><input type="checkbox" checked={real} onChange={(e) => setReal(e.target.checked)} /> Originalgröße</label><label className="check"><input type="checkbox" checked={withData} onChange={(e) => setWithData(e.target.checked)} /> Beispiel zeigen</label></span>}>
         {editable && (
           <div className="row-actions editor-add" data-editor-add>
             <button type="button" className="btn small" onClick={() => add({ ...base(), type: 'text', text: 'Text', size: 10 })}>Text</button>
@@ -116,7 +117,7 @@ export function LabelEditor() {
             {num('Abstand von oben', cur.y, (v) => setEl(cur.id, { y: v }))}
             <Field label="Drehung"><select aria-label="Drehung" value={cur.rot ?? 0} onChange={(e) => setEl(cur.id, { rot: Number(e.target.value) as Rot })}>{[0, 90, 180, 270].map((r) => <option key={r} value={r}>{r}°</option>)}</select></Field>
             {cur.type === 'text' && <>
-              <Field label="Text" help="{{feld}} wird beim Druck durch den Wert ersetzt"><input type="text" aria-label="Textinhalt" value={cur.text} onChange={(e) => setEl(cur.id, { text: e.target.value })} /></Field>
+              <Field label="Text" help="Was in geschweiften Klammern steht, z. B. {{name}}, wird beim Druck durch die echten Daten ersetzt."><input type="text" aria-label="Textinhalt" value={cur.text} onChange={(e) => setEl(cur.id, { text: e.target.value })} /></Field>
               {num('Schriftgröße', cur.size, (v) => setEl(cur.id, { size: v }), 'pt')}
               <Field label="Feste Breite" help="Leer = so breit wie der Text. Mit Breite wird zu langer Text gestaucht."><NumInput ariaLabel="Feste Breite" unit="mm" allowEmpty value={cur.w ?? NaN} onChange={(v) => setEl(cur.id, { w: Number.isFinite(v) && v > 0 ? v : undefined })} /></Field>
               <Field label="Ausrichtung"><select aria-label="Ausrichtung" value={cur.align ?? 'left'} onChange={(e) => setEl(cur.id, { align: e.target.value as 'left' | 'center' | 'right' })}><option value="left">links</option><option value="center">mittig (braucht feste Breite)</option><option value="right">rechts (braucht feste Breite)</option></select></Field>

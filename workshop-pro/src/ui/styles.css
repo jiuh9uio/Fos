@@ -1940,3 +1940,18 @@ button.lib-preview { border: 0; width: 100%; cursor: pointer; font: inherit; col
 button.lib-preview:hover { outline: 2px solid var(--accent, #2b6cb0); outline-offset: -2px; }
 details.lib-media { margin-bottom: 1rem; }
 details.lib-media > summary { cursor: pointer; padding: .2rem 0; }
+/* Bibliothek: Beschriften in drei Schritten */
+.lib-open { gap: .8rem; }
+.lib-open .lib-edit-head h3 { font-size: 1.25rem; }
+.lib-stage { display: flex; flex-direction: column; gap: .3rem; }
+.lib-example { margin: 0; text-align: center; font-size: .95rem; color: var(--muted, #666); font-style: italic; }
+.lib-step { border-top: 1px solid var(--border, #ddd); padding-top: .7rem; display: flex; flex-direction: column; gap: .5rem; }
+.lib-step h4 { margin: 0; font-size: 1.1rem; display: flex; align-items: center; gap: .5rem; }
+.lib-step-nr { display: inline-flex; align-items: center; justify-content: center; width: 1.8rem; height: 1.8rem; border-radius: 50%; background: var(--accent, #2b6cb0); color: #fff; font-weight: 700; flex: none; }
+.lib-inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .6rem; }
+.lib-open input.big, .lib-open select.big { font-size: 1.1rem; padding: .65rem .75rem; width: 100%; }
+.lib-open .btn.big { font-size: 1.1rem; padding: .75rem 1.2rem; align-self: flex-start; }
+.lib-why { margin: 0; font-size: 1rem; }
+.lib-more > summary { cursor: pointer; color: var(--muted, #666); }
+.lib-more[open] { display: flex; flex-direction: column; gap: .5rem; }
+.lib-stage .label-preview, .lib-preview .label-preview { max-width: 100%; height: auto !important; }

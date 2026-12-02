@@ -1,1 +1,0 @@
-export{n as default}from"./MachiningPage-Dst15sb9.js";
