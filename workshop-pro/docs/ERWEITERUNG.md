@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.138.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.139.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -952,4 +952,15 @@ Unter **Boden & Terrasse** gibt es den neuen Reiter **„Wand: Fliesen & Paneele
 - **Akkus nach System:** Übersicht im Reiter Werkzeuge mit Anzahl Akkus, Summe Ah, Ladegeräten und Geräten je System; Hinweise „kein Akku“ / „kein Ladegerät eingetragen“. Gruppiert wird nur nach dem eingetragenen System (Schreibweise wie „18V“/„18 Volt“ egal). Die App macht **keine Aussage, welcher Akku passt** – das sagt der Hersteller. Die Liste der Akku-Systeme sind nur Namensvorschläge.
 - Neue optionale Felder am Gerät: `power`, `batterySystem`, `voltage`, `capacityAh` (auch in der Gerätekarte bearbeitbar); bestehende Daten bleiben unverändert.
 - Logik: `src/calc/toolBatteries.ts`. Test: `src/test/werkzeug-akku.test.tsx` (8 Tests).
+- **Update:** Nur App-Dateien geändert, daher per Update-Paket einspielbar.
+
+## 0.139.0 – Geräteliste importieren (Excel/CSV, z. B. aus PRO360)
+
+- **Import im Inventar** (alle Reiter Anlagen/Werkzeuge/Messgeräte): „Liste importieren“ → Datei wählen → Überschriftenzeile und Spalten prüfen (die App schlägt sie anhand der Überschriften vor, deutsch und englisch) → Vorschau → übernehmen. Danach „Rückgängig“.
+- **PRO360:** Bosch veröffentlicht weder eine Schnittstelle noch das Format der Exportdatei. Der Import ist daher nicht auf ein PRO360-Format festgelegt, sondern liest jede Tabelle; die Zuordnung bestätigt der Nutzer. Mit einer echten PRO360-Datei noch **nicht getestet**.
+- **Dateien:** `.xlsx` (erstes Blatt, ohne Fremdbibliothek: ZIP + XML, entpackt mit `DecompressionStream('deflate-raw')`), `.csv`/`.txt` mit `;`, `,` oder Tab, UTF-8 oder Windows-1252. Altes `.xls` und andere Formate werden mit Hinweis abgelehnt. Grenze 5 MB / 2000 Zeilen.
+- **Übernahme:** Bezeichnung (sonst aus Marke + Art + Modell), Marke, Modell/Sachnummer, Seriennummer, Standort, Kaufdatum (TT.MM.JJJJ, JJJJ-MM-TT, Excel-Tageszahl), Kaufpreis (1.234,56 € u. a.), Akku-System. Inventarnummer, „Zugewiesen an“, Kategorie laut Liste und Bemerkungen landen in den Notizen. Nicht erkannte Werte werden als Hinweis vermerkt, nicht geraten.
+- **Werkzeuge:** Akku/Ladegerät am Wort in der Bezeichnung erkannt (Akku mit V/Ah aus dem Text), „Akku-…“ = Elektrowerkzeug mit Akku, sonst „Sonstiges“. Optional ein Akku-System für alle Akku-Teile der Liste.
+- **Doppelte:** gleiche Seriennummer beim gleichen Hersteller (im Inventar oder weiter oben in der Liste) wird übersprungen; bestehende Einträge werden nie überschrieben.
+- Code: `src/core/tableFile.ts`, `src/calc/inventoryImport.ts`, `src/modules/inventory/ImportList.tsx`. Test: `src/test/inventar-import.test.tsx` (12 Tests, mit einer echten, per openpyxl erzeugten `.xlsx` in `src/test/fixtures`).
 - **Update:** Nur App-Dateien geändert, daher per Update-Paket einspielbar.

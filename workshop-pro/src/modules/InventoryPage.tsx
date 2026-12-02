@@ -2,7 +2,7 @@ import { DeviceLookup } from '../ui/DeviceLookup';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Check, Plus, Printer, Trash2 } from 'lucide-react';
+import { ArrowLeft, Check, FileUp, Plus, Printer, Trash2 } from 'lucide-react';
 import { DUE_LABEL, dueInfo, dueList, INTERVAL_PRESETS, today, type DueStatus } from '../calc/maintenance';
 import { fmt, money } from '../core/num';
 import {
@@ -11,6 +11,7 @@ import {
 } from '../store/assets';
 import { systemSuggestions } from '../calc/toolBatteries';
 import { BatteryOverview, ToolWizard } from './inventory/ToolWizard';
+import { ImportList } from './inventory/ImportList';
 import { MACHINE_LABEL } from '../calc/cutting/machines';
 import { machinesOfAsset, unlinkAsset, useMachines } from '../store/machines';
 import { readDraft } from '../store/projects';
@@ -260,6 +261,7 @@ export default function InventoryPage() {
   const wantTool = params.get('neu') === 'werkzeug';
   const [tab, setTab] = useState<Tab>(wantTool ? 'werkzeug' : 'faellig');
   const [wizard, setWizard] = useState(wantTool);
+  const [importing, setImporting] = useState(params.get('import') === '1');
   const [q, setQ] = useState('');
   const [name, setName] = useState('');
   const selected = db.assets.find((a) => a.id === params.get('id'));
@@ -304,6 +306,9 @@ export default function InventoryPage() {
       {kind === 'werkzeug' && (wizard
         ? <ToolWizard onOpen={open} onClose={() => { setWizard(false); if (wantTool) setParams({}); }} />
         : <p><button className="btn primary" data-open-tool-wizard onClick={() => setWizard(true)}><Plus size={16} /> Werkzeug, Akku oder Ladegerät hinzufügen</button></p>)}
+      {kind && (importing
+        ? <ImportList kind={kind} onOpen={open} onClose={() => setImporting(false)} />
+        : <p><button className="btn" data-open-import onClick={() => setImporting(true)}><FileUp size={16} /> Liste importieren (Excel/CSV, z. B. aus PRO360)</button></p>)}
       {kind && (
         <Card>
           {kind !== 'werkzeug' && <form className="savebar" onSubmit={(e) => { e.preventDefault(); const a = addAsset(kind, name); setName(''); open(a.id); }}>
