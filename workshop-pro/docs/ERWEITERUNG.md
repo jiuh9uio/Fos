@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.131.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.132.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -797,4 +797,19 @@ Neu `print/validate.ts`, im Schnelldruck vor jedem Druck („Geprüft: …“ od
 - **Kamera**: QR-Erkennung mit jsQR (Apache-2.0; in Chromium unter Windows gibt es keinen eingebauten Barcode-Leser), etwa 6 Bilder/s, nur solange das Kamerabild offen ist. Am Gerät (Dell-Tablet) nicht erprobt.
 - **Projekt-QR**: neue Vorlage „Projekt-QR (Raum, Baustelle)“ (Datenquelle Projekte); im Projekt „QR-Etikett fürs Projekt“.
 - Bekannt: Die Lagerbuchungs-Historie behält die neuesten 5000 Buchungen (Bestand bleibt richtig, ältere Buchungszeilen entfallen).
+- Nur App-Dateien geändert → per Update-Paket einspielbar.
+
+## 0.132.0 – Audit Etappe F: Vorlagen-Editor
+
+- **Rückgängig/Wiederholen** (Knöpfe, Strg+Z, Strg+Y bzw. Strg+Umschalt+Z), bis 100 Schritte; eine Zieh-Bewegung ist ein Schritt.
+- **Kopieren/Einfügen/Duplizieren** (Strg+C/V/D, Knöpfe); die Zwischenablage bleibt beim Wechsel der Vorlage erhalten.
+- **Mehrfachauswahl** (Umschalt/Strg antippen, auch in der Ebenenliste): gemeinsam ziehen, mit Pfeiltasten rücken, löschen, ausrichten.
+- **Größe ziehen**: Anfasser unten rechts (22 px, für Finger geeignet) – Text ändert die Schriftgröße, Codes die Kantenlänge, Formen Breite/Höhe; Raster wird beachtet.
+- **Ausrichten**: links, mittig, rechts, oben, mittig, unten – ein Element am Etikett, mehrere aneinander.
+- **Ebenen**: Liste aller Elemente (oben = vorn), antippen wählt, Pfeile ändern die Reihenfolge.
+- **Zoom** (−/+, Prozentanzeige) zusätzlich zur automatischen Größe und „Originalgröße“.
+- **Kreis/Ellipse** (neu, auch gefüllt): Vorschau/Windows/PDF/Rasterdruck; Zebra `^GE` (ZPL-II-Handbuch), TSC `ELLIPSE` (TSPL-Handbuch) – an Zebra/TSC-Hardware nicht erprobt.
+- **Schriftart**: Standard (Arial), mit Serifen (Times New Roman), Schreibmaschine (Courier New) – Schriften, die auf jedem Windows vorhanden sind. Zebra/TSC drucken ihre eingebaute Schrift (Hinweis beim Auftrag).
+- **Größe vom Drucker übernehmen**: Breite, Höhe und Material (Etikett, Endlos, Band, Schrumpfschlauch) aus einem eingerichteten Drucker samt eingelegtem Material.
+- Tastatur wirkt nur, wenn kein Eingabefeld den Fokus hat.
 - Nur App-Dateien geändert → per Update-Paket einspielbar.

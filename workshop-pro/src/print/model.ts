@@ -4,14 +4,17 @@
  */
 export type Rot = 0 | 90 | 180 | 270;
 interface Base { id: string; x: number; y: number; rot?: Rot }
-export interface TextEl extends Base { type: 'text'; text: string; size: number; bold?: boolean; w?: number; align?: 'left' | 'center' | 'right' }
+export type FontId = 'sans' | 'serif' | 'mono';
+export interface TextEl extends Base { type: 'text'; text: string; size: number; bold?: boolean; w?: number; align?: 'left' | 'center' | 'right'; /** Schriftart (Vorschau, Windows, PDF, Rasterdruck); Zebra/TSC nutzen ihre eingebauten Schriften */ font?: FontId }
 export interface CodeEl extends Base { type: 'qr' | 'datamatrix'; data: string; size: number }
 export interface BarcodeEl extends Base { type: 'barcode'; data: string; w: number; h: number; text?: boolean }
 export interface LineEl extends Base { type: 'line'; w: number; thickness: number }
 export interface RectEl extends Base { type: 'rect'; w: number; h: number; thickness: number }
+/** Kreis bzw. Ellipse (Kreis: w = h) */
+export interface EllipseEl extends Base { type: 'ellipse'; w: number; h: number; thickness: number; fill?: boolean }
 export interface ImageEl extends Base { type: 'image'; src: string; w: number; h: number }
 export interface TableEl extends Base { type: 'table'; rows: string[][]; w: number; rowH: number; size: number }
-export type LabelEl = TextEl | CodeEl | BarcodeEl | LineEl | RectEl | ImageEl | TableEl;
+export type LabelEl = TextEl | CodeEl | BarcodeEl | LineEl | RectEl | EllipseEl | ImageEl | TableEl;
 export type ElType = LabelEl['type'];
 
 export interface LabelDoc { w: number; h: number; /** Endlosband: Höhe = Abschnittlänge */ continuous?: boolean; /** Schrumpfschlauch (Brother HSe) statt Band */ tube?: boolean; elements: LabelEl[] }

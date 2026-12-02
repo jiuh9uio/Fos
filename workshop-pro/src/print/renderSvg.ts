@@ -2,6 +2,8 @@
 import bwipjs from 'bwip-js/browser';
 import { boxOf, PT, type LabelDoc, type LabelEl } from './model';
 
+/** Schriftarten: nur auf jedem Windows vorhandene Familien (Arial, Times New Roman, Courier New) */
+export const FONTS = { sans: 'Arial, Helvetica, sans-serif', serif: "'Times New Roman', Times, serif", mono: "'Courier New', Courier, monospace" } as const;
 const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 /** Strichcode / 2D-Code als eingebettetes SVG in der gewünschten Größe; bei ungültigem Inhalt ein sichtbarer Fehlerkasten. */
 export function codeSvg(bcid: 'qrcode' | 'datamatrix' | 'code128', text: string, w: number, h: number, withText = false): string {
@@ -28,12 +30,13 @@ function el(e: LabelEl): string {
       const fit = e.w ? ` textLength="${e.w}" lengthAdjust="spacingAndGlyphs"` : '';
       // nur stauchen, wenn der Text zu breit wäre: grobe Breite ≈ 0,55 · Schriftgröße je Zeichen
       const tooWide = !!e.w && e.text.length * fs * 0.55 > e.w;
-      return g(`<text x="${x}" y="${fs * 0.82}" font-family="Arial, Helvetica, sans-serif" font-size="${fs}"${e.bold ? ' font-weight="700"' : ''} text-anchor="${anchor}"${tooWide && anchor === 'start' ? fit : ''}>${esc(e.text)}</text>`);
+      return g(`<text x="${x}" y="${fs * 0.82}" font-family="${FONTS[e.font ?? 'sans']}" font-size="${fs}"${e.bold ? ' font-weight="700"' : ''} text-anchor="${anchor}"${tooWide && anchor === 'start' ? fit : ''}>${esc(e.text)}</text>`);
     }
     case 'qr': return g(codeSvg('qrcode', e.data, e.size, e.size));
     case 'datamatrix': return g(codeSvg('datamatrix', e.data, e.size, e.size));
     case 'barcode': return g(codeSvg('code128', e.data, e.w, e.h, e.text));
     case 'line': return g(`<rect width="${e.w}" height="${e.thickness}" fill="#000"/>`);
+    case 'ellipse': return g(`<ellipse cx="${e.w / 2}" cy="${e.h / 2}" rx="${Math.max(0, (e.w - (e.fill ? 0 : e.thickness)) / 2)}" ry="${Math.max(0, (e.h - (e.fill ? 0 : e.thickness)) / 2)}" fill="${e.fill ? '#000' : 'none'}" stroke="${e.fill ? 'none' : '#000'}" stroke-width="${e.thickness}"/>`);
     case 'rect': return g(`<rect x="${e.thickness / 2}" y="${e.thickness / 2}" width="${Math.max(0, e.w - e.thickness)}" height="${Math.max(0, e.h - e.thickness)}" fill="none" stroke="#000" stroke-width="${e.thickness}"/>`);
     case 'image': return g(e.src ? `<image href="${esc(e.src)}" width="${e.w}" height="${e.h}" preserveAspectRatio="xMidYMid meet"/>` : `<rect width="${e.w}" height="${e.h}" fill="none" stroke="#999" stroke-width="0.2" stroke-dasharray="1 1"/>`);
     case 'table': {

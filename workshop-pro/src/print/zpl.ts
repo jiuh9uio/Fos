@@ -10,6 +10,7 @@ const ORI: Record<Rot, string> = { 0: 'N', 90: 'R', 180: 'I', 270: 'B' };
 const fd = (t: string) => t.replace(/[\^~]/g, ' ').replace(/[\r\n]+/g, ' ');
 export function zplNotes(doc: LabelDoc): string[] {
   const out: string[] = [];
+  if (doc.elements.some((e) => e.type === 'text' && e.font && e.font !== 'sans')) out.push('Die gewählte Schriftart gibt es im Zebra-Drucker nicht – er druckt seine eingebaute Schrift.');
   if (doc.elements.some((e) => e.type === 'image')) out.push('Bilder und Logos werden über ZPL nicht gedruckt – für Etiketten mit Bild den Windows-Treiber verwenden.');
   if (doc.elements.some((e) => e.type === 'text' && e.bold)) out.push('Fettschrift gibt es in der eingebauten Druckerschrift nicht – der Text wird normal gedruckt.');
   return out;
@@ -31,6 +32,8 @@ function el(e: LabelEl, dpi: number): string {
     case 'barcode': { const mod = Math.max(1, Math.min(10, Math.floor(d(e.w) / Math.max(35, 11 * (e.data.length + 3))))); return `^BY${mod}${at}^BC${o},${d(e.h)},${e.text ? 'Y' : 'N'},N,N^FD${fd(e.data)}^FS`; }
     case 'line': { const t = Math.max(1, d(e.thickness)); return e.rot === 90 || e.rot === 270 ? `${at}^GB${t},${d(e.w)},${t}^FS` : `${at}^GB${d(e.w)},${t},${t}^FS`; }
     case 'rect': return `${at}^GB${d(e.w)},${d(e.h)},${Math.max(1, d(e.thickness))}^FS`;
+    // ^GE Grafik-Ellipse: Breite, Höhe, Strichstärke (ZPL-II-Handbuch); gefüllt = Strichstärke über die halbe kleinere Seite
+    case 'ellipse': return `${at}^GE${d(e.w)},${d(e.h)},${e.fill ? Math.ceil(Math.min(d(e.w), d(e.h)) / 2) : Math.max(1, d(e.thickness))}^FS`;
     case 'table': {
       const cols = Math.max(1, ...e.rows.map((r) => r.length)), cw = e.w / cols, h = Math.max(10, d(e.size * PT));
       let s = `${at}^GB${d(e.w)},${d(e.rows.length * e.rowH)},1^FS`;

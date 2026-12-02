@@ -1964,3 +1964,8 @@ details.lib-media > summary { cursor: pointer; padding: .2rem 0; }
 .scan-hit h3 { margin: 0; }
 .scan-cam video { width: 100%; max-height: 50vh; border-radius: 10px; background: #000; }
 .scan-focus { outline: 2px solid var(--accent, #2b6cb0); outline-offset: 2px; border-radius: 8px; }
+/* Editor-Werkzeuge */
+.editor-tools { margin-bottom: .5rem; gap: .3rem; }
+.tool-sep { width: 1px; align-self: stretch; background: var(--border); margin: 0 .2rem; }
+.el-handle { position: absolute; right: -11px; bottom: -11px; width: 22px; height: 22px; border-radius: 50%; background: var(--accent, #2b6cb0); border: 2px solid #fff; cursor: nwse-resize; touch-action: none; box-shadow: 0 1px 3px rgb(0 0 0 / .3); }
+.layer-list li.sel { background: var(--surface-2); border-radius: 6px; }
