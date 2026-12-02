@@ -34,6 +34,7 @@ export interface InstallInput {
   dropMax: number;
   /** abweichende Grenzwerte (Messprotokoll); leer = Vorgabe */
   risoMin?: number; rcdTimeMax?: number;
+  /** TT-System: Bei vorhandenem RCD schaltet der RCD ab – maßgeblich R_A · IΔn ≤ 50 V, nicht die Abschaltbedingung der Sicherung */ tt?: boolean;
   /** Messwerte; NaN = nicht gemessen */
   rpe: number; riso: number; zs: number; rcdTime: number; rcdCurrent: number; touch: number; ra: number; voltage: number; drop: number;
 }
@@ -46,9 +47,12 @@ export function checkInstall(i: InstallInput): IoRow[] {
   const zsLimit = isNum(i.rated) && i.rated > 0 && i.u0 > 0 && i.zsFactor > 0 ? (i.zsFactor * i.u0) / (TRIP[i.characteristic] * i.rated) : NaN;
   const hasRcd = isNum(i.rcdRated) && i.rcdRated > 0;
   const raLimit = hasRcd ? 50 / (i.rcdRated / 1000) : NaN;
+  // TT mit RCD: Zs enthält R_A, daher ist Zs ≤ 50 V / IΔn auf der sicheren Seite (Abschaltung über den RCD)
+  const ttRcd = !!i.tt && hasRcd;
   const rows: IoRow[] = [
     { key: 'rpe', label: 'Schutzleiter durchgängig', verdict: judge(i.rpe, (v) => v >= 0 && v <= 1), measured: isNum(i.rpe) ? `${f(i.rpe)} Ω` : '–', limit: '≤ 1 Ω', source: 'Praxis-Richtwert – die Norm nennt keinen festen Grenzwert', note: 'Zum Vergleich: Leitungswiderstand = Länge / (56 · Querschnitt), plus Übergangswiderstände.' },
     { key: 'riso', label: 'Isolationswiderstand', verdict: judge(i.riso, (v) => v >= risoMin), measured: isNum(i.riso) ? `${f(i.riso)} MΩ` : '–', limit: `≥ ${f(risoMin, 1)} MΩ`, source: S_ANLAGE, note: i.circuit === 'selv' ? 'Kleinspannung (SELV/PELV), Prüfspannung 250 V.' : 'Stromkreise bis 500 V, Prüfspannung 500 V.' },
+    ttRcd ? { key: 'zs', label: 'Schleifenimpedanz (TT, Abschaltung über RCD)', verdict: judge(i.zs, (v) => v > 0 && v <= raLimit + 1e-9), measured: isNum(i.zs) ? `${f(i.zs)} Ω` : '–', limit: `≤ ${f(raLimit, 0)} Ω`, source: S_ANLAGE, note: `Im TT-System schaltet der RCD ab: maßgeblich ist R_A · IΔn ≤ 50 V. Zs enthält R_A, darum ist Zs ≤ 50 V / ${f(i.rcdRated, 0)} mA auf der sicheren Seite.` } :
     { key: 'zs', label: 'Schleifenimpedanz', verdict: isNum(zsLimit) ? judge(i.zs, (v) => v > 0 && v <= zsLimit + 1e-9) : 'offen', measured: isNum(i.zs) ? `${f(i.zs)} Ω` : '–', limit: isNum(zsLimit) ? `≤ ${f(zsLimit)} Ω` : '–', source: S_ANLAGE, note: isNum(zsLimit) ? `${i.characteristic}${f(i.rated, 0)}: ${f(i.zsFactor, 2)} · ${f(i.u0, 0)} V / (${TRIP[i.characteristic]} · ${f(i.rated, 0)} A)${isNum(i.zs) && i.zs > 0 ? ` · Kurzschlussstrom etwa ${f(i.u0 / i.zs, 0)} A` : ''}` : 'Sicherung eintragen.' },
     { key: 'voltage', label: 'Netzspannung', verdict: judge(i.voltage, (v) => v >= 207 && v <= 253), measured: isNum(i.voltage) ? `${f(i.voltage, 0)} V` : '–', limit: '207 … 253 V', source: '230 V ± 10 % (Netznorm DIN EN 50160)' },
     { key: 'drop', label: 'Spannungsfall', verdict: judge(i.drop, (v) => v >= 0 && v <= i.dropMax + 1e-9), measured: isNum(i.drop) ? `${f(i.drop, 1)} %` : '–', limit: `≤ ${f(i.dropMax, 1)} %`, source: 'üblich 3 % hinter dem Zähler (DIN 18015-1) – einstellbar' },

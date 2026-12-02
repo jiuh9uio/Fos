@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { CircleCheck, CircleX, FlaskConical, PenLine, RotateCcw } from 'lucide-react';
-import { asHex, byteDiff, hex3, hexBytes, type CodingModule } from '../calc/vagCoding';
+import { asHex, byteDiff, hex3, hexBytes, writeBlocked, type CodingModule } from '../calc/vagCoding';
 import { Field, Notice } from '../ui/components';
 import { runPrechecks, writeCoding, type Precheck, type Send, type WriteResult } from '../ui/vagWrite';
 
@@ -13,6 +13,7 @@ export function VagWritePanel({ module: m, send, vitals, restore, onClose }: {
   /** Bordspannung und Drehzahl frisch lesen (über normales OBD2) */ vitals: () => Promise<{ volt: number | null; rpm: number | null }>;
   /** Adapter wieder auf normales OBD2 stellen */ restore: () => Promise<void>; onClose: () => void;
 }) {
+  const blocked = writeBlocked(m);
   const backup = hexBytes(m.coding ?? '') ?? [];
   const [ack, setAck] = useState([false, false, false]);
   const [pre, setPre] = useState<Precheck[] | null>(null);
@@ -33,6 +34,7 @@ export function VagWritePanel({ module: m, send, vitals, restore, onClose }: {
     if (r.now) { setCurrent(r.now); setText(asHex(r.now)); }
     if (r.status === 'unklar') setPre(null);
   });
+  if (blocked) return <div className="vag-write" data-vag-write={hex3(m.tx)} data-vag-blocked><Notice kind="warn">{blocked} Die Codierung lässt sich lesen und sichern.</Notice><p className="row-actions"><button type="button" className="btn ghost" onClick={onClose}>Schließen</button></p></div>;
   return (
     <div className="vag-write" data-vag-write={hex3(m.tx)}>
       <h3 className="sub-h">Codierung ändern: {m.name} <span className="badge bad">experimentell</span></h3>
@@ -46,7 +48,7 @@ export function VagWritePanel({ module: m, send, vitals, restore, onClose }: {
         <button type="button" className="btn primary" data-vag-tests disabled={!!busy || !ack.every(Boolean) || backup.length === 0} onClick={() => void tests()}><FlaskConical size={16} /> {busy === 'tests' ? 'Teste …' : 'Vorab-Tests starten'}</button>
         <button type="button" className="btn ghost" disabled={!!busy} onClick={onClose}>Schließen</button>
       </p>
-      <p className="small muted">Die Tests ändern nichts am Fahrzeug. Der letzte schreibt die <strong>unveränderte</strong> Codierung zurück und liest sie wieder aus – nur wenn das Steuergerät das annimmt, wird das Ändern freigegeben.</p>
+      <p className="small muted">Die ersten Tests lesen nur. Der letzte ist bereits ein <strong>Schreibvorgang</strong>: Er schreibt die unveränderte Codierung zurück und liest sie wieder aus – nur wenn das Steuergerät das annimmt, wird das Ändern freigegeben. Dieser Ablauf ist an keinem Fahrzeug erprobt.</p>
       {pre && <ul className="plain-list obd-findings" data-vag-prechecks>{pre.map((p) => <li key={p.key} className={`obd-finding ${p.ok ? 'ok' : 'bad'}`} data-precheck={p.key} data-ok={String(p.ok)}>{p.ok ? <CircleCheck size={20} /> : <CircleX size={20} />}<div><strong>{p.title}</strong><div className="small">{p.text}</div></div></li>)}</ul>}
       {pre && !ready && <Notice kind="warn">Nicht alle Tests bestanden – das Ändern bleibt gesperrt. Am Fahrzeug wurde nichts verändert.</Notice>}
       {error && <Notice kind="error">{error}</Notice>}

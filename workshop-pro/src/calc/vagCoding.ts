@@ -1,13 +1,15 @@
 /**
- * Codierung sichern für Fahrzeuge des VW-Konzerns (VW, Audi, Seat/Cupra, Škoda) mit UDS-Steuergeräten – NUR LESEN.
+ * Codierung sichern für Fahrzeuge des VW-Konzerns (VW, Audi, Seat/Cupra, Škoda) mit UDS-Steuergeräten.
+ * Diese Datei LIEST nur. Das Ändern steckt getrennt in ui/vagWrite.ts (experimentell, an keinem Fahrzeug erprobt) und ist
+ * für Sicherheits- und Antriebssteuergeräte technisch gesperrt (writeBlocked).
  *
  * Belegte Grundlage (offene Projekte ecu-werkbank und OBD-Reader, Stand der Recherche in docs/ERWEITERUNG.md):
  *   – Steuergeräte antworten auf 11-Bit-CAN mit „Antwort-ID = Anfrage-ID + 0x6A“ (Motor: 0x7E0 → 0x7E8).
  *   – Die lange Codierung liegt unter der Kennung 0x0600; Bezeichnung, Teile-, Software- und Hardwarenummer unter
  *     den genormten Kennungen F197, F187, F189, F191 (ISO 14229, Dienst 0x22 „ReadDataByIdentifier“).
  *   – Lesen über ELM327 ist dort an einem Golf 6 geprüft, Schreiben über ELM327 ausdrücklich nicht.
- * Schreiben ist hier bewusst nicht enthalten: Viele Steuergeräte verlangen dafür einen Werkstattcode und eine
- * Freischaltung (Security Access), deren Ablauf nicht offen dokumentiert ist.
+ * Viele Steuergeräte verlangen zum Schreiben einen Werkstattcode und eine Freischaltung (Security Access), deren Ablauf
+ * nicht offen dokumentiert ist – darum ist das Ändern nur experimentell und nach Vorab-Tests möglich.
  */
 import { messages } from './obd';
 
@@ -118,4 +120,18 @@ export function byteDiff(from: number[], to: number[]): { index: number; from: n
   const out: { index: number; from: number; to: number }[] = [];
   for (let i = 0; i < Math.max(from.length, to.length); i++) if (from[i] !== to[i]) out.push({ index: i, from: from[i], to: to[i] });
   return out;
+}
+
+/**
+ * Steuergeräte, deren Codierung FacilityOS nie ändert: Rückhaltesysteme, Bremse/Fahrdynamik, Lenkung, Motor, Getriebe.
+ * Erkannt am Namen, den das Steuergerät selbst meldet (F197), und an den Anfrage-Adressen von Motor/Getriebe (OBD-Norm
+ * 0x7E0/0x7E1) sowie den im VW-Konzern üblichen Adressen von Lenkhilfe (0x712), Bremse (0x713) und Airbag (0x715).
+ * Lieber zu viel sperren als zu wenig – Lesen und Sichern bleiben möglich.
+ */
+const BLOCK_NAME = /airbag|insassen|rückhalt|ruckhalt|gurt|brems|abs\b|esp|fahrdynamik|lenk|motor|engine|getriebe|kupplung|antrieb|hybrid|batteriemanag|fahrwerk|niveau|dämpf|abstands|acc\b|spurhalte|notbrems|front ?assist/i;
+const BLOCK_TX = [0x7e0, 0x7e1, 0x712, 0x713, 0x715];
+export function writeBlocked(m: { tx: number; name?: string }): string | null {
+  if (BLOCK_TX.includes(m.tx)) return 'Antriebs- bzw. Sicherheitssteuergerät (Adresse) – Ändern ist gesperrt.';
+  if (m.name && BLOCK_NAME.test(m.name)) return `Sicherheits- oder Antriebssystem („${m.name}“) – Ändern ist gesperrt.`;
+  return null;
 }

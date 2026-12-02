@@ -47,7 +47,7 @@ function Detail({ p, onBack }: { p: Inspection; onBack: () => void }) {
   const set = (x: Partial<Inspection>) => updateInspection(p.id, x);
   const setRow = (id: string, x: Partial<CircuitRow>) => set({ circuits: p.circuits.map((c) => (c.id === id ? { ...c, ...x } : c)) });
   const setVis = (id: string, x: Partial<VisualItem>) => set({ visual: p.visual.map((v) => (v.id === id ? { ...v, ...x } : v)) });
-  const sum = summary(p.circuits, p.limits);
+  const sum = summary(p.circuits, p.limits, tt);
   const meters = db.assets.filter((a) => a.kind === 'messgeraet');
   const plants = db.assets.filter((a) => a.kind === 'anlage');
   const deviceText = meters.find((m) => m.id === p.deviceAssetId);
@@ -114,10 +114,10 @@ function Detail({ p, onBack }: { p: Inspection; onBack: () => void }) {
           <div className="table-wrap no-print"><table className="grid circuits">
             <thead><tr><th>Stromkreis</th><th>Schutz</th><th>In (A)</th><th>mm²</th><th>Länge (m)</th><th>R PE (Ω)</th><th>R iso (MΩ)</th><th>Zs (Ω)</th><th>RCD IΔn (mA)</th><th>t (ms)</th><th>IΔ (mA)</th><th /><th /></tr></thead>
             <tbody>{p.circuits.map((c) => {
-              const e = evaluateCircuit(c, p.limits);
+              const e = evaluateCircuit(c, p.limits, tt);
               const n = (key: keyof CircuitRow, label: string) => <NumInput value={c[key] as number} allowEmpty onChange={(v) => setRow(c.id, { [key]: v } as Partial<CircuitRow>)} ariaLabel={`${label} ${c.name}`} />;
               return (
-                <tr key={c.id} className={e.overall === 'fail' ? 'row-bad' : ''}>
+                <tr key={c.id} className={circuitVerdict(c, p.limits, tt).verdict === 'nio' ? 'row-bad' : ''}>
                   <td><input type="text" value={c.name} aria-label="Stromkreis" onChange={(ev) => setRow(c.id, { name: ev.target.value })} /></td>
                   <td><select value={c.characteristic} aria-label={`Charakteristik ${c.name}`} onChange={(ev) => setRow(c.id, { characteristic: ev.target.value as CircuitRow['characteristic'] })}><option>B</option><option>C</option><option>D</option></select></td>
                   <td>{n('rated', 'Nennstrom')}</td><td>{n('area', 'Querschnitt')}</td><td>{n('length', 'Länge')}</td>
@@ -137,7 +137,7 @@ function Detail({ p, onBack }: { p: Inspection; onBack: () => void }) {
             : <p className="small muted no-print">Kein Prüfgerät mit automatischer Auswertung? „Messung“ beim Stromkreis führt Schritt für Schritt durch die Prüfung – Messung 1 von 6, mit Gerät, Skizze des Messpunkts, Prüfwert und sofortigem Ergebnis.</p>}
           <table className="list print-only">
             <thead><tr><th>Stromkreis</th><th>Schutz</th><th>mm² / m</th><th>R PE Ω</th><th>R iso MΩ</th><th>Zs Ω (Grenze)</th><th>Ik A</th><th>RCD mA</th><th>t ms</th><th>IΔ mA</th><th>Ergebnis</th></tr></thead>
-            <tbody>{p.circuits.map((c) => { const e = evaluateCircuit(c, p.limits); return <tr key={c.id}><td>{c.name}</td><td>{c.characteristic}{num(c.rated, 0)}</td><td>{num(c.area, 1)} / {num(c.length, 0)}</td><td>{num(c.rpe)}</td><td>{num(c.riso, 1)}</td><td>{num(c.zs)}{e.zsLimit !== null ? ` (${fmt(e.zsLimit, 2)})` : ''}</td><td>{e.ik !== null ? fmt(e.ik, 0) : '–'}</td><td>{num(c.rcdRated, 0)}</td><td>{num(c.rcdTime, 0)}</td><td>{num(c.rcdCurrent, 0)}</td><td><strong>{{ io: 'i. O.', nio: 'n. i. O.', offen: 'unvollständig' }[circuitVerdict(c, p.limits, tt).verdict]}</strong></td></tr>; })}</tbody>
+            <tbody>{p.circuits.map((c) => { const e = evaluateCircuit(c, p.limits, tt); return <tr key={c.id}><td>{c.name}</td><td>{c.characteristic}{num(c.rated, 0)}</td><td>{num(c.area, 1)} / {num(c.length, 0)}</td><td>{num(c.rpe)}</td><td>{num(c.riso, 1)}</td><td>{num(c.zs)}{e.zsLimit !== null ? ` (${fmt(e.zsLimit, 2)})` : ''}</td><td>{e.ik !== null ? fmt(e.ik, 0) : '–'}</td><td>{num(c.rcdRated, 0)}</td><td>{num(c.rcdTime, 0)}</td><td>{num(c.rcdCurrent, 0)}</td><td><strong>{{ io: 'i. O.', nio: 'n. i. O.', offen: 'unvollständig' }[circuitVerdict(c, p.limits, tt).verdict]}</strong></td></tr>; })}</tbody>
           </table>
           <table className="list print-only">
             <thead><tr><th>Stromkreis</th><th>Weitere Prüfschritte (Messwert · Grenzwert · Ergebnis)</th></tr></thead>
@@ -188,7 +188,7 @@ export default function InspectionPage() {
         </form>
         {list.length === 0 && <p className="muted">Noch keine Protokolle.</p>}
         <ul className="plain-list">
-          {list.map((p) => { const s = summary(p.circuits, p.limits); return (
+          {list.map((p) => { const s = summary(p.circuits, p.limits, p.network === 'TT'); return (
             <li key={p.id}>
               <button className="linklike grow" onClick={() => setParams({ id: p.id })}><strong>{p.title}</strong><span className="small muted">{KIND_LABELS[p.kind]} · {day(p.date)} · {p.circuits.length} Stromkreise{p.object ? ` · ${p.object}` : ''}</span></button>
               {s.fail > 0 && <span className="badge bad">{s.fail} außerhalb</span>}

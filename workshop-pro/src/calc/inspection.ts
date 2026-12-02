@@ -46,7 +46,7 @@ const n = (v: number | undefined) => (typeof v === 'number' ? v : NaN);
 
 /** Alle Prüfungen eines Stromkreises in Prüfreihenfolge, mit Anleitung, Grenzwert und Ergebnis je Zeile. */
 export function guideSteps(c: CircuitRow, lim: InspectionLimits, tt = false): GuideStep[] {
-  const rows = checkInstall({ circuit: 'normal', characteristic: c.characteristic, rated: c.rated, u0: lim.u0, zsFactor: lim.zsFactor, rcdRated: isNum(c.rcdRated) ? c.rcdRated : 0, dropMax: 3, risoMin: lim.risoMin, rcdTimeMax: lim.rcdTimeMax,
+  const rows = checkInstall({ circuit: 'normal', characteristic: c.characteristic, rated: c.rated, u0: lim.u0, zsFactor: lim.zsFactor, rcdRated: isNum(c.rcdRated) ? c.rcdRated : 0, dropMax: 3, risoMin: lim.risoMin, rcdTimeMax: lim.rcdTimeMax, tt,
     rpe: c.rpe, riso: c.riso, zs: c.zs, rcdTime: c.rcdTime, rcdCurrent: c.rcdCurrent, touch: n(c.touch), ra: n(c.ra), voltage: n(c.voltage), drop: n(c.drop) });
   const r = (k: string) => rows.filter((x) => x.key === k);
   const hasRcd = isNum(c.rcdRated) && c.rcdRated > 0;
@@ -84,8 +84,10 @@ export interface CircuitEval {
 const TRIP = { B: 5, C: 10, D: 20 } as const;
 const judge = (measured: number, ok: (v: number) => boolean): Verdict => (isNum(measured) ? (ok(measured) ? 'ok' : 'fail') : 'none');
 
-export function evaluateCircuit(c: CircuitRow, lim: InspectionLimits): CircuitEval {
-  const zsLimit = isNum(c.rated) && c.rated > 0 ? (lim.zsFactor * lim.u0) / (TRIP[c.characteristic] * c.rated) : null;
+/** Einzelmarken je Messwert (Tabelle). Das Gesamturteil eines Stromkreises liefert circuitVerdict. */
+export function evaluateCircuit(c: CircuitRow, lim: InspectionLimits, tt = false): CircuitEval {
+  const rcd = isNum(c.rcdRated) && c.rcdRated > 0;
+  const zsLimit = tt && rcd ? 50 / (c.rcdRated / 1000) : isNum(c.rated) && c.rated > 0 ? (lim.zsFactor * lim.u0) / (TRIP[c.characteristic] * c.rated) : null;
   const zs = zsLimit === null ? 'none' : judge(c.zs, (v) => v > 0 && v <= zsLimit + 1e-9);
   const riso = judge(c.riso, (v) => v >= lim.risoMin - 1e-9);
   const hasRcd = isNum(c.rcdRated) && c.rcdRated > 0;
@@ -100,8 +102,9 @@ export function evaluateCircuit(c: CircuitRow, lim: InspectionLimits): CircuitEv
   };
 }
 
-export function summary(rows: CircuitRow[], lim: InspectionLimits): { ok: number; fail: number; incomplete: number } {
+/** Zählung je Ergebnis – mit derselben Bewertung wie Prüfschritte und Ausdruck (circuitVerdict), damit Kachel, Zeile und Protokoll übereinstimmen. */
+export function summary(rows: CircuitRow[], lim: InspectionLimits, tt = false): { ok: number; fail: number; incomplete: number } {
   const out = { ok: 0, fail: 0, incomplete: 0 };
-  for (const r of rows) out[evaluateCircuit(r, lim).overall] += 1;
+  for (const r of rows) { const v = circuitVerdict(r, lim, tt).verdict; out[v === 'nio' ? 'fail' : v === 'io' ? 'ok' : 'incomplete'] += 1; }
   return out;
 }

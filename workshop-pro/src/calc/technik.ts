@@ -210,7 +210,7 @@ export const ELECTRO_CALCS: CalcDef[] = [
         outputs: [{ label: 'Spannungsfall', value: (du / u) * 100, kind: 'percent', decimals: 2, primary: true }, { label: 'Spannungsfall', value: du, kind: 'custom', unit: 'V', decimals: 2 }, { label: 'Verlustleistung', value: (ph === 3 ? 3 : 2) * i * i * (l / (k * a)), kind: 'custom', unit: 'W', decimals: 0 }],
         steps: [`ΔU = ${ph === 3 ? '1,732' : '2'} · ${f(l)} · ${f(i)} · ${f(cos)} / (${k} · ${f(a)}) = ${f(du, 2)} V`, `Δu = ${f(du, 2)} / ${u} · 100 = ${f((du / u) * 100, 2)} %`],
         notes: [
-          'κ = 56 m/(Ω·mm²) ist der übliche Rechenwert für Kupfer (genau bei 20 °C etwa 58 – mit 56 liegt man etwas auf der sicheren Seite). Induktiver Anteil vernachlässigt (für kleine Querschnitte üblich). Bei warmer Leitung ist der Spannungsfall höher.',
+          'κ = 56 m/(Ω·mm²) ist der übliche Rechenwert für Kupfer bei Raumtemperatur (genau bei 20 °C etwa 58). Betriebswarme Leiter (70 °C) haben rund 20–25 % mehr Widerstand (κ ≈ 46–48; IEC 60364-5-52 Anhang G rechnet mit 1,25 · ρ20) – für den ungünstigen Fall κ = 46 eintragen. Induktiver Anteil vernachlässigt (für kleine Querschnitte üblich).',
           'Zulässige Grenzwerte (häufig 3 % zwischen Zähler und Verbraucher) ergeben sich aus DIN 18015-1, DIN VDE 0100-520 und den Anschlussbedingungen des Netzbetreibers. Für die vollständige Bemessung den Reiter „Leitungsdimensionierung“ verwenden.',
         ],
       };
@@ -317,11 +317,11 @@ export const ELECTRO_EXTRA: CalcDef[] = [
   {
     id: 'max-laenge', title: 'Maximale Leitungslänge (Spannungsfall)', group: 'Leitung',
     formula: ['L_max = Δu · U · κ · A / (k · I · cos φ)   (k = 2 bzw. √3)'],
-    inputs: [{ key: 'ph', label: 'Netz', kind: 'custom', default: 1, min: 1, options: PHASES }, num('i', 'Strom', 'A', 16), { key: 'a', label: 'Querschnitt', kind: 'custom', unit: 'mm²', default: 2.5, min: 0, minExclusive: true, options: CROSS }, { key: 'pct', label: 'Zulässiger Spannungsfall', kind: 'percent', default: 3, min: 0, minExclusive: true, max: 20 }, { key: 'cos', label: 'cos φ', kind: 'number', default: 1, min: 0.1, max: 1 }],
-    compute: ({ ph, i, a, pct, cos }) => {
+    inputs: [{ key: 'ph', label: 'Netz', kind: 'custom', default: 1, min: 1, options: PHASES }, num('i', 'Strom', 'A', 16), { key: 'a', label: 'Querschnitt', kind: 'custom', unit: 'mm²', default: 2.5, min: 0, minExclusive: true, options: CROSS }, { key: 'pct', label: 'Zulässiger Spannungsfall', kind: 'percent', default: 3, min: 0, minExclusive: true, max: 20 }, { key: 'cos', label: 'cos φ', kind: 'number', default: 1, min: 0.1, max: 1 }, { key: 'k', label: 'Leitfähigkeit κ (Kupfer 56, Aluminium 35)', kind: 'custom', unit: 'm/(Ω·mm²)', default: 56, min: 0, minExclusive: true }],
+    compute: ({ ph, i, a, pct, cos, k }) => {
       const u = ph === 3 ? 400 : 230;
-      const l = ((pct / 100) * u * 56 * a) / ((ph === 3 ? Math.sqrt(3) : 2) * i * cos);
-      return { outputs: [{ label: 'Maximale einfache Länge', value: l, kind: 'custom', unit: 'm', decimals: 1, primary: true }], steps: [`L = ${f((pct / 100) * u, 2)} V · 56 · ${f(a)} / (${ph === 3 ? '1,732' : '2'} · ${f(i)} · ${f(cos)}) = ${f(l, 1)} m`], notes: ['Kupfer mit dem üblichen Rechenwert κ = 56 m/(Ω·mm²).'] };
+      const l = ((pct / 100) * u * k * a) / ((ph === 3 ? Math.sqrt(3) : 2) * i * cos);
+      return { outputs: [{ label: 'Maximale einfache Länge', value: l, kind: 'custom', unit: 'm', decimals: 1, primary: true }], steps: [`L = ${f((pct / 100) * u, 2)} V · ${f(k)} · ${f(a)} / (${ph === 3 ? '1,732' : '2'} · ${f(i)} · ${f(cos)}) = ${f(l, 1)} m`], notes: ['κ = 56 (Kupfer) bzw. 35 (Aluminium) sind übliche Rechenwerte bei Raumtemperatur. Betriebswarme Leiter haben rund 20–25 % mehr Widerstand – die zulässige Länge ist dann entsprechend kürzer.'] };
     },
   },
   {

@@ -122,6 +122,8 @@ export function dimensionCable(i: CableInput): CableResult {
   const warnings: string[] = [];
   if (!chosen) warnings.push('Kein Querschnitt bis 25 mm² erfüllt alle drei Bedingungen – Strom, Länge, Schutzeinrichtung oder Verlegeart ändern bzw. gesondert bemessen.');
   if (zsMax <= zv) warnings.push('Die Vorimpedanz allein ist bereits größer als die zulässige Schleifenimpedanz – Abschaltbedingung mit dieser Schutzeinrichtung nicht erfüllbar.');
+  // Spannungsfall mit betriebswarmem Leiter: gleicher Faktor 1,24 wie bei Zs (IEC 60364-5-52 Anhang G rechnet mit 1,25 · ρ20)
+  if (chosen && chosen.dropPercent * 1.24 > lim + 1e-9) warnings.push(`Mit betriebswarmem Leiter (Widerstand × 1,24, wie bei Zs) läge der Spannungsfall bei ${String(Math.round(chosen.dropPercent * 124) / 100).replace('.', ',')} % und damit über ${String(lim).replace('.', ',')} %. Bei Dauerlast den nächstgrößeren Querschnitt wählen.`);
   if (chosen && chosen.area < 1.5 + 1e-9 && breaker > 16) warnings.push('1,5 mm² mit mehr als 16 A abgesichert – Ergebnis kritisch prüfen.');
   const a = chosen?.area ?? 0;
   return {

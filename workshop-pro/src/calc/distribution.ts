@@ -7,6 +7,7 @@
  * Außenleiter zugeteilt (fest zugeordnete und Drehstrom-Kreise zählen vorher mit).
  * Keine Gleichzeitigkeitsfaktoren: Die Summen sind Anschlusswerte (alles gleichzeitig an), nicht der tatsächliche Bedarf.
  */
+import { AMPACITY, CROSS_SECTIONS } from '../data/cableData';
 export type Phase = 'L1' | 'L2' | 'L3';
 export const PHASES: Phase[] = ['L1', 'L2', 'L3'];
 export interface DbCircuit {
@@ -60,6 +61,12 @@ export function balance(circuits: DbCircuit[]): Balance {
     const i = circuitCurrent(c), label = c.nr || c.name || 'Stromkreis';
     if (!isNum(c.power)) issues.push({ id: c.id, kind: 'info', text: `${label}: Leistung fehlt – zählt in den Summen mit 0.` });
     else if (isNum(c.rated) && c.rated > 0 && i > c.rated + 1e-9) issues.push({ id: c.id, kind: 'warn', text: `${label}: Betriebsstrom ${fmt(i)} A liegt über dem Nennstrom der Schutzeinrichtung (${c.characteristic}${c.rated}). Leistung prüfen oder aufteilen.` });
+    // Schutz gegen Überlast: In ≤ Iz – hier nur die Grobprüfung gegen die GÜNSTIGSTE Verlegeart der Tabelle (30 °C, ohne Häufung)
+    const k = CROSS_SECTIONS.findIndex((a) => Math.abs(a - c.area) < 1e-9);
+    if (k >= 0 && isNum(c.rated) && c.rated > 0) {
+      const izMax = Math.max(...(Object.keys(AMPACITY) as (keyof typeof AMPACITY)[]).map((m) => AMPACITY[m][c.kind === '3' ? 1 : 0][k]));
+      if (c.rated > izMax + 1e-9) issues.push({ id: c.id, kind: 'warn', text: `${label}: ${c.characteristic}${c.rated} ist für ${fmt(c.area)} mm² zu groß – selbst bei der günstigsten Verlegeart liegt die Strombelastbarkeit nur bei etwa ${fmt(izMax)} A (Richtwert-Tabelle Cu/PVC, 30 °C, ohne Häufung). Querschnitt erhöhen oder kleiner absichern; genau prüfen mit „Leitungsdimensionierung“.` });
+    }
   }
   const cur = PHASES.map((p) => load[p].current);
   return { assigned, phases: PHASES.map((p) => load[p]), neutral: neutralCurrent(cur[0], cur[1], cur[2]), spread: Math.max(...cur) - Math.min(...cur), totalPower: total, issues };

@@ -2,7 +2,7 @@
  * Ablauf „Codierung schreiben“ für ein Steuergerät des VW-Konzerns – mit Vorab-Tests.
  * Arbeitet nur über die Funktion `send` (Befehl → Antwort des Adapters) und ist damit ohne Fahrzeug prüfbar.
  */
-import { asHex, flowControl, isoTpFrames, parseAck, parseRead, targetCommands, writePayload, type UdsAck } from '../calc/vagCoding';
+import { asHex, flowControl, isoTpFrames, parseAck, parseRead, targetCommands, writePayload, type UdsAck, writeBlocked } from '../calc/vagCoding';
 
 export type Send = (cmd: string, timeoutMs?: number) => Promise<string>;
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -47,6 +47,8 @@ export interface Precheck { key: 'lesen' | 'spannung' | 'motor' | 'sitzung' | 'p
  * Nimmt das Steuergerät das an und liefert danach denselben Wert, funktioniert der Schreibweg – ohne dass sich etwas ändert.
  */
 export async function runPrechecks(send: Send, tx: number, backup: number[], volt: number | null, rpm: number | null): Promise<Precheck[]> {
+  const lock = writeBlocked({ tx });
+  if (lock) return [{ key: 'lesen', title: 'Steuergerät', ok: false, text: lock }];
   const out: Precheck[] = [];
   const stop = (p: Precheck) => { out.push(p); return out; };
   await target(send, tx);
@@ -75,6 +77,8 @@ export async function runPrechecks(send: Send, tx: number, backup: number[], vol
 export interface WriteResult { status: 'bestaetigt' | 'abgelehnt' | 'unveraendert' | 'unklar'; text: string; now: number[] | null }
 /** Neue Codierung schreiben und durch Rücklesen bestätigen. Bricht ab, wenn das Fahrzeug nicht mehr zur Sicherung passt. */
 export async function writeCoding(send: Send, tx: number, backup: number[], next: number[]): Promise<WriteResult> {
+  const lock = writeBlocked({ tx });
+  if (lock) return { status: 'abgelehnt', text: `${lock} Es wurde nichts gesendet.`, now: null };
   if (next.length !== backup.length) throw new Error('Die neue Codierung muss genauso lang sein wie die bisherige.');
   await target(send, tx);
   const cur = await readCoding(send);
