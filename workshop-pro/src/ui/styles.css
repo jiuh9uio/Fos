@@ -1956,3 +1956,11 @@ details.lib-media > summary { cursor: pointer; padding: .2rem 0; }
 .lib-more[open] { display: flex; flex-direction: column; gap: .5rem; }
 .lib-stage .label-preview, .lib-preview .label-preview { max-width: 100%; height: auto !important; }
 .card.inset { box-shadow: none; background: var(--surface-2); }
+/* Scannen */
+.scan-box { padding: 1rem; gap: .6rem; overflow: auto; }
+.scan-box h2 { display: flex; align-items: center; gap: .4rem; margin: 0; font-size: 1.2rem; }
+.scan-box input.big { font-size: 1.15rem; padding: .7rem .8rem; width: 100%; }
+.scan-hit { border-top: 1px solid var(--border); padding-top: .6rem; }
+.scan-hit h3 { margin: 0; }
+.scan-cam video { width: 100%; max-height: 50vh; border-radius: 10px; background: #000; }
+.scan-focus { outline: 2px solid var(--accent, #2b6cb0); outline-offset: 2px; border-radius: 8px; }

@@ -16,7 +16,7 @@ export type ElType = LabelEl['type'];
 
 export interface LabelDoc { w: number; h: number; /** Endlosband: Höhe = Abschnittlänge */ continuous?: boolean; /** Schrumpfschlauch (Brother HSe) statt Band */ tube?: boolean; elements: LabelEl[] }
 export interface LabelTemplate { id: string; name: string; group: string; doc: LabelDoc; /** aus welchem Datenbestand die Felder kommen */ source: SourceId; builtin?: boolean; note?: string; /** Beschriftung der Eingabefelder bei freier Eingabe */ hints?: Record<string, string> }
-export type SourceId = 'frei' | 'inventar' | 'pruefung' | 'wartung' | 'lager' | 'raum' | 'stromkreis';
+export type SourceId = 'frei' | 'inventar' | 'pruefung' | 'wartung' | 'lager' | 'raum' | 'projekt' | 'stromkreis';
 
 export type Data = Record<string, string>;
 const pad = (n: number, len: number) => String(n).padStart(len, '0');

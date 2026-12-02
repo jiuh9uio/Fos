@@ -1,6 +1,6 @@
-import { Suspense, useEffect, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { ChevronDown, FolderKanban, Home, Menu, Moon, Search, Star, Sun, X } from 'lucide-react';
+import { ChevronDown, FolderKanban, Home, Menu, Moon, ScanLine, Search, Star, Sun, X } from 'lucide-react';
 import { MODULES, SECTIONS } from '../modules/registry';
 import { search } from '../modules/searchIndex';
 import { useProjects } from '../store/projects';
@@ -12,6 +12,7 @@ import { RewardLayer } from './RewardLayer';
 import { LevelChip } from './ProgressWidgets';
 import { LaserControl, LaserOverlay } from './LaserControl';
 import { ErrorBoundary } from './ErrorBoundary';
+import { ScanDialog, useScannerWedge } from './ScanDialog';
 import { StorageBanner } from './StorageBanner';
 
 /** Schnellsuche (Strg/⌘ + K): durchsucht Module, Rechner und Nachschlagedaten und springt direkt hin. */
@@ -72,6 +73,9 @@ function isDark(theme: string): boolean {
 export function Layout() {
   const [open, setOpen] = useState(false);
   const [palette, setPalette] = useState(false);
+  const [scan, setScan] = useState<string | null>(null);
+  const openScan = useCallback((code: string) => setScan(code), []);
+  useScannerWedge(openScan);
   const location = useLocation();
   const { activeProjectId, theme } = useSettings();
   const active = useProjects().find((p) => p.id === activeProjectId);
@@ -137,12 +141,14 @@ export function Layout() {
         <span className="topbar-space" />
         <LaserControl compact />
         <LevelChip compact />
+        <button className="btn icon ghost" aria-label="Scannen" data-open-scan onClick={() => setScan('')}><ScanLine size={20} /></button>
         <button className="btn icon ghost" aria-label="Schnellsuche öffnen" onClick={() => setPalette(true)}><Search size={20} /></button>
       </header>
       <LaserOverlay />
       <nav className={`sidebar no-print ${open ? 'open' : ''}`} aria-label="Hauptnavigation">
         <div className="brand desktop">Facility<b>OS</b></div>
         <button type="button" className="quick-search" onClick={() => setPalette(true)}><Search size={16} aria-hidden /><span>Suchen</span><kbd>Strg K</kbd></button>
+        <button type="button" className="quick-search" data-open-scan-side onClick={() => setScan('')}><ScanLine size={16} aria-hidden /><span>Scannen</span></button>
         {SECTIONS.map((sec) => {
           const mods = MODULES.filter((m) => m.section === sec);
           const flat = sec === 'Start';
@@ -197,6 +203,7 @@ export function Layout() {
         <button type="button" onClick={() => setOpen(true)}><Menu size={20} aria-hidden /><span>Menü</span></button>
       </nav>
       {palette && <CommandPalette onClose={() => setPalette(false)} />}
+      {scan !== null && <ScanDialog key={scan} initial={scan} onClose={() => setScan(null)} />}
       <RewardLayer />
     </div>
   );

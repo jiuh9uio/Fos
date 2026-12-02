@@ -1,6 +1,7 @@
 import { addDays } from '../calc/recurrence';
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Check, ListChecks, MapPin, Play, Plus, Printer, Square, Trash2 } from 'lucide-react';
+import { ArrowLeft, Check, ListChecks, MapPin, Play, Plus, Printer, QrCode, Square, Trash2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { taskZone } from '../calc/projectWizard';
 import { costing, type CostingInput } from '../calc/costing';
 import { today } from '../calc/maintenance';
@@ -360,7 +361,7 @@ export function ProjectDetail({ p, onBack }: { p: Project; onBack: () => void })
   const open = (p.tasks ?? []).filter((t) => t.status !== 'erledigt').length;
   return (
     <>
-      <p className="no-print"><button className="btn ghost" onClick={onBack}><ArrowLeft size={16} /> Alle Projekte</button></p>
+      <p className="no-print row-actions"><button className="btn ghost" onClick={onBack}><ArrowLeft size={16} /> Alle Projekte</button><Link className="btn small" data-project-qr to={`/drucken?vorlage=lib-projekt-e62x29&satz=${encodeURIComponent(p.id)}`}><QrCode size={15} /> QR-Etikett fürs Projekt</Link></p>
       <Card className="no-print" title={<input className="title-input" type="text" value={p.name} aria-label="Projektname" onChange={(e) => updateProject(p.id, { name: e.target.value })} />}>
         <div className="form-grid">
           <Field label="Status"><select value={p.status ?? 'anfrage'} onChange={(e) => updateProject(p.id, { status: e.target.value as ProjectStatus })}>{(Object.keys(PROJECT_STATUS) as ProjectStatus[]).map((s) => <option key={s} value={s}>{PROJECT_STATUS[s]}</option>)}</select></Field>

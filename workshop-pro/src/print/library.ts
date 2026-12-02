@@ -73,6 +73,7 @@ export const DESIGNS: Design[] = [
   // Räume & Gebäude
   { id: 'tuer', name: 'Türschild', cat: 'Räume & Gebäude', source: 'raum', lines: [{ t: '{{name}}', w: 3, bold: true }, { t: '{{bereich}}' }, { t: '{{art}}' }], formats: ['band24', 'e62x29', 'e100x50'], frame: true, bandLen: 90 },
   { id: 'raumnummer', name: 'Raum (nur Name)', cat: 'Räume & Gebäude', source: 'raum', lines: [{ t: '{{name}}', bold: true }], formats: ['band12', 'band18', 'band24', 'e50x25'], bandLen: 50 },
+  { id: 'projekt', name: 'Projekt-QR (Raum, Baustelle)', cat: 'Räume & Gebäude', source: 'projekt', head: 'PROJEKT', lines: [{ t: '{{name}}', w: 2, bold: true }, { t: '{{notiz}}' }], code: { type: 'qr', data: '{{kennung}}' }, formats: ['band24', 'e50x25', 'e62x29', 'e100x50', 'e100x100'], frame: true, bandLen: 70, note: 'Mit „Scannen“ in FacilityOS öffnet der Code direkt das Projekt.' },
   { id: 'schluessel', name: 'Schlüssel', cat: 'Räume & Gebäude', source: 'frei', hints: FREI3('Schlüssel, z. B. S-14', 'Tür oder Raum, z. B. Garage'), lines: [{ t: '{{text}}', w: 2, bold: true }, { t: '{{zeile2}}' }], formats: ['band9', 'band12', 'e50x25'], bandLen: 30 },
   // Versand & Allgemein
   { id: 'versand', name: 'Versand / Paket', cat: 'Versand & Allgemein', source: 'frei', hints: FREI3('Empfänger, z. B. Max Muster', 'Straße und Hausnummer, z. B. Hauptstraße 1', 'PLZ und Ort, z. B. 12345 Musterstadt'), head: 'AN', lines: [{ t: '{{text}}', w: 2, bold: true }, { t: '{{zeile2}}', w: 2 }, { t: '{{zeile3}}', w: 2, bold: true }], formats: ['e100x100', 'e100x150'], frame: true },

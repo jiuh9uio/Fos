@@ -13,16 +13,17 @@ export const hintExample = (hint: string): string => { const i = hint.indexOf('z
 /** Beispielwerte je Datenfeld (neutral, erkennbar als Beispiel) */
 const FIELD_EXAMPLE: Record<string, string> = {
   text: 'Beispieltext', zeile2: 'zweite Zeile', zeile3: 'dritte Zeile',
-  code: 'G-0001', name: 'Akkuschrauber', art: 'Werkzeug', kategorie: 'Elektrowerkzeug', hersteller: 'Hersteller', modell: 'Modell', seriennummer: 'SN 123456', standort: 'Werkstatt, Regal 2', raum: 'Werkstatt', kennung: 'inv:G-0001',
-  pruefart: 'PRÜFUNG', pruefdatum: '01.12.2026', pruefer: 'Name', ergebnis: 'bestanden', naechste: '01.12.2027',
+  code: 'G-0001', name: 'Akkuschrauber', art: 'Werkzeug', kategorie: 'Elektrowerkzeug', hersteller: 'Hersteller', modell: 'Modell', seriennummer: 'SN 123456', standort: 'Werkstatt, Regal 2', raum: 'Werkstatt', kennung: 'FOS:inv:as_miz3k9q1_2k7',
+  pruefart: 'PRÜFUNG', pruefdatum: '01.12.2026', pruefer: 'Name', ergebnis: 'bestanden', naechste: '01.12.2027', notiz: 'Fliesen und Elektro',
   aufgabe: 'Filter wechseln', intervall: 'alle 6 Monate', zuletzt: '01.06.2026', faellig: '01.12.2026',
   nummer: 'ART-0001', lagerplatz: 'Regal A · Fach 3', einheit: 'Stk.',
   bereich: 'Erdgeschoss',
   schutz: 'B16', rcd: 'FI 1', querschnitt: '1,5 mm²', anlage: 'Hauptverteiler', protokoll: '',
 };
 const SOURCE_EXAMPLE: Partial<Record<SourceId, Data>> = {
-  lager: { name: 'Holzschrauben 4 × 40', kategorie: 'Befestigung', kennung: 'art:ART-0001' },
-  raum: { name: 'Werkstatt', art: 'Werkstatt', kennung: 'raum:Werkstatt' },
+  lager: { name: 'Holzschrauben 4 × 40', kategorie: 'Befestigung', kennung: 'FOS:art:art_miz3k9q1_2k7' },
+  raum: { name: 'Werkstatt', art: 'Werkstatt', kennung: 'FOS:raum:raum_miz3k9q1_2k7' },
+  projekt: { name: 'Bad Erdgeschoss', kennung: 'FOS:proj:prj_miz3k9q1_2k7' },
   stromkreis: { name: 'F3 Küche Steckdosen' },
   wartung: { name: 'Kompressor' },
   pruefung: { name: 'Verlängerungskabel' },

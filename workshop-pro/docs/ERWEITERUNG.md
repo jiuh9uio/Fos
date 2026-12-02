@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.130.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.131.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -787,4 +787,14 @@ Neu `print/validate.ts`, im Schnelldruck vor jedem Druck („Geprüft: …“ od
 - Schrift unter 12 Druckpunkten Zeichenhöhe (Richtwert; 180 dpi ≈ 4,8 pt, 300 dpi ≈ 2,9 pt) und Stauchung über 30 % → Warnung.
 - Erreichbarkeit des gewählten Druckers (Windows-Liste, MakeID-Dienst, Netzwerkabfrage) → „nicht erreichbar“ sperrt den Druck.
 - Regressionstest: Jede der Bibliotheksvorlagen ist mit Beispieldaten auf ihrem passenden Material fehlerfrei.
+- Nur App-Dateien geändert → per Update-Paket einspielbar.
+
+## 0.131.0 – Audit Etappe E: QR-Kennungen und Scannen
+
+- **Stabile Kennungen** (`store/ident.ts`): QR-Codes enthalten nur „FOS:<art>:<interne Kennung>“ – `art` (Lagerartikel), `inv` (Inventar), `raum`, `proj` (Projekt), `platz` (Lagerplatz). Umbenennen oder neue Nummern brechen kein Etikett mehr (vorher Gerätenummer, Artikelnummer bzw. Raumname im Code). Ältere Etiketten („inv:…“, „art:…“, „raum:…“, „platz:…“) und reine Artikelnummern (Strichcode) werden weiter erkannt.
+- **Scannen** (Kopfzeile und Seitenleiste): Code eintippen oder scannen → Datensatz wird offline gefunden. Lagerartikel: Bestand, **Entnehmen** und **Wareneingang** direkt buchen (Buchungsgrund „… (Scan)“, Bestand kann nicht negativ werden), „Öffnen“ springt zum Artikel (`/lager?artikel=…`, aufgeklappt und markiert). Inventar: nächste Fälligkeit, „Öffnen“ zur Gerätekarte. Raum, Projekt, Lagerplatz (`/lager?platz=…` filtert).
+- **Handscanner** (USB/Bluetooth als Tastatur): überall erkannt, wenn kein Eingabefeld aktiv ist – schnelle Zeichenfolge (unter 40 ms je Zeichen) mit FacilityOS-Code und Enter öffnet das Scan-Fenster. Langsames Tippen und fremde Codes lösen nichts aus. Im Scan-Fenster funktioniert jeder Scanner.
+- **Kamera**: QR-Erkennung mit jsQR (Apache-2.0; in Chromium unter Windows gibt es keinen eingebauten Barcode-Leser), etwa 6 Bilder/s, nur solange das Kamerabild offen ist. Am Gerät (Dell-Tablet) nicht erprobt.
+- **Projekt-QR**: neue Vorlage „Projekt-QR (Raum, Baustelle)“ (Datenquelle Projekte); im Projekt „QR-Etikett fürs Projekt“.
+- Bekannt: Die Lagerbuchungs-Historie behält die neuesten 5000 Buchungen (Bestand bleibt richtig, ältere Buchungszeilen entfallen).
 - Nur App-Dateien geändert → per Update-Paket einspielbar.

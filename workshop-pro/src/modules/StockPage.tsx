@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Minus, Plus, Tag, Trash2 } from 'lucide-react';
 import { fmt, money } from '../core/num';
@@ -7,8 +7,10 @@ import { Card, Field, Notice, NumInput, PageHeader, Stat, Tabs } from '../ui/com
 import { fmtDate } from '../core/date';
 
 
-function ArticleRow({ a }: { a: Article }) {
-  const [open, setOpen] = useState(false);
+function ArticleRow({ a, focus = false }: { a: Article; focus?: boolean }) {
+  const [open, setOpen] = useState(focus);
+  const li = useRef<HTMLLIElement>(null);
+  useEffect(() => { if (focus) li.current?.scrollIntoView?.({ behavior: 'smooth', block: 'center' }); }, [focus]);
   const [qty, setQty] = useState(1);
   const [reason, setReason] = useState('');
   const [err, setErr] = useState<string | null>(null);
@@ -24,7 +26,7 @@ function ArticleRow({ a }: { a: Article }) {
     }
   };
   return (
-    <li>
+    <li ref={li} className={focus ? 'scan-focus' : undefined} data-article={a.id}>
       <div className="grow">
         <button className="linklike" onClick={() => setOpen((o) => !o)} aria-expanded={open}><strong>{a.name}</strong> <span className="muted small">{a.number}{a.location ? ` · ${a.location}` : ''}</span></button>
         <div className="row-actions">
@@ -64,7 +66,8 @@ export default function StockPage() {
   const [params] = useSearchParams();
   const [tab, setTab] = useState<'bestand' | 'bestellen' | 'buchungen'>(() => (params.get('tab') === 'bestellen' ? 'bestellen' : params.get('tab') === 'buchungen' ? 'buchungen' : 'bestand'));
   const [name, setName] = useState('');
-  const [q, setQ] = useState('');
+  const focusId = params.get('artikel') ?? '';
+  const [q, setQ] = useState(() => params.get('platz') ?? '');
   const [cat, setCat] = useState('Alle');
   const needle = q.trim().toLowerCase();
   const list = db.articles.filter((a) => (cat === 'Alle' || a.category === cat) && (!needle || [a.name, a.number, a.location, a.supplier, a.category].join(' ').toLowerCase().includes(needle)));
@@ -91,7 +94,7 @@ export default function StockPage() {
               <Field label="Kategorie"><select value={cat} onChange={(e) => setCat(e.target.value)}><option>Alle</option>{STOCK_CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select></Field>
             </div>
           )}
-          <ul className="plain-list">{list.map((a) => <ArticleRow key={a.id} a={a} />)}</ul>
+          <ul className="plain-list">{list.map((a) => <ArticleRow key={a.id} a={a} focus={a.id === focusId} />)}</ul>
           {list.length === 0 && <p className="muted">{db.articles.length ? 'Kein Treffer.' : 'Noch keine Artikel. Auf den Namen tippen öffnet später die Stammdaten.'}</p>}
           <p className="muted small">Der Bestand ändert sich nur über Buchungen und kann nicht negativ werden. Ersatzteile lassen sich auch direkt aus einem Wartungseintrag im Inventar ausbuchen.</p>
         </Card>
