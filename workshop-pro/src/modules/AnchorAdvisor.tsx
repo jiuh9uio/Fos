@@ -118,7 +118,7 @@ export function AnchorAdvisor() {
 
       {r && plan && (
         <Card>
-          <StepLabel n={3}>Das passt in deine Wand</StepLabel>
+          <StepLabel n={3}>Dübelarten für deine Wand</StepLabel>
           <PlanCount plan={plan} o={s} onCustom={(n) => patch({ custom: n })} />
           <div className="stats">
             <Stat primary label="Last je Dübel" value={`${fmt(r.perPointKg, 1)} kg`} sub={`= ${fmt(r.perPoint / 1000, 2)} kN`} />
@@ -129,6 +129,7 @@ export function AnchorAdvisor() {
           {s.mount === 'ragt' && r.lever > 0 && <Lever3D depth={s.T} height={plan.arm} lever={r.lever} weightKg={res.kg} tensionKg={r.tension / 9.81} topPoints={r.topPoints} factor={r.leverFactor} />}
           {!plan.reachedTarget && s.custom === null && <Notice kind="warn">Auch mit {plan.total} Punkten bleibt die Last je Punkt hoch. Hier eher eine Schiene/Leiste über mehrere Punkte, eine Abstützung unten oder einen Schwerlast-Befestiger nehmen – und das Datenblatt prüfen.</Notice>}
           {r.warnings.map((w, k) => <Notice key={k} kind="warn">{w}</Notice>)}
+          {r.products.length > 0 && ['gipskarton', 'lochstein', 'porenbeton', 'wdvs', 'blech'].includes(s.wall) && r.cls !== 'leicht' && <Notice kind="warn">In Hohlraum-, Loch- und weichen Baustoffen sind die zulässigen Lasten je Dübel oft deutlich kleiner als in Beton. Die Liste zeigt nur Dübelarten, die der Hersteller für diesen Untergrund führt – ob deine Last zulässig ist, steht ausschließlich im Datenblatt des Produkts (Plattenstärke, Lastrichtung, Randabstand).</Notice>}
           {r.products.length > 0 && (
             <>
               <h3 className="sub-h">Dübel zum Einschrauben</h3>

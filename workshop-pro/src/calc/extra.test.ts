@@ -132,7 +132,9 @@ describe('Terrasse', () => {
   it('Stoßfugen und Grenzfälle', () => {
     const r = deck({ ...base, length: 6000 });
     expect(r.piecesPerRow).toBe(2);
-    expect(r.jointJoists).toBe(1);
+    // versetzte Stöße bei 4000 und 2000 mm → zwei Stoßlinien mit Doppelbalken
+    expect(r.jointJoists).toBe(2);
+    expect(r.boardsNeed).toBe(Math.ceil(21 * (1 + base.wastePercent / 100) - 1e-9) + Math.ceil(21 / 2));
     expect(r.boardsMin).toBe(Math.ceil((21 * 6000) / 4000));
     expect(deck({ ...base, width: 2895 }).widthExcess).toBeCloseTo(0, 9);
     expect(() => deck({ ...base, overhang: 2500 })).toThrow();

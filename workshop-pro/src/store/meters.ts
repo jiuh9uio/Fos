@@ -38,6 +38,7 @@ function normReading(raw: unknown): Reading | null {
   if (!r || typeof r !== 'object' || typeof r.id !== 'string' || !isIsoDate(r.date) || !fin(r.value)) return null;
   const out: Reading = { id: r.id, date: r.date, value: r.value, note: str(r.note), createdAt: str(r.createdAt) || `${r.date}T00:00:00.000Z` };
   if (r.swap === true) { out.swap = true; if (fin(r.oldEnd)) out.oldEnd = r.oldEnd; }
+  else if (fin(r.rollover) && r.rollover > 0) out.rollover = r.rollover;
   return out;
 }
 function normMeter(raw: unknown): Meter | null {
@@ -79,12 +80,13 @@ export function updateMeter(id: string, p: Partial<Omit<Meter, 'id' | 'readings'
 }
 export const removeMeter = (id: string) => meterStore.set((db) => ({ ...db, meters: db.meters.filter((m) => m.id !== id) }));
 
-export interface NewReading { date: string; value: number; note?: string; swap?: boolean; oldEnd?: number }
+export interface NewReading { date: string; value: number; note?: string; swap?: boolean; oldEnd?: number; rollover?: number }
 export function addReading(meterId: string, p: NewReading): Reading {
   if (!isIsoDate(p.date)) throw new Error('Bitte ein gültiges Datum wählen.');
   if (!fin(p.value) || p.value < 0) throw new Error('Bitte den Zählerstand als Zahl eingeben (nicht negativ).');
   const r: Reading = { id: uid('rd'), date: p.date, value: p.value, note: (p.note ?? '').trim(), createdAt: new Date().toISOString() };
   if (p.swap) { r.swap = true; if (fin(p.oldEnd)) r.oldEnd = p.oldEnd; }
+  else if (fin(p.rollover) && p.rollover > p.value) r.rollover = p.rollover;
   meterStore.set((db) => ({ ...db, meters: db.meters.map((m) => (m.id === meterId ? { ...m, readings: sortReadings([...m.readings, r]) } : m)) }));
   return r;
 }

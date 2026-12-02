@@ -131,15 +131,21 @@ export function drywall(elements: DryElement[], s: DrySettings): DryResult {
       const perRow = (sp: number) => up(H / sp) + 1;
       const sideLayers = e.sides * e.layers;
       a.boardArea += area * sideLayers;
-      a.cw += studs.length + 2 * e.doors.length;
+      // Rasterständer, die in eine Türöffnung fallen, entfallen über die volle Höhe (Lage der Tür nicht erfasst: mindestens ⌊Breite / Raster⌋ je Tür);
+      // über dem Sturz sitzen dafür kurze Ständer (aus Resten)
+      const inDoor = manualStuds ? 0 : e.doors.reduce((x, d) => x + Math.floor(d.width / sp + 1e-9), 0);
+      a.cw += studs.length - inDoor + 2 * e.doors.length;
       a.doorPosts += 2 * e.doors.length;
       a.uwM += (2 * L - doorWidth + e.doors.reduce((x, d) => x + d.width + 400, 0)) / 1000; // Sturzriegel: Türbreite + 2 × 200 mm Aufkantung
       a.tape += (2 * L + 2 * H) / 1000;
       a.anchors += 2 * (up(L / s.anchorSpacing) + 1) + 2 * Math.max(3, up(H / s.anchorSpacing) + 1);
-      if (e.layers === 1) a.screwsShort += e.sides * rows * perRow(s.screwWall);
+      // Schraubreihen der entfallenden Ständer: nur noch über dem Sturz
+      const doorH = e.doors.length ? Math.max(...e.doors.map((d) => d.height)) : 0;
+      const lessRows = (sp2: number) => inDoor * (perRow(sp2) - (up((H - doorH) / sp2) + 1));
+      if (e.layers === 1) a.screwsShort += e.sides * (rows * perRow(s.screwWall) - lessRows(s.screwWall));
       else {
-        a.screwsShort += e.sides * rows * perRow(s.screwWallFirstLayer);
-        a.screwsLong += e.sides * rows * perRow(s.screwWall);
+        a.screwsShort += e.sides * (rows * perRow(s.screwWallFirstLayer) - lessRows(s.screwWallFirstLayer));
+        a.screwsLong += e.sides * (rows * perRow(s.screwWall) - lessRows(s.screwWall));
       }
       if (e.insulation) a.insulation += area;
       // Fugen der sichtbaren Lage: senkrechte Plattenstöße, waagerechte Stöße bei kurzen Platten
@@ -151,7 +157,7 @@ export function drywall(elements: DryElement[], s: DrySettings): DryResult {
         id: e.id, area, studs: studs.length, studPositions: studs,
         steps: [
           `Beplankungsfläche je Lage und Seite = ${fm(L / 1000, 2)} · ${fm(H / 1000, 2)}${doorArea ? ` − ${fm(doorArea / 1e6, 2)}` : ''} = ${fm(area, 2)} m² × ${sideLayers} = ${fm(area * sideLayers, 2)} m²`,
-          `${manualStuds ? 'CW-Ständer einzeln gesetzt' : `CW-Ständer = Anfang + Raster ${fm(sp, 0)} mm + Ende`} = ${studs.length}${e.doors.length ? ` + ${2 * e.doors.length} Türpfosten` : ''}`,
+          `${manualStuds ? 'CW-Ständer einzeln gesetzt' : `CW-Ständer = Anfang + Raster ${fm(sp, 0)} mm + Ende`} = ${studs.length}${inDoor ? ` − ${inDoor} in der Türöffnung (dort kurze Ständer über dem Sturz, aus Resten)` : ''}${e.doors.length ? ` + ${2 * e.doors.length} Türpfosten` : ''}`,
           `Schraubreihen je Seite = ${studs.length} Ständer + ${boardCols - 1} Plattenstöße = ${rows}; je Reihe ${perRow(s.screwWall)} Schrauben bei ${fm(s.screwWall, 0)} mm`,
           `UW = Boden + Decke = 2 · ${fm(L / 1000, 2)} m${e.doors.length ? ' (Boden ohne Türbreite, dafür je Tür ein Sturzriegel)' : ''}`,
         ],

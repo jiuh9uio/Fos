@@ -644,9 +644,9 @@ export default function BattenPage() {
           {fix && (
             <div data-fixcheck={fix.level}>
               <p className="small">Gewicht zusammen etwa <strong>{fmt(totalKg, 1)} kg</strong> ({fmt(weight, 1)} kg Verkleidung{battenKg > 0 ? ` + ${fmt(battenKg, 1)} kg Latten` : ''}) auf {layout.wallFixings} Befestigungen = <strong>{fmt(fix.perPointKg, 2)} kg je Punkt</strong>.</p>
-              {fix.level === 'zuwenig' && <Notice kind="error">Achtung, das könnten zu wenige Befestigungen sein: {fmt(fix.usage!, 0)} % der zulässigen Last je Punkt. Mindestens {fix.minPoints} Befestigungen – Abstand der Befestigungen verringern, mehr je Latte setzen oder einen stärkeren Dübel wählen.</Notice>}
-              {fix.level === 'knapp' && <Notice kind="warn">Knapp: {fmt(fix.usage!, 0)} % der zulässigen Last je Punkt. Lieber noch ein paar Befestigungen mehr setzen (Plus bei „Befestigungen je Latte“).</Notice>}
-              {fix.level === 'ok' && <Notice>Passt: {fmt(fix.usage!, 0)} % der zulässigen Last je Punkt laut deinem Datenblattwert.</Notice>}
+              {fix.level === 'zuwenig' && <Notice kind="error">Achtung, das könnten zu wenige Befestigungen sein: rechnerisch {fmt(fix.usage!, 0)} % des eingetragenen Werts je Punkt. Mindestens {fix.minPoints} Befestigungen – Abstand der Befestigungen verringern, mehr je Latte setzen oder einen stärkeren Dübel wählen.</Notice>}
+              {fix.level === 'knapp' && <Notice kind="warn">Knapp: rechnerisch {fmt(fix.usage!, 0)} % des eingetragenen Werts je Punkt (nur Eigengewicht, kein Nachweis). Lieber noch ein paar Befestigungen mehr setzen (Plus bei „Befestigungen je Latte“).</Notice>}
+              {fix.level === 'ok' && <Notice>Rechnerische Auslastung {fmt(fix.usage!, 0)} % des eingetragenen Datenblattwerts – nur das gleichmäßig verteilte Eigengewicht, kein Nachweis (Lastrichtung, Randabstände und Untergrund sind nicht berücksichtigt).</Notice>}
               {fix.level === 'unbekannt' && <p className="small muted">Trag oben die zulässige Last je Befestigung aus dem Datenblatt ein – dann prüft die App, ob die Anzahl reicht.</p>}
             </div>
           )}
@@ -656,7 +656,7 @@ export default function BattenPage() {
             <Notice kind="info">Holzwand: kein Dübel nötig – die Latten direkt mit Holzschrauben befestigen. Schraubenlänge mindestens {fmt(screwL, 0)} mm (Lattendicke {fmt(t, 0)} + Einschraubtiefe {fmt(s.anchorDepth, 0)} mm).</Notice>
           ) : advice.error ? <Errors errors={[advice.error]} /> : advice.value && (
             <>
-              <p className="small">Last je Punkt etwa {fmt(advice.value.perPointKg, 2)} kg ({fmt(advice.value.perPoint, 1)} N) – Einordnung „{advice.value.cls}“. Dafür passen:</p>
+              <p className="small">Last je Punkt etwa {fmt(advice.value.perPointKg, 2)} kg ({fmt(advice.value.perPoint, 1)} N) – Einordnung „{advice.value.cls}“. Beispiele für Dübelarten in diesem Untergrund – ob die Last zulässig ist, steht nur im Datenblatt des jeweiligen Produkts:</p>
               <ul className="bt-products">{products.map((p) => <li key={p.id}><strong>{p.name}</strong> <span className="small muted">– {p.kind}. {p.how}</span></li>)}</ul>
               {advice.value.warnings.map((w) => <Notice key={w} kind="warn">{w}</Notice>)}
               <Notice>Schraubenlänge = Lattendicke + Verankerungstiefe laut Dübel-Packung = {fmt(t, 0)} + {fmt(s.anchorDepth, 0)} = mindestens {fmt(screwL, 0)} mm. Für Latten eignen sich Dübel, die durch die Latte hindurch gesetzt werden (Durchsteckmontage). Welche Last ein Dübel trägt, steht im Datenblatt des Herstellers.</Notice>

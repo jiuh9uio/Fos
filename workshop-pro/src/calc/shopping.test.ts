@@ -40,12 +40,12 @@ describe('Einkaufslisten', () => {
   });
 
   it('Terrasse: Text zur Dielenzahl nennt die tatsächliche Rechengrundlage', () => {
-    // 4,5 m mit 4-m-Dielen: 2 Stücke je Reihe → 21 · 2 = 42 Dielen ohne Reststückverwertung, + 5 % = 45
+    // 4,5 m mit 4-m-Dielen: je Reihe 1 ganze Diele + Passstück 500 mm; 21 ganze · 1,05 → 23, Passstücke 8 je Diele → 3 Dielen = 26
     const d = { length: 4500, width: 3000, boardWidth: 140, boardLength: 4000, gap: 5, joistSpacing: 500, overhang: 50, supportSpacing: 800, screwsPerCrossing: 2, slopePercent: 2, wastePercent: 5 };
     const r = deck(d);
     const diele = deckShopping(d, r).find((i) => i.key === 'diele')!;
-    expect(diele.qty).toBe(45);
-    expect(diele.detail).toContain('21 Reihen × 2 Dielen = 42');
+    expect(diele.qty).toBe(26);
+    expect(diele.detail).toContain('ohne Restverwertung 42');
     expect(diele.detail).toContain(`mind. ${r.boardsMin}`);
   });
 

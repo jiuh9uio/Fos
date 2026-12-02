@@ -42,7 +42,8 @@ describe('Trockenbau-Stückliste', () => {
   it('Tür: Fläche abgezogen, zwei Türpfosten, Sturzriegel statt Bodenprofil', () => {
     const r = drywall([wall({ doors: [{ width: 885, height: 2010 }] })], S);
     expect(r.elements[0].area).toBeCloseTo(10 - 0.885 * 2.01, 6);
-    expect(qty(r, 'cw')).toBe(10);
+    // 8 Rasterständer + 2 Türpfosten − 1 Rasterständer in der 885-mm-Öffnung (⌊885/625⌋) = 9
+    expect(qty(r, 'cw')).toBe(9);
     expect(r.items.find((i) => i.key === 'cw')!.detail).toContain('2 Türpfosten');
     // UW: 8 m − 0,885 + (0,885 + 0,4) = 8,4 m → 3 Profile
     expect(qty(r, 'uw')).toBe(3);

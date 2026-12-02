@@ -117,7 +117,7 @@ export function tileShopping(need: number, netArea: number, room: { length: numb
 /* ---------- Terrasse ---------- */
 export function deckShopping(d: DeckInput, r: DeckResult): ShopItem[] {
   const items: ShopItem[] = [
-    { key: 'diele', group: 'Belag', name: `Terrassendiele ${fm(d.boardWidth, 0)} mm breit, ${fm(d.boardLength, 0)} mm lang`, qty: r.boardsNeed, unit: 'Stück', detail: `${r.rows} Reihen × ${r.piecesPerRow} Dielen = ${r.boardsNoReuse} ohne Reststückverwertung + ${fm(d.wastePercent)} % (${fm(r.runningMeters, 1)} lfm netto, rechnerisch mind. ${r.boardsMin} Dielen)` },
+    { key: 'diele', group: 'Belag', name: `Terrassendiele ${fm(d.boardWidth, 0)} mm breit, ${fm(d.boardLength, 0)} mm lang`, qty: r.boardsNeed, unit: 'Stück', detail: `${r.rows} Reihen; Passstücke aus Reststücken geschnitten, Zuschlag ${fm(d.wastePercent)} % auf ganze Dielen (${fm(r.runningMeters, 1)} lfm netto, rechnerisch mind. ${r.boardsMin} Dielen, ohne Restverwertung ${r.boardsNoReuse})` },
     { key: 'uk', group: 'Unterkonstruktion', name: `Unterkonstruktionsbalken, ${fm(d.width, 0)} mm lang`, qty: r.joists + r.jointJoists, unit: 'Stück', detail: `${fm(r.joistMeters, 1)} lfm, Achsabstand ${fm(r.joistSpacingActual, 0)} mm${r.jointJoists ? `, davon ${r.jointJoists} zusätzlich an Dielenstößen` : ''}` },
     { key: 'lager', group: 'Unterkonstruktion', name: 'Auflager (Stelzlager, Platten oder Fundamentsteine)', qty: r.supports, unit: 'Stück', detail: `${r.supportsPerJoist} je Balken` },
     { key: 'schraube', group: 'Befestigung', name: 'Terrassenschrauben (Edelstahl, laut Dielenhersteller)', qty: r.screws, unit: 'Stück', detail: `${d.screwsPerCrossing} je Kreuzung Diele/Balken, ohne Zuschlag` },

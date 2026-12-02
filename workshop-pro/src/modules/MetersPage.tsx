@@ -234,13 +234,16 @@ function NewMeter({ rooms, onDone }: { rooms: HotelRoom[]; onDone: (id: string) 
 
 /* ───────── Ablesung (Eingabe + Plausibilität) ───────── */
 
-interface ReadingDraft { date: string; value: number; note: string; swap: boolean; oldEnd: number }
+interface ReadingDraft { date: string; value: number; note: string; swap: boolean; oldEnd: number; rollover?: number }
 const emptyReading = (): ReadingDraft => ({ date: todayIso(), value: NaN, note: '', swap: false, oldEnd: NaN });
-const blocking = (issues: PlausiIssue[], d: ReadingDraft) => !Number.isFinite(d.value) || d.value < 0 || issues.some((i) => i.kind === 'zukunft' || i.kind === 'endstand_kleiner' || (i.kind === 'kleiner' && !d.swap));
+/** Umfang des Zählwerks aus der Stellenzahl des letzten Stands (Vorkommastellen), z. B. 99 950 → 100 000 */
+const rolloverOf = (prev: number) => 10 ** String(Math.floor(Math.max(1, prev))).length;
+// gesperrt: Zukunft, unplausibler Endstand, kleinerer Stand ohne Wechsel/Überlauf, rückdatierter Stand größer als ein späterer
+const blocking = (issues: PlausiIssue[], d: ReadingDraft) => !Number.isFinite(d.value) || d.value < 0 || issues.some((i) => i.kind === 'zukunft' || i.kind === 'endstand_kleiner' || i.kind === 'groesser_als_spaeter' || (i.kind === 'kleiner' && !d.swap && !d.rollover));
 const issuesOf = (m: Meter, d: ReadingDraft) => (Number.isFinite(d.value) ? checkReading(m.readings, d.date, d.value, { swap: d.swap, oldEnd: Number.isFinite(d.oldEnd) ? d.oldEnd : undefined, today: todayIso() }) : []);
 
 function saveReading(m: Meter, d: ReadingDraft): string {
-  const r = addReading(m.id, { date: d.date, value: d.value, note: d.note, swap: d.swap, oldEnd: Number.isFinite(d.oldEnd) ? d.oldEnd : undefined });
+  const r = addReading(m.id, { date: d.date, value: d.value, note: d.note, swap: d.swap, oldEnd: Number.isFinite(d.oldEnd) ? d.oldEnd : undefined, rollover: d.rollover });
   const ivs = intervals([...m.readings, r]);
   const iv = ivs.find((x) => x.to.id === r.id);
   if (!iv) return `${m.name}: erster Stand gespeichert – ab der nächsten Ablesung siehst du den Verbrauch.`;
@@ -252,16 +255,18 @@ function PlausiNotices({ meter, issues, d, set, onCorrect }: { meter: Meter; iss
   return (
     <>
       {issues.map((i) => {
+        if (i.kind === 'kleiner' && d.rollover) return <Notice key={i.kind}>Zählerüberlauf: Das Zählwerk ist nach {num(d.rollover - 1, meter.unit, 0)} wieder bei 0 angefangen – Verbrauch = {num(d.rollover - i.prev.value + (Number.isFinite(d.value) ? d.value : 0), meter.unit, 3)}. <button type="button" className="btn small ghost" onClick={() => set({ rollover: undefined })}>Doch kein Überlauf</button></Notice>;
         if (i.kind === 'kleiner' && !d.swap) return (
           <Notice key={i.kind} kind="warn">
             Der Stand ist <strong>kleiner</strong> als bei der Ablesung vom {fmtDate(i.prev.date)} ({num(i.prev.value, meter.unit, 3)}). Ein Zähler läuft nicht rückwärts – wurde er getauscht?
             <div className="variants">
               <button type="button" className="btn primary" onClick={() => set({ swap: true })}><Repeat size={16} /> Ja, Zählerwechsel</button>
+              <button type="button" className="btn" data-rollover onClick={() => set({ rollover: rolloverOf(i.prev.value) })}>Zählwerk übergelaufen ({num(rolloverOf(i.prev.value) - 1, meter.unit, 0)} → 0)</button>
               <button type="button" className="btn" onClick={onCorrect}>Nein, Eingabe korrigieren</button>
             </div>
           </Notice>
         );
-        if (i.kind === 'groesser_als_spaeter') return <Notice key={i.kind} kind="warn">Der Stand ist größer als bei der späteren Ablesung vom {fmtDate(i.next.date)} ({num(i.next.value, meter.unit, 3)}). Datum und Zahl bitte prüfen.</Notice>;
+        if (i.kind === 'groesser_als_spaeter') return <Notice key={i.kind} kind="error">Der Stand ist größer als bei der späteren Ablesung vom {fmtDate(i.next.date)} ({num(i.next.value, meter.unit, 3)}) – so kann es nicht sein. Datum und Zahl bitte korrigieren.</Notice>;
         if (i.kind === 'zukunft') return <Notice key={i.kind} kind="error">Das Datum liegt in der Zukunft.</Notice>;
         if (i.kind === 'endstand_kleiner') return <Notice key={i.kind} kind="error">Der Endstand des alten Zählers ist kleiner als die letzte Ablesung ({num(i.prev.value, meter.unit, 3)}).</Notice>;
         return null;

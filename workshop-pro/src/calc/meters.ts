@@ -37,6 +37,8 @@ export interface Reading {
   swap?: boolean;
   /** beim Zählerwechsel: letzter Stand des alten Zählers (falls abgelesen) */
   oldEnd?: number;
+  /** Zählerüberlauf: Zählwerk springt nach dem Höchststand auf 0; Wert = Umfang des Zählwerks (z. B. 100000 bei fünf Stellen) */
+  rollover?: number;
 }
 
 export interface Interval {
@@ -115,6 +117,9 @@ export function intervals(readings: Reading[]): Interval[] {
     if (b.swap) {
       // alter Zähler: vom letzten Stand bis zu seinem Endstand; neuer Zähler beginnt bei b.value
       amount = typeof b.oldEnd === 'number' && b.oldEnd >= a.value ? b.oldEnd - a.value : null;
+    } else if (b.value < a.value && b.rollover && a.value < b.rollover) {
+      // Überlauf: bis zum Höchststand, dann ab 0 weiter
+      amount = b.rollover - a.value + b.value;
     } else if (b.value < a.value) {
       amount = null;
       invalid = true;

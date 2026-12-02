@@ -364,9 +364,9 @@ export const HEIZUNG_CALCS: CalcDef[] = [
     description: 'Transmission über bis zu drei Bauteile plus Lüftungswärmeverlust. Fläche 0 = Bauteil nicht vorhanden.',
     formula: ['Φ_T = Σ U · A · (ti − ta)', 'Φ_V = 0,34 · n · V · (ti − ta)', 'Φ = Φ_T + Φ_V'],
     inputs: [
-      num('u1', 'U-Wert Bauteil 1 (z. B. Außenwand)', 'W/(m²·K)', 0.28), opt('a1', 'Fläche Bauteil 1', 'm²', 12),
-      num('u2', 'U-Wert Bauteil 2 (z. B. Fenster)', 'W/(m²·K)', 1.3), opt('a2', 'Fläche Bauteil 2', 'm²', 3),
-      num('u3', 'U-Wert Bauteil 3 (z. B. Decke/Dach)', 'W/(m²·K)', 0.2), opt('a3', 'Fläche Bauteil 3', 'm²', 0),
+      opt('u1', 'U-Wert Bauteil 1 (z. B. Außenwand)', 'W/(m²·K)', 0.28), opt('a1', 'Fläche Bauteil 1', 'm²', 12),
+      opt('u2', 'U-Wert Bauteil 2 (z. B. Fenster)', 'W/(m²·K)', 1.3), opt('a2', 'Fläche Bauteil 2', 'm²', 3),
+      opt('u3', 'U-Wert Bauteil 3 (z. B. Decke/Dach)', 'W/(m²·K)', 0.2), opt('a3', 'Fläche Bauteil 3', 'm²', 0),
       num('v', 'Raumvolumen', 'm³', 50), opt('n', 'Luftwechsel', '1/h', 0.5), temp('ti', 'Raumtemperatur', 20), temp('ta', 'Außentemperatur (Auslegung)', -12),
     ],
     compute: ({ u1, a1, u2, a2, u3, a3, v, n, ti, ta }) => {
