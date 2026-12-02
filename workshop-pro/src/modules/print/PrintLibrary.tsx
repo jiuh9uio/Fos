@@ -23,6 +23,29 @@ type FitRow = { p: PrinterProfile; fit: Fit; why: string; on: Online };
 const stateOf = (x: FitRow) => (printable(x.fit, x.on) ? (x.on === 'ja' ? 'ja' : 'unbekannt') : 'nein');
 const has = (v?: string) => !!v && v.trim() !== '';
 
+const FIELD_ONLY = /^\{\{\s*([a-zA-Z0-9_äöüß]+)\s*\}\}$/;
+const tableOf = (t: LabelTemplate) => t.doc.elements.find((e) => e.type === 'table');
+/** Felder, die in einer Tabelle stehen – sie werden als Tabelle zum Ausfüllen gezeigt statt als lange Liste. */
+const tableFields = (t: LabelTemplate): Set<string> => { const tb = tableOf(t); return new Set(tb && tb.type === 'table' ? tb.rows.flat().map((c) => FIELD_ONLY.exec(c)?.[1]).filter((x): x is string => !!x) : []); };
+
+/** Tabelle zum Ausfüllen: feste Texte als Überschrift, jedes Feld ein Eingabefeld mit Beispiel. */
+function TableInputs({ t, vals, onChange }: { t: LabelTemplate; vals: Data; onChange: (k: string, v: string) => void }) {
+  const tb = tableOf(t);
+  if (!tb || tb.type !== 'table') return null;
+  return (
+    <div className="table-wrap"><table className="grid lib-table-input" data-lib-table>
+      <tbody>{tb.rows.map((row, r) => (
+        <tr key={r}>{row.map((cell, c) => {
+          const k = FIELD_ONLY.exec(cell)?.[1];
+          if (!k) return r === 0 && tb.head ? <th key={c} scope="col">{cell}</th> : <th key={c} scope="row">{cell}</th>;
+          const h = t.hints?.[k] ?? '';
+          return <td key={c}><input type="text" aria-label={h ? hintLabel(h) : k} placeholder={h ? hintExample(h) : ''} value={vals[k] ?? ''} onChange={(e) => onChange(k, e.target.value)} /></td>;
+        })}</tr>
+      ))}</tbody>
+    </table></div>
+  );
+}
+
 /** Eigene Angaben je Gestaltung (gelten für alle Größen) bzw. je Vorlage (Bandlänge). */
 interface Custom { vals: Record<string, Data>; heads: Record<string, string>; lens: Record<string, number>; recs: Record<string, string> }
 
@@ -56,8 +79,10 @@ export function PrintLibrary() {
       if (n) { t = libraryTemplate(base.id, { head: c.heads[d], bandLen: n }) ?? t; auto = true; }
     }
     const example = exampleData(base);
-    const isExample = free ? fields.some((f) => !has(vals[f])) : !rec;
-    const doc = resolve(t.doc, free ? withExamples(vals, example) : rec?.data ?? example);
+    // Tabellen: sobald etwas eingetragen ist, zeigt die Vorschau genau den Druck (leere Zeilen bleiben leer statt Beispiel)
+    const exact = free && typed && !!tableOf(base);
+    const isExample = free ? !exact && fields.some((f) => !has(vals[f])) : !rec;
+    const doc = resolve(t.doc, free ? (exact ? vals : withExamples(vals, example)) : rec?.data ?? example);
     const fits: FitRow[] = db.profiles.map((p) => ({ p, ...fitFor(t.doc, p), on: online[p.id] ?? 'unbekannt' }));
     const best = fits.find((f) => printable(f.fit, f.on) && f.on === 'ja') ?? fits.find((f) => printable(f.fit, f.on));
     const params = new URLSearchParams({ vorlage: base.id });
@@ -104,7 +129,8 @@ export function PrintLibrary() {
         </div>
 
         <section className="lib-step"><h4><span className="lib-step-nr">1</span> {base.source === 'frei' ? 'Was soll draufstehen?' : PICK_LABEL[base.source] ?? 'Was soll drauf?'}</h4>
-          {base.source === 'frei' ? <div className="lib-inputs">{fieldsOf(base.doc).map((k) => { const h = base.hints?.[k]; return (
+          {base.source === 'frei' && tableOf(base) && <TableInputs t={base} vals={v.vals} onChange={(k, x) => set('vals', v.d, { ...v.vals, [k]: x })} />}
+          {base.source === 'frei' ? <div className="lib-inputs">{fieldsOf(base.doc).filter((k) => !tableFields(base).has(k)).map((k) => { const h = base.hints?.[k]; return (
             <Field key={k} label={h ? hintLabel(h) : FIELD_LABEL[k] ?? k}><input type="text" className="big" aria-label={FIELD_LABEL[k] ?? k} placeholder={h ? hintExample(h) : ''} value={v.vals[k] ?? ''} onChange={(e) => set('vals', v.d, { ...v.vals, [k]: e.target.value })} /></Field>); })}</div>
             : recs.length === 0 ? <Notice kind="warn">{base.source === 'pruefung' ? 'Es gibt noch kein Gerät mit eingetragener Prüfung. Prüfetiketten entstehen nur aus einer Prüfung in der Gerätehistorie (Inventar & Wartung).' : `Hier gibt es noch nichts zum Auswählen (${SOURCE_LABEL[base.source]}).`}</Notice>
             : <select className="big" aria-label="Datensatz" value={v.rec?.id ?? ''} onChange={(e) => set('recs', v.d, e.target.value || undefined)}><option value="">– bitte wählen –</option>{recs.map((r) => <option key={r.id} value={r.id}>{r.title}</option>)}</select>}

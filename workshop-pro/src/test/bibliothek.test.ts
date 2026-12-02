@@ -35,7 +35,8 @@ describe('Etiketten-Bibliothek', () => {
   });
   it('nur Felder, die die Datenquelle liefert; freie Eingaben haben Beschriftungen', () => {
     for (const t of LIBRARY) {
-      for (const f of fieldsOf(t.doc)) expect(SOURCE_FIELDS[t.source], `${t.id}: ${f}`).toContain(f);
+      // Datenquellen liefern feste Felder; freie Vorlagen dürfen eigene Felder haben (z. B. Tabellenzellen), brauchen dann aber eine Beschriftung
+      if (t.source !== 'frei') for (const f of fieldsOf(t.doc)) expect(SOURCE_FIELDS[t.source], `${t.id}: ${f}`).toContain(f);
       if (t.source === 'frei') for (const f of fieldsOf(t.doc)) expect(t.hints?.[f], `${t.id}: Beschriftung für ${f}`).toBeTruthy();
     }
   });

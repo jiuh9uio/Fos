@@ -1,8 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Pencil, Plus, Printer, Radar, RefreshCw, Trash2 } from 'lucide-react';
-import { uid } from '../../core/num';
-import type { LabelDoc } from '../../print/model';
-import { ADAPTERS, adapterOf, emptyProfile, isRaw, profileError, removeProfile, saveProfile, setDefault, usePrinters, type AdapterId, type DocKind, type PrinterProfile } from '../../print/printers';
+import { ADAPTERS, adapterOf, emptyProfile, testDoc, isRaw, profileError, removeProfile, saveProfile, setDefault, usePrinters, type AdapterId, type DocKind, type PrinterProfile } from '../../print/printers';
 import { enqueue, makeidLabels, printApi } from '../../print/queue';
 import { resolve } from '../../print/model';
 import { fromLatin1, labelFromStatus, labelsFor, parseQlStatus, QL_DPI, QL_MODELS, qlLabel, qlModel } from '../../print/brotherQl';
@@ -12,21 +10,13 @@ import { parseHostStatus } from '../../print/zpl';
 import { applyConsumable, consumableOf, forDevice, useConsumables } from '../../print/consumables';
 import { deviceOf, DEVICES, type DeviceId } from '../../print/devices';
 import { Card, Field, Notice, NumInput } from '../../ui/components';
+import { PtouchSetup } from './PtouchSetup';
 
 interface WinPrinter { name: string; displayName?: string; isDefault?: boolean; status?: number | null; driver?: string; vendor?: string; adapter?: string }
 const listWin = (): Promise<WinPrinter[]> | undefined => (window as unknown as { workshopDesktop?: { listPrinters?: () => Promise<WinPrinter[]> } }).workshopDesktop?.listPrinters?.();
 const KINDS: { id: DocKind; label: string }[] = [{ id: 'etikett', label: 'Etiketten' }, { id: 'dokument', label: 'Dokumente' }, { id: 'plan', label: 'Pläne' }];
 
-/** Testetikett in der Größe des eingelegten Materials: Rahmen am Rand, Name, Maß – zeigt sofort, ob Größe und Lage stimmen. */
-export function testDoc(p: PrinterProfile): LabelDoc {
-  const { w, h } = p.media, s = Math.max(2, Math.min(4, h / 6));
-  return { w, h, continuous: p.media.continuous, elements: [
-    { id: uid('el'), type: 'rect', x: 1, y: 1, w: w - 2, h: h - 2, thickness: 0.3 },
-    { id: uid('el'), type: 'text', x: 2.5, y: 2.5, text: 'Testdruck', size: s * 2.6, bold: true },
-    { id: uid('el'), type: 'text', x: 2.5, y: 2.5 + s * 1.5, text: p.name, size: s * 2 },
-    { id: uid('el'), type: 'text', x: 2.5, y: 2.5 + s * 2.7, text: `${w} × ${h} mm · {{datum}}`, size: s * 1.8 },
-  ] };
-}
+export { testDoc } from '../../print/printers';
 
 function ProfileForm({ initial, win, onDone }: { initial: PrinterProfile; win: WinPrinter[]; onDone: () => void }) {
   const [p, setP] = useState(initial), [err, setErr] = useState(''), cdb = useConsumables();
@@ -57,7 +47,9 @@ function ProfileForm({ initial, win, onDone }: { initial: PrinterProfile; win: W
     setP({ ...p, ptTape: st.tape.mm, dpi: 180, model: PT_MODELS.includes(p.model as never) ? p.model : PT_MODELS[0], media: { ...p.media, w: 60, h: st.tape.mm, continuous: true, gap: 0 } });
     setRollMsg(`Erkannt: ${st.tape.kind === 'hse' ? `HSe-${st.tape.name}` : `TZe-Band ${st.tape.name}`}.${st.errors.length ? ` Das Gerät meldet außerdem: ${st.errors.join(', ')}.` : ''}`);
   };
-  const save = () => { const e = profileError(p); if (e) { setErr(e); return; } saveProfile({ ...p, name: p.name.trim(), host: p.host.trim(), serial: p.serial.trim() }); onDone(); };
+  // Bestätigung des Testetiketts gilt nur für die Einstellung, mit der gedruckt wurde
+  const changed = (['adapter', 'deviceName', 'host', 'port', 'serial', 'ptTape', 'model', 'dpi', 'qlLabel'] as const).some((k) => p[k] !== initial[k]) || p.media.w !== initial.media.w || p.media.h !== initial.media.h;
+  const save = () => { const e = profileError(p); if (e) { setErr(e); return; } saveProfile({ ...p, name: p.name.trim(), host: p.host.trim(), serial: p.serial.trim(), confirmedAt: changed ? undefined : p.confirmedAt }); onDone(); };
   return (
     <Card title={initial.name ? `${initial.name} bearbeiten` : 'Drucker einrichten'}>
       <div className="form-grid">
@@ -179,11 +171,12 @@ export function PrintPrinters() {
   const known = (w: WinPrinter) => db.profiles.some((p) => p.deviceName === w.name);
   return (
     <>
+      <PtouchSetup />
       <Card title="Eingerichtete Drucker" actions={<button type="button" className="btn small" data-new-printer onClick={() => setEdit(emptyProfile())}><Plus size={15} /> Von Hand einrichten</button>}>
         {db.profiles.length === 0 ? <Notice>Noch kein Drucker eingerichtet. Unten einen gefundenen Drucker übernehmen – oder „PDF-Datei“ einrichten, um ohne Drucker zu testen.</Notice> : (
           <ul className="plain-list" data-printer-list>{db.profiles.map((p) => (
             <li key={p.id}>
-              <span className="print-info"><strong>{p.name}</strong><br /><span className="small muted">{adapterOf(p.adapter).label}{p.deviceName ? ` · ${p.deviceName}` : ''}{p.host ? ` · ${p.host}:${p.port}` : ''}{p.serial ? ` · ${p.serial}` : ''} · Material {p.media.w} × {p.media.h} mm{p.media.continuous ? ' endlos' : ''}</span>
+              <span className="print-info"><strong>{p.name}</strong>{p.confirmedAt ? <span className="badge good" title="Testetikett von dir als sauber bestätigt">Testdruck bestätigt {new Date(p.confirmedAt).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })}</span> : null}<br /><span className="small muted">{adapterOf(p.adapter).label}{p.deviceName ? ` · ${p.deviceName}` : ''}{p.host ? ` · ${p.host}:${p.port}` : ''}{p.serial ? ` · ${p.serial}` : ''} · Material {p.media.w} × {p.media.h} mm{p.media.continuous ? ' endlos' : ''}</span>
                 <span className="small"><br />Standard für: {KINDS.map((k) => { const raw = isRaw(p.adapter) && k.id !== 'etikett'; return <label key={k.id} className="check inline" title={raw ? 'Dieser Drucker versteht nur Etiketten.' : undefined}><input type="checkbox" disabled={raw} checked={db.defaults[k.id] === p.id} onChange={(e) => setDefault(k.id, e.target.checked ? p.id : '')} /> {k.label}</label>; })}</span>
                 {status[p.id] && <span className="small"><br />{status[p.id]}</span>}{shots[p.id] && <><br /><img className="service-shot" data-service-shot alt="Vorschau des MakeID-Dienstes" src={shots[p.id]} /></>}</span>
               <span className="row-actions">

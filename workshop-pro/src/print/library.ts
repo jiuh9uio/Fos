@@ -36,8 +36,21 @@ export interface Design {
   /** Länge auf dem Band in mm (Vorgabe 50) */ bandLen?: number;
   frame?: boolean;
   /** zwei gleiche Hälften (Kabelfahne) */ twin?: boolean;
+  /**
+   * Tabelle statt Zeilen: feste Kopfzeile (optional) und Zeilen aus festen Texten oder Feldern ({{feld}}).
+   * Passen nicht alle Zeilen auf ein Format, werden die unteren weggelassen (Mindest-Zeilenhöhe).
+   */
+  table?: { header?: string[]; rows: string[][] };
   note?: string;
 }
+
+/** Tabellenspalten der Schrauben-Tabelle mit je einem Beispiel pro Zeile (nur Vorschau – gedruckt wird nur Eingetipptes). */
+const SCREW_COLS = ['Größe', 'Kopf', 'Bit', 'Vorbohren'];
+const SCREW_EX = [['3,5 × 30', 'Senkkopf', 'TX15', 'Ø 2 mm'], ['4 × 40', 'Senkkopf', 'TX20', 'Ø 2,5 mm'], ['4 × 50', 'Senkkopf', 'TX20', 'Ø 2,5 mm'], ['5 × 60', 'Senkkopf', 'TX25', 'Ø 3 mm'], ['5 × 80', 'Senkkopf', 'TX25', 'Ø 3 mm'], ['6 × 100', 'Tellerkopf', 'TX30', 'Ø 4 mm'], ['6 × 120', 'Tellerkopf', 'TX30', 'Ø 4 mm'], ['8 × 160', 'Tellerkopf', 'TX40', 'Ø 5 mm']];
+const COL = 'abcd';
+const SCREW_ROWS = SCREW_EX.map((_, r) => SCREW_COLS.map((_c, c) => `{{z${r + 1}${COL[c]}}}`));
+const SCREW_HINTS = Object.fromEntries(SCREW_EX.flatMap((row, r) => row.map((ex, c) => [`z${r + 1}${COL[c]}`, `Zeile ${r + 1} · ${SCREW_COLS[c]}, z. B. ${ex}`])));
+const VORBOHR_NOTE = 'Vorbohr-Ø und Bit stehen nur da, wenn du sie einträgst – die Beispiele sind keine Vorgabe. Maßgeblich ist die Angabe des Schraubenherstellers (abhängig von Holzart und Schraube).';
 
 const FREI3 = (a: string, b?: string, c?: string) => ({ text: a, ...(b ? { zeile2: b } : {}), ...(c ? { zeile3: c } : {}) });
 export const DESIGNS: Design[] = [
@@ -45,6 +58,8 @@ export const DESIGNS: Design[] = [
   { id: 'schraube', name: 'Schrauben, Muttern, Scheiben', cat: 'Schrauben & Befestigung', source: 'frei', hints: FREI3('Größe, z. B. M6 × 20', 'Art und Norm, z. B. Zylinderkopf ISO 4762', 'Werkstoff, z. B. 8.8 verzinkt'), lines: [{ t: '{{text}}', w: 2, bold: true }, { t: '{{zeile2}}' }, { t: '{{zeile3}}' }], formats: ['band12', 'band18', 'band24', 'e50x25', 'e62x29', 'e100x50'], bandLen: 60 },
   { id: 'duebel', name: 'Dübel und Anker', cat: 'Schrauben & Befestigung', source: 'frei', hints: FREI3('Dübel, z. B. Spreizdübel 8 × 40', 'Bohrer, z. B. Ø 8 mm, 50 mm tief', 'Schraube, z. B. 5–6 mm'), lines: [{ t: '{{text}}', w: 2, bold: true }, { t: '{{zeile2}}' }, { t: '{{zeile3}}' }], formats: ['band18', 'band24', 'e50x25', 'e62x29', 'e100x50'], bandLen: 70 },
   { id: 'sortiment', name: 'Sortimentskasten', cat: 'Schrauben & Befestigung', source: 'frei', hints: FREI3('Inhalt, z. B. Holzschrauben 4 mm', 'Längen, z. B. 16 – 60 mm', 'Ort, z. B. Regal 2'), head: 'SORTIMENT', lines: [{ t: '{{text}}', w: 2, bold: true }, { t: '{{zeile2}}' }, { t: '{{zeile3}}' }], formats: ['band24', 'e62x29', 'e100x50', 'e100x100'], frame: true, bandLen: 80 },
+  { id: 'sortiment-tabelle', name: 'Sortimentskasten-Fach als Tabelle (Größe, Kopf, Bit, Vorbohren)', cat: 'Schrauben & Befestigung', source: 'frei', hints: { art: 'Art, z. B. Holzschraube', groesse: 'Größe, z. B. 4 × 40', kopf: 'Kopf, z. B. Senkkopf', bit: 'Bit, z. B. TX20', vorbohren: 'Vorbohren, z. B. Ø 2,5 mm' }, lines: [], table: { rows: [['Art', '{{art}}'], ['Größe', '{{groesse}}'], ['Kopf', '{{kopf}}'], ['Bit', '{{bit}}'], ['Vorbohren', '{{vorbohren}}']] }, formats: ['band24', 'e50x25', 'e62x29', 'e100x50'], bandLen: 50, note: VORBOHR_NOTE },
+  { id: 'schrauben-tabelle', name: 'Schrauben-Tabelle (mehrere Größen, mit Bit und Vorbohrer)', cat: 'Schrauben & Befestigung', source: 'frei', hints: SCREW_HINTS, head: 'SCHRAUBEN', lines: [], table: { header: SCREW_COLS, rows: SCREW_ROWS }, formats: ['band24', 'e62x29', 'e100x50', 'e100x100', 'e100x150'], bandLen: 90, frame: true, note: `Für Koffer, Schubladen und Sortimentskästen: jede Zeile eine Schraubengröße. Leere Zeilen bleiben leer (zum Nachtragen von Hand). ${VORBOHR_NOTE}` },
   { id: 'fach', name: 'Schubfach (nur Größe)', cat: 'Schrauben & Befestigung', source: 'frei', hints: FREI3('Größe, z. B. M8'), lines: [{ t: '{{text}}', bold: true }], formats: ['band9', 'band12', 'band18', 'band24', 'e50x25'], bandLen: 30 },
   // Elektro
   { id: 'stromkreis', name: 'Stromkreis', cat: 'Elektro', source: 'stromkreis', lines: [{ t: '{{name}}', w: 2, bold: true }, { t: '{{schutz}} {{rcd}}' }, { t: '{{querschnitt}}' }], formats: ['band12', 'band18', 'band24', 'e50x25', 'e62x29'], bandLen: 60 },
@@ -131,6 +146,14 @@ function textBlock(lines: Line[], head: string | undefined, x: number, y: number
   return out;
 }
 
+/** Tabelle in ein Rechteck setzen: so viele Zeilen wie mit Mindesthöhe passen, Schrift aus der Zeilenhöhe. */
+function tableBlock(t: NonNullable<Design['table']>, x: number, y: number, w: number, h: number, minRow: number): LabelEl[] {
+  const max = Math.max(1, Math.floor((h + 1e-6) / minRow));
+  const rows = [...(t.header ? [t.header] : []), ...t.rows].slice(0, Math.max(t.header ? 2 : 1, max));
+  const rowH = r2(Math.min(h / rows.length, 8));
+  return [{ id: nid(), type: 'table', x: r2(x), y: r2(y), w: r2(w), rowH, size: Math.min(ptFor(rowH * 0.78), 11), rows: rows.map((r) => [...r]), ...(t.header ? { head: true } : {}) }];
+}
+
 const TUBE_NOTE = 'Schrumpfschlauch: vor dem Anschließen über die Leitung schieben, danach mit Heißluft schrumpfen (2:1). Die Breite gilt für den flach gelegten Schlauch – passenden Leitungsdurchmesser auf der Kassette prüfen.';
 
 /** Eine Vorlage aus Inhalt und Format bauen. */
@@ -145,7 +168,11 @@ export function buildTemplate(d: Design, fid: FormatId): LabelTemplate {
     const bh = h - 2 * m;
     let x = 1.5;
     const codeOk = d.code && (d.code.type === 'qr' ? bh >= 9.5 : bh >= 16);
-    if (d.twin) {
+    if (d.table) {
+      const head = h >= 18 && d.head ? d.head : undefined, hh = head ? r2(bh * 0.22) : 0;
+      if (head) els.push(...textBlock([], head, x, m, w - x - 1.5, hh));
+      els.push(...tableBlock(d.table, x, m + hh, w - x - 1.5, bh - hh, 3.4));
+    } else if (d.twin) {
       const half = w / 2;
       els.push(...textBlock(d.lines, undefined, 1.5, m, half - 3, bh), { id: nid(), type: 'line', x: r2(half), y: r2(m), w: r2(bh), thickness: 0.25, rot: 90 }, ...textBlock(d.lines, undefined, half + 1.5, m, half - 3, bh));
     } else {
@@ -163,7 +190,11 @@ export function buildTemplate(d: Design, fid: FormatId): LabelTemplate {
     const pad = w <= 50 ? 1.5 : 2.5;
     if (d.frame) els.push({ id: nid(), type: 'rect', x: 0.6, y: 0.6, w: r2(w - 1.2), h: r2(h - 1.2), thickness: 0.3 });
     const inner = { x: pad, y: pad, w: w - 2 * pad, h: h - 2 * pad };
-    if (d.code && d.code.type !== 'barcode') {
+    if (d.table) {
+      const hh = d.head ? r2(Math.min(inner.h * 0.18, 7)) : 0;
+      if (d.head) els.push(...textBlock([], d.head, inner.x, inner.y, inner.w, hh));
+      els.push(...tableBlock(d.table, inner.x, inner.y + hh + (d.head ? 0.8 : 0), inner.w, inner.h - hh - (d.head ? 0.8 : 0), 4));
+    } else if (d.code && d.code.type !== 'barcode') {
       if (h > w) { // hoch: Code unten mittig
         const s = r2(Math.min(inner.w * 0.6, inner.h * 0.4));
         els.push(...textBlock(d.lines, d.head, inner.x, inner.y, inner.w, inner.h - s - 2), { id: nid(), type: d.code.type, x: r2((w - s) / 2), y: r2(inner.y + inner.h - s), size: s, data: d.code.data });
@@ -215,7 +246,11 @@ export function libraryTemplate(id: string, o: LibOptions = {}): LabelTemplate |
  * Wie stark ein Text gestaucht wird (1 = passt). Gleiche grobe Schätzung wie die Darstellung:
  * Zeichenbreite ≈ 0,55 · Schriftgröße.
  */
-export const squeezeOf = (doc: LabelDoc): number => Math.max(1, ...doc.elements.map((e) => (e.type === 'text' && e.w ? (e.text.length * e.size * PT * 0.55) / e.w : 1)));
+export const squeezeOf = (doc: LabelDoc): number => Math.max(1, ...doc.elements.flatMap((e) => {
+  if (e.type === 'text' && e.w) return [(e.text.length * e.size * PT * 0.55) / e.w];
+  if (e.type === 'table') { const cw = e.w / Math.max(1, ...e.rows.map((r) => r.length)) - 1.4; return e.rows.flat().map((t) => (t.length * e.size * PT * 0.55) / Math.max(cw, 0.5)); }
+  return [1];
+}));
 /** Kürzeste Bandlänge (in 5-mm-Schritten, ab `from`), bei der kein Text gestaucht wird; undefined, wenn auch die Höchstlänge nicht reicht. */
 export function fitBandLength(id: string, data: Data, head?: string, from = BAND_MIN): number | undefined {
   const ref = designOf(id);

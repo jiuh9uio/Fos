@@ -44,7 +44,8 @@ function el(e: LabelEl): string {
       let s = `<rect width="${e.w}" height="${h}" fill="none" stroke="#000" stroke-width="0.2"/>`;
       for (let r = 1; r < e.rows.length; r++) s += `<line x1="0" y1="${r * e.rowH}" x2="${e.w}" y2="${r * e.rowH}" stroke="#000" stroke-width="0.15"/>`;
       for (let c = 1; c < cols; c++) s += `<line x1="${c * cw}" y1="0" x2="${c * cw}" y2="${h}" stroke="#000" stroke-width="0.15"/>`;
-      e.rows.forEach((row, r) => row.forEach((t, c) => { s += `<text x="${c * cw + 0.7}" y="${r * e.rowH + e.rowH / 2 + fs * 0.35}" font-family="Arial, Helvetica, sans-serif" font-size="${fs}">${esc(t)}</text>`; }));
+      // zu lange Zelleninhalte schmaler setzen, damit sie nie in die Nachbarzelle laufen (gleiche Schätzung wie bei Text)
+      e.rows.forEach((row, r) => row.forEach((t, c) => { const room = cw - 1.4, fit = t.length * fs * 0.55 > room && room > 0 ? ` textLength="${room}" lengthAdjust="spacingAndGlyphs"` : ''; s += `<text x="${c * cw + 0.7}" y="${r * e.rowH + e.rowH / 2 + fs * 0.35}" font-family="Arial, Helvetica, sans-serif" font-size="${fs}"${r === 0 && e.head ? ' font-weight="700"' : ''}${fit}>${esc(t)}</text>`; }));
       return g(s);
     }
   }

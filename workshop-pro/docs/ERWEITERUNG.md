@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.135.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.136.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -906,4 +906,33 @@ Unter **Boden & Terrasse** gibt es den neuen Reiter **„Wand: Fliesen & Paneele
   - Gleichheit mit dem Boden-Fliesenplan.
   - Fliesenspiegel, Fehleingaben, Einkaufslisten.
   - Oberflächentest.
+- **Update:** Nur App-Dateien geändert, daher per Update-Paket einspielbar.
+
+## 0.136.0 – P-touch-Einrichtung Schritt für Schritt, Schrauben-Tabellen
+
+**Einrichtungs-Assistent für Brother P-touch PT-E560BT / PT-E310BT** (Drucken › Drucker, ganz oben)
+
+1. **Gerät wählen.**
+2. **Verbindung wählen.**
+   - **USB (empfohlen):** Hinweis auf den Brother-Treiber von der Brother-Supportseite. „Drucker suchen“ findet das Gerät in der Windows-Druckerliste.
+   - **Bluetooth:** Koppeln in Windows mit genauer Menüangabe. Gemeint ist der ausgehende COM-Anschluss. „Anschlüsse suchen“ listet die COM-Anschlüsse, ohne etwas zu öffnen. „Verbindung prüfen“ fragt den Status ab (ESC i S) und stellt dabei das eingelegte Band ein.
+3. **Band wählen.**
+4. **„Einrichten und Testetikett drucken“:** Das Profil entsteht wie bei „Direkt (P-touch)“ (180 dpi, Endlosband) und wird Standard für Etiketten.
+   - Danach fragt die App: **„Ist ein sauberes Etikett herausgekommen?“** „Übergeben“ zählt nicht als Erfolg.
+   - Erst „Ja“ speichert `confirmedAt` im Profil. In der Druckerliste steht dann die Plakette „Testdruck bestätigt TT.MM.JJJJ“.
+   - Ändert man später Anschluss, Band, Auflösung oder Größe im Profil, verfällt die Bestätigung.
+   - „Nein“ zeigt Ursachen je Verbindungsweg.
+- **Ehrlich gekennzeichnet:** Der Rasterweg folgt Brothers Referenz für die PT-E550W/P750W-Reihe und ist am PT-E560BT selbst noch nicht erprobt.
+- **Ohne Windows-Programm:** Der Ablauf ist sichtbar, der Testdruck aber gesperrt.
+
+**Schrauben-Tabellen in der Bibliothek** (Schrauben & Befestigung)
+- **„Sortimentskasten-Fach als Tabelle“:** Art, Größe, Kopf, Bit, Vorbohren. Formate: Band 24 mm, 50 × 25, 62 × 29, 100 × 50.
+- **„Schrauben-Tabelle (mehrere Größen, mit Bit und Vorbohrer)“:** Kopfzeile Größe | Kopf | Bit | Vorbohren und bis zu 8 Zeilen. Formate: Band 24 mm (3 Zeilen), 62 × 29 (3), 100 × 50 (8), 100 × 100, 100 × 150.
+- **Ausfüllen:** Die Bibliothek zeigt Tabellen als Tabelle zum Ausfüllen, jedes Feld mit Beispiel. Sobald etwas eingetragen ist, zeigt die Vorschau genau den Druck; leere Zeilen bleiben leer, zum Nachtragen von Hand.
+- **Bit- und Vorbohrwerte:** Es gibt nur Beispiele, keine Vorgaben. Maßgeblich ist der Schraubenhersteller.
+- **Technik:**
+  - Tabellen sind ein Bestandteil der Vorlagen (`Design.table`). Passen nicht alle Zeilen, werden die unteren weggelassen (Mindest-Zeilenhöhe 4 mm, auf Band 3,4 mm). Auf dem Band liegt die Tabelle im sicheren Druckbereich.
+  - Die Kopfzeile ist fett.
+  - Zu lange Zelleninhalte werden schmaler gesetzt, statt in die Nachbarzelle zu laufen. Die Stauchwarnung und die automatische Bandlänge berücksichtigen Tabellenzellen.
+- **Tests:** `src/test/schrauben-tabelle-ptouch.test.tsx` (9 Tests).
 - **Update:** Nur App-Dateien geändert, daher per Update-Paket einspielbar.

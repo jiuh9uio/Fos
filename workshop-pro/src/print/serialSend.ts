@@ -60,3 +60,12 @@ export const serialExchange: SerialExchange = async (portName, baud, data, readL
   } catch (e) { return { state: written ? 'gesendet' : 'unklar', error: `Verbindung abgebrochen (${e instanceof Error ? e.message : e}).` }; }
   finally { try { w.releaseLock(); } catch { /* egal */ } try { await port.close(); } catch { /* egal */ } }
 };
+
+/** Alle COM-Anschlüsse, die Windows gerade meldet (nur im Windows-Programm). Es wird nichts geöffnet und nichts gesendet. */
+export async function listSerialPorts(): Promise<{ id: string; name: string }[] | null> {
+  const api = serialApi(), d = desk();
+  if (!api || !d?.serialWant || !d.serialPorts) return null;
+  await d.serialWant('?');
+  await api.requestPort().catch(() => undefined); // füllt nur die Liste
+  return (await d.serialPorts()) ?? [];
+}

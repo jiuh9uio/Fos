@@ -1,5 +1,6 @@
 /** Druckerprofile, Standarddrucker je Dokumentart und die Liste der Ansteuerungen (Adapter). */
 import { uid } from '../core/num';
+import type { LabelDoc } from './model';
 import { createStore, useStore } from '../store/storage';
 import { qlLabel, qlModel } from './brotherQl';
 import { ptTape, tapesFor } from './ptouch';
@@ -19,6 +20,7 @@ export interface PrinterProfile {
   /** eingelegtes Material – von Hand gepflegt, solange der Drucker es nicht selbst meldet */ media: Media;
   /** Gerät aus der Geräteliste (devices.ts), falls bekannt */ device?: string;
   /** eingelegte Kassette/Rolle aus der Materialliste (consumables.ts) – für Passung, Kosten und Restmenge */ consumable?: string;
+  /** Testetikett vom Nutzer als sauber gedruckt bestätigt (Datum ISO) – die einzige Hardware-Bestätigung, die FacilityOS kennt */ confirmedAt?: string;
 }
 export const ADAPTERS: { id: AdapterId; label: string; text: string; needs: ('deviceName' | 'host' | 'serial' | 'makeid' | 'brother' | 'ptouch')[]; native: boolean; verified: string }[] = [
   { id: 'windows', label: 'Windows-Druckertreiber', text: 'Jeder in Windows eingerichtete Drucker: A4/A3, Etikettendrucker, virtuelle Drucker. Druckt das Etikett als Grafik in Originalgröße.', needs: ['deviceName'], native: false, verified: 'Druckweg von Chromium/Windows; Bildschirmvorschau und PDF geprüft, an Hardware noch nicht.' },
@@ -74,3 +76,15 @@ export function profileError(p: PrinterProfile): string | null {
   if (!(p.media.w > 0 && p.media.h > 0)) return 'Bitte Breite und Höhe des eingelegten Etiketts eintragen.';
   return null;
 }
+
+/** Testetikett in der Größe des eingelegten Materials: Rahmen am Rand, Name, Maß – zeigt sofort, ob Größe und Lage stimmen. */
+export function testDoc(p: PrinterProfile): LabelDoc {
+  const { w, h } = p.media, s = Math.max(2, Math.min(4, h / 6));
+  return { w, h, continuous: p.media.continuous, elements: [
+    { id: uid('el'), type: 'rect', x: 1, y: 1, w: w - 2, h: h - 2, thickness: 0.3 },
+    { id: uid('el'), type: 'text', x: 2.5, y: 2.5, text: 'Testdruck', size: s * 2.6, bold: true },
+    { id: uid('el'), type: 'text', x: 2.5, y: 2.5 + s * 1.5, text: p.name, size: s * 2 },
+    { id: uid('el'), type: 'text', x: 2.5, y: 2.5 + s * 2.7, text: `${w} × ${h} mm · {{datum}}`, size: s * 1.8 },
+  ] };
+}
+

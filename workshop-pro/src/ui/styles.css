@@ -947,6 +947,11 @@ tr.row-done td:nth-child(2) { text-decoration: line-through; }
 .choices { display: grid; gap: 0.55rem; }
 .choice { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.9rem; padding: 0.85rem 0.95rem; min-height: 64px; border-radius: 16px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); text-decoration: none; transition: border-color 0.18s, transform 0.18s var(--ease, ease); }
 .choice:hover { border-color: var(--accent); transform: translateX(3px); }
+button.choice { font: inherit; text-align: left; cursor: pointer; grid-template-columns: auto 1fr; }
+.choice.active { border-color: var(--accent); background: var(--accent-bg); }
+.choice-row > .choice { flex: 1 1 240px; }
+.setup-list { margin: .4rem 0 .6rem 1.2rem; display: grid; gap: .45rem; }
+.setup-step.done .lib-step-nr { background: var(--accent); color: #fff; }
 .choice > span:nth-child(2) { display: grid; gap: 0.1rem; }
 .choice strong { font-size: 1.04rem; }
 .choice-icon { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 12px; background: var(--accent-bg); color: var(--accent); }
@@ -1959,6 +1964,9 @@ details.lib-media > summary { cursor: pointer; padding: .2rem 0; }
 .lib-step h4 { margin: 0; font-size: 1.1rem; display: flex; align-items: center; gap: .5rem; }
 .lib-step-nr { display: inline-flex; align-items: center; justify-content: center; width: 1.8rem; height: 1.8rem; border-radius: 50%; background: var(--accent, #2b6cb0); color: #fff; font-weight: 700; flex: none; }
 .lib-inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .6rem; }
+.lib-table-input input { width: 100%; min-width: 4.5rem; padding: .45rem .5rem; font-size: 1rem; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); }
+.lib-table-input th { text-align: left; white-space: nowrap; }
+.lib-table-input td { padding: .2rem; }
 .lib-open input.big, .lib-open select.big { font-size: 1.1rem; padding: .65rem .75rem; width: 100%; }
 .lib-open .btn.big { font-size: 1.1rem; padding: .75rem 1.2rem; align-self: flex-start; }
 .lib-why { margin: 0; font-size: 1rem; }
