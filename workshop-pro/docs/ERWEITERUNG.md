@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.124.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.125.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -711,3 +711,13 @@ Schrauben-Etiketten bleiben, wo sie sind (eigene Bogenlogik) und sind vom Druckm
 - Schnelldruck: Eingabefelder tragen die Beschriftung der Vorlage (z. B. „Größe, z. B. M6 × 20“); passt der gewählte Drucker nicht zum Material, erscheint ein Hinweis.
 - Prüf-Vorlagen nutzen ausschließlich dokumentierte Prüfungen aus der Gerätehistorie. Hinweis-Etiketten ersetzen keine genormten Sicherheitszeichen.
 - Nicht enthalten: HSe-Schrumpfschlauch und FLe-Fahnenetiketten (Rastergeometrie nicht belegt), Halbschnitt. Nur App-Dateien geändert → per Update-Paket einspielbar.
+
+## 0.125.0 – Bibliothek: Vorlagen direkt beschriften
+
+- „Beschriften“ (oder Klick auf die Vorschau) öffnet die Vorlage in der Bibliothek zum Ausfüllen: Eingabefelder mit Beispiel („Größe, z. B. M6 × 20“), Vorschau sofort aktualisiert. Der Text gilt für alle Größen derselben Vorlage – die kleinen Vorschauen zeigen ihn mit.
+- Größe wechseln direkt im Bearbeiten-Bereich, je Größe mit Drucker-Ampel.
+- Feste Überschrift (z. B. VERTEILER, SORTIMENT, EIGENTUM) änderbar oder weglassbar; die Anordnung wird neu gerechnet. Überschriften aus Daten (z. B. Prüfart) bleiben unverändert.
+- Band: Länge frei (15–1000 mm); „an Text anpassen“ sucht die kürzeste Länge in 5-mm-Schritten, bei der kein Text gestaucht wird. Hinweis, wenn Text zu lang ist (Schätzung wie die Darstellung: Zeichenbreite ≈ 0,55 · Schriftgröße).
+- Vorlagen mit Daten (Inventar, Lager, Räume, Prüfung, Wartung): Datensatz auswählen, Vorschau mit echten Daten. Prüfkennzeichnungen weiterhin nur aus dokumentierten Prüfungen.
+- „Drucken“ übergibt Text, Überschrift, Länge bzw. Datensatz und Drucker an den Schnelldruck (Adresse `?vorlage=…&feld.text=…&kopf=…&laenge=…`). „Im Editor gestalten“ übernimmt Überschrift und Länge in die eigene Kopie.
+- Nur App-Dateien geändert → per Update-Paket einspielbar.

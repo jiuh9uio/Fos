@@ -3,7 +3,8 @@ import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import PrintPage from '../modules/PrintPage';
 import { checkOnline, fitFor, needText, printable } from '../print/compat';
-import { LIBRARY } from '../print/library';
+import { BAND_MAX, BAND_MIN, fitBandLength, LIBRARY, libraryTemplate, squeezeOf } from '../print/library';
+import { outside, resolve } from '../print/model';
 import { emptyProfile, printerStore } from '../print/printers';
 import { jobStore } from '../print/queue';
 
@@ -99,5 +100,67 @@ describe('Bibliothek – Oberfläche', () => {
     expect(v.container.querySelector('[data-print-fit]')).toBeNull();
     fireEvent.change(v.getByLabelText('Drucker'), { target: { value: 'mk' } });
     expect(v.container.querySelector('[data-print-fit="material"]')).toBeTruthy();
+  });
+});
+
+describe('Bibliothek – direkt beschriften', () => {
+  it('eigene Überschrift, ohne Überschrift, Datenfeld-Überschrift bleibt', () => {
+    const texts = (t: ReturnType<typeof libraryTemplate>) => t!.doc.elements.filter((e) => e.type === 'text').map((e) => (e as { text: string }).text);
+    expect(texts(libraryTemplate('lib-verteiler-e62x29'))).toContain('VERTEILER');
+    expect(texts(libraryTemplate('lib-verteiler-e62x29', { head: 'UNTERVERTEILUNG' }))).toContain('UNTERVERTEILUNG');
+    const none = texts(libraryTemplate('lib-verteiler-e62x29', { head: '' }));
+    expect(none).not.toContain('VERTEILER'); expect(none).toHaveLength(3);
+    expect(texts(libraryTemplate('lib-pruefung-e62x29', { head: 'X' }))).toContain('{{pruefart}}');
+    expect(libraryTemplate('lib-gibtsnicht-e62x29')).toBeUndefined();
+  });
+  it('Bandlänge: frei wählbar in Grenzen, nur bei Band; alles bleibt auf dem Etikett', () => {
+    expect(libraryTemplate('lib-schraube-band12', { bandLen: 120 })!.doc.w).toBe(120);
+    expect(libraryTemplate('lib-schraube-band12', { bandLen: 2 })!.doc.w).toBe(BAND_MIN);
+    expect(libraryTemplate('lib-schraube-band12', { bandLen: 5000 })!.doc.w).toBe(BAND_MAX);
+    expect(libraryTemplate('lib-schraube-e100x50', { bandLen: 300 })!.doc.w).toBe(100);
+    for (const len of [15, 40, 333, 1000]) expect(outside(libraryTemplate('lib-schraube-band24', { bandLen: len })!.doc)).toEqual([]);
+  });
+  it('„an Text anpassen“: langer Text → längeres Band, danach nichts gestaucht', () => {
+    const short = fitBandLength('lib-schraube-band12', { text: 'M6', zeile2: 'ISO 4762' })!;
+    const long = fitBandLength('lib-schraube-band12', { text: 'M6 × 20 Zylinderkopf', zeile2: 'ISO 4762 Innensechskant, 8.8 verzinkt' })!;
+    expect(long).toBeGreaterThan(short);
+    expect(squeezeOf(resolve(libraryTemplate('lib-schraube-band12', { bandLen: long })!.doc, { text: 'M6 × 20 Zylinderkopf', zeile2: 'ISO 4762 Innensechskant, 8.8 verzinkt' }))).toBe(1);
+    expect(squeezeOf(resolve(libraryTemplate('lib-schraube-band12', { bandLen: long - 5 })!.doc, { text: 'M6 × 20 Zylinderkopf', zeile2: 'ISO 4762 Innensechskant, 8.8 verzinkt' }))).toBeGreaterThan(1);
+    expect(fitBandLength('lib-schraube-e100x50', { text: 'x' })).toBeUndefined();
+  });
+  it('Oberfläche: Text eintippen → Vorschau in allen Größen, Drucken übernimmt Text, Überschrift und Länge', async () => {
+    printerStore.set(() => ({ profiles: [PT()], defaults: {} }));
+    setDesktop({ listPrinters: async () => [{ name: 'Brother PT-E560BT', status: 0 }], print: {} });
+    const v = render(<MemoryRouter initialEntries={['/drucken?reiter=bibliothek']}><PrintPage /></MemoryRouter>);
+    fireEvent.change(v.getByLabelText('Bibliothek durchsuchen'), { target: { value: 'Schrauben, Muttern' } });
+    fireEvent.click(v.container.querySelector('[data-lib="lib-schraube-band12"] [data-lib-edit]')!);
+    const ed = () => v.container.querySelector('[data-lib-editor]')!;
+    expect(ed().getAttribute('data-lib')).toBe('lib-schraube-band12');
+    expect(v.getByText('Größe, z. B. M6 × 20')).toBeTruthy();
+    fireEvent.change(v.getByLabelText('Text'), { target: { value: 'M6 × 20' } });
+    fireEvent.change(v.getByLabelText('Zweite Zeile'), { target: { value: 'Zylinderkopf ISO 4762 Innensechskant verzinkt' } });
+    expect(ed().querySelector('[data-label-preview]')!.textContent).toContain('M6 × 20');
+    expect(v.container.querySelector('[data-lib="lib-schraube-band24"] [data-label-preview]')!.textContent).toContain('M6 × 20');
+    expect(ed().querySelector('[data-lib-squeeze]')).toBeTruthy();
+    fireEvent.click(ed().querySelector('[data-lib-fitlen]')!);
+    expect(ed().querySelector('[data-lib-squeeze]')).toBeNull();
+    const len = Number((v.getByLabelText('Bandlänge') as HTMLInputElement).value.replace(',', '.'));
+    expect(len).toBeGreaterThan(60);
+    await waitFor(() => expect(ed().querySelector('a[data-lib-print]')).toBeTruthy());
+    const href = ed().querySelector('a[data-lib-print]')!.getAttribute('href')!;
+    const p = new URLSearchParams(href.split('?')[1]);
+    expect([p.get('vorlage'), p.get('drucker'), p.get('feld.text'), p.get('laenge')]).toEqual(['lib-schraube-band12', 'pt', 'M6 × 20', String(len)]);
+    fireEvent.click(ed().querySelector('[data-lib-format="lib-schraube-band24"]')!);
+    expect(ed().getAttribute('data-lib')).toBe('lib-schraube-band24');
+    expect((v.getByLabelText('Text') as HTMLInputElement).value).toBe('M6 × 20');
+    cleanup();
+    const q = render(<MemoryRouter initialEntries={[href]}><PrintPage /></MemoryRouter>);
+    expect((q.getByLabelText('Text') as HTMLInputElement).value).toBe('M6 × 20');
+    expect(q.getByText(`Vorschau vergrößert. Gedruckt wird ${len} × 12 mm.`)).toBeTruthy();
+  });
+  it('Schnelldruck übernimmt eigene Überschrift', () => {
+    const q = render(<MemoryRouter initialEntries={['/drucken?vorlage=lib-verteiler-e62x29&kopf=UNTERVERTEILUNG&feld.text=UV%201.OG']}><PrintPage /></MemoryRouter>);
+    const prev = q.container.querySelector('[data-label-preview]')!.textContent!;
+    expect(prev).toContain('UNTERVERTEILUNG'); expect(prev).toContain('UV 1.OG'); expect(prev).not.toContain('VERTEILER ');
   });
 });

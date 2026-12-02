@@ -6,8 +6,8 @@
  * gerechnet: Bei Bändern nur im bedruckbaren Mittelstreifen (Werte aus `ptouch.ts`), bei Etiketten mit Rand.
  * Text, der zu lang ist, wird beim Druck schmaler gesetzt (feste Breite) – er läuft nie über den Rand.
  */
-import type { LabelEl, LabelTemplate, SourceId } from './model';
-import { PT, boxOf } from './model';
+import type { Data, LabelDoc, LabelEl, LabelTemplate, SourceId } from './model';
+import { PT, boxOf, resolve } from './model';
 import { PT_TAPES, printableMm, ptTape } from './ptouch';
 
 export type FormatId = 'band6' | 'band9' | 'band12' | 'band18' | 'band24' | 'e50x25' | 'e62x29' | 'e100x50' | 'e100x100' | 'e100x150';
@@ -154,3 +154,37 @@ export const libraryFormat = (t: LabelTemplate): LibFormat | undefined => { cons
 export const tapeFor = (mm: number) => PT_TAPES.find((t) => t.mm === mm);
 /** sichere Kontrolle für Tests: Unterkante eines Elements */
 export const bottomOf = (e: LabelEl) => e.y + boxOf(e).h;
+
+/** Gestaltung und Format einer Bibliotheks-Vorlage (Kennung lib-<Gestaltung>-<Format>). */
+export function designOf(id: string): { design: Design; format: FormatId } | undefined {
+  for (const d of DESIGNS) for (const f of d.formats) if (id === `lib-${d.id}-${f}`) return { design: d, format: f };
+  return undefined;
+}
+/** Überschrift, die man ändern darf: nur feste Texte, keine Datenfelder. */
+export const editableHead = (d: Design): string | undefined => (d.head && !d.head.includes('{{') ? d.head : undefined);
+export interface LibOptions { /** eigene Überschrift; leer = ohne Überschrift */ head?: string; /** Bandlänge in mm (nur Band) */ bandLen?: number }
+export const BAND_MIN = 15, BAND_MAX = 1000;
+/** Bibliotheks-Vorlage, auf Wunsch mit eigener Überschrift und Bandlänge neu angeordnet. */
+export function libraryTemplate(id: string, o: LibOptions = {}): LabelTemplate | undefined {
+  const base = LIBRARY.find((t) => t.id === id), ref = designOf(id);
+  if (!base || !ref) return undefined;
+  const head = o.head !== undefined && editableHead(ref.design) !== undefined ? o.head.trim() : undefined;
+  const len = FORMATS[ref.format].band && o.bandLen !== undefined && Number.isFinite(o.bandLen) ? Math.max(BAND_MIN, Math.min(BAND_MAX, Math.round(o.bandLen))) : undefined;
+  if (head === undefined && len === undefined) return base;
+  return buildTemplate({ ...ref.design, ...(head !== undefined ? { head: head || undefined } : {}), ...(len !== undefined ? { bandLen: len } : {}) }, ref.format);
+}
+/**
+ * Wie stark ein Text gestaucht wird (1 = passt). Gleiche grobe Schätzung wie die Darstellung:
+ * Zeichenbreite ≈ 0,55 · Schriftgröße.
+ */
+export const squeezeOf = (doc: LabelDoc): number => Math.max(1, ...doc.elements.map((e) => (e.type === 'text' && e.w ? (e.text.length * e.size * PT * 0.55) / e.w : 1)));
+/** Kürzeste Bandlänge (in 5-mm-Schritten), bei der kein Text gestaucht wird; undefined, wenn nicht einmal 1 m reicht. */
+export function fitBandLength(id: string, data: Data, head?: string): number | undefined {
+  const ref = designOf(id);
+  if (!ref || !FORMATS[ref.format].band) return undefined;
+  for (let len = BAND_MIN; len <= BAND_MAX; len += 5) {
+    const t = libraryTemplate(id, { head, bandLen: len });
+    if (t && squeezeOf(resolve(t.doc, data)) <= 1) return len;
+  }
+  return undefined;
+}

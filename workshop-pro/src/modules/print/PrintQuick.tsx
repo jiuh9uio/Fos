@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Library, Printer } from 'lucide-react';
 import { fitFor } from '../../print/compat';
-import { LIBRARY } from '../../print/library';
+import { LIBRARY, libraryTemplate, type LibOptions } from '../../print/library';
 import { fieldsOf, outside, resolve, type Data, type LabelTemplate } from '../../print/model';
 import { adapterOf, printerFor, usePrinters } from '../../print/printers';
 import { enqueue, STATUS_LABEL, useJobs } from '../../print/queue';
@@ -12,7 +12,7 @@ import { Card, Field, Notice, NumInput } from '../../ui/components';
 import { LabelPreview } from './LabelPreview';
 
 /** Schnelldruck: Vorlage antippen, Datensätze wählen, drucken. Nach der Einrichtung zwei Schritte. */
-export function PrintQuick({ initialTemplate, initialRecord, initialPrinter }: { initialTemplate?: string; initialRecord?: string; initialPrinter?: string }) {
+export function PrintQuick({ initialTemplate, initialRecord, initialPrinter, initialFree, libOptions }: { initialTemplate?: string; initialRecord?: string; initialPrinter?: string; initialFree?: Data; libOptions?: LibOptions }) {
   const own = useOwnTemplates(), db = usePrinters(), jobs = useJobs();
   const templates = allTemplates(own);
   /** Kacheln zeigen eigene und Standardvorlagen; die Bibliothek wird über ihren Reiter geöffnet. */
@@ -20,10 +20,13 @@ export function PrintQuick({ initialTemplate, initialRecord, initialPrinter }: {
   const [tid, setTid] = useState(initialTemplate && known.some((t) => t.id === initialTemplate) ? initialTemplate : '');
   const [picked, setPicked] = useState<string[]>(initialRecord ? [initialRecord] : []);
   const [q, setQ] = useState(''), [copies, setCopies] = useState(1), [count, setCount] = useState(1), [start, setStart] = useState(1);
-  const [free, setFree] = useState<Data>({ text: '', zeile2: '', zeile3: '' });
+  const [free, setFree] = useState<Data>({ text: '', zeile2: '', zeile3: '', ...initialFree });
   const [printerId, setPrinterId] = useState(initialPrinter ?? ''), [lastJob, setLastJob] = useState('');
   const first = Number.isFinite(start) ? Math.round(start) : 1;
-  const t: LabelTemplate | undefined = known.find((x) => x.id === tid);
+  const found = known.find((x) => x.id === tid);
+  /** Bibliotheks-Vorlage mit eigener Überschrift bzw. Bandlänge aus der Bibliothek */
+  const head = libOptions?.head, bandLen = libOptions?.bandLen;
+  const t: LabelTemplate | undefined = useMemo(() => (found && tid === initialTemplate && tid.startsWith('lib-') && (head !== undefined || bandLen !== undefined) ? libraryTemplate(tid, { head, bandLen }) ?? found : found), [found, tid, initialTemplate, head, bandLen]);
   const recs = useMemo(() => (t ? records(t.source) : []), [t]);
   const printer = db.profiles.find((p) => p.id === printerId) ?? printerFor('etikett', db);
   const groups = [...new Set(templates.map((x) => x.group))];
