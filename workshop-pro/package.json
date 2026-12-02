@@ -1,7 +1,7 @@
 {
   "name": "workshop-pro",
   "private": true,
-  "version": "0.121.0",
+  "version": "0.122.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,7 +10,7 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "desktop": "npm run build && electron .",
-    "dist:win": "npm run build && node scripts/fetch-makeid-server.mjs && electron-builder --win portable --x64",
+    "dist:win": "npm run build && electron-builder --win portable --x64",
     "publish:web": "npm run build && node scripts/make-update-package.mjs && node scripts/publish-web.mjs",
     "update-paket": "node scripts/make-update-package.mjs"
   },
@@ -66,16 +66,6 @@
     "electronLanguages": [
       "de",
       "en-US"
-    ],
-    "extraResources": [
-      {
-        "from": "vendor/makeid",
-        "to": "makeid",
-        "filter": [
-          "label-print-server.exe",
-          "vc_redist.x86.exe"
-        ]
-      }
     ]
   },
   "dependencies": {

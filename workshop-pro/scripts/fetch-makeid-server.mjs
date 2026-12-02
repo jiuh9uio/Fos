@@ -1,3 +1,5 @@
+// Nicht mehr Teil des Builds (seit 0.122.0 werden Druckdienst und Laufzeit nicht mehr mitgeliefert). Bleibt für den Fall, dass es wieder gebraucht wird:
+// dann in package.json „dist:win“ ergänzen und „extraResources“ für vendor/makeid wieder eintragen.
 // Holt den offiziellen MakeID-Druckdienst („label-print-server“, Windows-Installer) aus dem MakeID-SDK
 // (github.com/MakeID-Developer/label-print, fester Stand) und prüft die Prüfsumme. Er wird als fester Bestandteil
 // in FacilityOS eingebaut – die SDK-Lizenz erlaubt die Weitergabe nur so, nicht als einzelne Datei.

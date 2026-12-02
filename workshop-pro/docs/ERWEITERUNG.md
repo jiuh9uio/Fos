@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.121.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.122.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -681,3 +681,8 @@ Schrauben-Etiketten bleiben, wo sie sind (eigene Bogenlogik) und sind vom Druckm
 - Erkennung: Laufzeit vorhanden = `vcruntime140.dll` und `msvcp140.dll` im 32-Bit-Systemordner (SysWOW64 bzw. System32). Druckdienst installiert = `wwHttpServer.exe` in den Programmordnern.
 - Oberfläche (Drucker › MakeID-Drucker): je nach Lage „MakeID-Druckdienst einrichten“ (Laufzeit wird vorher mit installiert), „Microsoft-Laufzeit installieren und Druckdienst starten“ oder „Druckdienst starten“. Danach wartet FacilityOS, bis der Dienst antwortet.
 - Nicht per Update-Paket möglich (Windows-Bestandteil) – neue Exe nötig. Lokal ohne Zugang zu aka.ms gebaute Exe enthält die Laufzeit nicht; maßgeblich ist die Exe aus dem GitHub-Release.
+
+## 0.122.0 – Druckdienst und Laufzeit nicht mehr mitgeliefert
+
+- Auf dem Gerät läuft der MakeID-Druckdienst (x86-Laufzeit selbst nachinstalliert). Mitgelieferter Installer und Microsoft-Laufzeit sind deshalb wieder aus der Exe entfernt (rund 60 MB kleiner).
+- Der Einrichtungsbereich erscheint nur, wenn die Installer enthalten sind – er ist damit ausgeblendet. Code und `scripts/fetch-makeid-server.mjs` bleiben für später; zum Wiedereinschalten `dist:win` und `extraResources` ergänzen.
