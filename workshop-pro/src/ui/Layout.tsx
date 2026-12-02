@@ -11,6 +11,8 @@ import { NetAlertBanner } from './NetAlert';
 import { RewardLayer } from './RewardLayer';
 import { LevelChip } from './ProgressWidgets';
 import { LaserControl, LaserOverlay } from './LaserControl';
+import { ErrorBoundary } from './ErrorBoundary';
+import { StorageBanner } from './StorageBanner';
 
 /** Schnellsuche (Strg/⌘ + K): durchsucht Module, Rechner und Nachschlagedaten und springt direkt hin. */
 function CommandPalette({ onClose }: { onClose: () => void }) {
@@ -180,9 +182,10 @@ export function Layout() {
         <UpdateBanner />
         <ShellUpdateBanner />
         <NetAlertBanner />
+        <StorageBanner />
         <Suspense fallback={<div className="skeleton" aria-label="Lädt" />}>
           <div key={location.pathname} className="page">
-            <Outlet />
+            <ErrorBoundary><Outlet /></ErrorBoundary>
           </div>
         </Suspense>
       </main>

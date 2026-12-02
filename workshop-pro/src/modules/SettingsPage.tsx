@@ -6,6 +6,8 @@ import { useRef } from 'react';
 import { createBackup, restoreBackup } from '../store/backup';
 import { Card, Field, Notice, PageHeader, SelectField } from '../ui/components';
 import { UpdateCard } from '../ui/DesktopUpdate';
+import { ErrorLogCard, SnapshotCard } from '../ui/BackupCenter';
+import { safeSnapshot } from '../store/snapshots';
 import { applyPerformance, weakDevice, type Performance } from '../ui/renderMode';
 import { LaserDiagnose } from '../ui/LaserControl';
 
@@ -70,8 +72,10 @@ export default function SettingsPage() {
       </Card>
       <UpdateCard />
       <InstallCard />
+      <SnapshotCard />
+      <ErrorLogCard />
       <Card title="Daten und Offline-Betrieb">
-        <Notice>Alle Projekte, Entwürfe und das Reststücklager werden ausschließlich lokal im Browser dieses Geräts gespeichert (localStorage). Für Sicherungen und Gerätewechsel den Projektexport in der Projektverwaltung verwenden.</Notice>
+        <Notice>Alle Projekte, Entwürfe und das Reststücklager werden ausschließlich lokal im Browser dieses Geräts gespeichert (localStorage). Für Sicherungen und Gerätewechsel die Datensicherung unten verwenden; zusätzlich legt FacilityOS automatische Sicherungsstände an (oben).</Notice>
         <div className="row-actions">
           <button className="btn primary" onClick={() => {
             const url = URL.createObjectURL(new Blob([JSON.stringify(createBackup(__APP_VERSION__))], { type: 'application/json' }));
@@ -86,7 +90,8 @@ export default function SettingsPage() {
             const f = e.target.files?.[0];
             e.target.value = '';
             if (!f) return;
-            if (!confirm('Die Wiederherstellung ERSETZT alle Daten auf diesem Gerät durch den Stand der Sicherung. Fortfahren?')) return;
+            if (!confirm('Die Wiederherstellung ERSETZT alle Daten auf diesem Gerät durch den Stand der Sicherung. Der jetzige Stand wird vorher als Sicherungsstand abgelegt. Fortfahren?')) return;
+            await safeSnapshot('vor Wiederherstellung aus Datei', __APP_VERSION__);
             try {
               const r = restoreBackup(await f.text());
               alert(`Sicherung vom ${new Date(r.createdAt).toLocaleString('de-DE')} wiederhergestellt. Die App wird neu geladen.`);
@@ -100,8 +105,9 @@ export default function SettingsPage() {
         <p className="muted small">Die Datensicherung enthält alle Einträge: Projekte, Räume und Mängel, Plan, Zähler, Ausleihe, Inventar mit Wartungshistorie, Lager, eigene Werte, Reststücke und Einstellungen. Fotos sind nicht enthalten – sie bleiben auf dem jeweiligen Gerät. Sie ist auch der Weg, den Datenstand auf ein anderes Gerät zu übertragen (z. B. vom PC aufs Handy).</p>
         <button
           className="btn danger"
-          onClick={() => {
-            if (!confirm('Wirklich ALLE lokalen Daten (Projekte, Entwürfe, Reststücklager, Einstellungen) löschen?')) return;
+          onClick={async () => {
+            if (!confirm('Wirklich ALLE lokalen Daten (Projekte, Entwürfe, Reststücklager, Einstellungen) löschen? Vorher wird ein Sicherungsstand angelegt, über den sich alles zurückholen lässt.')) return;
+            await safeSnapshot('vor „Alle Daten löschen“', __APP_VERSION__);
             Object.keys(localStorage).filter((k) => k.startsWith('wp.') || k.startsWith('wpsecret.')).forEach((k) => localStorage.removeItem(k));
             location.reload();
           }}

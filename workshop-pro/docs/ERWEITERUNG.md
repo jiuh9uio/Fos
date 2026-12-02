@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.127.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.128.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -739,4 +739,18 @@ Schrauben-Etiketten bleiben, wo sie sind (eigene Bogenlogik) und sind vom Druckm
 - Beispiele statt `{{…}}`: Vorschauen in Bibliothek, Schnelldruck und Vorlagen-Editor zeigen Beispielwerte (`print/examples.ts`: aus den Eingabehinweisen „…, z. B. …“, sonst neutrale Werte), gekennzeichnet als „Beispiel“. Gedruckt wird nur, was eingetragen oder ausgewählt ist; ein freies Etikett ohne Eintrag lässt sich nicht drucken.
 - Band wächst automatisch mit dem Text (5-mm-Schritte, bis die Schrift nicht mehr gestaucht wird), solange keine Länge von Hand gesetzt ist.
 - Vorlagen-Editor: „Beispiel zeigen“ ist voreingestellt.
+- Nur App-Dateien geändert → per Update-Paket einspielbar.
+
+## 0.128.0 – Audit Etappe A: Datensicherheit
+
+Befunde (Ursachen) und Behebung:
+- **Speicherfehler wurden verschwiegen** (`writeJson` fing den Fehler ab, die Oberfläche zeigte die Änderung, nach dem Neustart war sie weg). Jetzt: Zustand `healthStore`, Banner „Speichern fehlgeschlagen“ mit Notsicherung; Meldung verschwindet, sobald das Speichern wieder klappt; Eintrag im Fehlerprotokoll.
+- **Beschädigte Einträge wurden still überschrieben** (unlesbares JSON → Startwert → nächste Änderung überschreibt die Rohdaten). Jetzt wird der Rohinhalt vorher unter `wp.defekt.<Schlüssel>.<Zeit>` beiseitegelegt und gemeldet.
+- **Sicherung enthielt nur Gespeichertes**: `createBackup` nimmt jetzt den Stand im Arbeitsspeicher aller Datenbereiche (auch bei vollem Speicher).
+- **Keine automatischen Sicherungen**: neue Sicherungsstände in IndexedDB (`store/snapshots.ts`) – täglich beim Start, vor jedem Update-Paket, vor jeder Wiederherstellung (Datei oder Stand) und vor „Alle Daten löschen“; die neuesten 15 bleiben. Einstellungen › „Automatische Sicherungsstände“: ansehen, herunterladen, zurückholen (vorher wird der jetzige Stand gesichert). Reihenfolge über eindeutige, aufsteigende Kennung (Fehler im Test gefunden: Stände in derselben Millisekunde sortierten zufällig).
+- **Ein Seitenfehler leerte das ganze Fenster**: Fehlergrenze je Seite mit verständlicher Meldung; App bleibt bedienbar.
+- **Kein Fehlerprotokoll**: `store/diag.ts` schreibt unbehandelte Fehler, Seitenfehler und Speicherprobleme mit (höchstens 100, lokal, nicht in der Sicherung); Einstellungen › „Fehlerprotokoll“ (kopieren, leeren).
+- Geprüft ohne Befund: Kennungen (`uid`: Zeit + Zähler + Zufall), Löschen von Projekten (Entwürfe werden entfernt, Einkaufslisten bleiben ohne Projekt), Löschen von Räumen (Fotos werden entfernt), Lagerartikel (Buchungen werden mit entfernt), Datei-Wiederherstellung (bei Fehler bleibt der alte Stand).
+- Bekannt, unverändert: Fotos sind nicht Teil der Sicherung (steht in der Oberfläche).
+- Tests: `datensicherheit.test.tsx` (Speicher voll, beschädigter Eintrag, Protokoll, Sicherungsstände, Wiederherstellen, Fehlergrenze). Entwicklungs-Abhängigkeit `fake-indexeddb` nur für Tests.
 - Nur App-Dateien geändert → per Update-Paket einspielbar.

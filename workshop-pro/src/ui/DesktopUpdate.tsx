@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FolderOpen, PackageCheck, RefreshCw } from 'lucide-react';
 import { GITHUB_UPDATE_URL, readGithubToken, updateSettings, useSettings, writeGithubToken } from '../store/settings';
+import { safeSnapshot } from '../store/snapshots';
 import { Card, Field, Notice } from './components';
 
 interface UpdateInfo { shell: string; version: string; source: 'programm' | 'update' }
@@ -88,7 +89,7 @@ export function UpdateBanner() {
   if (found) return (
     <div className="update-banner no-print" role="status" data-package-banner>
       <span>{pkgMsg ?? `Update-Paket für Version ${found.version} gefunden (${found.where}: ${found.name}). Installiert ist ${found.current}.`}</span>
-      {!pkgMsg && <button className="btn small primary" disabled={pkgBusy} onClick={() => { setPkgBusy(true); pkgApi()?.updatePackageInstall?.().then((r) => { if (r.status === 'bereit') { void api()?.applyUpdate(); } else setPkgMsg(r.message ?? 'Einspielen nicht möglich.'); }).catch(() => setPkgMsg('Einspielen nicht möglich.')).finally(() => setPkgBusy(false)); }}><PackageCheck size={15} /> {pkgBusy ? 'Spiele ein …' : 'Jetzt einspielen'}</button>}
+      {!pkgMsg && <button className="btn small primary" disabled={pkgBusy} onClick={() => { setPkgBusy(true); void safeSnapshot('vor Update-Paket', __APP_VERSION__).then(() => pkgApi()?.updatePackageInstall?.()).then((r) => { if (r?.status === 'bereit') { void api()?.applyUpdate(); } else setPkgMsg(r?.message ?? 'Einspielen nicht möglich.'); }).catch(() => setPkgMsg('Einspielen nicht möglich.')).finally(() => setPkgBusy(false)); }}><PackageCheck size={15} /> {pkgBusy ? 'Spiele ein …' : 'Jetzt einspielen'}</button>}
       <button className="btn small ghost" onClick={() => setFound(null)}>{pkgMsg ? 'OK' : 'Später'}</button>
     </div>
   );
@@ -197,7 +198,7 @@ export function PackagePanel() {
   const [busy, setBusy] = useState(false);
   if (!p?.updatePackageOpen || !p.updatePackageInstall) return null;
   const open = async () => { setRes(null); setInfo(null); const r = await p.updatePackageOpen!().catch((e: unknown): PackageInfo => ({ error: e instanceof Error ? e.message : 'Fehler' })); if (!r.canceled) setInfo(r); };
-  const install = async () => { setBusy(true); try { setRes(await p.updatePackageInstall!()); } catch (e) { setRes({ status: 'fehler', message: e instanceof Error ? e.message : 'Fehler' }); } finally { setBusy(false); } };
+  const install = async () => { setBusy(true); try { await safeSnapshot('vor Update-Paket', __APP_VERSION__); setRes(await p.updatePackageInstall!()); } catch (e) { setRes({ status: 'fehler', message: e instanceof Error ? e.message : 'Fehler' }); } finally { setBusy(false); } };
   return (
     <div className="shell-update" data-package-panel>
       <h3 className="sub-h">Update-Paket einspielen (ohne Internet)</h3>

@@ -3,6 +3,8 @@
  * (Projekte, Entwürfe, Inventar, Lager, Werte-Datenbank, Reststücke, Einstellungen).
  * Neue Datenbereiche werden automatisch erfasst, weil alle Schlüssel mit „wp.“ beginnen.
  */
+import { liveData } from './storage';
+
 export const BACKUP_FORMAT = 'workshop-pro-sicherung';
 export const BACKUP_VERSION = 1;
 const PREFIX = 'wp.';
@@ -20,6 +22,8 @@ export function createBackup(appVersion = ''): BackupFile {
       /* beschädigter Eintrag wird nicht gesichert */
     }
   }
+  // Stand im Arbeitsspeicher hat Vorrang: So ist auch gesichert, was sich (z. B. bei vollem Speicher) nicht speichern ließ
+  for (const [key, get] of liveData()) if (key.startsWith(PREFIX)) data[key] = get();
   return { format: BACKUP_FORMAT, version: BACKUP_VERSION, createdAt: new Date().toISOString(), app: appVersion, data };
 }
 
