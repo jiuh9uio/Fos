@@ -205,21 +205,48 @@ const pngOf = (l) => {
 // Er wird geprüft, in einen eigenen Ordner kopiert und mit Windows-Mitteln gestartet – Windows fragt dabei selbst nach Rechten.
 const makeidInstaller = () => [process.resourcesPath && path.join(process.resourcesPath, 'makeid', 'label-print-server.exe'), path.join(__dirname, '..', 'vendor', 'makeid', 'label-print-server.exe')]
   .filter(Boolean).find((f) => { try { return fs.statSync(f).size === makeid.SERVER.size; } catch { return false; } });
+const redistFile = () => [process.resourcesPath && path.join(process.resourcesPath, 'makeid', makeid.REDIST.file), path.join(__dirname, '..', 'vendor', 'makeid', makeid.REDIST.file)]
+  .filter(Boolean).find((f) => { try { return fs.statSync(f).size > 1_000_000; } catch { return false; } });
+const winDir = () => process.env.SystemRoot || process.env.windir || 'C:\\Windows';
+const serverExe = () => makeid.findServer([process.env['ProgramFiles(x86)'], process.env.ProgramFiles, process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'Programs')]);
+/** Microsoft-Laufzeit installieren: Signatur prüfen, mit Rechte-Abfrage starten, auf das Ende warten. */
+function installRedist() {
+  const file = redistFile();
+  if (!file) return Promise.resolve({ ok: false, error: 'Der Microsoft-Laufzeit-Installer ist in dieser Programmversion nicht enthalten.' });
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'facilityos-vcredist-'));
+  const exe = path.join(dir, makeid.REDIST.file), ps = path.join(dir, 'install.ps1');
+  fs.copyFileSync(file, exe); fs.writeFileSync(ps, makeid.REDIST_PS, 'utf8');
+  return new Promise((resolve) => execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', ps, '-Installer', exe], { windowsHide: true, timeout: 15 * 60 * 1000 }, (err, out) => {
+    try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* egal */ }
+    const r = makeid.redistResult(String(out || ''));
+    resolve(r.ok || !err ? r : { ok: false, error: r.error });
+  }));
+}
+const startServer = async () => { const f = serverExe(); if (!f) return { error: 'Der installierte Druckdienst (wwHttpServer.exe) wurde nicht gefunden.' }; const e = await shell.openPath(f); return e ? { error: `Windows hat den Druckdienst nicht gestartet: ${e}` } : { started: true }; };
 ipcMain.handle('makeid-setup', async (event, what) => {
   if (!fromApp(event)) return { error: 'Ungültige Anfrage.' };
-  const file = makeidInstaller();
-  if (what === 'info') return { bundled: !!file, version: makeid.SERVER.version, windows: process.platform === 'win32' };
-  if (what !== 'run') return { error: 'Unbekannte Anfrage.' };
-  if (process.platform !== 'win32') return { error: 'Die Einrichtung des MakeID-Druckdienstes geht nur unter Windows.' };
-  if (!file) return { error: 'Der MakeID-Druckdienst ist in dieser Programmversion nicht enthalten.' };
+  const file = makeidInstaller(), win = process.platform === 'win32';
+  if (what === 'info') return { bundled: !!file, version: makeid.SERVER.version, windows: win, runtimeOk: win ? makeid.runtimeOk(winDir()) : true, runtimeBundled: !!redistFile(), installed: win ? !!serverExe() : false };
+  if (!['run', 'runtime', 'start'].includes(what)) return { error: 'Unbekannte Anfrage.' };
+  if (!win) return { error: 'Die Einrichtung des MakeID-Druckdienstes geht nur unter Windows.' };
   try {
+    // fehlt die Microsoft-Laufzeit, zuerst sie – sonst startet der Dienst nicht (VCRUNTIME140.dll fehlt)
+    let restart = false;
+    if ((what === 'run' || what === 'runtime') && !makeid.runtimeOk(winDir())) {
+      const r = await installRedist();
+      if (!r.ok) return { error: r.error };
+      restart = !!r.restart;
+      if (!makeid.runtimeOk(winDir())) return { error: 'Die Microsoft-Laufzeit ist danach noch nicht vorhanden. Windows einmal neu starten und erneut versuchen.' };
+    }
+    if (what === 'runtime' || what === 'start') return { ...(await startServer()), restart };
+    if (!file) return { error: 'Der MakeID-Druckdienst ist in dieser Programmversion nicht enthalten.' };
     const buf = fs.readFileSync(file);
     if (core.sha256(buf) !== makeid.SERVER.sha256) return { error: 'Der mitgelieferte Installer ist beschädigt (Prüfsumme stimmt nicht) – nicht gestartet.' };
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'facilityos-makeid-'));
     const exe = path.join(dir, `MakeID-Druckdienst-${makeid.SERVER.version}-Setup.exe`);
     fs.writeFileSync(exe, buf);
     const err = await shell.openPath(exe);
-    return err ? { error: `Windows hat den Installer nicht gestartet: ${err}` } : { started: true };
+    return err ? { error: `Windows hat den Installer nicht gestartet: ${err}` } : { started: true, restart };
   } catch (e) { return { error: e instanceof Error ? e.message : 'Fehler' }; }
 });
 ipcMain.handle('print-makeid', async (event, o) => {

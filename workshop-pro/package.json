@@ -1,7 +1,7 @@
 {
   "name": "workshop-pro",
   "private": true,
-  "version": "0.120.0",
+  "version": "0.121.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -72,7 +72,8 @@
         "from": "vendor/makeid",
         "to": "makeid",
         "filter": [
-          "label-print-server.exe"
+          "label-print-server.exe",
+          "vc_redist.x86.exe"
         ]
       }
     ]

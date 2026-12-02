@@ -86,8 +86,8 @@ export function PrintPrinters() {
   const [status, setStatus] = useState<Record<string, string>>({});
   const [mk, setMk] = useState<{ busy: boolean; error?: string; list?: { printer: string; dots: number; hasDrive: string; usbId: string }[] }>({ busy: false });
   const [shots, setShots] = useState<Record<string, string>>({});
-  const [setup, setSetup] = useState<{ bundled?: boolean; version?: string; windows?: boolean } | null>(null);
-  const [setupState, setSetupState] = useState<{ phase: 'idle' | 'wait' | 'done' | 'timeout'; error?: string }>({ phase: 'idle' });
+  const [setup, setSetup] = useState<{ bundled?: boolean; version?: string; windows?: boolean; runtimeOk?: boolean; runtimeBundled?: boolean; installed?: boolean } | null>(null);
+  const [setupState, setSetupState] = useState<{ phase: 'idle' | 'busy' | 'wait' | 'done' | 'timeout'; error?: string; restart?: boolean }>({ phase: 'idle' });
   useEffect(() => { void api?.makeidSetup?.('info').then(setSetup).catch(() => setSetup(null)); }, [api]);
   // nach dem Start des Installers den Dienst abfragen, bis er antwortet (höchstens 10 Minuten)
   useEffect(() => {
@@ -102,9 +102,11 @@ export function PrintPrinters() {
     }, 4000);
     return () => window.clearInterval(t);
   }, [setupState.phase, api]);
-  const runSetup = async () => {
-    const r: { started?: boolean; error?: string } | undefined = await api?.makeidSetup?.('run').catch((e: unknown) => ({ error: e instanceof Error ? e.message : 'Fehler' }));
-    setSetupState(r?.started ? { phase: 'wait' } : { phase: 'idle', error: r?.error ?? 'Der Installer ließ sich nicht starten.' });
+  const runSetup = async (what: 'run' | 'runtime' | 'start' = 'run') => {
+    setSetupState({ phase: 'busy' });
+    const r: { started?: boolean; restart?: boolean; error?: string } | undefined = await api?.makeidSetup?.(what).catch((e: unknown) => ({ error: e instanceof Error ? e.message : 'Fehler' }));
+    setSetupState(r?.started ? { phase: 'wait', restart: r.restart } : { phase: 'idle', error: r?.error ?? 'Das ließ sich nicht starten.' });
+    void api?.makeidSetup?.('info').then(setSetup).catch(() => undefined);
   };
   const askMakeid = async () => {
     if (!api?.makeid) return;
@@ -191,14 +193,26 @@ export function PrintPrinters() {
         {mk.error && <Notice kind="warn">{mk.error}</Notice>}
         {setup?.bundled && setup.windows && !mk.list?.length && (
           <div className="subform" data-makeid-setup>
-            <strong>Druckdienst noch nicht eingerichtet?</strong>
-            <p className="small">Der MakeID-Druckdienst (Version {setup.version}) ist in FacilityOS enthalten – nichts herunterladen. Ein Klick startet die Installation; Windows fragt dabei nach der Erlaubnis. Im Installationsfenster einfach durchklicken.</p>
-            {setupState.phase === 'idle' && <p className="row-actions"><button type="button" className="btn primary" data-run-makeid-setup onClick={() => { void runSetup(); }}>MakeID-Druckdienst einrichten</button></p>}
-            {setupState.phase === 'wait' && <Notice>Installation läuft. FacilityOS wartet, bis der Druckdienst antwortet, und zeigt dann die Drucker an. Drucker dabei per USB anschließen und einschalten.</Notice>}
+            {setup.installed && setup.runtimeOk === false ? <>
+              <strong>Dem Druckdienst fehlt eine Microsoft-Laufzeit</strong>
+              <p className="small" data-runtime-missing>Der Druckdienst ist installiert, startet aber nicht: Ihm fehlt „Microsoft Visual C++ Redistributable (x86)“ (Meldung „VCRUNTIME140.dll nicht gefunden“). {setup.runtimeBundled ? 'Sie ist in FacilityOS enthalten – ein Klick installiert sie (Windows fragt nach der Erlaubnis) und startet danach den Druckdienst.' : 'Diese Programmversion enthält sie nicht. Bei Microsoft „Visual C++ Redistributable x86“ (vc_redist.x86.exe) installieren, dann hier „Druckdienst starten“.'}</p>
+              {setupState.phase === 'idle' && <p className="row-actions">{setup.runtimeBundled && <button type="button" className="btn primary" data-run-runtime onClick={() => { void runSetup('runtime'); }}>Microsoft-Laufzeit installieren und Druckdienst starten</button>}<button type="button" className="btn" onClick={() => { void runSetup('start'); }}>Druckdienst starten</button></p>}
+            </> : setup.installed ? <>
+              <strong>Druckdienst ist installiert, antwortet aber nicht</strong>
+              <p className="small">Vermutlich läuft er gerade nicht. Ein Klick startet ihn.</p>
+              {setupState.phase === 'idle' && <p className="row-actions"><button type="button" className="btn primary" data-start-makeid onClick={() => { void runSetup('start'); }}>Druckdienst starten</button></p>}
+            </> : <>
+              <strong>Druckdienst noch nicht eingerichtet?</strong>
+              <p className="small">Der MakeID-Druckdienst (Version {setup.version}) ist in FacilityOS enthalten – nichts herunterladen.{setup.runtimeOk === false && setup.runtimeBundled ? ' Die nötige Microsoft-Laufzeit wird vorher mit installiert.' : ''} Ein Klick startet die Installation; Windows fragt dabei nach der Erlaubnis. Im Installationsfenster einfach durchklicken.</p>
+              {setupState.phase === 'idle' && <p className="row-actions"><button type="button" className="btn primary" data-run-makeid-setup onClick={() => { void runSetup('run'); }}>MakeID-Druckdienst einrichten</button></p>}
+            </>}
+            {setupState.phase === 'busy' && <Notice>Läuft – bitte die Windows-Abfrage bestätigen …</Notice>}
+            {setupState.restart && <Notice kind="warn">Windows meldet, dass für die Microsoft-Laufzeit ein Neustart nötig ist. Falls der Druckdienst nicht antwortet: Windows neu starten.</Notice>}
+            {setupState.phase === 'wait' && <Notice>Gestartet. FacilityOS wartet, bis der Druckdienst antwortet, und zeigt dann die Drucker an. Drucker dabei per USB anschließen und einschalten.</Notice>}
             {setupState.phase === 'done' && <Notice kind="ok">Der Druckdienst läuft.{mk.list?.length ? '' : ' Er meldet noch keinen Drucker – Drucker per USB anschließen, einschalten und „MakeID-Dienst abfragen“ drücken.'}</Notice>}
             {setupState.phase === 'timeout' && <Notice kind="warn">Der Druckdienst antwortet noch nicht. Wurde die Installation abgeschlossen? Dann das neu installierte MakeID-Programm einmal über das Startmenü starten und „MakeID-Dienst abfragen“ drücken.</Notice>}
             {setupState.error && <Notice kind="error">{setupState.error}</Notice>}
-            <p className="small muted">Mitgeliefert ist der unveränderte, vom Hersteller signierte Installer aus dem offiziellen MakeID-SDK; vor dem Start prüft FacilityOS seine Prüfsumme.</p>
+            <p className="small muted">Mitgeliefert sind der unveränderte, vom Hersteller signierte Installer aus dem offiziellen MakeID-SDK (FacilityOS prüft seine Prüfsumme) und der offizielle Microsoft-Installer der Laufzeit (FacilityOS prüft die Microsoft-Signatur).</p>
           </div>
         )}
         {mk.list && (mk.list.length === 0 ? <p className="muted">Der Dienst läuft, meldet aber keinen Drucker. Drucker einschalten und per USB anschließen, dann erneut abfragen.</p> : (

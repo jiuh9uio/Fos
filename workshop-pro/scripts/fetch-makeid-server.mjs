@@ -26,3 +26,27 @@ if (existsSync(target) && sha(readFileSync(target)) === MAKEID_SERVER.sha256) {
   writeFileSync(target, buf);
   console.log(`MakeID-Druckdienst ${MAKEID_SERVER.version} geladen und geprüft (${(buf.length / 1e6).toFixed(1)} MB).`);
 }
+
+// Microsoft Visual C++ 2015–2022 Redistributable (x86): braucht der Druckdienst, bringt ihn aber nicht mit.
+// Offizieller Microsoft-Download; geprüft wird die Microsoft-Signatur (Microsoft erneuert die Datei unter derselben Adresse).
+// Fehlt sie beim Bauen auf dem eigenen Rechner (kein Zugang), wird ohne sie gebaut – auf dem Build-Server ist sie Pflicht.
+const { REDIST } = createRequire(import.meta.url)('../electron/makeid-core.cjs');
+const redistTarget = join(root, 'vendor', 'makeid', REDIST.file);
+const { execFileSync } = await import('node:child_process');
+const signedByMicrosoft = (file) => {
+  if (process.platform !== 'win32') return null; // nur unter Windows prüfbar – FacilityOS prüft beim Start erneut
+  const out = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `$s=Get-AuthenticodeSignature -LiteralPath '${file.replace(/'/g, "''")}'; Write-Output ($s.Status.ToString()+'|'+$s.SignerCertificate.Subject)`], { encoding: 'utf8' });
+  return /^Valid\|.*O=Microsoft Corporation/m.test(out);
+};
+try {
+  const res = await fetch(REDIST.url);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const buf = Buffer.from(await res.arrayBuffer());
+  if (buf.length < 1_000_000 || buf.subarray(0, 2).toString('latin1') !== 'MZ') throw new Error('keine Programmdatei');
+  writeFileSync(redistTarget, buf);
+  if (signedByMicrosoft(redistTarget) === false) { (await import('node:fs')).rmSync(redistTarget); throw new Error('Microsoft-Signatur ungültig'); }
+  console.log(`Microsoft-Laufzeit (x86) geladen (${(buf.length / 1e6).toFixed(1)} MB).`);
+} catch (e) {
+  if (process.env.CI) throw new Error(`Microsoft-Laufzeit nicht ladbar: ${e instanceof Error ? e.message : e}`);
+  console.warn(`Hinweis: Microsoft-Laufzeit nicht geladen (${e instanceof Error ? e.message : e}) – diese Exe enthält sie nicht.`);
+}

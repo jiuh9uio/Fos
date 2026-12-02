@@ -26,8 +26,8 @@ describe('MakeID-Druckdienst einrichten', () => {
     expect(v.container.querySelector('[data-makeid-setup]')!.textContent).toContain('Version 2.4.1');
     fireEvent.click(v.container.querySelector('[data-run-makeid-setup]')!);
     await act(async () => { await vi.advanceTimersByTimeAsync(10); });
-    expect(makeidSetup).toHaveBeenLastCalledWith('run');
-    expect(v.container.textContent).toContain('Installation läuft');
+    expect(makeidSetup).toHaveBeenCalledWith('run');
+    expect(v.container.textContent).toContain('FacilityOS wartet, bis der Druckdienst antwortet');
     await act(async () => { await vi.advanceTimersByTimeAsync(4100); });
     expect(v.container.querySelector('[data-makeid-list]')!.textContent).toContain('MakeID E1');
   });
@@ -36,5 +36,20 @@ describe('MakeID-Druckdienst einrichten', () => {
     const v = render(<MemoryRouter initialEntries={['/drucken?reiter=drucker']}><PrintPage /></MemoryRouter>);
     await act(async () => { await Promise.resolve(); await Promise.resolve(); });
     expect(v.container.querySelector('[data-makeid-setup]')).toBeNull();
+  });
+  it('Dienst installiert, Laufzeit fehlt: Hinweis auf VCRUNTIME140 und Knopf „Laufzeit installieren und starten“', async () => {
+    vi.useFakeTimers();
+    let up = false;
+    const makeidSetup = vi.fn(async (what: string) => (what === 'info' ? { bundled: true, version: '2.4.1', windows: true, installed: true, runtimeOk: up, runtimeBundled: true } : (up = true, { started: true })));
+    const makeid = vi.fn(async () => (up ? { state: 'ok', printers: [] } : { state: 'nicht-verbunden', error: 'Der MakeID-Druckdienst läuft nicht.' }));
+    (window as unknown as { workshopDesktop: unknown }).workshopDesktop = { print: { makeidSetup, makeid }, listPrinters: async () => [] };
+    const v = render(<MemoryRouter initialEntries={['/drucken?reiter=drucker']}><PrintPage /></MemoryRouter>);
+    await act(async () => { await vi.advanceTimersByTimeAsync(10); });
+    expect(v.container.querySelector('[data-runtime-missing]')!.textContent).toContain('VCRUNTIME140.dll');
+    fireEvent.click(v.container.querySelector('[data-run-runtime]')!);
+    await act(async () => { await vi.advanceTimersByTimeAsync(10); });
+    expect(makeidSetup).toHaveBeenCalledWith('runtime');
+    await act(async () => { await vi.advanceTimersByTimeAsync(4100); });
+    expect(v.container.textContent).toContain('Der Druckdienst läuft');
   });
 });

@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.120.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.121.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -673,3 +673,11 @@ Schrauben-Etiketten bleiben, wo sie sind (eigene Bogenlogik) und sind vom Druckm
 - Drucker › MakeID-Drucker › „MakeID-Druckdienst einrichten“: Prüfsumme prüfen, in einen eigenen Ordner kopieren, mit Windows starten (der Installer fragt selbst nach Rechten). Danach fragt FacilityOS den Dienst alle 4 s ab (bis 10 min) und zeigt die Drucker, sobald er antwortet.
 - Die Exe wird dadurch rund 45 MB größer. Nicht per Update-Paket möglich (betrifft die Programmdatei).
 - Nicht erprobt: Installation auf einem echten Windows-Gerät und der Dienst mit echtem Drucker.
+
+## 0.121.0 – MakeID: fehlende Microsoft-Laufzeit wird mit eingerichtet
+
+- Rückmeldung vom Gerät: Der installierte Druckdienst (`wwHttpServer.exe`) startet nicht, „VCRUNTIME140.dll nicht gefunden“. Untersucht (Installer mit innoextract entpackt): Der Dienst ist 32-Bit (Qt5, OpenSSL u. a.) und setzt „Microsoft Visual C++ 2015–2022 Redistributable (x86)“ voraus, bringt sie aber nicht mit.
+- FacilityOS enthält jetzt den offiziellen Microsoft-Installer (`vc_redist.x86.exe`, beim Bauen von aka.ms geladen; auf dem Build-Server Pflicht, Microsoft-Signatur geprüft). Vor dem Start prüft FacilityOS die Signatur erneut (`Get-AuthenticodeSignature`: gültig, O=Microsoft Corporation) und installiert mit Rechte-Abfrage (`/install /passive /norestart`).
+- Erkennung: Laufzeit vorhanden = `vcruntime140.dll` und `msvcp140.dll` im 32-Bit-Systemordner (SysWOW64 bzw. System32). Druckdienst installiert = `wwHttpServer.exe` in den Programmordnern.
+- Oberfläche (Drucker › MakeID-Drucker): je nach Lage „MakeID-Druckdienst einrichten“ (Laufzeit wird vorher mit installiert), „Microsoft-Laufzeit installieren und Druckdienst starten“ oder „Druckdienst starten“. Danach wartet FacilityOS, bis der Dienst antwortet.
+- Nicht per Update-Paket möglich (Windows-Bestandteil) – neue Exe nötig. Lokal ohne Zugang zu aka.ms gebaute Exe enthält die Laufzeit nicht; maßgeblich ist die Exe aus dem GitHub-Release.

@@ -5,6 +5,8 @@
 // Wir nutzen ausschließlich die Bild-Funktion (Block-Typ 3, „PrintLogo“): Das Etikett wird bei uns gerendert und als ein Bild übergeben.
 // Es wird kein Code von MakeID ausgeführt oder mitgeliefert.
 const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
 const crypto = require('node:crypto');
 
 const PORT = 18188;
@@ -121,4 +123,55 @@ async function preview({ printer, hasDrive, label, port, keepMs = 30000 }) {
   } finally { const t = setTimeout(host.close, keepMs); if (t.unref) t.unref(); }
 }
 
-module.exports = { SERVER, PORT, CHUNK, post, listPrinters, printLabels, preview, request, errorText, serveImages };
+// ── Microsoft-Laufzeit für den Druckdienst ───────────────────────────────────────────────────────────────
+// Der Druckdienst (wwHttpServer.exe) ist ein 32-Bit-Programm und braucht „Visual C++ 2015–2022 Redistributable (x86)“
+// (VCRUNTIME140.dll, MSVCP140.dll), bringt sie aber nicht mit. FacilityOS enthält den offiziellen Microsoft-Installer;
+// vor dem Start wird die Microsoft-Signatur geprüft (keine feste Prüfsumme, weil Microsoft die Datei unter derselben Adresse erneuert).
+const REDIST = { url: 'https://aka.ms/vs/17/release/vc_redist.x86.exe', file: 'vc_redist.x86.exe', signer: 'O=Microsoft Corporation' };
+/** Ordner, in dem 32-Bit-Systemdateien liegen: auf 64-Bit-Windows SysWOW64, sonst System32. */
+function x86SystemDir(windir, exists) {
+  const wow = path.join(windir, 'SysWOW64');
+  return exists(wow) ? wow : path.join(windir, 'System32');
+}
+/** Ist die 32-Bit-Laufzeit vorhanden? */
+function runtimeOk(windir, exists = fs.existsSync) {
+  const dir = x86SystemDir(windir, exists);
+  return ['vcruntime140.dll', 'msvcp140.dll'].every((f) => exists(path.join(dir, f)));
+}
+/** PowerShell: Signatur prüfen (gültig, von Microsoft) und mit Rechte-Abfrage installieren. Pfad kommt als Parameter. */
+const REDIST_PS = `param([string]$Installer)
+$ErrorActionPreference='Stop'
+$sig=Get-AuthenticodeSignature -FilePath $Installer
+if($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation'){ Write-Output 'SIGNATUR'; exit 21 }
+$p=Start-Process -FilePath $Installer -ArgumentList '/install','/passive','/norestart' -Verb RunAs -Wait -PassThru
+Write-Output ('EXIT '+$p.ExitCode)
+exit 0
+`;
+/** Ergebnis des Microsoft-Installers verständlich machen (0 ok, 3010 Neustart nötig, 1638 neuere Version schon da). */
+function redistResult(out) {
+  if (/SIGNATUR/.test(out)) return { ok: false, error: 'Die Microsoft-Signatur des Laufzeit-Installers ist nicht gültig – nicht gestartet.' };
+  const m = /EXIT (-?\d+)/.exec(out || '');
+  const code = m ? Number(m[1]) : NaN;
+  if (code === 0 || code === 1638) return { ok: true };
+  if (code === 3010) return { ok: true, restart: true };
+  if (code === 1602) return { ok: false, error: 'Installation der Microsoft-Laufzeit abgebrochen.' };
+  return { ok: false, error: Number.isFinite(code) ? `Die Microsoft-Laufzeit wurde nicht installiert (Fehler ${code}).` : 'Die Microsoft-Laufzeit wurde nicht installiert (Rechte-Abfrage abgelehnt?).' };
+}
+/** Installierten Druckdienst finden: wwHttpServer.exe in den Programmordnern (bis zwei Ebenen tief). */
+function findServer(roots, fsx = fs) {
+  for (const root of roots.filter(Boolean)) {
+    let a = [];
+    try { a = fsx.readdirSync(root); } catch { continue; }
+    for (const n1 of a) {
+      const d1 = path.join(root, n1);
+      const direct = path.join(d1, 'wwHttpServer.exe');
+      if (fsx.existsSync(direct)) return direct;
+      let b = [];
+      try { if (!fsx.statSync(d1).isDirectory()) continue; b = fsx.readdirSync(d1); } catch { continue; }
+      for (const n2 of b) { const f = path.join(d1, n2, 'wwHttpServer.exe'); if (fsx.existsSync(f)) return f; }
+    }
+  }
+  return null;
+}
+
+module.exports = { SERVER, REDIST, REDIST_PS, runtimeOk, redistResult, findServer, PORT, CHUNK, post, listPrinters, printLabels, preview, request, errorText, serveImages };
