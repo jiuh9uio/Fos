@@ -4,7 +4,7 @@
  * Bricht die Verbindung während des Sendens ab, ist der Auftrag „unklar“ – er wird NICHT von selbst wiederholt.
  */
 import { fromLatin1, parseQlStatus, qlFit, qlJob, qlLabel, qlModel, qlPlan, sameMedia, toBase64, type Bits } from './brotherQl';
-import { parsePtStatus, ptJob, ptLines, ptPlan, ptRotate, ptStatusRequest, ptTape, type Bits as PtBits } from './ptouch';
+import { isTubeMedia, parsePtStatus, ptJob, ptLines, ptPlan, ptRotate, ptStatusRequest, ptTape, type Bits as PtBits } from './ptouch';
 import { dotsPerMm, rasterBits, rasterPng, type BitRaster, type Raster } from './raster';
 import { uid } from '../core/num';
 import { createStore, useStore } from '../store/storage';
@@ -169,7 +169,7 @@ export async function execute(job: PrintJob, p: PrinterProfile, api: PrintApi | 
       if (!st) note = ' Das Gerät hat vorab keinen Status gemeldet; das Band wurde nicht geprüft.';
       else if (st.errors.length) return { status: 'fehler', message: `Das Gerät meldet: ${st.errors.join(', ')}. Es wurde nichts gesendet.` };
       else if (st.width === 0) return { status: 'fehler', message: 'Im Gerät liegt kein Band. Es wurde nichts gesendet.' };
-      else if (st.width !== tape.statusWidth) return { status: 'fehler', message: `Im Gerät liegt ein ${st.tape?.name ?? `${st.width}-mm`}-Band, im Profil steht ${tape.name}. Es wurde nichts gesendet – Band wechseln oder im Druckerprofil „Band vom Gerät lesen“.` };
+      else if (st.width !== tape.statusWidth || isTubeMedia(st.mediaType) !== (tape.kind === 'hse') || (isTubeMedia(st.mediaType) && !st.tape)) return { status: 'fehler', message: `Im Gerät liegt ${st.tape ? (st.tape.kind === 'hse' ? st.tape.name : `Band ${st.tape.name}`) : isTubeMedia(st.mediaType) ? `ein Schrumpfschlauch (${st.width} mm), der nicht freigegeben ist` : `ein ${st.width}-mm-Band`}, im Profil steht ${tape.kind === 'hse' ? tape.name : `Band ${tape.name}`}. Es wurde nichts gesendet – Material wechseln oder im Druckerprofil „Band vom Gerät lesen“.` };
       const r = await serialExchange(p.serial, p.baud, built.data);
       return r.state === 'gesendet' ? { status: 'uebergeben', message: `Über Bluetooth übergeben (${built.labels} Etikett${built.labels === 1 ? '' : 'en'}).${note}` } : fail(r);
     }

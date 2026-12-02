@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.125.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.126.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -720,4 +720,14 @@ Schrauben-Etiketten bleiben, wo sie sind (eigene Bogenlogik) und sind vom Druckm
 - Band: Länge frei (15–1000 mm); „an Text anpassen“ sucht die kürzeste Länge in 5-mm-Schritten, bei der kein Text gestaucht wird. Hinweis, wenn Text zu lang ist (Schätzung wie die Darstellung: Zeichenbreite ≈ 0,55 · Schriftgröße).
 - Vorlagen mit Daten (Inventar, Lager, Räume, Prüfung, Wartung): Datensatz auswählen, Vorschau mit echten Daten. Prüfkennzeichnungen weiterhin nur aus dokumentierten Prüfungen.
 - „Drucken“ übergibt Text, Überschrift, Länge bzw. Datensatz und Drucker an den Schnelldruck (Adresse `?vorlage=…&feld.text=…&kopf=…&laenge=…`). „Im Editor gestalten“ übernimmt Überschrift und Länge in die eigene Kopie.
+- Nur App-Dateien geändert → per Update-Paket einspielbar.
+
+## 0.126.0 – Schrumpfschlauch (Brother HSe), Material-Übersicht Brother/MakeID
+
+- Brother HSe-Schrumpfschlauch 2:1 (5,8 · 8,8 · 11,7 · 17,7 · 23,6 mm) für den PT-E560BT. Quellen: Brother-Anleitung PT-E560BT (TZe-Band und HSe-Schlauch), Kompatibilitätstabelle; Druckbereich je Schlauch aus der Brother-Rasterreferenz PT-E550W/P750W/P710BT, Abschnitt „Print Area“ (128-Punkte-Kopf, 180 dpi; Werte zitiert in ptouch-go und nbuchwitz/ptouch): 28 · 48 · 66 · 106 · 128 Punkte, gemeldete Breite 6 · 9 · 12 · 18 · 24, Medienart 11h. 5,8 und 8,8 mm höchstens 500 mm (Brother-Anleitung). Am PT-E560BT selbst nicht erprobt.
+- Vorlagen sind als Schlauch gekennzeichnet (`LabelDoc.tube`). Schlauch-Vorlage nur auf Schlauch, Band-Vorlage nur auf Band – auch bei gleicher gemeldeter Breite (Bluetooth: Medienart aus dem Status wird geprüft, sonst wird nichts gesendet). Im Editor als Material „Schrumpfschlauch (Brother HSe)“ wählbar; im Druckerprofil als eingelegtes Material.
+- Bibliothek: Leitung/Kabel, Klemme/Ader und Freitext zusätzlich als Schlauch; Kabelfahne auch auf 24-mm-Band.
+- Gesicherter Druckbereich: Vorlagen der Bibliothek liegen jetzt im Druckbereich laut Brother-Referenz (TZe 9 mm: 50, 12 mm: 70, 18 mm: 112 Punkte), etwas schmaler als die gesendete Rasterbreite aus ptouch-print – Inhalt wird damit sicher nicht angeschnitten.
+- Korrektur: PT-E310BT verarbeitet Band nur bis 18 mm (ptouch-print); 24 mm und Schlauch sind für ihn gesperrt (Profil-Prüfung, Ampel „nein“).
+- Material-Übersicht in der Bibliothek: Brother TZe, HSe 2:1 (angebunden), HSe 3:1 (nicht belegt), FLe 45 × 21 mm (nur PT-P900-/E800-Reihe, für PT-E560BT nicht aufgeführt – Fahnen dort mit TZe), MakeID-Etiketten (angebunden über Profilmaterial), MakeID EP53 T-/P-Flag und Wickeletiketten (Maße nur aus Händlerangaben, Druckgeometrie nicht belegt → keine Vorlagen), MakeID P31S Schrumpfschlauch (App-Gerät, keine dokumentierte PC-Schnittstelle).
 - Nur App-Dateien geändert → per Update-Paket einspielbar.

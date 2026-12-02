@@ -38,6 +38,17 @@ describe('Bibliothek – welches Material, welcher Drucker', () => {
     expect(fitFor(lib('schraube-e50x25').doc, MK()).fit).toBe('material');
     expect(fitFor(lib('schraube-band12').doc, emptyProfile({ adapter: 'pdf' })).fit).toBe('passt');
   });
+  it('Schrumpfschlauch: nur PT-E560BT mit eingelegtem Schlauch; PT-E310BT und andere Drucker nicht', () => {
+    const doc = lib('leitung-hse58').doc;
+    expect(doc.tube).toBe(true);
+    expect(needText(doc)).toBe('Schrumpfschlauch Brother HSe 5,8 mm, 2:1 (z. B. HSe-211)');
+    expect(fitFor(doc, PT({ ptTape: 5.8 })).fit).toBe('passt');
+    expect(fitFor(doc, PT()).why).toBe('Braucht Schlauch 5,8 mm (eingelegt: Band 12 mm)');
+    expect(fitFor(doc, PT({ model: 'PT-E310BT' })).fit).toBe('nein');
+    expect(fitFor(doc, MK({ media: { w: 6, h: 6, continuous: true } })).fit).toBe('nein');
+    expect(fitFor(lib('leitung-band6').doc, PT({ ptTape: 5.8 })).fit).toBe('material');
+    expect(fitFor(lib('schraube-band24').doc, PT({ model: 'PT-E310BT', ptTape: 18 })).fit).toBe('nein');
+  });
   it('druckbar nur bei passendem Material und nicht nachweislich getrennt', () => {
     expect(printable('passt', 'ja')).toBe(true);
     expect(printable('passt', 'unbekannt')).toBe(true);
@@ -82,7 +93,7 @@ describe('Bibliothek – Oberfläche', () => {
     const go = card12.querySelector('[data-lib-print]') as HTMLAnchorElement;
     expect(go.tagName).toBe('A'); expect(go.getAttribute('href')).toContain('vorlage=lib-schraube-band12'); expect(go.getAttribute('href')).toContain('drucker=pt');
     expect((card24.querySelector('[data-lib-print]') as HTMLButtonElement).disabled).toBe(true);
-    expect(card24.textContent).toContain('Braucht Band 24 mm (eingelegt: 12 mm)');
+    expect(card24.textContent).toContain('Braucht Band 24 mm (eingelegt: Band 12 mm)');
   });
   it('Drucker nicht erreichbar: alles ausgegraut, auch bei passendem Band', async () => {
     printerStore.set(() => ({ profiles: [PT()], defaults: {} }));
@@ -128,6 +139,13 @@ describe('Bibliothek – direkt beschriften', () => {
     expect(squeezeOf(resolve(libraryTemplate('lib-schraube-band12', { bandLen: long - 5 })!.doc, { text: 'M6 × 20 Zylinderkopf', zeile2: 'ISO 4762 Innensechskant, 8.8 verzinkt' }))).toBeGreaterThan(1);
     expect(fitBandLength('lib-schraube-e100x50', { text: 'x' })).toBeUndefined();
   });
+  it('Schlauch-Vorlagen: 5,8 mm höchstens 500 mm, Material-Übersicht sichtbar', () => {
+    expect(libraryTemplate('lib-leitung-hse58', { bandLen: 900 })!.doc.w).toBe(500);
+    expect(libraryTemplate('lib-leitung-hse117', { bandLen: 900 })!.doc.w).toBe(900);
+    const v = render(<MemoryRouter initialEntries={['/drucken?reiter=bibliothek']}><PrintPage /></MemoryRouter>);
+    const t = v.container.querySelector('[data-lib-media]')!.textContent!;
+    expect(t).toContain('HSe-Schrumpfschlauch 2:1'); expect(t).toContain('FLe-Fahnenetiketten'); expect(t).toContain('MakeID EP53');
+  });
   it('Oberfläche: Text eintippen → Vorschau in allen Größen, Drucken übernimmt Text, Überschrift und Länge', async () => {
     printerStore.set(() => ({ profiles: [PT()], defaults: {} }));
     setDesktop({ listPrinters: async () => [{ name: 'Brother PT-E560BT', status: 0 }], print: {} });
@@ -138,7 +156,7 @@ describe('Bibliothek – direkt beschriften', () => {
     expect(ed().getAttribute('data-lib')).toBe('lib-schraube-band12');
     expect(v.getByText('Größe, z. B. M6 × 20')).toBeTruthy();
     fireEvent.change(v.getByLabelText('Text'), { target: { value: 'M6 × 20' } });
-    fireEvent.change(v.getByLabelText('Zweite Zeile'), { target: { value: 'Zylinderkopf ISO 4762 Innensechskant verzinkt' } });
+    fireEvent.change(v.getByLabelText('Zweite Zeile'), { target: { value: 'Zylinderkopfschraube ISO 4762 mit Innensechskant, galvanisch verzinkt, 8.8' } });
     expect(ed().querySelector('[data-label-preview]')!.textContent).toContain('M6 × 20');
     expect(v.container.querySelector('[data-lib="lib-schraube-band24"] [data-label-preview]')!.textContent).toContain('M6 × 20');
     expect(ed().querySelector('[data-lib-squeeze]')).toBeTruthy();

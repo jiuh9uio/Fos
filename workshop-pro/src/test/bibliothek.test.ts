@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { boxOf, fieldsOf, outside, resolve } from '../print/model';
-import { CATEGORIES, DESIGNS, FORMATS, LIBRARY, libraryFormat } from '../print/library';
-import { printableMm, ptTape } from '../print/ptouch';
+import { CATEGORIES, DESIGNS, FORMATS, LIBRARY, libraryFormat, tapeOfFormat } from '../print/library';
+import { safeMm } from '../print/ptouch';
 import { labelSvg } from '../print/renderSvg';
 import { SOURCE_FIELDS } from '../print/sources';
 
@@ -17,7 +17,8 @@ describe('Etiketten-Bibliothek', () => {
       expect(outside(t.doc), t.id).toEqual([]);
       const f = libraryFormat(t)!;
       if (!f.band) continue;
-      const m = (t.doc.h - printableMm(ptTape(t.doc.h)!)) / 2;
+      const m = (t.doc.h - safeMm(tapeOfFormat(f))) / 2;
+      expect(!!t.doc.tube, t.id).toBe(!!f.tube);
       for (const e of t.doc.elements) {
         const b = boxOf(e);
         expect(e.y, `${t.id}/${e.type} oben`).toBeGreaterThanOrEqual(m - 1e-6);
@@ -46,7 +47,8 @@ describe('Etiketten-Bibliothek', () => {
     }
   });
   it('Formate: Bänder 6–24 mm, Etiketten bis 100 × 150 mm; jedes Design hat mindestens ein Format', () => {
-    expect(Object.values(FORMATS).filter((f) => f.band).map((f) => f.h)).toEqual([6, 9, 12, 18, 24]);
+    expect(Object.values(FORMATS).filter((f) => f.band && !f.tube).map((f) => f.h)).toEqual([6, 9, 12, 18, 24]);
+    expect(Object.values(FORMATS).filter((f) => f.tube).map((f) => f.h)).toEqual([5.8, 8.8, 11.7, 17.7, 23.6]);
     expect(FORMATS.e100x150).toMatchObject({ w: 100, h: 150 });
     for (const d of DESIGNS) expect(d.formats.length, d.id).toBeGreaterThan(0);
   });

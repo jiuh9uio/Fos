@@ -14,33 +14,62 @@
  *   je Zeile: 47 10 00 + 16 Byte          (128 Punkte, unkomprimiert)
  *   1A                                    (drucken und ausgeben)
  */
-export interface PtTape { mm: number; name: string; /** druckbare Punkte quer zum Band */ px: number; statusWidth: number }
-/** Bandbreiten (TZe) mit druckbarer Breite bei 180 dpi; der Drucker meldet 3,5 mm als 4. */
+export type PtKind = 'tze' | 'hse';
+export interface PtTape {
+  mm: number; name: string; kind: PtKind;
+  /** Punkte quer zum Band, die gesendet werden (Raster) */ px: number;
+  /** gesicherter Druckbereich in Punkten laut Brother-Rasterreferenz PT-E550W/P750W/P710BT („2.3 Print Area“) */ areaPx: number;
+  /** Breite, die das Gerät im Status meldet */ statusWidth: number;
+  /** größte Etikettenlänge in mm */ maxLen: number;
+  /** Beispiel-Kassette (schwarz auf weiß) */ example: string;
+}
+/**
+ * Bänder (TZe) und Schrumpfschläuche (HSe 2:1) mit Druckbreite bei 180 dpi.
+ * TZe: Rasterbreite aus ptouch-print (am PT-E310BT mit 12 und 18 mm erprobt), gesicherter Bereich laut Brother-Referenz
+ * (etwas schmaler) – Vorlagen der Bibliothek bleiben im gesicherten Bereich. Der Drucker meldet 3,5 mm als 4.
+ * HSe 2:1: Werte aus der Brother-Referenz der PT-E550W-Reihe (gleicher 128-Punkte-Kopf); am PT-E560BT nicht erprobt.
+ * Schläuche 5,8 und 8,8 mm laut Brother-Anleitung höchstens 500 mm lang.
+ */
 export const PT_TAPES: PtTape[] = [
-  { mm: 3.5, name: '3,5 mm', px: 24, statusWidth: 4 },
-  { mm: 6, name: '6 mm', px: 32, statusWidth: 6 },
-  { mm: 9, name: '9 mm', px: 52, statusWidth: 9 },
-  { mm: 12, name: '12 mm', px: 76, statusWidth: 12 },
-  { mm: 18, name: '18 mm', px: 120, statusWidth: 18 },
-  { mm: 24, name: '24 mm', px: 128, statusWidth: 24 },
+  { mm: 3.5, name: '3,5 mm', kind: 'tze', px: 24, areaPx: 24, statusWidth: 4, maxLen: 1000, example: 'TZe-N201' },
+  { mm: 6, name: '6 mm', kind: 'tze', px: 32, areaPx: 32, statusWidth: 6, maxLen: 1000, example: 'TZe-211' },
+  { mm: 9, name: '9 mm', kind: 'tze', px: 52, areaPx: 50, statusWidth: 9, maxLen: 1000, example: 'TZe-221' },
+  { mm: 12, name: '12 mm', kind: 'tze', px: 76, areaPx: 70, statusWidth: 12, maxLen: 1000, example: 'TZe-231' },
+  { mm: 18, name: '18 mm', kind: 'tze', px: 120, areaPx: 112, statusWidth: 18, maxLen: 1000, example: 'TZe-241' },
+  { mm: 24, name: '24 mm', kind: 'tze', px: 128, areaPx: 128, statusWidth: 24, maxLen: 1000, example: 'TZe-251' },
+  { mm: 5.8, name: 'Schlauch 5,8 mm', kind: 'hse', px: 28, areaPx: 28, statusWidth: 6, maxLen: 500, example: 'HSe-211' },
+  { mm: 8.8, name: 'Schlauch 8,8 mm', kind: 'hse', px: 48, areaPx: 48, statusWidth: 9, maxLen: 500, example: 'HSe-221' },
+  { mm: 11.7, name: 'Schlauch 11,7 mm', kind: 'hse', px: 66, areaPx: 66, statusWidth: 12, maxLen: 1000, example: 'HSe-231' },
+  { mm: 17.7, name: 'Schlauch 17,7 mm', kind: 'hse', px: 106, areaPx: 106, statusWidth: 18, maxLen: 1000, example: 'HSe-241' },
+  { mm: 23.6, name: 'Schlauch 23,6 mm', kind: 'hse', px: 128, areaPx: 128, statusWidth: 24, maxLen: 1000, example: 'HSe-251' },
 ];
 export const PT_MODELS = ['PT-E560BT', 'PT-E310BT'] as const;
+/**
+ * Was welches Gerät verarbeitet: PT-E560BT laut Brother TZe 3,5–24 mm und HSe-Schlauch (2:1, 5,8–23,6 mm);
+ * PT-E310BT TZe 3,5–18 mm (ptouch-print). HSe am PT-E310BT ist nicht belegt und darum nicht freigegeben.
+ */
+export const tapesFor = (model: string): PtTape[] => (model === 'PT-E310BT' ? PT_TAPES.filter((t) => t.kind === 'tze' && t.mm <= 18) : PT_TAPES);
 export const PT_DPI = 180;
 export const PT_PINS = 128;
 const BYTES = PT_PINS / 8;
 export const ptTape = (mm: number) => PT_TAPES.find((t) => Math.abs(t.mm - mm) < 0.01);
-/** druckbare Breite in mm */
+/** gesendete Breite in mm */
 export const printableMm = (t: PtTape) => (t.px * 25.4) / PT_DPI;
+/** gesicherter Druckbereich in mm (für Vorlagen) */
+export const safeMm = (t: PtTape) => (t.areaPx * 25.4) / PT_DPI;
+/** HSe-Schlauch? Medienart im Status: 11h = Schrumpfschlauch 2:1, 17h = 3:1 (Brother-Referenz) */
+export const isTubeMedia = (mediaType: number) => mediaType === 0x11 || mediaType === 0x17;
 const dots = (mm: number) => Math.round((mm * PT_DPI) / 25.4);
 
 /** Wie eine Vorlage (mm) auf das Band passt: Eine Seite muss die Bandbreite haben (± 1 mm), die andere ist die Etikettenlänge. */
-export function ptPlan(doc: { w: number; h: number }, tape: PtTape): { error: string } | { drawW: number; drawH: number; rotate: boolean; lengthMm: number } {
+export function ptPlan(doc: { w: number; h: number; tube?: boolean }, tape: PtTape): { error: string } | { drawW: number; drawH: number; rotate: boolean; lengthMm: number } {
+  if (!!doc.tube !== (tape.kind === 'hse')) return { error: doc.tube ? `Die Vorlage ist für Schrumpfschlauch, eingelegt ist Band ${tape.name}.` : `Die Vorlage ist für Band, eingelegt ist ${tape.name}.` };
   const fits = (across: number) => Math.abs(across - tape.mm) <= 1;
   const rotate = !fits(doc.h) && fits(doc.w);
-  if (!fits(doc.h) && !rotate) return { error: `Die Vorlage (${doc.w} × ${doc.h} mm) passt nicht zum ${tape.name}-Band: Eine Seite muss ${String(tape.mm).replace('.', ',')} mm hoch sein.` };
+  if (!fits(doc.h) && !rotate) return { error: `Die Vorlage (${doc.w} × ${doc.h} mm) passt nicht zu ${tape.kind === 'hse' ? '' : 'Band '}${tape.name}: Eine Seite muss ${String(tape.mm).replace('.', ',')} mm hoch sein.` };
   const lengthMm = rotate ? doc.h : doc.w;
   if (lengthMm < 5) return { error: 'Das Etikett ist kürzer als 5 mm.' };
-  if (lengthMm > 1000) return { error: 'Das Etikett ist länger als 1 m.' };
+  if (lengthMm > tape.maxLen) return { error: tape.maxLen < 1000 ? `${tape.name} darf höchstens ${tape.maxLen} mm lang sein.` : 'Das Etikett ist länger als 1 m.' };
   // gezeichnet wird in der Lage der Vorlage, quer zum Band mit der vollen Bandbreite
   return { drawW: dots(doc.w), drawH: dots(doc.h), rotate, lengthMm };
 }
@@ -96,7 +125,7 @@ export function parsePtStatus(raw: Uint8Array): PtStatus | null {
   for (let i = 0; i + 32 <= raw.length; i++) {
     if (raw[i] !== 0x80 || raw[i + 1] !== 0x20 || raw[i + 2] !== 0x42) continue;
     const d = raw.subarray(i, i + 32), err = d[8] | (d[9] << 8);
-    return { width: d[10], tape: PT_TAPES.find((t) => t.statusWidth === d[10]), mediaType: d[11], errors: ERR.filter(([m]) => err & m).map(([, t]) => t), type: d[18] };
+    return { width: d[10], tape: d[11] === 0x17 ? undefined : PT_TAPES.find((t) => t.statusWidth === d[10] && t.kind === (isTubeMedia(d[11]) ? 'hse' : 'tze')), mediaType: d[11], errors: ERR.filter(([m]) => err & m).map(([, t]) => t), type: d[18] };
   }
   return null;
 }

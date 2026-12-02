@@ -2,7 +2,7 @@
 import { uid } from '../core/num';
 import { createStore, useStore } from '../store/storage';
 import { qlLabel, qlModel } from './brotherQl';
-import { ptTape } from './ptouch';
+import { ptTape, tapesFor } from './ptouch';
 
 export type AdapterId = 'windows' | 'pdf' | 'zpl-tcp' | 'tspl-tcp' | 'zpl-win' | 'tspl-win' | 'zpl-serial' | 'tspl-serial' | 'makeid' | 'brother-tcp' | 'brother-win' | 'ptouch-win' | 'ptouch-serial';
 export type DocKind = 'etikett' | 'dokument' | 'plan';
@@ -64,6 +64,7 @@ export function profileError(p: PrinterProfile): string | null {
   if (a.needs.includes('makeid') && !p.deviceName.trim()) return 'Bitte den Drucker vom MakeID-Dienst übernehmen (Drucker › MakeID-Dienst abfragen).';
   if (a.needs.includes('brother') && (!qlModel(p.model) || !qlLabel(p.qlLabel))) return 'Bitte Brother-Modell und eingelegte Rolle wählen.';
   if (a.needs.includes('ptouch') && !ptTape(p.ptTape)) return 'Bitte die eingelegte Bandbreite wählen.';
+  if (a.needs.includes('ptouch') && p.model === 'PT-E310BT' && !tapesFor(p.model).includes(ptTape(p.ptTape)!)) return `Das ${ptTape(p.ptTape)!.kind === 'hse' ? 'Material' : 'Band'} ${ptTape(p.ptTape)!.name} ist für den PT-E310BT nicht freigegeben (Band 3,5–18 mm).`;
   if (a.needs.includes('host') && !/^\d{1,3}(\.\d{1,3}){3}$/.test(p.host.trim())) return 'Bitte die Netzwerkadresse des Druckers eintragen, z. B. 192.168.178.40.';
   if (a.needs.includes('serial') && !p.serial.trim()) return 'Bitte den COM-Anschluss eintragen, z. B. COM5.';
   if (isRaw(p.adapter) && !(p.dpi >= 100 && p.dpi <= 1200)) return 'Bitte die Druckauflösung eintragen (üblich 203, 300 oder 600 dpi).';

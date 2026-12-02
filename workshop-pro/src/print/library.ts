@@ -8,13 +8,15 @@
  */
 import type { Data, LabelDoc, LabelEl, LabelTemplate, SourceId } from './model';
 import { PT, boxOf, resolve } from './model';
-import { PT_TAPES, printableMm, ptTape } from './ptouch';
+import { PT_TAPES, safeMm, type PtTape } from './ptouch';
 
-export type FormatId = 'band6' | 'band9' | 'band12' | 'band18' | 'band24' | 'e50x25' | 'e62x29' | 'e100x50' | 'e100x100' | 'e100x150';
-export interface LibFormat { id: FormatId; name: string; w: number; h: number; band: boolean }
+export type FormatId = 'band6' | 'band9' | 'band12' | 'band18' | 'band24' | 'hse58' | 'hse88' | 'hse117' | 'hse177' | 'hse236' | 'e50x25' | 'e62x29' | 'e100x50' | 'e100x100' | 'e100x150';
+export interface LibFormat { id: FormatId; name: string; w: number; h: number; band: boolean; /** Schrumpfschlauch (Brother HSe 2:1) */ tube?: boolean }
 const BAND = (mm: number): LibFormat => ({ id: `band${mm}` as FormatId, name: `Band ${mm} mm`, w: 0, h: mm, band: true });
+const HSE = (mm: number): LibFormat => ({ id: `hse${String(mm).replace('.', '')}` as FormatId, name: `Schrumpfschlauch ${String(mm).replace('.', ',')} mm`, w: 0, h: mm, band: true, tube: true });
 export const FORMATS: Record<FormatId, LibFormat> = {
   band6: BAND(6), band9: BAND(9), band12: BAND(12), band18: BAND(18), band24: BAND(24),
+  hse58: HSE(5.8), hse88: HSE(8.8), hse117: HSE(11.7), hse177: HSE(17.7), hse236: HSE(23.6),
   e50x25: { id: 'e50x25', name: '50 × 25 mm', w: 50, h: 25, band: false },
   e62x29: { id: 'e62x29', name: '62 × 29 mm', w: 62, h: 29, band: false },
   e100x50: { id: 'e100x50', name: '100 × 50 mm', w: 100, h: 50, band: false },
@@ -48,9 +50,9 @@ export const DESIGNS: Design[] = [
   { id: 'stromkreis', name: 'Stromkreis', cat: 'Elektro', source: 'stromkreis', lines: [{ t: '{{name}}', w: 2, bold: true }, { t: '{{schutz}} {{rcd}}' }, { t: '{{querschnitt}}' }], formats: ['band12', 'band18', 'band24', 'e50x25', 'e62x29'], bandLen: 60 },
   { id: 'sicherung', name: 'Sicherung / Leitungsschutzschalter', cat: 'Elektro', source: 'stromkreis', lines: [{ t: '{{name}}', w: 2, bold: true }, { t: '{{schutz}}' }], formats: ['band6', 'band9', 'band12', 'e50x25'], bandLen: 30 },
   { id: 'verteiler', name: 'Verteiler', cat: 'Elektro', source: 'frei', hints: FREI3('Verteiler, z. B. UV 1.OG', 'gespeist von, z. B. HV Keller F12', 'Ort, z. B. Flur'), head: 'VERTEILER', lines: [{ t: '{{text}}', w: 2, bold: true }, { t: '{{zeile2}}' }, { t: '{{zeile3}}' }], formats: ['band24', 'e62x29', 'e100x50'], frame: true, bandLen: 80 },
-  { id: 'leitung', name: 'Leitung / Kabel', cat: 'Elektro', source: 'frei', hints: FREI3('Bezeichnung, z. B. W12', 'Ziel oder Leitung, z. B. Küche · NYM-J 3×2,5'), lines: [{ t: '{{text}}', w: 2, bold: true }, { t: '{{zeile2}}' }], formats: ['band6', 'band9', 'band12', 'band18', 'e50x25'], bandLen: 50, note: 'Zum Umwickeln von Leitungen eignet sich flexibles Band (TZe-FX).' },
-  { id: 'kabelfahne', name: 'Kabelfahne (beidseitig lesbar)', cat: 'Elektro', source: 'frei', hints: FREI3('Bezeichnung, z. B. W12', 'Ziel, z. B. Küche'), lines: [{ t: '{{text}}', w: 2, bold: true }, { t: '{{zeile2}}' }], formats: ['band9', 'band12', 'band18'], bandLen: 70, twin: true, note: 'Um die Leitung legen und die Hälften zusammenkleben – Inhalt steht auf beiden Seiten.' },
-  { id: 'klemme', name: 'Klemme / Ader', cat: 'Elektro', source: 'frei', hints: FREI3('z. B. X1.3'), lines: [{ t: '{{text}}', bold: true }], formats: ['band6', 'band9'], bandLen: 20 },
+  { id: 'leitung', name: 'Leitung / Kabel', cat: 'Elektro', source: 'frei', hints: FREI3('Bezeichnung, z. B. W12', 'Ziel oder Leitung, z. B. Küche · NYM-J 3×2,5'), lines: [{ t: '{{text}}', w: 2, bold: true }, { t: '{{zeile2}}' }], formats: ['band6', 'band9', 'band12', 'band18', 'e50x25', 'hse58', 'hse88', 'hse117', 'hse177', 'hse236'], bandLen: 50, note: 'Zum Umwickeln von Leitungen eignet sich flexibles Band (TZe-FX).' },
+  { id: 'kabelfahne', name: 'Kabelfahne (beidseitig lesbar)', cat: 'Elektro', source: 'frei', hints: FREI3('Bezeichnung, z. B. W12', 'Ziel, z. B. Küche'), lines: [{ t: '{{text}}', w: 2, bold: true }, { t: '{{zeile2}}' }], formats: ['band9', 'band12', 'band18', 'band24'], bandLen: 70, twin: true, note: 'Um die Leitung legen und die Hälften zusammenkleben – Inhalt steht auf beiden Seiten.' },
+  { id: 'klemme', name: 'Klemme / Ader', cat: 'Elektro', source: 'frei', hints: FREI3('z. B. X1.3'), lines: [{ t: '{{text}}', bold: true }], formats: ['band6', 'band9', 'hse58', 'hse88'], bandLen: 20 },
   { id: 'steckdose', name: 'Steckdose / Schalter', cat: 'Elektro', source: 'frei', hints: FREI3('Stromkreis, z. B. F7', 'Raum oder Nummer, z. B. Büro 2'), lines: [{ t: '{{text}}', w: 2, bold: true }, { t: '{{zeile2}}' }], formats: ['band9', 'band12', 'e50x25'], bandLen: 30 },
   { id: 'hinweis', name: 'Hinweis (Text, kein Sicherheitszeichen)', cat: 'Elektro', source: 'frei', hints: FREI3('Hinweis, z. B. Nicht einschalten', 'Grund, z. B. Arbeiten im Gange', 'Name, Datum'), lines: [{ t: '{{text}}', w: 2, bold: true }, { t: '{{zeile2}}' }, { t: '{{zeile3}}' }], formats: ['band18', 'band24', 'e62x29', 'e100x50'], frame: true, bandLen: 90, note: 'Ersetzt keine genormten Sicherheitszeichen und kein Schild nach den fünf Sicherheitsregeln.' },
   // Prüfung & Wartung
@@ -74,8 +76,8 @@ export const DESIGNS: Design[] = [
   { id: 'schluessel', name: 'Schlüssel', cat: 'Räume & Gebäude', source: 'frei', hints: FREI3('Schlüssel, z. B. S-14', 'Tür oder Raum'), lines: [{ t: '{{text}}', w: 2, bold: true }, { t: '{{zeile2}}' }], formats: ['band9', 'band12', 'e50x25'], bandLen: 30 },
   // Versand & Allgemein
   { id: 'versand', name: 'Versand / Paket', cat: 'Versand & Allgemein', source: 'frei', hints: FREI3('Empfänger', 'Straße und Hausnummer', 'PLZ und Ort'), head: 'AN', lines: [{ t: '{{text}}', w: 2, bold: true }, { t: '{{zeile2}}', w: 2 }, { t: '{{zeile3}}', w: 2, bold: true }], formats: ['e100x100', 'e100x150'], frame: true },
-  { id: 'frei1', name: 'Freitext – eine Zeile', cat: 'Versand & Allgemein', source: 'frei', hints: FREI3('Text'), lines: [{ t: '{{text}}', bold: true }], formats: ['band6', 'band9', 'band12', 'band18', 'band24', 'e50x25', 'e62x29', 'e100x50'], bandLen: 50 },
-  { id: 'frei2', name: 'Freitext – zwei Zeilen', cat: 'Versand & Allgemein', source: 'frei', hints: FREI3('Erste Zeile', 'Zweite Zeile'), lines: [{ t: '{{text}}', w: 3, bold: true }, { t: '{{zeile2}}', w: 2 }], formats: ['band12', 'band18', 'band24', 'e50x25', 'e62x29', 'e100x50'], bandLen: 60 },
+  { id: 'frei1', name: 'Freitext – eine Zeile', cat: 'Versand & Allgemein', source: 'frei', hints: FREI3('Text'), lines: [{ t: '{{text}}', bold: true }], formats: ['band6', 'band9', 'band12', 'band18', 'band24', 'e50x25', 'e62x29', 'e100x50', 'hse58', 'hse88', 'hse117', 'hse177', 'hse236'], bandLen: 50 },
+  { id: 'frei2', name: 'Freitext – zwei Zeilen', cat: 'Versand & Allgemein', source: 'frei', hints: FREI3('Erste Zeile', 'Zweite Zeile'), lines: [{ t: '{{text}}', w: 3, bold: true }, { t: '{{zeile2}}', w: 2 }], formats: ['band12', 'band18', 'band24', 'e50x25', 'e62x29', 'e100x50', 'hse117', 'hse177', 'hse236'], bandLen: 60 },
   { id: 'frei3', name: 'Freitext – drei Zeilen', cat: 'Versand & Allgemein', source: 'frei', hints: FREI3('Erste Zeile', 'Zweite Zeile', 'Dritte Zeile'), lines: [{ t: '{{text}}', w: 2, bold: true }, { t: '{{zeile2}}' }, { t: '{{zeile3}}' }], formats: ['band18', 'band24', 'e62x29', 'e100x50', 'e100x100'], bandLen: 70 },
   { id: 'qr', name: 'QR-Code mit Beschriftung', cat: 'Versand & Allgemein', source: 'frei', hints: FREI3('Inhalt des QR-Codes, z. B. eine Web-Adresse', 'Beschriftung'), lines: [{ t: '{{zeile2}}', bold: true }], code: { type: 'qr', data: '{{text}}' }, formats: ['band24', 'e50x25', 'e62x29', 'e100x100'], bandLen: 50 },
 ];
@@ -101,15 +103,17 @@ function textBlock(lines: Line[], head: string | undefined, x: number, y: number
   return out;
 }
 
+const TUBE_NOTE = 'Schrumpfschlauch: vor dem Anschließen über die Leitung schieben, danach mit Heißluft schrumpfen (2:1). Die Breite gilt für den flach gelegten Schlauch – passenden Leitungsdurchmesser auf der Kassette prüfen.';
+
 /** Eine Vorlage aus Inhalt und Format bauen. */
 export function buildTemplate(d: Design, fid: FormatId): LabelTemplate {
   const f = FORMATS[fid];
   const els: LabelEl[] = [];
   let w: number, h: number;
   if (f.band) {
-    const tape = ptTape(f.h)!;
-    h = f.h; w = d.bandLen ?? 50;
-    const m = (h - printableMm(tape)) / 2 + 0.15; // nur im bedruckbaren Streifen
+    const tape = tapeOfFormat(f);
+    h = f.h; w = Math.min(d.bandLen ?? 50, tape.maxLen);
+    const m = (h - safeMm(tape)) / 2 + 0.15; // nur im gesicherten Druckbereich
     const bh = h - 2 * m;
     let x = 1.5;
     const codeOk = d.code && (d.code.type === 'qr' ? bh >= 9.5 : bh >= 16);
@@ -119,7 +123,7 @@ export function buildTemplate(d: Design, fid: FormatId): LabelTemplate {
     } else {
       if (codeOk && d.code!.type === 'qr') { const s = r2(bh); els.push({ id: nid(), type: 'qr', x, y: r2(m), size: s, data: d.code!.data }); x += s + 1.5; }
       // auf schmalen Bändern höchstens zwei Zeilen, auf 6 mm eine
-      const maxLines = h <= 6 ? 1 : h <= 12 ? 2 : 3;
+      const maxLines = h <= 6 || (f.tube && h <= 9) ? 1 : h <= 12 ? 2 : 3;
       const lines = d.lines.slice(0, maxLines), head = h >= 18 && lines.length < 3 ? d.head : undefined;
       if (codeOk && d.code!.type === 'barcode') {
         const tw = r2((w - x - 1.5) * 0.45);
@@ -144,14 +148,18 @@ export function buildTemplate(d: Design, fid: FormatId): LabelTemplate {
       els.push(...textBlock(d.lines, d.head, inner.x, inner.y, inner.w, inner.h - bh - 1), { id: nid(), type: 'barcode', x: r2(inner.x), y: r2(inner.y + inner.h - bh), w: r2(inner.w), h: bh, data: d.code.data, text: true });
     } else els.push(...textBlock(d.lines, d.head, inner.x, inner.y, inner.w, inner.h));
   }
-  return { id: `lib-${d.id}-${fid}`, name: `${d.name} – ${f.name}`, group: d.cat, source: d.source, doc: { w, h, continuous: f.band, elements: els }, builtin: true, note: d.note, ...(d.hints ? { hints: d.hints } : {}) };
+  return { id: `lib-${d.id}-${fid}`, name: `${d.name} – ${f.name}`, group: d.cat, source: d.source, doc: { w, h, continuous: f.band, ...(f.tube ? { tube: true } : {}), elements: els }, builtin: true, note: f.tube ? TUBE_NOTE : d.note, ...(d.hints ? { hints: d.hints } : {}) };
 }
 
 /** Alle Vorlagen der Bibliothek. */
 export const LIBRARY: LabelTemplate[] = DESIGNS.flatMap((d) => d.formats.map((f) => buildTemplate(d, f)));
-export const libraryFormat = (t: LabelTemplate): LibFormat | undefined => { const m = /-(band\d+|e\d+x\d+)$/.exec(t.id); return m ? FORMATS[m[1] as FormatId] : undefined; };
-/** Bänder der P-touch-Reihe, die für ein Band-Format gebraucht werden. */
-export const tapeFor = (mm: number) => PT_TAPES.find((t) => t.mm === mm);
+export const libraryFormat = (t: LabelTemplate): LibFormat | undefined => { const m = /-(band\d+|hse\d+|e\d+x\d+)$/.exec(t.id); return m ? FORMATS[m[1] as FormatId] : undefined; };
+/** Band bzw. Schlauch eines Band-Formats */
+export function tapeOfFormat(f: LibFormat): PtTape {
+  const t = PT_TAPES.find((x) => x.kind === (f.tube ? 'hse' : 'tze') && x.mm === f.h);
+  if (!t) throw new Error(`Kein Band für ${f.name}`);
+  return t;
+}
 /** sichere Kontrolle für Tests: Unterkante eines Elements */
 export const bottomOf = (e: LabelEl) => e.y + boxOf(e).h;
 
@@ -164,12 +172,14 @@ export function designOf(id: string): { design: Design; format: FormatId } | und
 export const editableHead = (d: Design): string | undefined => (d.head && !d.head.includes('{{') ? d.head : undefined);
 export interface LibOptions { /** eigene Überschrift; leer = ohne Überschrift */ head?: string; /** Bandlänge in mm (nur Band) */ bandLen?: number }
 export const BAND_MIN = 15, BAND_MAX = 1000;
+/** größte Länge eines Band-Formats (Schlauch 5,8/8,8 mm: 500 mm) */
+export const maxLenOf = (fid: FormatId): number => (FORMATS[fid].band ? tapeOfFormat(FORMATS[fid]).maxLen : 0);
 /** Bibliotheks-Vorlage, auf Wunsch mit eigener Überschrift und Bandlänge neu angeordnet. */
 export function libraryTemplate(id: string, o: LibOptions = {}): LabelTemplate | undefined {
   const base = LIBRARY.find((t) => t.id === id), ref = designOf(id);
   if (!base || !ref) return undefined;
   const head = o.head !== undefined && editableHead(ref.design) !== undefined ? o.head.trim() : undefined;
-  const len = FORMATS[ref.format].band && o.bandLen !== undefined && Number.isFinite(o.bandLen) ? Math.max(BAND_MIN, Math.min(BAND_MAX, Math.round(o.bandLen))) : undefined;
+  const len = FORMATS[ref.format].band && o.bandLen !== undefined && Number.isFinite(o.bandLen) ? Math.max(BAND_MIN, Math.min(maxLenOf(ref.format), Math.round(o.bandLen))) : undefined;
   if (head === undefined && len === undefined) return base;
   return buildTemplate({ ...ref.design, ...(head !== undefined ? { head: head || undefined } : {}), ...(len !== undefined ? { bandLen: len } : {}) }, ref.format);
 }
@@ -182,9 +192,22 @@ export const squeezeOf = (doc: LabelDoc): number => Math.max(1, ...doc.elements.
 export function fitBandLength(id: string, data: Data, head?: string): number | undefined {
   const ref = designOf(id);
   if (!ref || !FORMATS[ref.format].band) return undefined;
-  for (let len = BAND_MIN; len <= BAND_MAX; len += 5) {
+  for (let len = BAND_MIN; len <= maxLenOf(ref.format); len += 5) {
     const t = libraryTemplate(id, { head, bandLen: len });
     if (t && squeezeOf(resolve(t.doc, data)) <= 1) return len;
   }
   return undefined;
 }
+
+/** Material-Übersicht beider Marken: was es gibt, welches Gerät es kann und ob FacilityOS es druckt. */
+export interface MediaInfo { brand: 'Brother' | 'MakeID'; material: string; sizes: string; devices: string; status: 'angebunden' | 'nicht angebunden' | 'nicht belegt'; note: string }
+export const MEDIA_OVERVIEW: MediaInfo[] = [
+  { brand: 'Brother', material: 'TZe-Band (laminiert)', sizes: '3,5 · 6 · 9 · 12 · 18 · 24 mm', devices: 'PT-E560BT (bis 24 mm), PT-E310BT (bis 18 mm)', status: 'angebunden', note: 'Alle Band-Vorlagen der Bibliothek, auch Kabelfahnen zum Umlegen.' },
+  { brand: 'Brother', material: 'HSe-Schrumpfschlauch 2:1', sizes: '5,8 · 8,8 · 11,7 · 17,7 · 23,6 mm', devices: 'PT-E560BT', status: 'angebunden', note: 'Druckbereich aus der Brother-Rasterreferenz der PT-E550W-Reihe (gleicher Druckkopf); am PT-E560BT noch nicht erprobt. 5,8 und 8,8 mm höchstens 500 mm lang.' },
+  { brand: 'Brother', material: 'HSe-Schrumpfschlauch 3:1', sizes: '5,2 · 9,0 · 11,2 · 21,0 mm', devices: 'nicht belegt für PT-E560BT/E310BT', status: 'nicht belegt', note: 'Medienart und Druckbereich sind für die angebundenen Geräte nicht verlässlich dokumentiert.' },
+  { brand: 'Brother', material: 'FLe-Fahnenetiketten', sizes: '45 × 21 mm', devices: 'laut Kompatibilitätslisten nur größere Geräte (PT-P900-/PT-E800-Reihe)', status: 'nicht angebunden', note: 'Für den PT-E560BT führt Brother FLe nicht auf. Fahnen gehen dort mit TZe-Band (Vorlage „Kabelfahne“).' },
+  { brand: 'MakeID', material: 'Etiketten und Endlosrollen', sizes: 'je nach Modell, bis 4 Zoll (≈ 100 mm)', devices: 'Geräte am MakeID-Druckdienst', status: 'angebunden', note: 'Es zählt das im Druckerprofil eingetragene Material.' },
+  { brand: 'MakeID', material: 'Fahnenetiketten EP53 (T-Flag, P-Flag)', sizes: 'T-Flag ≈ 45 × 30 mm, P-Flag ≈ 25 × 38 mm (Händlerangaben)', devices: 'MakeID EP53', status: 'nicht belegt', note: 'Wo auf der Fahne gedruckt wird, ist nicht dokumentiert – Vorlagen folgen, wenn ein Probedruck vorliegt.' },
+  { brand: 'MakeID', material: 'Wickeletiketten EP53 (selbstlaminierend)', sizes: '1 × 1 Zoll, 1 × 2 Zoll (Händlerangaben)', devices: 'MakeID EP53', status: 'nicht belegt', note: 'Bedruckbarer Teil nicht dokumentiert.' },
+  { brand: 'MakeID', material: 'Schrumpfschlauch 3:1', sizes: 'Ø 0,24 · 0,33 · 0,44 · 0,66 Zoll (Händlerangaben)', devices: 'MakeID P31S', status: 'nicht angebunden', note: 'Der P31S wird über die MakeID-App bedient; eine dokumentierte PC-Schnittstelle wurde nicht gefunden.' },
+];

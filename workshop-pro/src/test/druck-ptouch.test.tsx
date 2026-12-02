@@ -3,13 +3,13 @@ import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import PrintPage from '../modules/PrintPage';
 import { emptyProfile, printerStore, profileError } from '../print/printers';
-import { parsePtStatus, ptJob, ptLines, ptPlan, ptRotate, ptStatusRequest, ptTape } from '../print/ptouch';
+import { parsePtStatus, ptJob, ptLines, ptPlan, ptRotate, ptStatusRequest, ptTape, safeMm, tapesFor } from '../print/ptouch';
 import { execute, jobStore, setBitRaster, setSerialExchange, type PrintApi, type PrintJob } from '../print/queue';
 import { BUILTIN } from '../print/templates';
 import { outside } from '../print/model';
 
 const T12 = ptTape(12)!, T24 = ptTape(24)!;
-const status = (w: number, e1 = 0, e2 = 0) => { const d = new Uint8Array(32); d.set([0x80, 0x20, 0x42, 0x30]); d[8] = e1; d[9] = e2; d[10] = w; d[11] = 1; return d; };
+const status = (w: number, e1 = 0, e2 = 0, media = 1) => { const d = new Uint8Array(32); d.set([0x80, 0x20, 0x42, 0x30]); d[8] = e1; d[9] = e2; d[10] = w; d[11] = media; return d; };
 const P = (x = {}) => emptyProfile({ name: 'P-touch', adapter: 'ptouch-win', deviceName: 'Brother PT-E560BT', model: 'PT-E560BT', ptTape: 12, dpi: 180, ...x });
 const job = (docs = [{ w: 60, h: 12, elements: [] }], copies = 1): PrintJob => ({ id: 'j', title: 't', profileId: 'x', printerName: 'x', docs, copies, status: 'laeuft', message: '', notes: [], created: '', finished: '' });
 beforeEach(() => { localStorage.clear(); printerStore.set(() => ({ profiles: [], defaults: {} })); jobStore.set(() => []); setBitRaster(async (_d, w, h) => new Uint8Array(w * h)); });
@@ -107,5 +107,45 @@ describe('Brother P-touch – Auftrag', () => {
     fireEvent.change(v.getByLabelText('Eingelegtes Band'), { target: { value: '24' } });
     fireEvent.click(v.container.querySelector('[data-save-printer]')!);
     expect(printerStore.get().profiles[0]).toMatchObject({ adapter: 'ptouch-win', model: 'PT-E560BT', ptTape: 24, dpi: 180, media: expect.objectContaining({ h: 24, continuous: true }) });
+  });
+});
+
+describe('Brother P-touch – Schrumpfschlauch HSe 2:1', () => {
+  const H58 = ptTape(5.8)!, H236 = ptTape(23.6)!;
+  it('Druckbereich laut Brother-Referenz (PT-E550W-Reihe), gemeldete Breite, Höchstlänge', () => {
+    expect([5.8, 8.8, 11.7, 17.7, 23.6].map((mm) => [ptTape(mm)!.kind, ptTape(mm)!.px, ptTape(mm)!.statusWidth])).toEqual([['hse', 28, 6], ['hse', 48, 9], ['hse', 66, 12], ['hse', 106, 18], ['hse', 128, 24]]);
+    expect([3.5, 6, 9, 12, 18, 24].map((mm) => ptTape(mm)!.areaPx)).toEqual([24, 32, 50, 70, 112, 128]);
+    expect(safeMm(T12)).toBeCloseTo(9.88, 2);
+    expect([H58.maxLen, ptTape(8.8)!.maxLen, ptTape(11.7)!.maxLen]).toEqual([500, 500, 1000]);
+  });
+  it('Plan: Schlauch-Vorlage nur auf Schlauch, Band-Vorlage nur auf Band; 5,8 mm höchstens 500 mm', () => {
+    expect(ptPlan({ w: 40, h: 5.8, tube: true }, H58)).toMatchObject({ rotate: false, lengthMm: 40 });
+    expect(ptPlan({ w: 40, h: 24 }, H236)).toHaveProperty('error');
+    expect(ptPlan({ w: 40, h: 23.6, tube: true }, T24)).toHaveProperty('error');
+    expect((ptPlan({ w: 501, h: 5.8, tube: true }, H58) as { error: string }).error).toContain('500 mm');
+  });
+  it('Status: Medienart 11h = Schlauch 2:1, 17h (3:1) wird nicht zugeordnet', () => {
+    expect(parsePtStatus(status(6, 0, 0, 0x11))!.tape).toBe(H58);
+    expect(parsePtStatus(status(6))!.tape).toBe(ptTape(6));
+    expect(parsePtStatus(status(9, 0, 0, 0x17))!.tape).toBeUndefined();
+  });
+  it('Geräte: PT-E560BT Band bis 24 mm und Schlauch; PT-E310BT Band bis 18 mm, kein Schlauch', () => {
+    expect(tapesFor('PT-E560BT')).toHaveLength(11);
+    expect(tapesFor('PT-E310BT').map((t) => t.mm)).toEqual([3.5, 6, 9, 12, 18]);
+    expect(profileError(P({ model: 'PT-E310BT', ptTape: 24 }))).toContain('nicht freigegeben');
+    expect(profileError(P({ model: 'PT-E560BT', ptTape: 5.8 }))).toBeNull();
+  });
+  it('Bluetooth: Schlauch im Profil, Band im Gerät (gleiche Breite) → nichts gesendet; passender Schlauch → gesendet', async () => {
+    const sent: Uint8Array[] = [];
+    const ex = (st: Uint8Array) => vi.fn(async (_p: string, _b: number, data: Uint8Array, readLen?: number) => { if (readLen) return { state: 'gesendet', bytes: st }; sent.push(data); return { state: 'gesendet' }; });
+    const prof = P({ adapter: 'ptouch-serial', serial: 'COM7', deviceName: '', ptTape: 5.8 });
+    const tubeJob = job([{ w: 40, h: 5.8, tube: true, elements: [] } as never]);
+    setSerialExchange(ex(status(6)));
+    const bad = await execute(tubeJob, prof, {} as PrintApi);
+    expect(bad.status).toBe('fehler'); expect(bad.message).toContain('Band 6 mm'); expect(sent).toHaveLength(0);
+    setSerialExchange(ex(status(6, 0, 0, 0x11)));
+    const ok = await execute(tubeJob, prof, {} as PrintApi);
+    expect(ok.status).toBe('uebergeben'); expect(sent).toHaveLength(1);
+    expect(sent[0][106 + 5]).toBe(6); // gemeldete Breite 6 für 5,8-mm-Schlauch
   });
 });

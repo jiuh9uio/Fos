@@ -8,19 +8,21 @@
 import type { LabelDoc } from './model';
 import { labelsFor, qlLabel, qlModel, qlPlan } from './brotherQl';
 import type { PrinterProfile } from './printers';
-import { PT_TAPES, ptPlan, ptTape } from './ptouch';
+import { PT_MODELS, PT_TAPES, ptPlan, ptTape, tapesFor } from './ptouch';
 
 export type Fit = 'passt' | 'material' | 'nein';
-/** Beispiel-Bänder (TZe, schwarz auf weiß, laminiert) */
-const TZE_EXAMPLE: Record<number, string> = { 6: 'TZe-211', 9: 'TZe-221', 12: 'TZe-231', 18: 'TZe-241', 24: 'TZe-251' };
 const near = (a: number, b: number) => Math.abs(a - b) <= 1;
 const mm = (v: number) => String(v).replace('.', ',');
 
 /** Was wird zum Drucken gebraucht – unabhängig vom Gerät. */
 export function needText(doc: LabelDoc): string {
+  if (doc.tube) {
+    const t = PT_TAPES.find((x) => x.kind === 'hse' && near(x.mm, doc.h));
+    return `Schrumpfschlauch Brother HSe ${mm(t?.mm ?? doc.h)} mm, 2:1${t ? ` (z. B. ${t.example})` : ''}`;
+  }
   if (doc.continuous) {
-    const t = PT_TAPES.find((x) => near(x.mm, doc.h));
-    return t ? `TZe-Band ${t.name}${TZE_EXAMPLE[t.mm] ? ` (z. B. ${TZE_EXAMPLE[t.mm]})` : ''} oder Endlosrolle ${mm(doc.h)} mm` : `Endlosrolle ${mm(doc.h)} mm`;
+    const t = PT_TAPES.find((x) => x.kind === 'tze' && near(x.mm, doc.h));
+    return t ? `TZe-Band ${t.name} (z. B. ${t.example}) oder Endlosrolle ${mm(doc.h)} mm` : `Endlosrolle ${mm(doc.h)} mm`;
   }
   return `Etikett ${mm(doc.w)} × ${mm(doc.h)} mm`;
 }
@@ -30,11 +32,14 @@ export function fitFor(doc: LabelDoc, p: PrinterProfile): { fit: Fit; why: strin
   if (p.adapter === 'pdf') return { fit: 'passt', why: 'PDF in Originalgröße' };
   if (p.adapter === 'ptouch-win' || p.adapter === 'ptouch-serial') {
     if (!doc.continuous) return { fit: 'nein', why: 'Das Gerät druckt nur auf Band, nicht auf gestanzte Etiketten.' };
-    const need = PT_TAPES.find((t) => !('error' in ptPlan(doc, t)));
-    if (!need) return { fit: 'nein', why: 'Keine TZe-Bandbreite passt (3,5 bis 24 mm).' };
-    const cur = ptTape(p.ptTape);
-    return cur && !('error' in ptPlan(doc, cur)) ? { fit: 'passt', why: `Band ${cur.name} eingelegt` } : { fit: 'material', why: `Braucht Band ${need.name} (eingelegt: ${cur?.name ?? '–'})` };
+    const model = PT_MODELS.includes(p.model as never) ? p.model : PT_MODELS[0], tapes = tapesFor(model);
+    const need = tapes.find((t) => !('error' in ptPlan(doc, t)));
+    if (!need) return { fit: 'nein', why: doc.tube ? `Schrumpfschlauch ist für den ${model} nicht freigegeben.` : `Keine Bandbreite des ${model} passt (${tapes.filter((t) => t.kind === 'tze').map((t) => t.name).join(', ')}).` };
+    const cur = ptTape(p.ptTape), curOk = cur && tapes.includes(cur) ? cur : undefined;
+    const label = (t: { kind: string; name: string }) => (t.kind === 'hse' ? t.name : `Band ${t.name}`);
+    return curOk && !('error' in ptPlan(doc, curOk)) ? { fit: 'passt', why: `${label(curOk)} eingelegt` } : { fit: 'material', why: `Braucht ${label(need)} (eingelegt: ${cur ? label(cur) : '–'})` };
   }
+  if (doc.tube) return { fit: 'nein', why: 'Schrumpfschlauch druckt nur der Brother P-touch (PT-E560BT).' };
   if (p.adapter === 'brother-tcp' || p.adapter === 'brother-win') {
     const model = qlModel(p.model), cur = qlLabel(p.qlLabel);
     if (!model) return { fit: 'nein', why: 'Modell fehlt im Profil.' };

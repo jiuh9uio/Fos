@@ -6,7 +6,7 @@ import { ADAPTERS, adapterOf, emptyProfile, isRaw, profileError, removeProfile, 
 import { enqueue, makeidLabels, printApi } from '../../print/queue';
 import { resolve } from '../../print/model';
 import { fromLatin1, labelFromStatus, labelsFor, parseQlStatus, QL_DPI, QL_MODELS, qlLabel, qlModel } from '../../print/brotherQl';
-import { parsePtStatus, PT_MODELS, PT_TAPES, ptStatusRequest } from '../../print/ptouch';
+import { isTubeMedia, parsePtStatus, PT_MODELS, ptStatusRequest, tapesFor } from '../../print/ptouch';
 import { serialExchange } from '../../print/serialSend';
 import { parseHostStatus } from '../../print/zpl';
 import { Card, Field, Notice, NumInput } from '../../ui/components';
@@ -51,9 +51,9 @@ function ProfileForm({ initial, win, onDone }: { initial: PrinterProfile; win: W
     if (!r || r.state === 'nicht-verbunden') { setRollMsg(`Gerät nicht erreichbar${r?.error ? ` – ${r.error}` : ''}.`); return; }
     if (!st) { setRollMsg('Das Gerät hat keinen P-touch-Status gemeldet. Stimmt der COM-Anschluss?'); return; }
     if (!st.width) { setRollMsg('Im Gerät liegt kein Band.'); return; }
-    if (!st.tape) { setRollMsg(`Das Gerät meldet ein ${st.width}-mm-Band – das kennt FacilityOS nicht.`); return; }
+    if (!st.tape) { setRollMsg(`Das Gerät meldet ${isTubeMedia(st.mediaType) ? 'einen Schrumpfschlauch' : 'ein Band'} mit ${st.width} mm – das ist in FacilityOS nicht freigegeben.`); return; }
     setP({ ...p, ptTape: st.tape.mm, dpi: 180, model: PT_MODELS.includes(p.model as never) ? p.model : PT_MODELS[0], media: { ...p.media, w: 60, h: st.tape.mm, continuous: true, gap: 0 } });
-    setRollMsg(`Erkannt: ${st.tape.name}-Band.${st.errors.length ? ` Das Gerät meldet außerdem: ${st.errors.join(', ')}.` : ''}`);
+    setRollMsg(`Erkannt: ${st.tape.kind === 'hse' ? `HSe-${st.tape.name}` : `TZe-Band ${st.tape.name}`}.${st.errors.length ? ` Das Gerät meldet außerdem: ${st.errors.join(', ')}.` : ''}`);
   };
   const save = () => { const e = profileError(p); if (e) { setErr(e); return; } saveProfile({ ...p, name: p.name.trim(), host: p.host.trim(), serial: p.serial.trim() }); onDone(); };
   return (
@@ -69,7 +69,7 @@ function ProfileForm({ initial, win, onDone }: { initial: PrinterProfile; win: W
         </>}
         {a.needs.includes('ptouch') && <>
           <Field label="P-touch-Modell"><select aria-label="P-touch-Modell" value={PT_MODELS.includes(p.model as never) ? p.model : PT_MODELS[0]} onChange={(e) => up({ model: e.target.value, dpi: 180 })}>{PT_MODELS.map((m) => <option key={m} value={m}>{m}</option>)}</select></Field>
-          <Field label="Eingelegtes Band (TZe)" help="Breite steht auf der Kassette"><select aria-label="Eingelegtes Band" value={p.ptTape} onChange={(e) => { const mm = Number(e.target.value); setP({ ...p, ptTape: mm, dpi: 180, model: PT_MODELS.includes(p.model as never) ? p.model : PT_MODELS[0], media: { ...p.media, w: 60, h: mm, continuous: true, gap: 0 } }); }}>{PT_TAPES.map((t) => <option key={t.mm} value={t.mm}>{t.name}</option>)}</select></Field>
+          <Field label="Eingelegtes Band bzw. Schlauch" help="Breite steht auf der Kassette (TZe-Band oder HSe-Schrumpfschlauch)"><select aria-label="Eingelegtes Band" value={p.ptTape} onChange={(e) => { const mm = Number(e.target.value); setP({ ...p, ptTape: mm, dpi: 180, model: PT_MODELS.includes(p.model as never) ? p.model : PT_MODELS[0], media: { ...p.media, w: 60, h: mm, continuous: true, gap: 0 } }); }}>{tapesFor(PT_MODELS.includes(p.model as never) ? p.model : PT_MODELS[0]).map((t) => <option key={t.mm} value={t.mm}>{t.kind === 'hse' ? `HSe-${t.name}` : `TZe-Band ${t.name}`}</option>)}</select></Field>
         </>}
         {a.needs.includes('makeid') && <Field label="Druckername laut MakeID-Dienst" help="Wird beim Übernehmen vom Dienst eingetragen"><input type="text" aria-label="Druckername laut MakeID-Dienst" value={p.deviceName} onChange={(e) => up({ deviceName: e.target.value })} /></Field>}
         {a.needs.includes('host') && <><Field label="Netzwerkadresse (IP)"><input type="text" inputMode="decimal" aria-label="Netzwerkadresse" placeholder="192.168.178.40" value={p.host} onChange={(e) => up({ host: e.target.value })} /></Field><Field label="Anschluss (Port)" help="Üblich: 9100"><NumInput ariaLabel="Port" value={p.port} onChange={(v) => up({ port: Math.round(v) })} /></Field></>}

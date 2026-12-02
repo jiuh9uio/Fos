@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Pencil, PencilLine, Printer, RefreshCw, Ruler, Search, X } from 'lucide-react';
 import { checkOnline, fitFor, needText, printable, type Fit, type Online } from '../../print/compat';
-import { BAND_MAX, BAND_MIN, CATEGORIES, designOf, editableHead, fitBandLength, LIBRARY, libraryFormat, libraryTemplate, squeezeOf } from '../../print/library';
+import { BAND_MIN, CATEGORIES, designOf, editableHead, fitBandLength, LIBRARY, libraryFormat, libraryTemplate, maxLenOf, MEDIA_OVERVIEW, squeezeOf } from '../../print/library';
 import { fieldsOf, resolve, type Data, type LabelTemplate } from '../../print/model';
 import { usePrinters, type PrinterProfile } from '../../print/printers';
 import { printApi } from '../../print/queue';
@@ -95,7 +95,7 @@ export function PrintLibrary() {
             <div className="label-stage"><LabelPreview doc={v.doc} zoom={Math.min(3, 300 / Math.max(v.doc.w, 1), 140 / Math.max(v.doc.h, 1))} /></div>
             <p className="small"><strong>Benötigt:</strong> {needText(v.t.doc)}{f.band ? ` · Länge ${String(v.t.doc.w).replace('.', ',')} mm` : ''}</p>
             {squeeze > 1.15 && <div data-lib-squeeze><Notice kind="warn">Text ist zu lang und wird schmaler gedruckt{f.band ? ' – mit „an Text anpassen“ wird das Band passend länger' : ' – kürzer fassen oder eine größere Größe wählen'}.</Notice></div>}
-            {f.band && <p className="small muted">Bandlänge {BAND_MIN}–{BAND_MAX} mm.</p>}
+            {f.band && <p className="small muted">Länge {BAND_MIN}–{maxLenOf(f.id)} mm.</p>}
             {fitList(v)}
             <p className="row-actions">{printBtn(v, true)}<button type="button" className="btn ghost" onClick={() => adapt(v.t)}><Pencil size={15} /> Im Editor gestalten</button></p>
             {base.note && <p className="small muted">{base.note}</p>}
@@ -119,13 +119,21 @@ export function PrintLibrary() {
           {CATEGORIES.map((x) => <button key={x} type="button" className={`btn small ${cat === x ? 'active' : ''}`} onClick={() => { setCat(x); setShown(PAGE); }}>{x}</button>)}
         </div>
         <p className="row-actions">
-          <select aria-label="Art" value={kind} onChange={(e) => { setKind(e.target.value as typeof kind); setShown(PAGE); }}><option value="">Band und Etiketten</option><option value="band">nur Band (P-touch)</option><option value="etikett">nur Etiketten</option></select>
+          <select aria-label="Art" value={kind} onChange={(e) => { setKind(e.target.value as typeof kind); setShown(PAGE); }}><option value="">Band und Etiketten</option><option value="band">nur Band und Schlauch (P-touch)</option><option value="etikett">nur Etiketten</option></select>
           <label className="check"><input type="checkbox" checked={only} onChange={(e) => { setOnly(e.target.checked); setShown(PAGE); }} /> nur, was ich gerade drucken kann</label>
           <span className="small muted">{list.length} Treffer</span>
         </p>
         <p className="small muted">„Beschriften“ öffnet die Vorlage zum direkten Ausfüllen – der Text gilt für alle Größen derselben Vorlage.</p>
         <p className="small muted"><span className="lib-dot ja"><i />grün</span> passendes Material eingelegt und Drucker meldet sich bereit · <span className="lib-dot unbekannt"><i />gelb</span> passt, Verbindung erst beim Druck prüfbar · <span className="lib-dot nein"><i />grau</span> anderes Material nötig oder nicht erreichbar</p>
       </Card>
+      <details className="card lib-media" data-lib-media>
+        <summary><strong>Material-Übersicht Brother und MakeID</strong> <span className="small muted">– was es gibt, welches Gerät es kann, was FacilityOS druckt</span></summary>
+        <div className="table-wrap"><table className="grid">
+          <thead><tr><th>Marke</th><th>Material</th><th>Größen</th><th>Gerät</th><th>In FacilityOS</th></tr></thead>
+          <tbody>{MEDIA_OVERVIEW.map((m) => <tr key={m.brand + m.material}><td>{m.brand}</td><td>{m.material}<div className="small muted">{m.note}</div></td><td>{m.sizes}</td><td>{m.devices}</td><td><span className={`lib-dot ${m.status === 'angebunden' ? 'ja' : 'nein'}`}><i />{m.status}</span></td></tr>)}</tbody>
+        </table></div>
+        <p className="small muted">Quellen: Brother-Anleitung und Kompatibilitätstabelle PT-E560BT, Brother-Rasterreferenz PT-E550W/P750W/P710BT (zitiert in den offenen Projekten ptouch-go und nbuchwitz/ptouch), ptouch-print; MakeID-Angaben aus Händlerseiten.</p>
+      </details>
       {openBase && !visible.some((r) => r.base.id === open) && <div className="lib-grid">{editor(openBase)}</div>}
       <div className="lib-grid" data-lib-grid>{visible.map(({ base, v }) => base.id === open ? editor(base) : (
         <article key={base.id} className="lib-card" data-lib={base.id}>

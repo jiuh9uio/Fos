@@ -67,7 +67,7 @@ export function LabelEditor() {
             <Field label="Daten kommen aus"><select aria-label="Datenquelle" value={t.source} onChange={(e) => { setT({ ...t, source: e.target.value as SourceId }); setDirty(true); }}>{(Object.keys(SOURCE_LABEL) as SourceId[]).map((s) => <option key={s} value={s}>{SOURCE_LABEL[s]}</option>)}</select></Field>
             {num('Breite', doc.w, (v) => setDoc({ w: v }))}
             {num(doc.continuous ? 'Abschnittlänge' : 'Höhe', doc.h, (v) => setDoc({ h: v }))}
-            <Field label="Material"><select aria-label="Etikettenart" value={doc.continuous ? 'endlos' : 'gestanzt'} onChange={(e) => setDoc({ continuous: e.target.value === 'endlos' })}><option value="gestanzt">Gestanztes Etikett</option><option value="endlos">Endlosband</option></select></Field>
+            <Field label="Material"><select aria-label="Etikettenart" value={doc.tube ? 'schlauch' : doc.continuous ? 'endlos' : 'gestanzt'} onChange={(e) => setDoc({ continuous: e.target.value !== 'gestanzt', tube: e.target.value === 'schlauch' })}><option value="gestanzt">Gestanztes Etikett</option><option value="endlos">Endlosband</option><option value="schlauch">Schrumpfschlauch (Brother HSe)</option></select></Field>
           </>}
         </div>
         <p className="row-actions">
