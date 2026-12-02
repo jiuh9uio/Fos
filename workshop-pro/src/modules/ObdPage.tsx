@@ -133,7 +133,7 @@ export default function ObdPage({ port: testPort }: { port?: SerialPortLike }) {
   };
   const clear = async () => {
     const l = link.current; if (!l) return;
-    if (!window.confirm('Fehlerspeicher wirklich löschen?\n\n• Die Ursache bleibt bestehen – der Fehler kommt wieder.\n• Die Prüfbereitschaft wird zurückgesetzt: direkt danach keine Abgasuntersuchung möglich.\n• Die gespeicherten Umgebungsdaten zum Fehler gehen verloren.\n\nZündung an, Motor aus.')) return;
+    if (!window.confirm('Fehlerspeicher wirklich löschen?\n\n• Die Ursache bleibt bestehen – der Fehler kommt wieder.\n• Die Prüfbereitschaft (Readiness) wird zurückgesetzt: Bis die Überwachungen nach einigen Fahrten wieder abgeschlossen sind, kann die Abgasuntersuchung daran scheitern.\n• Die gespeicherten Umgebungsdaten zum Fehler gehen verloren.\n\nZündung an, Motor aus.')) return;
     setBusy('loeschen'); setError('');
     try { const r = await l.send('04', 8000); const e = adapterError(r); if (e) throw new Error(e); if (!/44/.test(r)) throw new Error('Das Fahrzeug hat das Löschen nicht bestätigt (Zündung an, Motor aus?).'); await scan(l, can, avail, info, brand); } catch (e) { fail(e); } finally { setBusy(''); }
   };

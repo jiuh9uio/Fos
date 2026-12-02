@@ -96,6 +96,7 @@ export function timerHours(startIso: string, now: Date): number {
 
 export type TaskStatus = 'offen' | 'laeuft' | 'erledigt';
 export interface ProjectTask {
+  /** Punkte für „erledigt“ schon vergeben (nur einmal je Aufgabe) */ rewarded?: boolean;
   id: string; title: string; status: TaskStatus; due: string; who: string;
   /** geführter Ablauf (Projekt-Konfigurator): Erklärung, Ziel in der App und vorzubereitende Eingaben */
   hint?: string; path?: string; action?: string;

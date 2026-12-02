@@ -57,8 +57,9 @@ describe('Kalkulation', () => {
     expect(r.cost).toBeCloseTo(1116, 9);
     expect(r.profit).toBeCloseTo(111.6, 9);
     expect(r.net).toBeCloseTo(1227.6, 9);
-    expect(r.vat).toBeCloseTo(233.244, 9);
-    expect(r.gross).toBeCloseTo(1460.844, 9);
+    // USt auf den Cent gerundet: 1227,60 · 19 % = 233,244 → 233,24; Brutto = Netto + USt
+    expect(r.vat).toBe(233.24);
+    expect(r.gross).toBeCloseTo(1460.84, 9);
     expect(r.gross - r.vat).toBeCloseTo(r.net, 9);
     // Deckungsbeitrag = Netto − (Material 300 + Maschinen 50) = 877,60
     expect(r.contribution).toBeCloseTo(877.6, 9);
@@ -69,7 +70,7 @@ describe('Kalkulation', () => {
     const r = costing({ ...base, discountPercent: 5 });
     expect(r.discount).toBeCloseTo(61.38, 9);
     expect(r.net).toBeCloseTo(1166.22, 9);
-    expect(r.vat).toBeCloseTo(1166.22 * 0.19, 9);
+    expect(r.vat).toBe(221.58); // 1166,22 · 19 % = 221,5818 → 221,58
     expect(() => costing({ ...base, vatPercent: -1 })).toThrow();
     expect(() => costing({ ...base, materials: [{ id: 'x', name: 'x', qty: NaN, price: 1 }] })).toThrow();
     expect(costing({ ...base, materials: [], labor: [], machines: [] }).gross).toBe(0);
@@ -130,7 +131,9 @@ describe('Lager', () => {
     book(a.id, 0.1, 'Dezimal'); book(a.id, 0.2, 'Dezimal');
     expect(cur().qty).toBe(150.3);
     removeArticle(a.id);
-    expect(stockStore.get().movements).toHaveLength(0);
+    // Buchungen ohne Projektbezug gehen mit; die Projektentnahme bleibt mit Preis für die Nachkalkulation
+    expect(stockStore.get().movements).toHaveLength(1);
+    expect(stockStore.get().movements[0]).toMatchObject({ ref: 'prj_1', delta: -350, price: 0.04 });
     expect(addArticle('B').number).toBe('ART-0002');
   });
 });

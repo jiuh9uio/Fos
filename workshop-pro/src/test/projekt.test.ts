@@ -93,6 +93,8 @@ describe('Projektdaten bleiben kompatibel', () => {
     const copy = duplicateProject(p.id)!;
     expect(copy.times).toEqual([]);
     expect(copy.tasks![0].status).toBe('offen');
-    expect(copy.offer!.number).toBe('A-2026-001');
+    // Angebot mit Positionen, aber ohne Nummer und Datum (sonst doppelte Angebotsnummer)
+    expect(copy.offer!.number).toBe('');
+    expect(copy.offer!.lines[0].price).toBe(1200);
   });
 });

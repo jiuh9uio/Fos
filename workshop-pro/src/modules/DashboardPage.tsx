@@ -27,7 +27,8 @@ export default function DashboardPage() {
   const [q, setQ] = useState('');
   const hits = search(q);
   const assets = useAssetDb().assets;
-  const due = dueList(assets, today()).filter((d) => d.info.status === 'ueberfaellig' || d.info.status === 'faellig');
+  // auch Aufgaben, die noch nie erledigt wurden („offen“) – sonst erinnert eine neue Prüfaufgabe nie
+  const due = dueList(assets, today()).filter((d) => d.info.status === 'ueberfaellig' || d.info.status === 'faellig' || d.info.status === 'offen');
   const deviceIssues = allOpenIssues(assets);
   const issues = deviceIssues.length;
   const orders = orderList(useStock().articles);
@@ -75,7 +76,7 @@ export default function DashboardPage() {
             {dueReadings.length > 0 && <li><Link to="/zaehler?ansicht=runde"><strong>{dueReadings.length === 1 ? '1 Zähler zum Ablesen fällig' : `${dueReadings.length} Zähler zum Ablesen fällig`}</strong></Link><span className="muted small">{dueReadings.slice(0, 2).map((d) => d.meter.name).join(', ')}{dueReadings.length > 2 ? ' …' : ''}</span></li>}
             {timers.map((p) => <li key={p.id}><Link to={`/projekte?id=${p.id}`}><strong>Stoppuhr läuft: {p.name}</strong></Link></li>)}
             {projectTasks.length > 0 && <li><Link to={`/projekte?id=${projectTasks[0].p.id}`}><strong>{projectTasks.length} Projektaufgabe(n) fällig in den nächsten 7 Tagen</strong></Link><span className="muted small">{projectTasks.slice(0, 2).map((x) => `${x.t.title} (${x.p.name})`).join(', ')}{projectTasks.length > 2 ? ' …' : ''}</span></li>}
-            {due.length > 0 && <li><Link to="/inventar"><strong>{due.length} Wartung(en) fällig oder überfällig</strong></Link><span className="muted small">{due.slice(0, 2).map((d) => `${d.task.title} (${d.asset.code})`).join(', ')}{due.length > 2 ? ' …' : ''}</span></li>}
+            {due.length > 0 && <li><Link to="/inventar"><strong>{due.length} Wartung(en) fällig, überfällig oder noch nie erledigt</strong></Link><span className="muted small">{due.slice(0, 2).map((d) => `${d.task.title} (${d.asset.code})`).join(', ')}{due.length > 2 ? ' …' : ''}</span></li>}
             {orders.length > 0 && <li><Link to="/lager?tab=bestellen"><strong>{orders.length} Artikel unter Mindestbestand</strong></Link><span className="muted small">{orders.slice(0, 3).map((o) => o.article.name).join(', ')}{orders.length > 3 ? ' …' : ''}</span></li>}
           </ul>
         </Card>

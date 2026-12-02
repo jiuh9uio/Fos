@@ -60,8 +60,9 @@ export function costing(i: CostingInput): CostingResult {
   const profit = cost * pct(i.profitPercent, 'Gewinnaufschlag');
   const listNet = cost + profit;
   const discount = listNet * pct(i.discountPercent, 'Rabatt', 100);
-  const net = listNet - discount;
-  const vat = net * pct(i.vatPercent, 'Umsatzsteuer', 100);
+  // Netto auf Cent runden, USt aus dem gerundeten Netto: Netto + USt = Brutto stimmt auf den Cent (wie im Angebot)
+  const net = Math.round((listNet - discount + Math.sign(listNet - discount) * 1e-9) * 100) / 100;
+  const vat = Math.round((net * pct(i.vatPercent, 'Umsatzsteuer', 100) + 1e-9) * 100) / 100;
   const variable = material + external + machines + (i.laborVariable ? labor : 0);
   const contribution = net - variable;
   return {

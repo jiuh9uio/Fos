@@ -44,10 +44,10 @@ export default function ShoppingPage() {
         <>
           <Tabs value={view} onChange={setView} tabs={[{ id: 'listen', label: `Meine Listen (${lists.length})` }, { id: 'smart', label: 'Alles zusammen' }]} />
           {view === 'listen' && <ShopLists />}
-          {view === 'smart' && projects.some((p) => lists.some((l) => l.projectId === p.id)) && (
+          {view === 'smart' && projects.some((p) => allLists.some((l) => l.projectId === p.id)) && (
             <div className="choice-row compact no-print" role="group" aria-label="Welche Listen">
               <button type="button" className={`choice-btn ${scope === 'alle' ? 'on' : ''}`} aria-pressed={scope === 'alle'} onClick={() => setScope('alle')}>Alle Listen</button>
-              {projects.filter((p) => lists.some((l) => l.projectId === p.id)).map((p) => <button key={p.id} type="button" className={`choice-btn ${scope === p.id ? 'on' : ''}`} aria-pressed={scope === p.id} onClick={() => setScope(p.id)}>{p.name}</button>)}
+              {projects.filter((p) => allLists.some((l) => l.projectId === p.id)).map((p) => <button key={p.id} type="button" className={`choice-btn ${scope === p.id ? 'on' : ''}`} aria-pressed={scope === p.id} onClick={() => setScope(p.id)}>{p.name}</button>)}
               <button type="button" className={`choice-btn ${scope === 'frei' ? 'on' : ''}`} aria-pressed={scope === 'frei'} onClick={() => setScope('frei')}>Ohne Projekt</button>
             </div>
           )}

@@ -70,7 +70,10 @@ describe('Fliesen: eine gemeinsame Rechnung (calc/tiles.ts)', () => {
   it('Verlegeplan (Boden → Einzelraum: Fliesen) nutzt dieselbe Zuschlagsregel', () => {
     const r = layPattern({ pattern: 'parallel', room: { length: 3000, width: 2000, cutLength: 0, cutWidth: 0 }, gap: 0, plankLength: 603, plankWidth: 303, direction: 'laenge', diagonal: false, offsetX: 0, offsetY: 0, wastePercent: 10 });
     const k = r.kinds[0];
-    expect(k.need).toBe(withWaste(k.full + k.cut, 10));
+    // Zuschlag nur auf ganze Fliesen; Randstücke einer Reihe werden – wenn nur in der Länge gekürzt – aus Resten geschnitten
+    expect(k.need).toBeGreaterThanOrEqual(withWaste(k.full, 10));
+    expect(k.need).toBeLessThanOrEqual(withWaste(k.full, 10) + k.cut);
+    expect(k.need * k.area).toBeGreaterThanOrEqual(r.laidArea - 1);
   });
 });
 

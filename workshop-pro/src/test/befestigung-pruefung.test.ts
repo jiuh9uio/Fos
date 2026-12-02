@@ -78,6 +78,9 @@ describe('Elektro-Messprotokoll', () => {
   it('Grenzwerte sind einstellbar; Zusammenfassung', () => {
     expect(evaluateCircuit(row({ zs: 2.1 }), { ...DEFAULT_LIMITS, zsFactor: 1 }).zs).toBe('ok'); // 2,875 Ω rechnerisch
     expect(evaluateCircuit(row({ rcdTime: 250 }), { ...DEFAULT_LIMITS, rcdTimeMax: 200 }).rcdTime).toBe('fail');
-    expect(summary([row(), row({ zs: 3 }), row({ riso: NaN })], DEFAULT_LIMITS)).toEqual({ ok: 1, fail: 1, incomplete: 1 });
+    // „in Ordnung“ erst, wenn auch Polarität, Prüftaste und Funktion abgehakt sind (gleiche Bewertung wie Ausdruck)
+    const done = { polarity: 'io' as const, rcdButton: 'io' as const, funktion: 'io' as const };
+    expect(summary([row(done), row({ ...done, zs: 3 }), row({ ...done, riso: NaN })], DEFAULT_LIMITS)).toEqual({ ok: 1, fail: 1, incomplete: 1 });
+    expect(summary([row()], DEFAULT_LIMITS)).toEqual({ ok: 0, fail: 0, incomplete: 1 });
   });
 });

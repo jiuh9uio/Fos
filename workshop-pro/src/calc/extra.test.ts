@@ -76,7 +76,7 @@ describe('Fischgrät-Verlegeplan', () => {
   it('Zuschlag und ungültige Eingaben', () => {
     const r0 = herringbone(hb());
     const r10 = herringbone(hb({ wastePercent: 10 }));
-    expect(r10.needA).toBe(Math.ceil((r0.fullA + r0.cutA) * 1.1 - 1e-9));
+    expect(r10.needA).toBe(Math.ceil(r0.fullA * 1.1 - 1e-9) + r0.cutA);
     expect(() => herringbone(hb({ plankLength: 100, plankWidth: 100 }))).toThrow();
     expect(() => herringbone(hb({ plankWidth: 0 }))).toThrow();
     expect(() => herringbone(hb({ plankLength: 20, plankWidth: 2 }))).toThrow(/Zu viele/);

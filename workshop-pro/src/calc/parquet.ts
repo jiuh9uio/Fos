@@ -310,10 +310,31 @@ export function layPattern(i: PatternInput): PatternResult {
       }
     }
   }
-  // gleiche Zuschlagsregel wie in den Fliesen-Schnellrechnern (calc/tiles.ts): aufrunden(Stück · (1 + Zuschlag))
+  /*
+   * Bedarf: Jeder angeschnittene Stab ist im Plan schon als eigenes Stück gezählt – darauf noch den Verschnittzuschlag
+   * zu rechnen, zählt den Zuschnitt doppelt. Darum: Zuschlag (Bruch, Fehlschnitt) nur auf die ganzen Stäbe.
+   * Reihenverbände (Englisch, Drittel, Parallel, gerade verlegt): Reststücke wandern wie beim Verlegen in die nächste
+   * Reihe – Zuschnitte werden nach Länge aus möglichst wenigen Stäben geschnitten (absteigend, erster passender Rest).
+   */
+  const rowPattern = ['englisch', 'drittel', 'parallel'].includes(i.pattern) && Math.abs(((angle % 90) + 90) % 90) < 1e-6;
+  const cutStock = (k: PatternKind) => {
+    const cuts = pieces.filter((pc) => pc.kind === k.key && !pc.full);
+    if (!rowPattern) return cuts.length;
+    // nur in der Länge gekürzte Stücke (volle Breite) lassen sich aus Resten schneiden; in der Breite geschnittene brauchen einen eigenen Stab
+    const dims = cuts.map((pc) => { const xs = pc.polys.flat().map((q) => q.x), ys = pc.polys.flat().map((q) => q.y); const w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys); return { short: Math.min(w, h), long: Math.max(w, h) }; });
+    const own = dims.filter((d) => Math.abs(d.short - k.width) > 0.5).length;
+    const lens = dims.filter((d) => Math.abs(d.short - k.width) <= 0.5).map((d) => d.long).sort((a, b) => b - a);
+    const rest: number[] = [];
+    let n = own;
+    for (const l of lens) {
+      const j = rest.findIndex((r) => r >= l - 0.5);
+      if (j >= 0) rest[j] -= l; else { n++; rest.push(k.length - l); }
+    }
+    return n;
+  };
   const kinds: KindCount[] = geo.kinds.map((k) => {
     const c = counts.get(k.key)!;
-    return { ...k, ...c, need: withWaste(c.full + c.cut, i.wastePercent) };
+    return { ...k, ...c, need: withWaste(c.full, i.wastePercent) + cutStock(k) };
   });
   const full = kinds.reduce((s, k) => s + k.full, 0), cut = kinds.reduce((s, k) => s + k.cut, 0);
   const purchaseArea = kinds.reduce((s, k) => s + k.need * k.area, 0);
@@ -326,7 +347,7 @@ export function layPattern(i: PatternInput): PatternResult {
       `Verlegefläche (abzüglich Dehnfuge) = ${fm(netArea / 1e6, 3)} m²`,
       `Muster um ${fm(((angle % 180) + 180) % 180, 0)}° gedreht auf die Raummitte gelegt${i.offsetX || i.offsetY ? `, verschoben um ${fm(i.offsetX)} / ${fm(i.offsetY)} mm` : ''}; jeder Stab an der Verlegefläche geschnitten`,
       `Verlegeplan: ${full} ganze + ${cut} angeschnittene Stücke = ${full + cut}`,
-      ...kinds.map((k) => `${k.label}: (${k.full} + ${k.cut}) · (1 + ${fm(i.wastePercent)} %) → ${k.need} Stück`),
+      ...kinds.map((k) => `${k.label}: ${k.full} ganze · (1 + ${fm(i.wastePercent)} %) + ${k.cut} Zuschnitte${rowPattern ? ' (Reste wiederverwendet)' : ''} → ${k.need} Stück`),
       `Kontrolle: Summe der Stabflächen = ${fm(laidArea / 1e6, 3)} m²`,
     ],
     warnings,

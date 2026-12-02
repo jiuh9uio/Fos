@@ -17,6 +17,7 @@ function ArticleRow({ a, focus = false }: { a: Article; focus?: boolean }) {
   const navigate = useNavigate();
   const low = a.minQty > 0 && a.qty < a.minQty;
   const doBook = (sign: 1 | -1) => {
+    if (!(qty > 0)) { setErr('Bitte eine Menge größer als 0 eingeben – ob Zugang oder Entnahme, entscheidet der Knopf.'); return; }
     try {
       book(a.id, sign * qty, reason);
       setErr(null);
@@ -116,7 +117,7 @@ export default function StockPage() {
         <Card title="Letzte Buchungen">
           {db.movements.length === 0 && <p className="muted">Noch keine Buchungen.</p>}
           <div className="table-wrap"><table className="list"><thead><tr><th>Datum</th><th>Artikel</th><th>Menge</th><th>Bestand danach</th><th>Grund</th></tr></thead>
-            <tbody>{db.movements.slice(0, 200).map((m) => { const a = db.articles.find((x) => x.id === m.articleId); return <tr key={m.id}><td>{fmtDate(m.date)}</td><td>{a?.name ?? '–'}</td><td className={m.delta < 0 ? 'bad-mark' : 'ok-mark'}>{m.delta > 0 ? '+' : ''}{fmt(m.delta, 2)}</td><td>{fmt(m.balance, 2)} {a?.unit}</td><td>{m.reason}</td></tr>; })}</tbody></table></div>
+            <tbody>{db.movements.slice(0, 200).map((m) => { const a = db.articles.find((x) => x.id === m.articleId); return <tr key={m.id}><td>{fmtDate(m.date)}</td><td>{a?.name ?? (m.name ? `${m.name} (gelöscht)` : '–')}</td><td className={m.delta < 0 ? 'bad-mark' : 'ok-mark'}>{m.delta > 0 ? '+' : ''}{fmt(m.delta, 2)}</td><td>{fmt(m.balance, 2)} {a?.unit}</td><td>{m.reason}</td></tr>; })}</tbody></table></div>
         </Card>
       )}
     </>

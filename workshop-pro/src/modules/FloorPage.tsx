@@ -26,7 +26,7 @@ interface FloorState {
   room: Room;
   gap: number;
   hb: { plankLength: number; plankWidth: number; direction: 'laenge' | 'breite'; diagonal: boolean; align: HerringboneAlign; wastePercent: number };
-  rows: { plankLength: number; plankWidth: number; direction: 'laenge' | 'breite'; minPiece: number; minRowWidth: number; wastePercent: number };
+  rows: { plankLength: number; plankWidth: number; direction: 'laenge' | 'breite'; minPiece: number; minRowWidth: number; wastePercent: number; minStagger?: number };
   mu: { pattern: PatternId; plankLength: number; plankWidth: number; direction: 'laenge' | 'breite'; diagonal: boolean; offsetX: number; offsetY: number; wastePercent: number };
   shop: FloorShopOptions;
   tile: { pattern: 'parallel' | 'englisch' | 'drittel'; direction: 'laenge' | 'breite'; diagonal: boolean; offsetX: number; offsetY: number; wastePercent: number };
@@ -189,7 +189,7 @@ function Herringbone({ s, patch }: { s: FloorState; patch: (p: Partial<FloorStat
 function PlankRows({ s, patch }: { s: FloorState; patch: (p: Partial<FloorState>) => void }) {
   const { lengthUnit: lu } = useSettings();
   const set = (p: Partial<FloorState['rows']>) => patch({ rows: { ...s.rows, ...p } });
-  const { value: r, error } = attempt(() => plankRows({ room: s.room, gap: s.gap, ...s.rows }));
+  const { value: r, error } = attempt(() => plankRows({ room: s.room, gap: s.gap, ...s.rows, minStagger: s.rows.minStagger ?? 300 }));
   return (
     <>
       <Card title="Schiffsboden: Dielen, Parkett, Laminat (Reihenverlegung)">
@@ -198,6 +198,7 @@ function PlankRows({ s, patch }: { s: FloorState; patch: (p: Partial<FloorState>
           <NumField label="Dielenbreite (Deckmaß)" length value={s.rows.plankWidth} onChange={(v) => set({ plankWidth: v })} />
           <SelectField label="Verlegerichtung" value={s.rows.direction} onChange={(v) => set({ direction: v })} options={[{ value: 'laenge', label: 'entlang der Raumlänge' }, { value: 'breite', label: 'entlang der Raumbreite' }]} />
           <NumField label="Mindestlänge Anfangs-/Endstück" length value={s.rows.minPiece} onChange={(v) => set({ minPiece: v })} help="laut Hersteller, häufig 300–400 mm" />
+          <NumField label="Mindest-Stoßversatz benachbarter Reihen" length value={s.rows.minStagger ?? 300} onChange={(v) => set({ minStagger: v })} help="laut Verlegeanleitung; verhindert Kreuzfugen. 0 = nicht prüfen" />
           <NumField label="Mindestbreite Randreihe" length value={s.rows.minRowWidth} onChange={(v) => set({ minRowWidth: v })} />
           <NumField label="Verschnittzuschlag" unit="%" value={s.rows.wastePercent} onChange={(v) => set({ wastePercent: v })} />
         </div>

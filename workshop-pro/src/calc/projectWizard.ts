@@ -193,7 +193,7 @@ export const ROOM_WORKS: { id: RoomWork; label: string; text: string; area: bool
   { id: 'tapete', label: 'Wände tapezieren', text: 'Bahnen und Rollen', area: true, uses: (f) => `${round(Math.max(f.perimeter - f.openingWidth, 0))} m Wandlänge` },
   { id: 'wandfliesen', label: 'Wandfliesen', text: 'z. B. im Bad – Fliesen und Kleber', area: true, uses: (f) => `${round(f.wall)} m² Wand` },
   { id: 'sockel', label: 'Sockelleisten / -fliesen', text: 'Umfang ohne Türen', area: true, uses: (f) => `${round(f.perimeter - f.doorWidth)} m Sockel` },
-  { id: 'verkleiden', label: 'Wand verkleiden (Paneele)', text: 'Unterkonstruktion und Paneele', area: true, uses: (f) => `${round(f.length)} m längste Wand` },
+  { id: 'verkleiden', label: 'Wand verkleiden (Paneele)', text: 'Unterkonstruktion und Paneele', area: true, uses: (f) => `${round(Math.max(f.length, f.width))} m längste Wand` },
   { id: 'tapeteDecke', label: 'Decke tapezieren', text: 'z. B. Raufaser – Deckenfläche', area: true, uses: (f) => `${round(f.ceiling)} m² Decke` },
   { id: 'vorsatz', label: 'Vorsatzschale', text: 'Trockenbau vor der Wand, z. B. für Leitungen', area: true, uses: () => 'Trockenbau' },
   { id: 'abhaengen', label: 'Decke abhängen', text: 'Trockenbau-Decke', area: true, uses: (f) => `${round(f.length)} × ${round(f.width)} m` },
@@ -470,7 +470,7 @@ export function draftsFor(action: StepAction, room: RoomSpec | undefined, read: 
   if (action === 'verkleiden') {
     let width: number, height: number;
     if (zone?.width && zone?.height) { width = Math.round(zone.width); height = Math.round(zone.height); }
-    else if (room) { const f = roomFigures(room); width = Math.round(f.length * 1000); height = Math.round(room.height); }
+    else if (room) { const f = roomFigures(room); width = Math.round(Math.max(f.length, f.width) * 1000); height = Math.round(room.height); }
     else return [];
     const next = battenDraftWithWall(read('unterkonstruktion'), zone?.name?.trim() || 'Wand 1', width, height);
     return next ? [['unterkonstruktion', next]] : [];

@@ -62,7 +62,7 @@ export function floorShopping(pieces: FloorPiece[], netArea: number, room: { len
     const area = (p.need * p.length * p.width) / 1e6;
     items.push({ key: `stab${i}`, group: 'Belag', name: `${p.label} ${fm(p.length, 0)} × ${fm(p.width, 0)} mm`, qty: p.need, unit: 'Stück', detail: `${fm(area, 2)} m² inkl. Verschnittzuschlag` });
   }
-  if (o.perPack > 0 && total > 0) items.push({ key: 'paket', group: 'Belag', name: `Pakete zu ${o.perPack} Stück`, qty: up(total / o.perPack), unit: 'Pakete', detail: `${total} Stück gesamt – bei getrennten Sorten (links/rechts) je Sorte aufrunden` });
+  if (o.perPack > 0 && total > 0) items.push({ key: 'paket', group: 'Belag', name: `${pieces[0]?.label ?? 'Belag'} ${fm(pieces[0]?.length ?? 0, 0)} × ${fm(pieces[0]?.width ?? 0, 0)} mm – Pakete zu ${o.perPack} Stück`, qty: up(total / o.perPack), unit: 'Pakete', detail: `${total} Stück gesamt – statt der Einzelstücke oben, nicht zusätzlich; bei getrennten Sorten (links/rechts) je Sorte aufrunden` });
   const perimeter = 'perimeter' in room ? room.perimeter : 2 * (room.length + room.width);
   const run = perimeter - o.doorWidth;
   if (run <= 0) throw new CalcError('Die Türbreiten sind größer als der Raumumfang.');
@@ -98,7 +98,7 @@ export function tileShopping(need: number, netArea: number, room: { length: numb
   if (!Number.isInteger(o.perPack) || o.perPack < 0) throw new CalcError('Stück je Paket muss eine ganze Zahl ≥ 0 sein (0 = einzeln).');
   const a = netArea / 1e6;
   const items: ShopItem[] = [{ key: 'fliese', group: 'Fliesen', name: `Fliese ${fm(o.tileLength, 0)} × ${fm(o.tileWidth, 0)} mm`, qty: need, unit: 'Stück', detail: `${fm((need * o.tileLength * o.tileWidth) / 1e6, 2)} m² inkl. Verschnittzuschlag` }];
-  if (o.perPack > 0) items.push({ key: 'paket', group: 'Fliesen', name: `Pakete zu ${o.perPack} Stück`, qty: up(need / o.perPack), unit: 'Pakete', detail: 'gleiche Charge / gleiches Brandzeichen kaufen' });
+  if (o.perPack > 0) items.push({ key: 'paket', group: 'Fliesen', name: `Fliese ${fm(o.tileLength, 0)} × ${fm(o.tileWidth, 0)} mm – Pakete zu ${o.perPack} Stück`, qty: up(need / o.perPack), unit: 'Pakete', detail: `${need} Stück – statt der Einzelstücke oben, nicht zusätzlich; gleiche Charge / gleiches Brandzeichen kaufen` });
   const zs = (p: number) => (p > 0 ? ` · (1 + ${fm(p)} %)` : '');
   const glue = tileAdhesive({ area: a, perM2: o.adhesivePerM2, wastePercent: o.adhesiveWastePercent, bag: o.adhesiveBag });
   items.push({ key: 'kleber', group: 'Verlegematerial', name: `Fliesenkleber, ${fm(o.adhesiveBag, 0)}-kg-Sack`, qty: glue.bags, unit: 'Säcke', detail: `${fm(glue.kg, 1)} kg = ${fm(a, 2)} m² · ${fm(o.adhesivePerM2, 2)} kg/m²${zs(o.adhesiveWastePercent)} (Eingabe laut Datenblatt)` });

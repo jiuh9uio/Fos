@@ -76,8 +76,11 @@ export function departmentOf(name: string, group = ''): string {
 export function parseQuick(text: string): { qty: number; unit: string; name: string } | null {
   const t = text.trim().replace(/\s+/g, ' ');
   if (!t) return null;
-  const m = /^(\d+(?:[.,]\d+)?)\s*(?:x|×|\*)?\s*(.*)$/i.exec(t);
+  // Menge nur, wenn danach ein Leerzeichen oder „x“ vor einem Wort folgt – „10er Dübel“, „6x60 Schrauben“, „M8“ sind Bezeichnungen
+  const m = /^(\d+(?:[.,]\d+)?)(?:\s*(?:x|×|\*)\s*(?=[^\d\s])|\s+)(.*)$/i.exec(t);
   if (!m) return { qty: 1, unit: 'Stück', name: t };
+  // „4 mm Bohrer“, „6 cm Rohr“: Maßangabe, keine Menge
+  if (/^(mm|cm|zoll|")(\s|$)/i.test(m[2].trim())) return { qty: 1, unit: 'Stück', name: t };
   const qty = Number(m[1].replace(',', '.'));
   const rest = m[2].trim();
   if (!rest || !(qty > 0)) return null;

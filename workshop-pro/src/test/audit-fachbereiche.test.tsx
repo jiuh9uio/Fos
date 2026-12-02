@@ -53,3 +53,38 @@ describe('Elektro: Verteiler und Leitung', () => {
     expect(r.warnings.join(' ')).toContain('betriebswarmem Leiter');
   });
 });
+
+import { costing } from '../calc/costing';
+import { parseQuick } from '../calc/smartShopping';
+import { createProject, duplicateProject, projectStore, updateProject } from '../store/projects';
+import { addArticle, book, removeArticle, stockStore, trimMovements, type Movement } from '../store/stock';
+describe('Betrieb', () => {
+  it('Kalkulation: Netto + USt = Brutto auf den Cent', () => {
+    const r = costing({ materials: [{ id: 'm', name: 'M', qty: 2, price: 33.33 }], labor: [{ id: 'l', name: 'A', qty: 2.5, price: 55 }], machines: [], external: [], materialOverheadPercent: 10, overheadPercent: 15, profitPercent: 10, discountPercent: 3, vatPercent: 19, laborVariable: false });
+    expect(Math.round((r.net + r.vat) * 100)).toBe(Math.round(r.gross * 100));
+    expect(r.vat).toBe(Math.round(r.net * 19) / 100);
+  });
+  it('Schnelleingabe: Maße sind keine Mengen', () => {
+    expect(parseQuick('10er Dübel')).toEqual({ qty: 1, unit: 'Stück', name: '10er Dübel' });
+    expect(parseQuick('6x60 Schrauben')).toEqual({ qty: 1, unit: 'Stück', name: '6x60 Schrauben' });
+    expect(parseQuick('4 mm Bohrer')).toEqual({ qty: 1, unit: 'Stück', name: '4 mm Bohrer' });
+    expect(parseQuick('3x Silikon')).toEqual({ qty: 3, unit: 'Stück', name: 'Silikon' });
+  });
+  it('Lager: Löschen behält Projektentnahmen mit Preis; Kürzen behält Projektbuchungen', () => {
+    stockStore.set(() => ({ articles: [], movements: [], counter: 0 }));
+    const a = addArticle('Schraube'); stockStore.set((d) => ({ ...d, articles: d.articles.map((x) => ({ ...x, price: 0.1 })) }));
+    book(a.id, 500, 'Zugang'); book(a.id, -500, 'Projekt', 'prj_1');
+    removeArticle(a.id);
+    const left = stockStore.get().movements;
+    expect(left).toHaveLength(1); expect(left[0]).toMatchObject({ ref: 'prj_1', price: 0.1, name: 'Schraube' });
+    const many: Movement[] = Array.from({ length: 10 }, (_, i) => ({ id: `${i}`, articleId: 'x', date: '', delta: -1, reason: '', ref: i === 9 ? 'prj' : '', balance: 0 }));
+    const t = trimMovements(many, 5);
+    expect(t).toHaveLength(5); expect(t.some((m) => m.ref === 'prj')).toBe(true);
+  });
+  it('Projekt kopieren: kein doppeltes Angebot, Status neu', () => {
+    projectStore.set([]);
+    const p = createProject('A'); updateProject(p.id, { status: 'abgeschlossen', orderValue: 500, offer: { number: 'A-1', date: '2026-01-01', validDays: 30, subject: '', intro: '', closing: '', lines: [], vatPercent: 19 } as never });
+    const c = duplicateProject(p.id)!;
+    expect(c).toMatchObject({ status: 'anfrage', orderValue: undefined }); expect(c.offer?.number).toBe('');
+  });
+});

@@ -87,4 +87,8 @@ export const removeShopExtra = (id: string) => smartStore.set((s) => ({ ...s, ex
 export const toggleSmartRow = (key: string) => smartStore.set((s) => ({ ...s, checked: s.checked.includes(key) ? s.checked.filter((k) => k !== key) : [...s.checked, key] }));
 export const rememberPrice = (key: string, price: number | undefined) => smartStore.set((s) => { const prices = { ...s.prices }; if (price === undefined || !Number.isFinite(price)) delete prices[key]; else prices[key] = price; return { ...s, prices }; });
 /** Einkauf erledigt: Listen, eigene Positionen und Haken leeren – die gemerkten Preise bleiben für das nächste Mal. */
-export function finishShopping() { shoppingStore.set([]); smartStore.set((s) => ({ ...s, extras: [], checked: [] })); }
+/** Einkauf abschließen: nur die Listen des gewählten Bereichs leeren („alle“, „frei“ = ohne bekanntes Projekt, sonst Projekt-ID). */
+export function finishShopping(scope = 'alle', knownProject: (id?: string | null) => boolean = () => true) {
+  shoppingStore.set((all) => (scope === 'alle' ? [] : all.filter((l) => !(scope === 'frei' ? !knownProject(l.projectId) : l.projectId === scope))));
+  smartStore.set((s) => ({ ...s, extras: scope === 'alle' ? [] : s.extras, checked: [] }));
+}

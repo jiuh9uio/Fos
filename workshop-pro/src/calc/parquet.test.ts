@@ -56,7 +56,8 @@ describe('Verlegemuster: Verlegeplan', () => {
             expect(r.laidArea).toBeCloseTo(r.netArea, 0);
             expect(r.full + r.cut).toBe(r.pieces.length);
             expect(r.full).toBeGreaterThan(0);
-            for (const k of r.kinds) expect(k.need).toBeGreaterThanOrEqual(k.full + k.cut);
+            // Untergrenze: gekaufte Fläche je Sorte ≥ verlegte Fläche dieser Sorte; Zuschnitte dürfen bei Reihenverbänden aus Resten kommen
+            for (const k of r.kinds) { const laid = r.pieces.filter((x) => x.kind === k.key).reduce((s2, x) => s2 + x.area, 0); expect(k.need * k.area).toBeGreaterThanOrEqual(laid - 1); expect(k.need).toBeGreaterThanOrEqual(k.full); if (!['englisch', 'drittel', 'parallel'].includes(p.id) || diagonal) expect(k.need).toBeGreaterThanOrEqual(k.full + k.cut); }
           }
         });
       }
@@ -95,7 +96,8 @@ describe('Verlegemuster: Verlegeplan', () => {
 
   it('Verschnittzuschlag wird je Sorte aufgerundet', () => {
     const r = layPattern({ ...base, pattern: 'chevron45' });
-    for (const k of r.kinds) expect(k.need).toBe(Math.ceil((k.full + k.cut) * 1.1 - 1e-9));
+    // Zuschlag nur auf ganze Stäbe; Zuschnitte sind schon einzeln gezählt (Fischgrät: keine Restverwertung)
+    for (const k of r.kinds) expect(k.need).toBe(Math.ceil(k.full * 1.1 - 1e-9) + k.cut);
   });
 
   it('Diagonalverlegung dreht das Muster um 45°', () => {

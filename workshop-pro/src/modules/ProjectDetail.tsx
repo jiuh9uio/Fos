@@ -16,6 +16,8 @@ import { ProjectShopCard } from './ShopLists';
 import { ProjectFlow, useFlowData } from './ProjectFlow';
 import { projectCost } from '../calc/projectFlow';
 import { reward } from '../ui/reward';
+/** Kalendertag (Ortszeit) eines Zeitstempels – Stoppuhr bucht auf den Tag, an dem sie gestartet wurde */
+const dayOf = (iso: string) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? new Date().toLocaleDateString('sv') : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 import { fmtDate, fmtDateTime } from '../core/date';
 
 const day = (iso: string) => (iso ? fmtDate(iso) : '–');
@@ -46,12 +48,13 @@ function TaskRow({ task, cats, patch, remove, room }: { task: ProjectTask; cats:
   const setSub = (next: SubTask[]) => {
     const all = next.length > 0 && next.every((x) => x.done);
     // alle Unteraufgaben erledigt → Aufgabe erledigt; eine wieder geöffnet → Aufgabe wieder in Arbeit
-    patch({ sub: next, status: all ? 'erledigt' : task.status === 'erledigt' && next.length ? 'laeuft' : next.some((x) => x.done) && task.status === 'offen' ? 'laeuft' : task.status });
-    if (all && task.status !== 'erledigt') reward('done', `${task.title} – erledigt`);
+    const first = all && task.status !== 'erledigt' && !task.rewarded;
+    patch({ sub: next, status: all ? 'erledigt' : task.status === 'erledigt' && next.length ? 'laeuft' : next.some((x) => x.done) && task.status === 'offen' ? 'laeuft' : task.status, ...(first ? { rewarded: true } : {}) });
+    if (first) reward('done', `${task.title} – erledigt`);
   };
   return (
     <li className={`ptask ${task.status}`} data-task={task.title}>
-      <button className={`btn icon ${task.status === 'erledigt' ? 'active' : ''}`} aria-label={task.status === 'erledigt' ? 'Als offen markieren' : 'Als erledigt markieren'} onClick={() => { const done = task.status !== 'erledigt'; patch({ status: done ? 'erledigt' : 'offen' }); if (done) reward('done', `${task.title} – erledigt`); }}><Check size={18} /></button>
+      <button className={`btn icon ${task.status === 'erledigt' ? 'active' : ''}`} aria-label={task.status === 'erledigt' ? 'Als offen markieren' : 'Als erledigt markieren'} onClick={() => { const done = task.status !== 'erledigt', first = done && !task.rewarded; patch({ status: done ? 'erledigt' : 'offen', ...(first ? { rewarded: true } : {}) }); if (first) reward('done', `${task.title} – erledigt`); }}><Check size={18} /></button>
       <div className="grow">
         <input type="text" value={task.title} aria-label="Aufgabe" className={task.status === 'erledigt' ? 'done' : ''} onChange={(e) => patch({ title: e.target.value })} />
         <div className="row-actions small">
@@ -158,7 +161,7 @@ function Times({ p, defaultRate }: { p: Project; defaultRate: number }) {
             <span className="muted small">läuft seit {fmtDateTime(p.timer.start)}{p.timer.text ? ` · ${p.timer.text}` : ''}</span>
             <button className="btn primary" onClick={() => {
               const hours = timerHours(p.timer!.start, new Date());
-              updateProject(p.id, { timer: null, times: hours > 0 ? [{ id: uid('zeit'), date: today(), hours, rate: f.rate, who: f.who, text: p.timer!.text }, ...times] : times });
+              updateProject(p.id, { timer: null, times: hours > 0 ? [{ id: uid('zeit'), date: dayOf(p.timer!.start), hours, rate: f.rate, who: f.who, text: p.timer!.text }, ...times] : times });
             }}><Square size={16} /> Stoppen und buchen</button>
             <button className="btn ghost" onClick={() => updateProject(p.id, { timer: null })}>Verwerfen</button>
           </div>
@@ -196,7 +199,8 @@ function Costs({ p }: { p: Project }) {
   const [err, setErr] = useState<string | null>(null);
   // Verknüpfung Lager → Projekt: Entnahmen mit Projektbezug zählen als Materialkosten
   const moves = stock.movements.filter((m) => m.ref === p.id && m.delta < 0);
-  const stockMaterial = moves.reduce((a, m) => a + -m.delta * (stock.articles.find((x) => x.id === m.articleId)?.price ?? 0), 0);
+  // Preis zum Buchungszeitpunkt; ältere Buchungen ohne gespeicherten Preis nehmen den aktuellen Artikelpreis
+  const stockMaterial = moves.reduce((a, m) => a + -m.delta * ((m.price !== undefined ? m.price : stock.articles.find((x) => x.id === m.articleId)?.price) ?? 0), 0);
   const act = actuals({ times: p.times ?? [], expenses, stockMaterial });
   const plan = projectPlan(p);
   const offerNet = p.offer ? (() => { try { return offerTotals(p.offer!.lines, p.offer!.vatPercent).net; } catch { return 0; } })() : 0;

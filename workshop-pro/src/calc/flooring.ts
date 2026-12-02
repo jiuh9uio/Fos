@@ -219,8 +219,9 @@ export function herringbone(i: HerringboneInput): HerringboneResult {
     chosen = [...cand].sort((x, y) => (Math.abs(minStrip(y) - minStrip(x)) > 1 ? minStrip(y) - minStrip(x) : count(x) - count(y)))[0];
   }
   const f = 1 + i.wastePercent / 100;
-  const needA = Math.ceil((chosen.fullA + chosen.cutA) * f - 1e-9);
-  const needB = Math.ceil((chosen.fullB + chosen.cutB) * f - 1e-9);
+  // Zuschnitte sind schon als eigene Stäbe gezählt – Zuschlag (Bruch, Fehlschnitt) nur auf die ganzen Stäbe
+  const needA = Math.ceil(chosen.fullA * f - 1e-9) + chosen.cutA;
+  const needB = Math.ceil(chosen.fullB * f - 1e-9) + chosen.cutB;
   const strip = L * Math.SQRT1_2;
   const warnings: string[] = [];
   if (Math.abs(chosen.laidArea - netArea) > Math.max(1, netArea * 1e-6)) warnings.push('Interne Prüfung: Die Summe der Stabflächen weicht von der Raumfläche ab – Ergebnis nicht verwenden.');
@@ -238,7 +239,7 @@ export function herringbone(i: HerringboneInput): HerringboneResult {
       `Bahnbreite = L / √2 = ${fm(L)} / 1,4142 = ${fm(strip)} mm; Versatz je Stab = B · √2 = ${fm(W * Math.SQRT2)} mm`,
       `Rechnerische Untergrenze = Fläche / (L · B) = ${fm(netArea, 0)} / ${fm(L * W, 0)} = ${Math.ceil(netArea / (L * W) - 1e-9)} Stäbe`,
       `Verlegeplan: ${chosen.fullA + chosen.fullB} ganze + ${chosen.cutA + chosen.cutB} angeschnittene Stäbe = ${count(chosen)}`,
-      `Bedarf = (ganze + angeschnittene) · (1 + ${fm(i.wastePercent)} %) → A: ${needA}, B: ${needB}`,
+      `Bedarf = ganze · (1 + ${fm(i.wastePercent)} %) + angeschnittene → A: ${needA}, B: ${needB}`,
     ],
     warnings,
   };
@@ -257,6 +258,8 @@ export interface PlankRowInput {
   /** Mindestbreite der ersten/letzten Reihe */
   minRowWidth: number;
   wastePercent: number;
+  /** Mindestabstand der Stoßfugen benachbarter Reihen in mm (Wert laut Verlegeanleitung des Herstellers); 0 = nicht prüfen */
+  minStagger?: number;
 }
 
 export interface RowSegment { x: number; length: number; fromOffcut: boolean }
@@ -307,7 +310,10 @@ export function plankRows(i: PlankRowInput): PlankRowResult {
 
   const rows: PlankRow[] = [];
   let planksUsed = 0;
-  let offcut = 0;
+  /** Reststücke (Länge) zum Weiterverwenden: Endstück-Reste und Reste gekürzter Anfangsdielen */
+  let pool: number[] = [];
+  const stagger = Math.max(0, i.minStagger ?? 0);
+  let prevJoints: number[] = [], staggerMiss = 0;
   let y = y0;
   for (let r = 0; r < rowCount; r++) {
     const w = r === 0 ? first : r === rowCount - 1 ? last : PW;
@@ -315,39 +321,37 @@ export function plankRows(i: PlankRowInput): PlankRowResult {
     const touching = boxes.filter((b) => b.y0 < y + w - EPS && b.y1 > y + EPS);
     const x0 = Math.min(...touching.map((b) => b.x0));
     const len = Math.max(...touching.map((b) => b.x1)) - x0;
-    const segments: RowSegment[] = [];
-    let pos = 0;
-    // Anfang mit Reststück der Vorreihe, wenn es lang genug ist und kein zu kurzes Endstück erzeugt
-    if (offcut >= minPiece - EPS && offcut < len - EPS) {
-      const rest = (len - offcut) % PL;
-      if (rest < EPS || rest >= minPiece - EPS) {
-        segments.push({ x: 0, length: offcut, fromOffcut: true });
-        pos = offcut;
-      }
-    }
-    offcut = 0;
-    if (pos === 0 && len > PL) {
-      // Endstück prüfen: zu kurz → Anfangsdiele kürzen
-      const rest = len % PL;
-      if (rest > EPS && rest < minPiece) {
-        const start = Math.max(minPiece, PL - (minPiece - rest));
-        segments.push({ x: 0, length: start, fromOffcut: false });
-        planksUsed++;
-        pos = start;
-      }
-    }
-    while (pos < len - EPS) {
-      const piece = Math.min(PL, len - pos);
-      segments.push({ x: pos, length: piece, fromOffcut: false });
-      planksUsed++;
-      if (piece < PL - EPS) offcut = PL - piece;
-      pos += piece;
-    }
+    // Reihe mit gegebener Anfangsdiele (Länge) legen; null = mit ganzer Diele beginnen
+    const lay = (start: number | null, fromOffcut: boolean) => {
+      const segs: RowSegment[] = [];
+      let p = 0, used = 0, left = 0;
+      if (start !== null) { segs.push({ x: 0, length: Math.min(start, len), fromOffcut }); p = Math.min(start, len); if (!fromOffcut) used++; }
+      while (p < len - EPS) { const piece = Math.min(PL, len - p); segs.push({ x: p, length: piece, fromOffcut: false }); used++; if (piece < PL - EPS) left = PL - piece; p += piece; }
+      const endPiece = segs.length > 1 ? segs[segs.length - 1].length : len;
+      return { segs, used, left, endOk: segs.length < 2 || endPiece >= minPiece - EPS || endPiece >= PL - EPS };
+    };
+    const joints = (segs: RowSegment[]) => segs.slice(0, -1).map((g) => g.x + g.length);
+    const staggerOk = (segs: RowSegment[]) => !stagger || !prevJoints.length || joints(segs).every((j) => prevJoints.every((q) => Math.abs(j - q) >= stagger - EPS));
+    // Kandidaten: Reststück der Vorreihe, ganze Diele, gekürzte Anfangsdiele (10-mm-Schritte) – erste, die Mindeststück und Versatz einhält
+    const cands: { start: number | null; off: boolean }[] = [];
+    for (const o of [...new Set(pool)].sort((a, b) => b - a)) if (o >= minPiece - EPS && o < len - EPS) cands.push({ start: o, off: true });
+    cands.push({ start: null, off: false });
+    if (len > PL) for (let s = PL - 10; s >= minPiece - EPS; s -= 10) cands.push({ start: s, off: false });
+    let pick = cands.map((c) => ({ c, r: lay(c.start, c.off) })).find((x) => x.r.endOk && staggerOk(x.r.segs));
+    if (!pick) { pick = cands.map((c) => ({ c, r: lay(c.start, c.off) })).find((x) => x.r.endOk) ?? { c: cands[0], r: lay(cands[0].start, cands[0].off) }; if (stagger && len > PL) staggerMiss++; }
+    const segments = pick.r.segs;
+    planksUsed += pick.r.used;
+    if (pick.c.off && pick.c.start !== null) pool.splice(pool.indexOf(pick.c.start), 1);
+    else if (pick.c.start !== null && PL - pick.c.start >= minPiece - EPS) pool.push(PL - pick.c.start); // Rest der gekürzten Anfangsdiele
+    if (pick.r.left >= minPiece - EPS) pool.push(pick.r.left);
+    pool = pool.sort((a, b) => b - a).slice(0, 20);
+    prevJoints = joints(segments);
     rows.push({ y, width: w, x0, length: len, segments });
     y += w;
   }
   const need = Math.ceil(planksUsed * (1 + i.wastePercent / 100) - 1e-9);
   const fm = (v: number, d = 1) => String(Math.round(v * 10 ** d) / 10 ** d).replace('.', ',');
+  if (staggerMiss) warnings.push(`In ${staggerMiss} Reihe(n) ließ sich der Mindest-Stoßversatz von ${fm(stagger, 0)} mm nicht einhalten – dort Anfangsdiele von Hand anders kürzen.`);
   if (boxes.length > 1) warnings.push('L-förmiger Raum: Reihen im schmaleren Raumteil sind entsprechend kürzer gerechnet. Sägefugen sind nicht berücksichtigt.');
   return {
     boxes, netArea, rows, rowCount, firstRowWidth: first, lastRowWidth: last, planksUsed, need, purchaseArea: need * PL * PW, swapped,

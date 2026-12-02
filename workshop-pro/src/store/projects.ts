@@ -121,6 +121,10 @@ export function duplicateProject(id: string): Project | null {
   copy.times = [];
   copy.expenses = [];
   copy.timer = null;
+  // Angebot: Positionen übernehmen, aber Nummer und Datum leeren (sonst doppelte Angebotsnummern); neu als Anfrage
+  if (copy.offer) copy.offer = { ...copy.offer, number: '', date: '' };
+  copy.orderValue = undefined;
+  copy.status = 'anfrage';
   copy.tasks = (copy.tasks ?? []).map((t) => ({ ...t, id: uid('auf'), status: 'offen' as const, sub: t.sub?.map((s) => ({ ...s, id: uid('sub'), done: false })) }));
   projectStore.set((list) => [copy, ...list]);
   // Rechner-Stände mitkopieren (ohne Sicherungen)
