@@ -30,6 +30,7 @@ export function needText(doc: LabelDoc): string {
 /** Passt die Vorlage zum Drucker mit seinem eingelegten Material? */
 export function fitFor(doc: LabelDoc, p: PrinterProfile): { fit: Fit; why: string } {
   if (p.adapter === 'pdf') return { fit: 'passt', why: 'PDF in Originalgröße' };
+  if (p.adapter === 'png') return { fit: 'passt', why: 'Bild in Originalgröße für die Hersteller-App' };
   if (p.adapter === 'ptouch-win' || p.adapter === 'ptouch-serial') {
     if (!doc.continuous) return { fit: 'nein', why: 'Das Gerät druckt nur auf Band, nicht auf gestanzte Etiketten.' };
     const model = PT_MODELS.includes(p.model as never) ? p.model : PT_MODELS[0], tapes = tapesFor(model);
@@ -67,7 +68,7 @@ export async function checkOnline(profiles: PrinterProfile[], win: WinPrinter[] 
   const out: Record<string, Online> = {};
   let makeidList: string[] | null = null;
   for (const p of profiles) {
-    if (p.adapter === 'pdf') { out[p.id] = 'ja'; continue; }
+    if (p.adapter === 'pdf' || p.adapter === 'png') { out[p.id] = 'ja'; continue; }
     if (['windows', 'zpl-win', 'tspl-win', 'brother-win', 'ptouch-win'].includes(p.adapter)) {
       if (!win) { out[p.id] = 'unbekannt'; continue; }
       const w = win.find((x) => x.name === p.deviceName);

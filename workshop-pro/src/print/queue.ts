@@ -5,9 +5,10 @@
  */
 import { fromLatin1, parseQlStatus, qlFit, qlJob, qlLabel, qlModel, qlPlan, sameMedia, toBase64, type Bits } from './brotherQl';
 import { isTubeMedia, parsePtStatus, ptJob, ptLines, ptPlan, ptRotate, ptStatusRequest, ptTape, type Bits as PtBits } from './ptouch';
-import { dotsPerMm, rasterBits, rasterPng, type BitRaster, type Raster } from './raster';
+import { dotsPerMm, pngWithDpi, rasterBits, rasterPng, type BitRaster, type Raster } from './raster';
 import { uid } from '../core/num';
 import { createStore, useStore } from '../store/storage';
+import { jobUsage, recordUsage } from './consumables';
 import type { LabelDoc } from './model';
 import { adapterOf, langOf, printerStore, type PrinterProfile } from './printers';
 import { labelsHtml } from './renderSvg';
@@ -15,7 +16,7 @@ import { toTspl, tsplNotes } from './tspl';
 import { parseHostStatus, toZpl, zplNotes } from './zpl';
 
 export type JobStatus = 'wartend' | 'laeuft' | 'uebergeben' | 'bestaetigt' | 'gespeichert' | 'gestoert' | 'unklar' | 'fehler' | 'abgebrochen';
-export const STATUS_LABEL: Record<JobStatus, string> = { wartend: 'wartet', laeuft: 'wird gesendet', uebergeben: 'an den Drucker übergeben', bestaetigt: 'vom Drucker bestätigt', gespeichert: 'als PDF gespeichert', gestoert: 'übergeben – Drucker meldet Störung', unklar: 'unklar – bitte am Drucker prüfen', fehler: 'nicht gedruckt', abgebrochen: 'abgebrochen' };
+export const STATUS_LABEL: Record<JobStatus, string> = { wartend: 'wartet', laeuft: 'wird gesendet', uebergeben: 'an den Drucker übergeben', bestaetigt: 'vom Drucker bestätigt', gespeichert: 'als Datei gespeichert', gestoert: 'übergeben – Drucker meldet Störung', unklar: 'unklar – bitte am Drucker prüfen', fehler: 'nicht gedruckt', abgebrochen: 'abgebrochen' };
 export interface PrintJob { id: string; title: string; profileId: string; printerName: string; docs: LabelDoc[]; copies: number; status: JobStatus; message: string; notes: string[]; created: string; finished: string }
 export const jobStore = createStore<PrintJob[]>('wp.printjobs', [], (raw) => (Array.isArray(raw) ? (raw as PrintJob[]).filter((j) => j && typeof j.id === 'string' && Array.isArray(j.docs))
   // Programm wurde während eines Auftrags beendet: Ausgang unbekannt, nie automatisch neu senden
@@ -46,6 +47,9 @@ let serialSend: SerialSend | null = null;
 export const setSerialSend = (f: SerialSend | null) => { serialSend = f; };
 
 let raster: Raster = rasterPng;
+/** Datei speichern (Download); austauschbar für Tests. */
+let fileSaver = async (name: string, dataUrl: string) => { const a = document.createElement('a'); a.href = dataUrl; a.download = name; a.click(); };
+export const setFileSaver = (f: typeof fileSaver | null) => { fileSaver = f ?? (async (name, dataUrl) => { const a = document.createElement('a'); a.href = dataUrl; a.download = name; a.click(); }); };
 /** Bilderzeugung austauschen (Tests laufen ohne echten Browser). */
 export const setRaster = (f: Raster | null) => { raster = f ?? rasterPng; };
 /** Etiketten als Bilder für den MakeID-Dienst (Größe in Druckpunkten). */
@@ -98,10 +102,19 @@ export function jobNotes(docs: LabelDoc[], p: PrinterProfile): string[] {
   return [...out];
 }
 
+/** Bilddateien für die Hersteller-App (geht auch ohne Windows-Programm). */
+async function savePngs(job: PrintJob, p: PrinterProfile): Promise<{ status: JobStatus; message: string }> {
+  const n = job.docs.length, base = (job.title || 'Etikett').replace(/[\\/:*?"<>|]+/g, '-');
+  try { for (let i = 0; i < n; i++) await fileSaver(`${base}${n > 1 ? `-${String(i + 1).padStart(2, '0')}` : ''}.png`, pngWithDpi(await raster(job.docs[i], dotsPerMm(p.dpi)), p.dpi)); }
+  catch (e) { return { status: 'fehler', message: `Das Bild ließ sich nicht erzeugen (${e instanceof Error ? e.message : e}).` }; }
+  return { status: 'gespeichert', message: `${n === 1 ? 'Ein Bild' : `${n} Bilder`} (${p.dpi} dpi, Originalgröße) im Download-Ordner gespeichert. In der Hersteller-App öffnen und dort drucken${job.copies > 1 ? ` – Kopienzahl (${job.copies}) dort einstellen` : ''}.` };
+}
+
 /** Einen Auftrag ausführen – genau ein Sendeversuch. */
 export async function execute(job: PrintJob, p: PrinterProfile, api: PrintApi | undefined): Promise<{ status: JobStatus; message: string }> {
   if (!job.docs.length) return { status: 'fehler', message: 'Der Auftrag enthält keine Etiketten.' };
   const d = job.docs[0];
+  if (p.adapter === 'png') return savePngs(job, p);
   if (!api) return { status: 'fehler', message: 'Drucken geht nur im Windows-Programm von FacilityOS.' };
   const fail = (r: Res): { status: JobStatus; message: string } => (r.state === 'nicht-verbunden' ? { status: 'fehler', message: `${r.error ?? 'Drucker nicht erreichbar.'} Es wurde nichts gesendet.` } : r.state === 'unklar' ? { status: 'unklar', message: `${r.error ?? 'Verbindung abgebrochen.'} Der Drucker kann einen Teil erhalten haben – erst am Drucker nachsehen, dann bei Bedarf „Erneut drucken“.` } : r.state === 'abgebrochen' ? { status: 'abgebrochen', message: 'Abgebrochen.' } : { status: 'fehler', message: r.error ?? 'Unbekannter Fehler.' });
   switch (p.adapter) {
@@ -194,6 +207,8 @@ export async function runQueue(api: PrintApi | undefined = printApi()): Promise<
       try { res = await execute({ ...job, status: 'laeuft' }, p, api); } catch (e) { res = { status: 'unklar', message: `Unerwarteter Fehler beim Senden: ${e instanceof Error ? e.message : e}. Am Drucker prüfen.` }; }
       // inzwischen abgebrochen? Dann bleibt es beim Abbruch, wenn nichts gesendet wurde
       patch(job.id, { ...res, finished: new Date().toISOString() });
+      // Verbrauch der eingelegten Kassette/Rolle schätzen (nur wenn das Etikett beim Drucker angekommen ist)
+      if (p.consumable && (res.status === 'uebergeben' || res.status === 'bestaetigt' || res.status === 'gestoert')) recordUsage(p.consumable, jobUsage(job.docs, job.copies));
     }
   } finally { running = false; }
 }

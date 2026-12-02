@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.128.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.129.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -754,3 +754,23 @@ Befunde (Ursachen) und Behebung:
 - Bekannt, unverändert: Fotos sind nicht Teil der Sicherung (steht in der Oberfläche).
 - Tests: `datensicherheit.test.tsx` (Speicher voll, beschädigter Eintrag, Protokoll, Sicherungsstände, Wiederherstellen, Fehlergrenze). Entwicklungs-Abhängigkeit `fake-indexeddb` nur für Tests.
 - Nur App-Dateien geändert → per Update-Paket einspielbar.
+
+## 0.129.0 – Audit Etappe B/C: Geräteprofile, Verbrauchsmaterial, Bildausgabe
+
+Geräte (`print/devices.ts`, je Angabe mit Quelle; Reiter „Material & Geräte“):
+- **Brother PT-E560BT** – direkt angesteuert (Raster über Windows-Spooler bzw. Bluetooth-COM). 180 dpi, 128 Punkte, max. 18 mm Druckbreite, TZe 3,5–24 mm, HSe 2:1; HSe 3:1 kann das Gerät laut Brother, in FacilityOS noch nicht freigegeben. Vollschnitt/Halbschnitt (Halbschnitt ungenutzt). USB-C, Bluetooth Classic (SPP).
+- **MakeID D50** – über Windows-Treiber „wewin D50“ (offiziell im MakeID-SDK auf GitHub; 300 dpi, 576 Punkte = 48 mm laut Treiberdatei) oder über den MakeID-Druckdienst (druckt über den Treiber). Keine dokumentierte Druckersprache → Druck als Grafik.
+- **MakeID EP71** – 300 dpi, 105,6 mm. Kein Windows-Treiber gefunden (SDK enthält nur D50, P31, P51, P71) → **nicht direkt ansteuerbar**: neue Ausgabe „Bilddatei (PNG) für die Hersteller-App“ oder PDF.
+- „Als Drucker einrichten“ legt ein passendes Profil an (Adapter, Gerät, Auflösung).
+
+Verbrauchsmaterial (`print/consumables.ts`): 101 belegte Einträge – 88 Brother (TZe laminiert in allen Farben, Flexible ID, extra stark klebend, Sicherheitsband TZe-SE4, fluoreszierend, matt, metallic silber, nicht laminiert; HSe 2:1), 8 MakeID D50 (PET, Nylon, Vinyl, PET silber; gestanzt und endlos), 5 MakeID EP71 (4 × 6, 4 × 4, 4 × 3, 3 × 2,25 Zoll; teils mit Warnkopf). Herkunft je Eintrag (Hersteller / nur Händler / eigenes Material). Breite aus dem Brother-Code (auch zweistellige Codes wie TZe-B31 und TZe-SE4). Nicht gefunden und darum nicht enthalten: transparente, Wickel- und Tiefkühletiketten für die MakeID-Geräte, Endlosmaterial für den EP71; Temperatur/Klebkraft nur wo genannt.
+- Bestand, Mindestbestand, Einkaufspreis je Material; Kosten je Etikett bzw. je Meter; unter Mindestbestand → „Auf den Einkaufszettel“ (vorhandener Einkaufszettel).
+- Eigenes Material anlegen (immer als „eigenes Material“, auch wenn die gespeicherten Daten etwas anderes behaupten).
+- Druckerprofil: „Gerät“ und „Kassette / Rolle aus der Liste“ (füllt Band bzw. Etikettenmaße und Auflösung; Handänderung löst die Verknüpfung).
+- Verbrauch: Nach jedem angekommenen Auftrag (übergeben/bestätigt/gestört) zählt FacilityOS Etiketten bzw. Etikettenlänge zur eingelegten Kassette. Restmenge ausdrücklich als Schätzung – Vorschub und Verschnitt sind nicht belegt und nicht eingerechnet. „Neue eingelegt“ setzt den Zähler zurück und nimmt eine aus dem Bestand.
+
+Fehlerbehebung:
+- **Bilddruck mit falscher Größe**: Druckpunkte je mm wurden gerundet (300 dpi → 12 statt 11,81) – Bilder für den MakeID-Dienst waren 1,6 % zu groß. Jetzt exakt dpi/25,4.
+- PNG-Dateien tragen die Auflösung im Block „pHYs“, damit Programme sie in Originalgröße öffnen.
+
+Tests: `druck-material.test.tsx` (Geräte, Codes→Breite, Kosten, Verbrauch, eigenes Material, Profil-Übernahme, Verbrauchszählung im Auftrag, PNG mit Auflösung, Oberfläche). Nur App-Dateien geändert → per Update-Paket einspielbar.

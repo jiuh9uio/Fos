@@ -4,7 +4,7 @@ import { createStore, useStore } from '../store/storage';
 import { qlLabel, qlModel } from './brotherQl';
 import { ptTape, tapesFor } from './ptouch';
 
-export type AdapterId = 'windows' | 'pdf' | 'zpl-tcp' | 'tspl-tcp' | 'zpl-win' | 'tspl-win' | 'zpl-serial' | 'tspl-serial' | 'makeid' | 'brother-tcp' | 'brother-win' | 'ptouch-win' | 'ptouch-serial';
+export type AdapterId = 'windows' | 'pdf' | 'png' | 'zpl-tcp' | 'tspl-tcp' | 'zpl-win' | 'tspl-win' | 'zpl-serial' | 'tspl-serial' | 'makeid' | 'brother-tcp' | 'brother-win' | 'ptouch-win' | 'ptouch-serial';
 export type DocKind = 'etikett' | 'dokument' | 'plan';
 export interface Media { w: number; h: number; continuous: boolean; gap: number; material: string; ribbon: string }
 export interface PrinterProfile {
@@ -17,9 +17,12 @@ export interface PrinterProfile {
   /** Brother P-touch: eingelegte Bandbreite in mm (TZe) */ ptTape: number;
   /** Druckauflösung in dpi (für ZPL/TSPL maßgeblich) */ dpi: number;
   /** eingelegtes Material – von Hand gepflegt, solange der Drucker es nicht selbst meldet */ media: Media;
+  /** Gerät aus der Geräteliste (devices.ts), falls bekannt */ device?: string;
+  /** eingelegte Kassette/Rolle aus der Materialliste (consumables.ts) – für Passung, Kosten und Restmenge */ consumable?: string;
 }
 export const ADAPTERS: { id: AdapterId; label: string; text: string; needs: ('deviceName' | 'host' | 'serial' | 'makeid' | 'brother' | 'ptouch')[]; native: boolean; verified: string }[] = [
   { id: 'windows', label: 'Windows-Druckertreiber', text: 'Jeder in Windows eingerichtete Drucker: A4/A3, Etikettendrucker, virtuelle Drucker. Druckt das Etikett als Grafik in Originalgröße.', needs: ['deviceName'], native: false, verified: 'Druckweg von Chromium/Windows; Bildschirmvorschau und PDF geprüft, an Hardware noch nicht.' },
+  { id: 'png', label: 'Bilddatei (PNG) für die Hersteller-App', text: 'Speichert jedes Etikett als PNG in Originalgröße bei der Druckauflösung des Profils (z. B. 300 dpi). Für Drucker ohne Windows-Treiber (z. B. MakeID EP71): Bild in der MakeID-App öffnen und dort drucken.', needs: [], native: false, verified: 'Bilderzeugung im Programm geprüft; Druck aus der Hersteller-App liegt außerhalb von FacilityOS.' },
   { id: 'pdf', label: 'PDF-Datei', text: 'Speichert das Etikett oder Dokument als PDF in Originalgröße.', needs: [], native: false, verified: 'Im Programm geprüft.' },
   { id: 'zpl-tcp', label: 'Zebra ZPL – Netzwerk (LAN/WLAN)', text: 'Sendet ZPL direkt an den Drucker (üblich Anschluss 9100) und fragt danach den Druckerstatus ab.', needs: ['host'], native: true, verified: 'Befehle laut ZPL-II-Handbuch; gegen nachgebauten Drucker geprüft, an Hardware noch nicht.' },
   { id: 'tspl-tcp', label: 'TSC TSPL – Netzwerk (LAN/WLAN)', text: 'Sendet TSPL direkt an den Drucker (üblich Anschluss 9100).', needs: ['host'], native: true, verified: 'Befehle laut TSPL-Handbuch; gegen nachgebauten Drucker geprüft, an Hardware noch nicht.' },
@@ -34,7 +37,7 @@ export const ADAPTERS: { id: AdapterId; label: string; text: string; needs: ('de
   { id: 'ptouch-serial', label: 'Brother P-touch (PT-E560BT, PT-E310BT) – Bluetooth (COM)', text: 'Gerät in Windows per Bluetooth koppeln; den dabei angelegten COM-Anschluss hier eintragen. Auf diesem Weg kann FacilityOS das eingelegte Band und Störungen abfragen.', needs: ['serial', 'ptouch'], native: true, verified: 'Wie oben; ob das Gerät sich als COM-Anschluss koppeln lässt, ist nicht geprüft.' },
 ];
 export const adapterOf = (id: AdapterId) => ADAPTERS.find((a) => a.id === id) ?? ADAPTERS[0];
-export const isRaw = (a: AdapterId) => a !== 'windows' && a !== 'pdf';
+export const isRaw = (a: AdapterId) => a !== 'windows' && a !== 'pdf' && a !== 'png';
 export const langOf = (a: AdapterId): 'zpl' | 'tspl' | null => (a.startsWith('zpl') ? 'zpl' : a.startsWith('tspl') ? 'tspl' : null);
 
 export interface PrinterDb { profiles: PrinterProfile[]; defaults: Partial<Record<DocKind, string>> }

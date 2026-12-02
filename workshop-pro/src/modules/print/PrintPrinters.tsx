@@ -9,6 +9,8 @@ import { fromLatin1, labelFromStatus, labelsFor, parseQlStatus, QL_DPI, QL_MODEL
 import { isTubeMedia, parsePtStatus, PT_MODELS, ptStatusRequest, tapesFor } from '../../print/ptouch';
 import { serialExchange } from '../../print/serialSend';
 import { parseHostStatus } from '../../print/zpl';
+import { applyConsumable, consumableOf, forDevice, useConsumables } from '../../print/consumables';
+import { deviceOf, DEVICES, type DeviceId } from '../../print/devices';
 import { Card, Field, Notice, NumInput } from '../../ui/components';
 
 interface WinPrinter { name: string; displayName?: string; isDefault?: boolean; status?: number | null; driver?: string; vendor?: string; adapter?: string }
@@ -27,8 +29,8 @@ export function testDoc(p: PrinterProfile): LabelDoc {
 }
 
 function ProfileForm({ initial, win, onDone }: { initial: PrinterProfile; win: WinPrinter[]; onDone: () => void }) {
-  const [p, setP] = useState(initial), [err, setErr] = useState('');
-  const a = adapterOf(p.adapter), up = (x: Partial<PrinterProfile>) => setP({ ...p, ...x }), media = (x: Partial<PrinterProfile['media']>) => setP({ ...p, media: { ...p.media, ...x } });
+  const [p, setP] = useState(initial), [err, setErr] = useState(''), cdb = useConsumables();
+  const a = adapterOf(p.adapter), up = (x: Partial<PrinterProfile>) => setP({ ...p, ...x }), media = (x: Partial<PrinterProfile['media']>) => setP({ ...p, consumable: undefined, media: { ...p.media, ...x } });
   const [roll, setRollMsg] = useState('');
   const setRoll = (id: string, base: PrinterProfile = p) => { const l = qlLabel(id); setP({ ...base, qlLabel: id, dpi: QL_DPI, media: l ? { ...base.media, w: l.w, h: l.h || base.media.h, continuous: l.h === 0, gap: 0 } : base.media }); };
   const readRoll = async () => {
@@ -69,20 +71,22 @@ function ProfileForm({ initial, win, onDone }: { initial: PrinterProfile; win: W
         </>}
         {a.needs.includes('ptouch') && <>
           <Field label="P-touch-Modell"><select aria-label="P-touch-Modell" value={PT_MODELS.includes(p.model as never) ? p.model : PT_MODELS[0]} onChange={(e) => up({ model: e.target.value, dpi: 180 })}>{PT_MODELS.map((m) => <option key={m} value={m}>{m}</option>)}</select></Field>
-          <Field label="Eingelegtes Band bzw. Schlauch" help="Breite steht auf der Kassette (TZe-Band oder HSe-Schrumpfschlauch)"><select aria-label="Eingelegtes Band" value={p.ptTape} onChange={(e) => { const mm = Number(e.target.value); setP({ ...p, ptTape: mm, dpi: 180, model: PT_MODELS.includes(p.model as never) ? p.model : PT_MODELS[0], media: { ...p.media, w: 60, h: mm, continuous: true, gap: 0 } }); }}>{tapesFor(PT_MODELS.includes(p.model as never) ? p.model : PT_MODELS[0]).map((t) => <option key={t.mm} value={t.mm}>{t.kind === 'hse' ? `HSe-${t.name}` : `TZe-Band ${t.name}`}</option>)}</select></Field>
+          <Field label="Eingelegtes Band bzw. Schlauch" help="Breite steht auf der Kassette (TZe-Band oder HSe-Schrumpfschlauch)"><select aria-label="Eingelegtes Band" value={p.ptTape} onChange={(e) => { const mm = Number(e.target.value); setP({ ...p, consumable: undefined, ptTape: mm, dpi: 180, model: PT_MODELS.includes(p.model as never) ? p.model : PT_MODELS[0], media: { ...p.media, w: 60, h: mm, continuous: true, gap: 0 } }); }}>{tapesFor(PT_MODELS.includes(p.model as never) ? p.model : PT_MODELS[0]).map((t) => <option key={t.mm} value={t.mm}>{t.kind === 'hse' ? `HSe-${t.name}` : `TZe-Band ${t.name}`}</option>)}</select></Field>
         </>}
         {a.needs.includes('makeid') && <Field label="Druckername laut MakeID-Dienst" help="Wird beim Übernehmen vom Dienst eingetragen"><input type="text" aria-label="Druckername laut MakeID-Dienst" value={p.deviceName} onChange={(e) => up({ deviceName: e.target.value })} /></Field>}
         {a.needs.includes('host') && <><Field label="Netzwerkadresse (IP)"><input type="text" inputMode="decimal" aria-label="Netzwerkadresse" placeholder="192.168.178.40" value={p.host} onChange={(e) => up({ host: e.target.value })} /></Field><Field label="Anschluss (Port)" help="Üblich: 9100"><NumInput ariaLabel="Port" value={p.port} onChange={(v) => up({ port: Math.round(v) })} /></Field></>}
         {a.needs.includes('serial') && <><Field label="COM-Anschluss" help="Steht in Windows unter Bluetooth › Weitere Einstellungen › COM-Anschlüsse (ausgehend)"><input type="text" aria-label="COM-Anschluss" placeholder="COM5" value={p.serial} onChange={(e) => up({ serial: e.target.value })} /></Field><Field label="Baudrate"><NumInput ariaLabel="Baudrate" value={p.baud} onChange={(v) => up({ baud: Math.round(v) })} /></Field></>}
-        {isRaw(p.adapter) && !a.needs.includes('brother') && !a.needs.includes('ptouch') && <Field label="Druckauflösung" help="Steht auf dem Typenschild oder im Datenblatt"><select aria-label="Druckauflösung" value={p.dpi} onChange={(e) => up({ dpi: Number(e.target.value) })}>{[...new Set([203, 300, 600, p.dpi])].sort((x, y) => x - y).map((d) => <option key={d} value={d}>{d} dpi</option>)}</select></Field>}
+        {(isRaw(p.adapter) || p.adapter === 'png') && !a.needs.includes('brother') && !a.needs.includes('ptouch') && <Field label="Druckauflösung" help="Steht auf dem Typenschild oder im Datenblatt"><select aria-label="Druckauflösung" value={p.dpi} onChange={(e) => up({ dpi: Number(e.target.value) })}>{[...new Set([203, 300, 600, p.dpi])].sort((x, y) => x - y).map((d) => <option key={d} value={d}>{d} dpi</option>)}</select></Field>}
         <Field label="Hersteller (Angabe)"><input type="text" aria-label="Hersteller" value={p.vendor} onChange={(e) => up({ vendor: e.target.value })} /></Field>
       </div>
       {p.adapter === 'ptouch-serial' && <p className="row-actions"><button type="button" className="btn small" data-read-tape disabled={!p.serial.trim()} onClick={() => void readTape()}><RefreshCw size={15} /> Band vom Gerät lesen</button>{roll && <span className="small" data-roll-msg>{roll}</span>}</p>}
       {p.adapter === 'brother-tcp' && <p className="row-actions"><button type="button" className="btn small" data-read-roll disabled={!qlModel(p.model) || !p.host.trim() || !printApi()?.ask} onClick={() => void readRoll()}><RefreshCw size={15} /> Rolle vom Drucker lesen</button>{roll && <span className="small" data-roll-msg>{roll}</span>}</p>}
       <p className="small muted">{a.text} <em>Prüfstand: {a.verified}</em></p>
       <h3 className="sub-h">Eingelegtes Material</h3>
-      <p className="small muted">Von Hand eintragen. Eine automatische Erkennung von Band oder Rolle (Chip, RFID) ist nur über Hersteller-Software möglich und hier nicht angebunden.</p>
+      <p className="small muted">Aus der Materialliste wählen oder von Hand eintragen. Eine automatische Erkennung von Band oder Rolle (Chip, RFID) ist nur über Hersteller-Software möglich und hier nicht angebunden.</p>
       <div className="form-grid">
+        <Field label="Gerät" help="Füllt Auflösung und passende Materialliste aus"><select aria-label="Gerät" value={p.device ?? ''} onChange={(e) => { const d = deviceOf(e.target.value); up({ device: e.target.value || undefined, ...(d ? { dpi: d.dpi } : {}) }); }}><option value="">anderes Gerät</option>{DEVICES.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></Field>
+        {p.device && <Field label="Kassette / Rolle aus der Liste"><select aria-label="Kassette" value={p.consumable ?? ''} onChange={(e) => { const c = consumableOf(e.target.value, cdb); if (c) setP({ ...p, ...applyConsumable(p, c, deviceOf(p.device)?.dpi) }); else up({ consumable: undefined }); }}><option value="">– von Hand –</option>{forDevice(p.device as DeviceId, cdb).filter((c) => !a.needs.includes('ptouch') || tapesFor(PT_MODELS.includes(p.model as never) ? p.model : PT_MODELS[0]).some((t) => Math.abs(t.mm - c.widthMm) < 0.01 && (t.kind === 'hse') === (c.kind === 'schlauch'))).map((c) => <option key={c.id} value={c.id}>{c.code} · {c.kind === 'etikett' ? `${String(c.widthMm).replace('.', ',')} × ${String(c.heightMm).replace('.', ',')} mm` : `${String(c.widthMm).replace('.', ',')} mm`} · {c.material}, {c.color}{c.verified === 'eigen' ? ' (eigenes)' : ''}</option>)}</select></Field>}
         <Field label="Breite"><NumInput ariaLabel="Etikettenbreite" unit="mm" value={p.media.w} onChange={(v) => media({ w: v })} /></Field>
         <Field label={p.media.continuous ? 'Übliche Abschnittlänge' : 'Höhe'}><NumInput ariaLabel="Etikettenhöhe" unit="mm" value={p.media.h} onChange={(v) => media({ h: v })} /></Field>
         <Field label="Art"><select aria-label="Materialart" value={p.media.continuous ? 'endlos' : 'gestanzt'} onChange={(e) => media({ continuous: e.target.value === 'endlos' })}><option value="gestanzt">Gestanzte Etiketten</option><option value="endlos">Endlosband</option></select></Field>

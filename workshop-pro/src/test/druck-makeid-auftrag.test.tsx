@@ -6,7 +6,7 @@ import { emptyProfile, printerStore, profileError } from '../print/printers';
 import { execute, jobStore, setRaster, type PrintApi, type PrintJob } from '../print/queue';
 import { toBlackWhite } from '../print/raster';
 
-const P = () => emptyProfile({ name: 'MakeID E1', adapter: 'makeid', deviceName: 'MakeID E1', hasDrive: '0', dpi: 203 });
+const P = (x = {}) => emptyProfile({ name: 'MakeID E1', adapter: 'makeid', deviceName: 'MakeID E1', hasDrive: '0', dpi: 203, ...x });
 const job = (n = 1): PrintJob => ({ id: 'j1', title: 't', profileId: 'x', printerName: 'x', docs: Array.from({ length: n }, () => ({ w: 62, h: 29, elements: [] })), copies: 3, status: 'laeuft', message: '', notes: [], created: '', finished: '' });
 beforeEach(() => { localStorage.clear(); printerStore.set(() => ({ profiles: [], defaults: {} })); jobStore.set(() => []); setRaster(async (_d, dots) => `data:image/png;base64,AAAA${dots}`); });
 afterEach(() => { cleanup(); setRaster(null); (window as unknown as { workshopDesktop?: unknown }).workshopDesktop = undefined; });
@@ -19,14 +19,19 @@ describe('MakeID – Auftrag und Oberfläche', () => {
     expect(px[19]).toBe(255);
   });
 
-  it('Auftrag: Etikett als Bild in Druckpunkten (8 je mm bei 203 dpi), genau eine Übergabe', async () => {
+  it('Auftrag: Etikett als Bild in Druckpunkten (exakt dpi/25,4), genau eine Übergabe', async () => {
     const makeid = vi.fn(async () => ({ state: 'uebergeben', done: 2, total: 2 }));
     const r = await execute(job(2), P(), { makeid } as unknown as PrintApi);
     expect(r.status).toBe('uebergeben');
     expect(makeid).toHaveBeenCalledTimes(1);
     const arg = (makeid.mock.calls[0] as unknown as [{ what: string; printer: string; hasDrive: string; copies: number; labels: { w: number; h: number; png: string }[] }])[0];
     expect(arg).toMatchObject({ what: 'print', printer: 'MakeID E1', hasDrive: '0', copies: 3 });
-    expect(arg.labels).toEqual([{ w: 496, h: 232, png: 'data:image/png;base64,AAAA8' }, { w: 496, h: 232, png: 'data:image/png;base64,AAAA8' }]);
+    expect(arg.labels.map((l) => [l.w, l.h])).toEqual([[496, 232], [496, 232]]);
+    // 300 dpi: exakt 11,81 Punkte/mm (früher gerundet 12 → 1,6 % zu groß)
+    const m3 = vi.fn(async () => ({ state: 'uebergeben', done: 1, total: 1 }));
+    await execute(job(1), P({ dpi: 300 }), { makeid: m3 } as unknown as PrintApi);
+    const a3 = (m3.mock.calls[0] as unknown as [{ labels: { w: number; h: number }[] }])[0];
+    expect([a3.labels[0].w, a3.labels[0].h]).toEqual([732, 343]);
   });
 
   it('Auftrag: Dienst aus → nichts gesendet; teilweise → gestört mit Zahl; Bildfehler → nichts gesendet', async () => {
