@@ -216,7 +216,7 @@ function installRedist() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'facilityos-vcredist-'));
   const exe = path.join(dir, makeid.REDIST.file), ps = path.join(dir, 'install.ps1');
   fs.copyFileSync(file, exe); fs.writeFileSync(ps, makeid.REDIST_PS, 'utf8');
-  return new Promise((resolve) => execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', ps, '-Installer', exe], { windowsHide: true, timeout: 15 * 60 * 1000 }, (err, out) => {
+  return new Promise((resolve) => execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', ps, '-Installer', exe], { windowsHide: true, timeout: 15 * 60 * 1000, env: (() => { const e = { ...process.env }; delete e.PSModulePath; return e; })() }, (err, out) => {
     try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* egal */ }
     const r = makeid.redistResult(String(out || ''));
     resolve(r.ok || !err ? r : { ok: false, error: r.error });

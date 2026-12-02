@@ -33,9 +33,11 @@ if (existsSync(target) && sha(readFileSync(target)) === MAKEID_SERVER.sha256) {
 const { REDIST } = createRequire(import.meta.url)('../electron/makeid-core.cjs');
 const redistTarget = join(root, 'vendor', 'makeid', REDIST.file);
 const { execFileSync } = await import('node:child_process');
+// Windows PowerShell 5.1 lädt ihr Sicherheitsmodul nicht, wenn PSModulePath auf PowerShell 7 zeigt (so auf GitHub-Build-Rechnern)
+const cleanEnv = () => { const e = { ...process.env }; delete e.PSModulePath; return e; };
 const signedByMicrosoft = (file) => {
   if (process.platform !== 'win32') return null; // nur unter Windows prüfbar – FacilityOS prüft beim Start erneut
-  const out = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `$s=Get-AuthenticodeSignature -LiteralPath '${file.replace(/'/g, "''")}'; Write-Output ($s.Status.ToString()+'|'+$s.SignerCertificate.Subject)`], { encoding: 'utf8' });
+  const out = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `$s=Get-AuthenticodeSignature -LiteralPath '${file.replace(/'/g, "''")}'; Write-Output ($s.Status.ToString()+'|'+$s.SignerCertificate.Subject)`], { encoding: 'utf8', env: cleanEnv() });
   return /^Valid\|.*O=Microsoft Corporation/m.test(out);
 };
 try {
