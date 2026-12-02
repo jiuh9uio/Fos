@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.133.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.134.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -826,3 +826,53 @@ Neu `print/validate.ts`, im Schnelldruck vor jedem Druck („Geprüft: …“ od
 - **Kontextdruck mit dem richtigen Datensatz**: Inventar – Wartungsetikett und Prüfkennzeichnung öffnen direkt mit Gerät und Aufgabe bzw. letzter dokumentierter Prüfung (ohne Prüfung: Hinweis statt Knopf). Verteiler – Etikett je Stromkreis.
 - **Inventar-QR vereinheitlicht**: Die Geräteseite druckte bisher einen eigenen Code (Web-Adresse bzw. Nummer und Name als Text), den die App beim Scannen nicht zuordnen konnte. Jetzt dieselbe dauerhafte Kennung wie überall; alte Web-Adressen werden beim Scannen weiter erkannt.
 - Nur App-Dateien geändert → per Update-Paket einspielbar.
+
+## 0.134.0 – Audit aller Fachbereiche (Elektro, Holz/Metall, Bau/Boden/SHK, Haus/Wissen, Betrieb/Fahrzeug)
+
+Fünf getrennte Prüfungen haben jede Rechnung mit Beispielen nachgerechnet; jeder Befund wurde vor der Änderung selbst nachvollzogen. Neuer Rauchtest: alle 46 Bereiche mit allen Reitern öffnen ohne Absturz.
+
+**Fahrzeug (kritisch)**
+- Codierung ändern: Code und Oberfläche behaupteten „nur lesen“ bzw. „die Tests ändern nichts“, der letzte Vorab-Test schreibt aber (unverändert) zurück. Texte richtiggestellt. Sicherheits- und Antriebssteuergeräte (Airbag/Rückhaltesysteme, Bremse/ABS/ESP, Lenkung, Motor, Getriebe, Fahrwerk, Assistenz) sind jetzt technisch gesperrt – nach gemeldetem Namen und Adresse (0x7E0/0x7E1, 0x712, 0x713, 0x715); auch die Schreibfunktionen selbst senden dorthin nichts. Lesen und Sichern bleiben.
+- Abgasuntersuchungs-Satz relativiert (Prüfbereitschaft nach dem Löschen).
+
+**Elektro**
+- Messprotokoll: Kachel, Zeilenmarkierung, Liste und Ausdruck bewerten jetzt gleich (vorher ignorierte die Kachel R_PE, Polarität, Prüftaste, Funktion).
+- TT-System mit RCD: Abschaltung über den RCD – Zs ≤ 50 V / IΔn statt LS-Bedingung (vorher fälschlich „n. i. O.“).
+- Verteiler: Warnung, wenn die Absicherung für den Querschnitt zu groß ist (In > Iz selbst bei günstigster Verlegeart, Tabellenwert Cu/PVC 30 °C).
+- Spannungsfall: Hinweis, wenn der betriebswarme Leiter (× 1,24) die Grenze überschreitet; Text zu κ = 56 korrigiert (kein „sichere Seite“); maximale Leitungslänge mit wählbarem κ (Kupfer/Aluminium).
+- Hausnetz: doppelte Begründung entfernt.
+
+**Betrieb**
+- Kalkulation: Netto und USt auf den Cent, Netto + USt = Brutto (vorher 1 Cent Abweichung möglich).
+- Lager: Löschen eines Artikels nahm die Materialkosten aus der Projekt-Nachkalkulation mit – Projektentnahmen bleiben jetzt mit Name und Preis von damals; beim Kürzen der Buchungshistorie (5000) bleiben Projektbuchungen; Zugang mit negativer Menge abgelehnt.
+- Einkauf: Paketzeilen nennen das Produkt („statt der Einzelstücke“); Bereichsauswahl bleibt bedienbar; „Abschließen“ leert nur den gewählten Bereich; Schnelleingabe erkennt „10er Dübel“, „6x60 Schrauben“, „4 mm Bohrer“ als Bezeichnung.
+- Projekt kopieren: Angebotsnummer und -datum leer, Status „Anfrage“, kein Auftragswert.
+- „Längste Wand“ ist jetzt wirklich die längere Seite; Stoppuhr bucht auf den Starttag; Startseite erinnert auch an nie erledigte Wartungen; Erfolgspunkte je Aufgabe nur einmal.
+
+**Bau, Boden, SHK**
+- Dielen/Laminat: neuer Mindest-Stoßversatz (Vorgabe 300 mm, laut Verlegeanleitung) – keine Kreuzfugen mehr; Reste gekürzter Anfangsdielen werden weiterverwendet.
+- Musterplaner: Zuschlag nur auf ganze Stücke (Zuschnitte waren schon einzeln gezählt); Reihenverbände verwerten Reste (z. B. Raum 4 × 3 m: 81 → rund 51 Dielen).
+- Fischgrät: Zuschlag nicht mehr doppelt.
+- Terrasse: Passstücke aus Resten, versetzte Stöße mit der richtigen Zahl Doppelbalken.
+- Zähler: Zählerüberlauf (99999 → 0) als eigene Option; rückdatierter Stand größer als ein späterer wird gesperrt.
+- Trockenbau: Rasterständer in der Türöffnung entfallen (kurze Ständer über dem Sturz), Schrauben entsprechend.
+- Heizlast: U-Wert 0 zulässig.
+- Befestigung/Unterkonstruktion: keine Eignungsaussage mehr („rechnerische Auslastung … kein Nachweis“), Produkte nur als Beispiele, Warnung für Hohlraum-/weiche Baustoffe.
+
+**Holz und Metall**
+- Leistenzuschnitt: 2000 Teile 24,8 s → 0,25 s (gleiche Teile gebündelt, gleiches Ergebnis).
+- Möbelbau: Bodenträger nach tatsächlicher Fachbodenzahl; Anzahl gleicher Korpusse geht in den Plattenzuschnitt.
+- Reststücke werden nicht mehr besäumt; „Gesägt – austragen“; Hinweis bei anderem Material.
+- Fingerzinken: näherliegende Teilung; Durchgangsloch d + 0,5 mm (Richtwert); Anzugsmoment-Hinweis (Edelstahl), Verweis aus Gewinde; Beispielprogramm im 32er-Raster.
+
+**Haus und Wissen**
+- „Als Projekt“ aus der Mängelliste verknüpft jetzt mit dem Raum.
+- Raum löschen räumt Verweise in Grundriss, Projekten, Einkauf und Plan auf.
+- Grundriss: letzte Ecke „ergibt sich“; überlappende Räume werden gemeldet; Wandfläche als „brutto“ bezeichnet.
+- Aufmaß: Hinweis, Ecke A so zu wählen, dass alle Ecken sichtbar sind; Rechtwinkligkeit als Faustwert gekennzeichnet.
+- Tapete: nur Türen abziehen (über/unter Fenstern werden Bahnen gebraucht).
+- Anleitungen: Brand-/Rauchschutztüren nicht kürzen, Türen mit Schließer nur nach Herstellerangabe.
+- Hausmeister-Plan: Rückgängig nach einer Pause holt die Pausentermine nicht zurück. Rundgang setzt beim richtigen Raum fort.
+
+**Bewusst offen (Erweiterungen, keine Fehler)**: Lagerreservierung über mehrere Projekte, Kantenbild je Teil, Riso-Grenzwert je Stromkreis (SELV), IT-System im Protokoll, Rechnungen mit Nummernkreis, Türen/Fenster je Wand im Grundriss, Dachschrägen.
+Nur App-Dateien geändert → per Update-Paket einspielbar.

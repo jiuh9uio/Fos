@@ -1,4 +1,4 @@
-# FacilityOS – Audit- und Entwicklungsbericht (0.128.0 bis 0.133.0)
+# FacilityOS – Audit- und Entwicklungsbericht (0.128.0 bis 0.134.0)
 
 Stand: 02.12.2026. Alle Änderungen sind additiv. Es wurden keine bestehenden Funktionen entfernt, und Nutzerdaten bleiben erhalten. Jede Etappe wurde als eigenes Update-Paket und GitHub-Release ausgeliefert.
 
@@ -136,3 +136,12 @@ Es gibt keine simulierte Rückmeldung. Wo das Gerät nichts meldet (USB-Spooler,
 - Der Abgleich zwischen Geräten (z. B. Handy als Scanner mit denselben Daten) ist nicht umgesetzt. Bisher geht das über die Sicherungsdatei.
 - Für Brother gibt es seit 27.08.2026 eine eigene Raster Command Reference zum PT-E560BT. Ihr Inhalt wurde noch nicht eingesehen, weil die Brother-Seiten aus der Arbeitsumgebung nicht erreichbar sind. Sobald sie vorliegt, die Druckbereiche gegenprüfen und HSe 3:1 freigeben.
 - Ob der P71-Treiber den EP71 bedient, ist offen. Anfrage beim Hersteller: soft_developer@makeid.com.
+
+
+## 9. Nachtrag 0.134.0 – Prüfung aller Fachbereiche
+
+Im ersten Durchgang waren nur Datenschicht und Druck geprüft. In 0.134.0 kamen alle Fachbereiche dazu: Elektro, Holz/Metall, Bau/Boden/SHK, Haus/Wissen und Betrieb/Fahrzeug, rund 16.000 Zeilen Rechenlogik.
+
+- Gefunden und behoben: 1 kritischer Fehler (Fahrzeugcodierung), dazu mehrere hoch und mittel eingestufte. Die Einzelheiten stehen in docs/ERWEITERUNG.md unter 0.134.0.
+- Rauchtest: Alle 46 Bereiche und ihre Reiter öffnen ohne Absturz.
+- Tests: 139 Testdateien mit 1203 Tests, alle bestanden.

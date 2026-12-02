@@ -129,6 +129,7 @@ export const TORQUE_CALCS: CalcDef[] = [
         notes: [
           'Gilt für Stahlschrauben mit Regelgewinde in metallischen Bauteilen. Die Reibungszahl ist die größte Unsicherheit: ±0,02 ändern das Moment bereits deutlich (siehe dritter Wert).',
           'Vorgaben des Herstellers oder der Konstruktion haben immer Vorrang. Nicht anwenden für Holz, Kunststoff, Sanitärverschraubungen, Radschrauben oder sicherheitsrelevante Verbindungen ohne Herstellerangabe.',
+          'Edelstahl (A2/A4): Die Reibungszahl ist meist deutlich höher als bei verzinktem Stahl, und es neigt zum Fressen – Reibungszahl laut Hersteller/Schmierstoff eintragen. Die Festigkeitsklassen 70/80 gelten nur bis zu einer begrenzten Gewindegröße (Herstellerangabe).',
         ],
       };
     },

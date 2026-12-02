@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEven
 import { Link, useSearchParams } from 'react-router-dom';
 import { Box, Copy, FolderPlus, Maximize2, MousePointer2, PenLine, Plus, Printer, Square, Trash2, Undo2, ZoomIn, ZoomOut } from 'lucide-react';
 import { centroid, checkRoom, closingWall, interiorAngles, nextPoint, rectRoom, roomArea, roomPerimeter, setCornerAngle, setWallLength, sketchBounds, snapPoint, wallsOf, type SketchRoom } from '../calc/sketch';
+import { planGeometry } from '../calc/floorplan';
 import type { Pt } from '../calc/flooring';
 import { uid } from '../core/num';
 import { useFloors } from '../store/floors';
@@ -204,6 +205,8 @@ export default function SketchPage() {
   const floorRooms = hotel.filter((h) => h.area === floor.name);
   const linked = (r: SketchRoom) => hotel.find((h) => h.id === r.roomId);
   const total = rooms.reduce((s, r) => s + roomArea(r.pts), 0);
+  // überlappende Räume sind ein Zeichenfehler – die Vereinigungsfläche zeigt, wie viel doppelt gezählt wäre
+  const overlap = (() => { if (rooms.length < 2) return 0; try { const b = sketchBounds(rooms)!; const u = planGeometry({ rooms: rooms.map((r) => ({ id: r.id, name: r.name, x: 0, y: 0, w: Math.round(b.x1 - b.x0), h: Math.round(b.y1 - b.y0), pts: r.pts.map((p) => ({ x: Math.round(p.x - b.x0), y: Math.round(p.y - b.y0) })) })), cutouts: [] }, 0).area; return Math.max(0, total - u); } catch { return 0; } })();
 
   return (
     <div className="sketch-page">
@@ -226,6 +229,7 @@ export default function SketchPage() {
           : <Canvas rooms={rooms} selId={selId} onSelect={setSelId} draft={draft} drawing={drawing} onAddPoint={addPoint} view={view} setView={setView}
           onBeginEdit={() => setHist((h) => [...h.slice(-29), rooms])}
           onMoveCorner={(id, i, p) => setFloorRooms(floor.id, rooms.map((r) => (r.id === id ? { ...r, pts: r.pts.map((q, k) => (k === i ? p : q)) } : r)))} />}
+        {overlap > 1e4 && <Notice kind="warn"><span data-sketch-overlap>Räume überschneiden sich um {m2(overlap)} – diese Fläche wäre doppelt gezählt. Ecken der betroffenen Räume prüfen.</span></Notice>}
         <p className="small muted">{rooms.length} {rooms.length === 1 ? 'Raum' : 'Räume'} · zusammen {m2(total)} · Mausrad = zoomen, Fläche ziehen = verschieben, ausgewählten Raum an den Ecken ziehen.</p>
         {msg && <Notice kind="error">{msg}</Notice>}
       </Card>
@@ -292,7 +296,7 @@ export default function SketchPage() {
             <div className="stats sk-stats">
               <span><b>{m2(roomArea(sel.pts))}</b> Fläche</span>
               <span><b>{m(roomPerimeter(sel.pts))}</b> Umfang</span>
-              <span><b>{((roomPerimeter(sel.pts) * sel.height) / 1e6).toLocaleString('de-DE', { maximumFractionDigits: 1 })} m²</b> Wände (ohne Öffnungen)</span>
+              <span><b>{((roomPerimeter(sel.pts) * sel.height) / 1e6).toLocaleString('de-DE', { maximumFractionDigits: 1 })} m²</b> Wände brutto (Türen und Fenster nicht abgezogen)</span>
             </div>
             {checkRoom(sel.pts).map((e) => <Notice key={e} kind="warn">{e}</Notice>)}
             <div className="table-wrap">
@@ -305,7 +309,7 @@ export default function SketchPage() {
                       <tr key={i} data-wall={i}>
                         <td>{corner(i)}–{corner(j)}</td>
                         <td><CommitNum length ariaLabel={`Länge Wand ${corner(i)}–${corner(j)}`} value={Math.round(w.length)} onCommit={(v) => { if (v > 0) safe(() => patchRoom(sel.id, { pts: setWallLength(sel.pts, i, v) })); }} /></td>
-                        <td>{j === 0 ? <span className="muted small">{ang.toLocaleString('de-DE')}° (ergibt sich)</span> : <CommitNum unit="°" ariaLabel={`Winkel an Ecke ${corner(j)}`} value={ang} onCommit={(v) => { if (v > 0 && v < 360) safe(() => patchRoom(sel.id, { pts: setCornerAngle(sel.pts, j, v) })); }} />}</td>
+                        <td>{j === 0 || j === n - 1 ? <span className="muted small">{ang.toLocaleString('de-DE')}° (ergibt sich)</span> : <CommitNum unit="°" ariaLabel={`Winkel an Ecke ${corner(j)}`} value={ang} onCommit={(v) => { if (v > 0 && v < 360) safe(() => patchRoom(sel.id, { pts: setCornerAngle(sel.pts, j, v) })); }} />}</td>
                       </tr>
                     );
                   })}

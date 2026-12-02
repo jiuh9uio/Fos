@@ -193,8 +193,10 @@ interface PackedSheet {
 /** Belegt eine einzelne Platte mit möglichst vielen der übergebenen Teile (Reihenfolge = Priorität). */
 function packSheet(stock: StockSpec, items: Item[], opt: PanelOptions, s: Strategy): PackedSheet {
   const k = opt.kerf;
+  // Reststücke haben bereits gesägte Kanten – nicht noch einmal besäumen
+  const trim = stock.remnant ? 0 : opt.trim;
   const free: Rect[] = [
-    { x: opt.trim, y: opt.trim, w: stock.length - 2 * opt.trim, h: stock.width - 2 * opt.trim },
+    { x: trim, y: trim, w: stock.length - 2 * trim, h: stock.width - 2 * trim },
   ];
   const placements: Placement[] = [];
   const cuts: Cut[] = [];

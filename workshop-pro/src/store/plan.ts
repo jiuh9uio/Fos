@@ -31,6 +31,7 @@ export interface PlanTask {
   /** geschätzte Dauer in Minuten */
   minutes?: number;
   paused: boolean;
+  /** beim Fortsetzen nach einer Pause übersprungen bis einschließlich (Rückgängig geht nie davor zurück) */ resumedThrough?: string;
   /** alle Termine bis einschließlich dieses Tages sind erledigt/übersprungen */
   doneThrough?: string;
   history: PlanEntry[];
@@ -68,7 +69,7 @@ export function normalizePlan(raw: unknown): PlanTask[] {
       return {
         id: t.id, title: t.title.trim(), rule: normalizeRule(t.rule, start), start,
         roomId: str(t.roomId), guideId: str(t.guideId), note: typeof t.note === 'string' ? t.note : '', minutes,
-        paused: t.paused === true, doneThrough: isDate(t.doneThrough) ? t.doneThrough : undefined,
+        paused: t.paused === true, doneThrough: isDate(t.doneThrough) ? t.doneThrough : undefined, resumedThrough: isDate(t.resumedThrough) ? t.resumedThrough : undefined,
         history: Array.isArray(t.history) ? t.history.map(normEntry).filter((e): e is PlanEntry => e !== null) : [],
         templateId: str(t.templateId), createdAt: typeof t.createdAt === 'string' ? t.createdAt : new Date().toISOString(),
       };
@@ -113,7 +114,7 @@ export function updatePlanTask(id: string, p: PlanInput, today = todayStr()) {
 export const removePlanTask = (id: string) => planStore.set((all) => all.filter((t) => t.id !== id));
 export const setPlanPaused = (id: string, paused: boolean, today = todayStr()) =>
   // beim Fortsetzen keine Termine aus der Pause nachholen
-  planStore.set((all) => all.map((t) => (t.id === id ? { ...t, paused, doneThrough: !paused && t.paused && nextDue(t) < today ? addDays(today, -1) : t.doneThrough } : t)));
+  planStore.set((all) => all.map((t) => { if (t.id !== id) return t; const skip = !paused && t.paused && nextDue(t) < today; return { ...t, paused, doneThrough: skip ? addDays(today, -1) : t.doneThrough, resumedThrough: skip ? addDays(today, -1) : t.resumedThrough }; }));
 
 function mark(id: string, kind: PlanEntry['kind'], today: string, note?: string): PlanTask | undefined {
   let out: PlanTask | undefined;
@@ -135,7 +136,10 @@ export function undoPlanEntry(id: string) {
   planStore.set((all) => all.map((t) => {
     if (t.id !== id || !t.history.length) return t;
     const last = t.history[t.history.length - 1];
-    return { ...t, doneThrough: last.prev, history: t.history.slice(0, -1) };
+    // nie vor einen beim Fortsetzen übersprungenen Zeitraum zurück – sonst stünden die Pausen-Termine als überfällig da
+    const floor = t.resumedThrough;
+    const prev = floor && (!last.prev || last.prev < floor) ? floor : last.prev;
+    return { ...t, doneThrough: prev, history: t.history.slice(0, -1) };
   }));
 }
 

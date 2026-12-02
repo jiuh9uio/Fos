@@ -190,7 +190,7 @@ export const ROOM_WORKS: { id: RoomWork; label: string; text: string; area: bool
   { id: 'boden', label: 'Boden verlegen', text: 'Laminat, Vinyl, Parkett, Fliesen', area: true, uses: (f) => `${round(f.floor)} m² Boden` },
   { id: 'waende', label: 'Wände streichen', text: 'Wandfläche ohne Türen und Fenster', area: true, uses: (f) => `${round(f.wall)} m² Wand` },
   { id: 'decke', label: 'Decke streichen', text: 'Deckenfläche', area: true, uses: (f) => `${round(f.ceiling)} m² Decke` },
-  { id: 'tapete', label: 'Wände tapezieren', text: 'Bahnen und Rollen', area: true, uses: (f) => `${round(Math.max(f.perimeter - f.openingWidth, 0))} m Wandlänge` },
+  { id: 'tapete', label: 'Wände tapezieren', text: 'Bahnen und Rollen', area: true, uses: (f) => `${round(Math.max(f.perimeter - f.doorWidth, 0))} m Wandlänge (ohne Türen)` },
   { id: 'wandfliesen', label: 'Wandfliesen', text: 'z. B. im Bad – Fliesen und Kleber', area: true, uses: (f) => `${round(f.wall)} m² Wand` },
   { id: 'sockel', label: 'Sockelleisten / -fliesen', text: 'Umfang ohne Türen', area: true, uses: (f) => `${round(f.perimeter - f.doorWidth)} m Sockel` },
   { id: 'verkleiden', label: 'Wand verkleiden (Paneele)', text: 'Unterkonstruktion und Paneele', area: true, uses: (f) => `${round(Math.max(f.length, f.width))} m längste Wand` },
@@ -262,7 +262,7 @@ function rawSteps(c: WizardChoice): GuidedStep[] {
         boden: { title: 'Boden planen', hint: 'Belag wählen und Verlegung ausprobieren – der Grundriss ist schon übernommen.', path: '/boden', action: 'boden' },
         waende: { title: 'Wandfarbe berechnen', hint: 'Wandfläche ist eingetragen – Ergiebigkeit vom Eimer übernehmen.', path: '/bau', action: 'waende' },
         decke: { title: 'Deckenfarbe berechnen', hint: 'Deckenfläche ist eingetragen.', path: '/bau', action: 'decke' },
-        tapete: { title: 'Tapete berechnen', hint: 'Wandlänge ohne Türen und Fenster und Raumhöhe sind eingetragen – Rollenmaß vom Etikett.', path: '/bau', action: 'tapete' },
+        tapete: { title: 'Tapete berechnen', hint: 'Wandlänge ohne Türen und Raumhöhe sind eingetragen (über und unter Fenstern wird auch tapeziert) – Rollenmaß vom Etikett.', path: '/bau', action: 'tapete' },
         sockel: { title: 'Sockelfliesen berechnen', hint: 'Umfang und Türbreiten sind eingetragen.', path: '/bau', action: 'sockel' },
         verkleiden: { title: 'Wandverkleidung berechnen', hint: 'Längste Wand und Raumhöhe sind eingetragen – Fläche, Türen und Latten-Abstand anpassen.', path: '/unterkonstruktion', action: 'verkleiden' },
         abhaengen: { title: 'Abgehängte Decke planen', hint: 'Raummaße sind als Decke im Trockenbau eingetragen.', path: '/trockenbau', action: 'abhaengen' },
@@ -481,7 +481,8 @@ export function draftsFor(action: StepAction, room: RoomSpec | undefined, read: 
     case 'boden': return [['boden-planer', { ...((read('boden-planer') as Draft) ?? {}), plan: room.plan, offsetX: 0, offsetY: 0 }], ['boden', { ...((read('boden') as Draft) ?? {}), tab: 'planer' }]];
     case 'waende': return [['bau', collectionDraft(read('bau'), 'farbe', { a: r2(f.wall) })]];
     case 'decke': return [['bau', collectionDraft(read('bau'), 'farbe', { a: r2(f.ceiling) })]];
-    case 'tapete': return [['bau', collectionDraft(read('bau'), 'tapete', { u: r2(Math.max(f.perimeter - f.openingWidth, 0.01)), h: r2(room.height / 1000) })]];
+    // Tapete: nur Türen abziehen – über und unter Fenstern werden trotzdem Bahnen geklebt
+    case 'tapete': return [['bau', collectionDraft(read('bau'), 'tapete', { u: r2(Math.max(f.perimeter - f.doorWidth, 0.01)), h: r2(room.height / 1000) })]];
     case 'sockel': return [['bau', collectionDraft(read('bau'), 'sockel', { u: r2(f.perimeter), t: r2(f.doorWidth) })]];
     case 'abhaengen': {
       const prev = (read('trockenbau') as Draft) ?? {};

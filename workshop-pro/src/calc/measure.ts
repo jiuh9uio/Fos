@@ -62,7 +62,7 @@ export function figures(m: Measurement): Figures {
 export function skewHint(f: Figures): { level: 'ok' | 'warn'; text: string } | null {
   if (f.skew === null || f.diagonal === null) return null;
   const limit = Math.max(5, (f.diagonal / 1000) * 5);
-  return f.skew <= limit ? { level: 'ok', text: `Diagonalen unterscheiden sich um ${Math.round(f.skew)} mm – der Boden ist praktisch rechtwinklig.` }
+  return f.skew <= limit ? { level: 'ok', text: `Diagonalen unterscheiden sich um ${Math.round(f.skew)} mm – der Boden ist praktisch rechtwinklig (Faustwert: bis 5 mm je Meter Diagonale).` }
     : { level: 'warn', text: `Diagonalen unterscheiden sich um ${Math.round(f.skew)} mm – der Boden ist nicht rechtwinklig. Für Fliesen und Dielen besser „Genaue Form mit Winkeln“ messen.` };
 }
 
@@ -124,7 +124,7 @@ export function transferDrafts(m: Measurement, targetId: string, read: (moduleId
     }
     if (targetId === 'wandfarbe') return [['bau', collectionDraft(read('bau'), 'farbe', { a: r2(f.net) })]];
     if (targetId === 'wandfliesen') return [['bau', collectionDraft(read('bau'), 'fliesen', { a: r2(f.net) })]];
-    return [['bau', collectionDraft(read('bau'), 'tapete', { u: r2(Math.max(m.a - m.openings.reduce((s, o) => s + o.w * o.count, 0), 10) / 1000), h: r2(m.b / 1000) })]];
+    return [['bau', collectionDraft(read('bau'), 'tapete', { u: r2(Math.max(m.a - m.openings.filter((o) => o.kind === 'tuer').reduce((s, o) => s + o.w * o.count, 0), 10) / 1000), h: r2(m.b / 1000) })]];
   }
   const room = spec(m);
   if (targetId === 'terrasse') { const prev = (read('boden') as Draft) ?? {}; return [['boden', { ...prev, tab: 'terrasse', deck: { ...((prev.deck as Draft) ?? {}), length: Math.round(m.a), width: Math.round(m.b) } }]]; }

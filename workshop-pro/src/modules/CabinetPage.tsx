@@ -81,15 +81,19 @@ export default function CabinetPage() {
 }
 
 /** Plattenzuschnitt-Stand aus den Korpusteilen (Korpus bzw. nur Rückwände); Säge- und Platteneinstellungen bleiben. */
-export function cabinetPanelDraft(s: CabinetState, r: CabinetResult, back: boolean, current: PanelState): PanelState {
+export function cabinetPanelDraft(s: CabinetState, r: CabinetResult, back: boolean, current: PanelState, count = shopCount()): PanelState {
   const list = r.parts.filter((p) => (p.key === 'rueckwand') === back);
+  const n = Number.isInteger(count) && count > 0 ? count : 1;
   return {
     ...PANEL_DEFAULTS, ...current,
     material: back ? s.backMaterial : s.material,
     thickness: back ? s.backThickness : s.thickness,
-    parts: list.map((p, k) => ({ id: `k${k}-${p.key}`, name: p.name, length: p.cutLength, width: p.cutWidth, qty: p.qty, grain: p.grain })),
+    // Anzahl gleicher Korpusse (Einkaufsliste) gilt auch für den Zuschnitt – sonst passen Plattenzahl und Teile nicht zusammen
+    parts: list.map((p, k) => ({ id: `k${k}-${p.key}`, name: p.name, length: p.cutLength, width: p.cutWidth, qty: p.qty * n, grain: p.grain })),
   };
 }
+/** Anzahl gleicher Korpusse aus der Einkaufsliste des Möbelbaus */
+const shopCount = () => readDraft<{ qty?: number } | null>('moebelbau-einkauf', null)?.qty ?? 1;
 /** Fehlertext für Maße eines neuen Möbelstücks (null = rechnet). */
 export function cabinetError(m: { width: number; height: number; depth: number; thickness: number; shelves: number; doors: number }): string | null {
   try { cabinet({ ...DEFAULTS, ...m }); return null; } catch (e) { return e instanceof CalcError ? e.message : 'Die Maße ergeben kein Möbel.'; }
@@ -107,6 +111,7 @@ function CorpusTab() {
   const { lengthUnit: lu } = useSettings();
   const navigate = useNavigate();
   const { state: s, patch } = useModuleState<CabinetState>(CABINET_MODULE, DEFAULTS);
+  const shopQty = useModuleState<{ qty: number }>('moebelbau-einkauf', { qty: 1 }).state.qty;
   const [niche, setNiche] = useState(false);
   const [sent, setSent] = useState<string | null>(null);
   let r: CabinetResult | null = null;
@@ -120,7 +125,7 @@ function CorpusTab() {
 
   // Zuschnitt läuft mit: ist er an den Korpus gekoppelt (Projekt-Assistent oder „an Zuschnitt übergeben“), folgt er jeder Änderung
   const sync = readDraft<boolean>(SYNC_KEY, false);
-  const sig = r ? JSON.stringify([r.parts.map((p) => [p.key, p.cutLength, p.cutWidth, p.qty]), s.material, s.thickness]) : '';
+  const sig = r ? JSON.stringify([r.parts.map((p) => [p.key, p.cutLength, p.cutWidth, p.qty]), s.material, s.thickness, shopQty]) : '';
   useEffect(() => {
     if (!r || !sync) return;
     const t = window.setTimeout(() => { writeDraft(PANEL_MODULE, cabinetPanelDraft(s, r!, false, readDraft<PanelState | null>(PANEL_MODULE, null) ?? PANEL_DEFAULTS)); }, 300);

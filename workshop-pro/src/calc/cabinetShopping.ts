@@ -62,7 +62,9 @@ export function cabinetShopping(i: CabinetInput, r: CabinetResult, o: CabinetSho
   }
   const hasPlinth = r.parts.some((p) => p.key === 'sockel');
   add('verbinder', 'Beschläge', 'Korpusverbinder für die Eckverbindungen', (4 + (hasPlinth ? 2 : 0)) * o.connectorsPerJoint * o.qty, 'Stück', `${4 + (hasPlinth ? 2 : 0)} Verbindungen je Korpus (Seiten an Ober-/Unterboden${hasPlinth ? ', Sockelblende' : ''}) × ${o.connectorsPerJoint} – Art frei wählbar (Dübel, Exzenter, Schrauben)`);
-  add('bodentraeger', 'Beschläge', 'Bodenträger', i.shelves * 4 * o.qty, 'Stück', 'vier je Fachboden');
+  // tatsächliche Fachböden (bei einzeln gesetzten Positionen nicht unbedingt i.shelves)
+  const shelfCount = r.parts.find((p) => p.key === 'fachboden')?.qty ?? 0;
+  add('bodentraeger', 'Beschläge', 'Bodenträger', shelfCount * 4 * o.qty, 'Stück', 'vier je Fachboden');
   if (i.doors > 0) {
     const door = r.parts.find((p) => p.key === 'tuer');
     const suggested = door ? suggestedHinges(door.length) : 2;

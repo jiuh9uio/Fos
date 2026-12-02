@@ -39,7 +39,7 @@ export function woodScrew(i: WoodScrewInput): WoodScrewResult {
   }
   if (t1 < 2 * d) warnings.push('Das Anbauteil ist sehr dünn im Verhältnis zur Schraube – Kopf kann durchziehen; Unterlegscheibe oder kleinere Schraube erwägen.');
   return {
-    pilot: half(d * (i.hardwood ? 0.7 : 0.6)), clearance: d, minEmbed, targetEmbed, maxLength,
+    pilot: half(d * (i.hardwood ? 0.7 : 0.6)), clearance: half(d + 0.5), minEmbed, targetEmbed, maxLength,
     suggestedLength: suggested, embed: suggested === null ? 0 : suggested - t1,
     spacingAlong: 5 * d, spacingAcross: 4 * d, endDistance: 12 * d, edgeDistance: 4 * d, warnings,
   };

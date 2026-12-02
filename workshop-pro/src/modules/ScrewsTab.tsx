@@ -40,7 +40,7 @@ export function ScrewsTab() {
             <div className="stats">
               <Stat primary label="Schraubenlänge" value={r.suggestedLength ? `${r.suggestedLength} mm` : '–'} sub={r.suggestedLength ? `Einschraubtiefe ${mm(r.embed)}` : 'keine passende Länge'} />
               <Stat primary label="Vorbohren im Grundholz" value={mm(r.pilot)} sub={`ca. ${s.hardwood ? '0,7' : '0,6'} · d`} />
-              <Stat label="Durchgangsloch im Anbauteil" value={mm(r.clearance)} sub="= d, Schraube gleitet" />
+              <Stat label="Durchgangsloch im Anbauteil" value={mm(r.clearance)} sub="≈ d + 0,5 mm (Richtwert): Gewinde greift nicht, die Schraube zieht die Teile zusammen" />
               <Stat label="Einschraubtiefe Ziel / mindestens" value={`${fmt(r.targetEmbed, 0)} / ${fmt(r.minEmbed, 0)} mm`} />
               <Stat label="Abstand untereinander" value={`${fmt(r.spacingAlong, 0)} / ${fmt(r.spacingAcross, 0)} mm`} sub="in Faserrichtung / quer" />
               <Stat label="Abstand Hirnholz / Rand" value={`${fmt(r.endDistance, 0)} / ${fmt(r.edgeDistance, 0)} mm`} />

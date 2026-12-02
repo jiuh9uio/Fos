@@ -96,7 +96,7 @@ function ThreadTabView() {
             <Notice>
               Nennmaße des Grundprofils ohne Toleranzen. Toleranzen (üblich 6H für Muttergewinde, 6g für Bolzengewinde) sind in ISO 965-1 festgelegt und hier nicht hinterlegt.
               Sacklöcher: Kernloch um den Anschnitt des Gewindebohrers und eine Sicherheitszugabe tiefer bohren – Angabe des Werkzeugherstellers verwenden.
-              Schnittwerte für das Gewindeschneiden und Anzugsmomente sind bewusst nicht hinterlegt (stark werkzeug-, werkstoff- und reibwertabhängig).
+              Schnittwerte für das Gewindeschneiden sind bewusst nicht hinterlegt (stark werkzeug- und werkstoffabhängig). Anzugsmomente rechnet „Metall & Mechanik“ › Anzugsmoment aus Festigkeitsklasse und Reibungszahl – Herstellerangaben haben Vorrang.
             </Notice>
             <Steps
               formula={['H = √3 / 2 · P', 'd2 = d − 0,75 · H', 'D1 = d − 1,25 · H', 'd3 = d − 17/12 · H', 'As = π / 4 · ((d2 + d3) / 2)²', 'Kernloch ≈ d − P', 'Überdeckung = (d − dK) / (d − D1) · 100 %']}

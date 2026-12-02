@@ -25,7 +25,7 @@ const DEFAULTS: ProgState = {
   part: { length: 720, width: 560, thickness: 19 },
   ops: [
     { id: 'o1', type: 'lochreihe', axis: 'x', x: 48, y: 37, spacing: 32, count: 20, d: 5, depth: 13 },
-    { id: 'o2', type: 'lochreihe', axis: 'x', x: 48, y: 523, spacing: 32, count: 20, d: 5, depth: 13 },
+    { id: 'o2', type: 'lochreihe', axis: 'x', x: 48, y: 517, spacing: 32, count: 20, d: 5, depth: 13 },
     { id: 'o3', type: 'nut', axis: 'x', pos: 540, width: 8, depth: 8, from: 0, to: 0 },
     { id: 'o4', type: 'bohrung', x: 360, y: 280, d: 8, depth: 0 },
   ],

@@ -10,7 +10,7 @@ import { reward } from '../ui/reward';
 
 export const ROUND_MODULE = 'rundgang';
 const KEY = 'wp.draft.rundgang';
-interface RoundState { area: string; index: number; running: boolean; results: Record<string, 'ok' | 'mangel'>; startedAt: string }
+interface RoundState { area: string; index: number; running: boolean; results: Record<string, 'ok' | 'mangel'>; startedAt: string; /** aktueller Raum (Kennung) – robust gegen Änderungen der Raumliste */ current?: string }
 const EMPTY: RoundState = { area: 'alle', index: 0, running: false, results: {}, startedAt: '' };
 const GROUPS = [...new Set(DEFECTS.map((d) => d.group))];
 
@@ -34,8 +34,12 @@ export default function RundgangPage() {
     );
   }
 
-  const done = st.running && st.index >= order.length;
-  const room = st.running && !done ? order[st.index] : undefined;
+  // Fortsetzen nach Änderungen an den Räumen: der gespeicherte Platz kann sich verschoben haben – dann beim ersten Raum ohne Ergebnis weitermachen
+  const firstOpen = order.findIndex((r) => !st.results[r.id]);
+  const byId = st.current ? order.findIndex((r) => r.id === st.current) : -1;
+  const at = byId >= 0 ? byId : st.current === '' ? order.length : firstOpen === -1 ? order.length : firstOpen;
+  const done = st.running && at >= order.length;
+  const room = st.running && !done ? order[at] : undefined;
 
   if (!st.running || done) {
     const ok = Object.values(st.results).filter((r) => r === 'ok').length, bad = Object.values(st.results).filter((r) => r === 'mangel').length;
@@ -61,10 +65,10 @@ export default function RundgangPage() {
               </div>
             </div>
             <p className="muted small">Reihenfolge nach Bereich und Zimmernummer. Der Fortschritt bleibt gespeichert – du kannst jederzeit unterbrechen.</p>
-            <button className="btn primary big-btn" onClick={() => { save({ running: true, index: st.index < order.length ? st.index : 0, startedAt: st.index > 0 ? st.startedAt : new Date().toISOString() }); reward('tick'); }}>
-              <Footprints size={22} /> {st.index > 0 && st.index < order.length ? `Weiter bei ${order[st.index].name}` : 'Rundgang starten'}
+            <button className="btn primary big-btn" onClick={() => { const fresh = firstOpen === -1 || Object.keys(st.results).length === 0; save({ running: true, current: fresh ? order[0]?.id : order[firstOpen].id, ...(firstOpen === -1 ? { results: {} } : {}), startedAt: fresh ? new Date().toISOString() : st.startedAt }); reward('tick'); }}>
+              <Footprints size={22} /> {firstOpen > 0 ? `Weiter bei ${order[firstOpen].name}` : 'Rundgang starten'}
             </button>
-            {st.index > 0 && <button className="btn ghost" onClick={() => save({ index: 0, results: {} })}><RotateCcw size={16} /> Von vorn</button>}
+            {Object.keys(st.results).length > 0 && <button className="btn ghost" onClick={() => save({ index: 0, current: undefined, results: {} })}><RotateCcw size={16} /> Von vorn</button>}
           </Card>
         )}
       </>
@@ -74,9 +78,9 @@ export default function RundgangPage() {
   const r = room!, open = openTasks(r);
   const next = (result: 'ok' | 'mangel') => {
     checkRoom(r.id);
-    const last = st.index + 1 >= order.length;
+    const last = at + 1 >= order.length;
     reward(last ? 'big' : result === 'ok' ? 'done' : 'tick', last ? 'Rundgang geschafft!' : result === 'ok' ? `${r.name}: in Ordnung` : undefined);
-    save({ index: st.index + 1, results: { ...st.results, [r.id]: result } });
+    save({ index: at + 1, current: order[at + 1]?.id ?? '', results: { ...st.results, [r.id]: result } });
     setShowDefects(false); setText(''); setPrio('normal');
     window.scrollTo({ top: 0 });
   };
@@ -86,8 +90,8 @@ export default function RundgangPage() {
     <div className="round" data-round-room={r.name}>
       <div className="round-top no-print">
         <button className="btn ghost" onClick={() => save({ running: false })}><ArrowLeft size={16} /> Pause</button>
-        <div className="round-progress" aria-label={`Raum ${st.index + 1} von ${order.length}`}><span style={{ width: `${(st.index / order.length) * 100}%` }} /><b>Raum {st.index + 1} von {order.length}</b></div>
-        {st.index > 0 && <button className="btn ghost" onClick={() => save({ index: st.index - 1 })}>Zurück</button>}
+        <div className="round-progress" aria-label={`Raum ${at + 1} von ${order.length}`}><span style={{ width: `${(at / order.length) * 100}%` }} /><b>Raum {at + 1} von {order.length}</b></div>
+        {at > 0 && <button className="btn ghost" onClick={() => save({ index: at - 1, current: order[at - 1].id })}>Zurück</button>}
       </div>
       <Card>
         <div className="round-head">

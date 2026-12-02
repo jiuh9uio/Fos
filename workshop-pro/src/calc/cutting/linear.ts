@@ -76,14 +76,23 @@ function bestSubset(lengths: number[], kerf: number, capacity: number, res: numb
   const C = Math.floor((capacity + kerf + EPS) / res);
   if (C <= 0) return [];
   const w = lengths.map((l) => Math.ceil((l + kerf - EPS) / res));
+  // Gleiche Stücke bündeln (1, 2, 4, … – jede Anzahl 0…k ist so genau darstellbar): gleiches Ergebnis wie Stück für Stück,
+  // aber nur log₂(k) statt k Durchläufe je Länge – 2000 gleiche Leisten rechnen in Millisekunden statt Sekunden.
+  const byW = new Map<number, number[]>();
+  w.forEach((wi, i) => { const g = byW.get(wi); if (g) g.push(i); else byW.set(wi, [i]); });
+  const bundles: { w: number; idx: number[] }[] = [];
+  for (const [wi, idx] of byW) {
+    let k = idx.length, at = 0;
+    for (let m = 1; k > 0; m *= 2) { const take = Math.min(m, k); bundles.push({ w: wi * take, idx: idx.slice(at, at + take) }); at += take; k -= take; }
+  }
   const from = new Int32Array(C + 1).fill(-1);
   from[0] = -2;
   let bestC = 0;
-  for (let i = 0; i < w.length && bestC < C; i++) {
-    const wi = w[i];
-    for (let c = C; c >= wi; c--) {
-      if (from[c] === -1 && from[c - wi] !== -1) {
-        from[c] = i;
+  for (let b = 0; b < bundles.length && bestC < C; b++) {
+    const wb = bundles[b].w;
+    for (let c = C; c >= wb; c--) {
+      if (from[c] === -1 && from[c - wb] !== -1) {
+        from[c] = b;
         if (c > bestC) bestC = c;
       }
     }
@@ -91,9 +100,9 @@ function bestSubset(lengths: number[], kerf: number, capacity: number, res: numb
   const chosen: number[] = [];
   let c = bestC;
   while (c > 0) {
-    const i = from[c];
-    chosen.push(i);
-    c -= w[i];
+    const b = from[c];
+    chosen.push(...bundles[b].idx);
+    c -= bundles[b].w;
   }
   return chosen;
 }
@@ -106,7 +115,7 @@ function resolution(values: number[]): number {
 }
 
 function makeBar(stock: LinStock, pieces: Piece[], opt: LinOptions): Bar {
-  let pos = opt.trimStart;
+  let pos = stock.remnant ? 0 : opt.trimStart; // Reststück: Ende ist schon gerade gesägt
   const cuts: LinCut[] = pieces.map((p) => {
     const cut = { partId: p.partId, name: p.name, label: p.label, length: p.length, start: pos };
     pos += p.length + opt.kerf;
@@ -136,7 +145,7 @@ function finish(method: string, bars: Bar[], remaining: Piece[], stocks: LinStoc
     const u = map.get(p.partId);
     if (u) u.qty += 1;
     else {
-      const fits = stocks.some((s) => p.length <= s.length - opt.trimStart + EPS);
+      const fits = stocks.some((s) => p.length <= s.length - (s.remnant ? 0 : opt.trimStart) + EPS);
       map.set(p.partId, { partId: p.partId, name: p.name, qty: 1, reason: fits ? 'Nicht genügend Stangen verfügbar' : 'Teil ist länger als jede Ausgangslänge' });
     }
   }
@@ -175,7 +184,7 @@ function patternGreedy(parts: LinPart[], stocks: LinStock[], opt: LinOptions): L
     const lengths = pieces.map((p) => p.length);
     for (const stock of stocks) {
       if ((left.get(stock.id) ?? 0) <= 0) continue;
-      const idx = bestSubset(lengths, opt.kerf, stock.length - opt.trimStart, res);
+      const idx = bestSubset(lengths, opt.kerf, stock.length - (stock.remnant ? 0 : opt.trimStart), res);
       if (!idx.length) continue;
       const used = idx.reduce((a, i) => a + lengths[i], 0);
       const score = used / stock.length + (stock.remnant ? 10 : 0);
@@ -197,9 +206,9 @@ function ffd(parts: LinPart[], stocks: LinStock[], order: LinStock[], opt: LinOp
   const remaining: Piece[] = [];
   for (const p of expand(parts)) {
     const need = p.length + opt.kerf;
-    let target = open.find((b) => b.used + need <= b.stock.length - opt.trimStart + opt.kerf + EPS);
+    let target = open.find((b) => b.used + need <= b.stock.length - (b.stock.remnant ? 0 : opt.trimStart) + opt.kerf + EPS);
     if (!target) {
-      const stock = order.find((s) => (left.get(s.id) ?? 0) > 0 && p.length <= s.length - opt.trimStart + EPS);
+      const stock = order.find((s) => (left.get(s.id) ?? 0) > 0 && p.length <= s.length - (s.remnant ? 0 : opt.trimStart) + EPS);
       if (stock) {
         left.set(stock.id, (left.get(stock.id) ?? 0) - 1);
         target = { stock, pieces: [], used: 0 };

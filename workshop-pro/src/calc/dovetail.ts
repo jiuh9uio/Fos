@@ -142,9 +142,10 @@ export function fingerJoint(width: number, thickness: number, targetWidth: numbe
   requirePositive(targetWidth, 'Gewünschte Fingerbreite');
   requireNonNegative(clearance, 'Passungszugabe');
   if (targetWidth > width / 3) throw new CalcError('Fingerbreite ist zu groß: Es werden mindestens 3 Teilungen benötigt.');
-  let count = Math.round(width / targetWidth);
-  if (count % 2 === 0) count += width / count > targetWidth ? 1 : -1;
-  if (count < 3) count = 3;
+  // ungerade Teilung (außen beginnt und endet ein Finger); von den beiden ungeraden Nachbarn den mit der kleineren Abweichung nehmen
+  const raw = width / targetWidth;
+  const lo = Math.max(3, Math.floor(raw) % 2 === 1 ? Math.floor(raw) : Math.floor(raw) - 1), hi = Math.max(3, Math.ceil(raw) % 2 === 1 ? Math.ceil(raw) : Math.ceil(raw) + 1);
+  const count = Math.abs(width / lo - targetWidth) <= Math.abs(width / hi - targetWidth) ? lo : hi;
   const fingerWidth = width / count;
   if (clearance >= fingerWidth) throw new CalcError('Passungszugabe ist größer als die Fingerbreite.');
   return { count, fingerWidth, fingersBoardA: (count + 1) / 2, fingersBoardB: (count - 1) / 2, depth: thickness, cutWidth: fingerWidth + clearance };

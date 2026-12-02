@@ -88,3 +88,56 @@ describe('Betrieb', () => {
     expect(c).toMatchObject({ status: 'anfrage', orderValue: undefined }); expect(c.offer?.number).toBe('');
   });
 });
+
+import { plankRows } from '../calc/flooring';
+import { intervals } from '../calc/meters';
+import { deck } from '../calc/deck';
+import { fingerJoint } from '../calc/dovetail';
+import { optimizeLinear } from '../calc/cutting/linear';
+import { addRoom, removeRoom } from '../store/rooms';
+import { sketchStore } from '../store/sketches';
+import { addPlanTask, completePlanTask, planStore, setPlanPaused, undoPlanEntry } from '../store/plan';
+describe('Bau, Holz, Haus', () => {
+  it('Dielen: Mindest-Stoßversatz wird eingehalten, Reste werden verwertet', () => {
+    const r = plankRows({ room: { length: 5000, width: 3000, cutLength: 0, cutWidth: 0 }, gap: 10, plankLength: 1285, plankWidth: 192, direction: 'laenge', minPiece: 300, minRowWidth: 60, wastePercent: 0, minStagger: 300 });
+    const js = r.rows.map((x) => x.segments.slice(0, -1).map((g) => g.x + g.length));
+    for (let k = 1; k < js.length; k++) for (const a of js[k]) for (const b of js[k - 1]) expect(Math.abs(a - b)).toBeGreaterThanOrEqual(300 - 1e-6);
+    expect(r.rows.some((x) => x.segments.some((g) => g.fromOffcut))).toBe(true);
+  });
+  it('Zähler: Überlauf zählt bis zum Höchststand und ab 0 weiter', () => {
+    const iv = intervals([{ id: 'a', date: '2026-01-01', value: 99900, note: '', createdAt: '1' }, { id: 'b', date: '2026-02-01', value: 50, note: '', createdAt: '2', rollover: 100000 }]);
+    expect(iv[0].amount).toBe(150);
+  });
+  it('Terrasse: Passstücke aus Resten, versetzte Stöße', () => {
+    const r = deck({ length: 5000, width: 3000, boardWidth: 140, boardLength: 4000, gap: 5, joistSpacing: 500, overhang: 50, supportSpacing: 800, screwsPerCrossing: 2, slopePercent: 2, wastePercent: 0 });
+    expect(r.boardsNeed).toBe(21 + Math.ceil(21 / 4));
+    expect(r.jointJoists).toBe(2);
+  });
+  it('Fingerzinken: näherliegende ungerade Teilung', () => {
+    expect(fingerJoint(100, 19, 25).count).toBe(5);
+  });
+  it('Leistenzuschnitt mit 2000 Teilen rechnet schnell (unter 3 s)', () => {
+    const t = performance.now();
+    const r = optimizeLinear([{ id: 'a', name: 'A', length: 123.4, qty: 1000 }, { id: 'b', name: 'B', length: 456.7, qty: 1000 }] as never, [{ id: 's', name: '6m', length: 6000, qty: null }] as never, { kerf: 3.2, minRest: 0, trimStart: 0 });
+    expect(r.errors).toEqual([]);
+    expect(performance.now() - t).toBeLessThan(3000);
+  });
+  it('Raum löschen räumt Verweise in Grundriss und Projekten auf', () => {
+    const r = addRoom('Zimmer 1');
+    sketchStore.set({ eg: { rooms: [{ id: 's1', name: 'Z', roomId: r.id, pts: [{ x: 0, y: 0 }, { x: 1000, y: 0 }, { x: 1000, y: 1000 }], height: 2500 }] } } as never);
+    projectStore.set([]); const p = createProject('P'); updateProject(p.id, { hotelRoomId: r.id });
+    removeRoom(r.id);
+    expect(Object.values(sketchStore.get())[0].rooms[0].roomId).toBeUndefined();
+    expect(projectStore.get()[0].hotelRoomId).toBeUndefined();
+  });
+  it('Plan: Rückgängig nach einer Pause holt die Pausentermine nicht zurück', () => {
+    planStore.set([]);
+    const t = addPlanTask({ title: 'Kontrolle', rule: { kind: 'weekly', weekdays: [1] } as never, start: '2026-11-02' }, '2026-11-02');
+    completePlanTask(t.id, undefined, '2026-11-02');
+    setPlanPaused(t.id, true, '2026-11-03');
+    setPlanPaused(t.id, false, '2026-11-30');
+    completePlanTask(t.id, undefined, '2026-11-30');
+    undoPlanEntry(t.id);
+    expect(planStore.get()[0].doneThrough).toBe('2026-11-29');
+  });
+});

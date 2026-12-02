@@ -239,7 +239,7 @@ export const GUIDES: Guide[] = [
     tools: ['Innensechskantschlüssel', 'Schraubendreher', 'Türheber oder Keile', 'Wasserwaage'],
     materials: ['Ggf. Fitschenringe (Unterlegscheiben für Bänder)', 'Ggf. Schmiermittel für Bänder und Falle'],
     steps: [
-      { title: 'Fehler feststellen', text: 'Tür langsam schließen und beobachten: Wo schleift sie, wie gleichmäßig ist der Luftspalt, fällt sie von selbst auf oder zu?' },
+      { title: 'Fehler feststellen', text: 'Tür langsam schließen und beobachten: Wo schleift sie, wie gleichmäßig ist der Luftspalt, fällt sie von selbst auf oder zu? Brand- oder Rauchschutztüren (Kennzeichnung im Falz, z. B. „T30“, „RS“) und Türen mit Obentürschließer müssen selbsttätig sicher schließen – dort nur nach Herstellerangabe einstellen, Schließer und Feststellanlagen vom Fachbetrieb.' },
       { title: 'Höhe korrigieren', text: 'Schleift die Tür am Boden, Türblatt aushängen und je Band einen Fitschenring auflegen – oder bei verstellbaren Bändern die Höhenverstellung nutzen.' },
       { title: 'Seitlich einstellen', text: 'Bei einschraubbaren Bandunterteilen das Rahmenteil ein- oder ausdrehen, um den Spalt auf Band- und Schlossseite auszugleichen. Oberes und unteres Band gegenläufig verstellen, wenn die Tür hängt.' },
       { title: 'Andruck einstellen', text: 'Klappert die Tür oder schließt sie schwer, das Schließblech bzw. dessen verstellbare Zunge nachjustieren.' },
@@ -405,6 +405,7 @@ export const GUIDES: Guide[] = [
     tools: ['Tauchsäge mit Führungsschiene oder Handkreissäge mit Anschlag', 'Feines Sägeblatt', 'Malerkrepp, Bleistift, Winkel', 'Schleifklotz', 'Hobel oder Kantenfräse zum Fasen'],
     materials: ['Kantenumleimer oder Lack zum Versiegeln der Schnittkante', 'Ggf. Einleimer (Rahmenholz) bei Röhrenspantüren'],
     steps: [
+      { title: 'Zuerst: Ist es eine Brand- oder Rauchschutztür?', text: 'Kennzeichnung im Falz der Tür bzw. an der Zarge prüfen (Schild oder Prägung, z. B. „T30“, „EI2 30“, „RS“). Zimmertüren zum Flur sind in Hotels und Mehrfamilienhäusern oft solche Türen. Kürzen, Unterschneiden oder Umbauen lässt deren Zulassung erlöschen – dann NICHT selbst kürzen, sondern den Hersteller bzw. einen Fachbetrieb beauftragen. Auch bei Türen mit Obentürschließer erst klären, ob es eine Feuer-/Rauchschutztür ist.' },
       { title: 'Maß nehmen', text: 'Tür einhängen, benötigte Bodenluft anzeichnen und das Kürzungsmaß rundum übertragen.' },
       { title: 'Aufbau der Tür prüfen', text: 'Röhrenspan- und Wabentüren haben unten nur einen schmalen Rahmen. Wird mehr abgeschnitten, als der Rahmen hoch ist, muss ein Holz eingeleimt werden.', lookup: 'Zimmertür kürzbar Maß Herstellerangabe Rahmenholz' },
       { title: 'Schnitt vorbereiten', text: 'Tür aushängen und sicher auflegen. Schnittlinie abkleben und anreißen, Furnier bzw. Beschichtung mit dem Cuttermesser vorritzen.' },

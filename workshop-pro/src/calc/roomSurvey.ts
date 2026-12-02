@@ -100,7 +100,7 @@ export const SURVEY_SHAPES: { id: string; label: string; text: string; pts: Pt[]
   { id: 'rechteck', label: 'Viereckig', text: '4 Ecken – auch wenn er etwas schief ist', pts: [{ x: 0, y: 0 }, { x: 4200, y: 0 }, { x: 4200, y: 3200 }, { x: 0, y: 3200 }] },
   { id: 'schraeg', label: 'Eine Ecke abgeschrägt', text: '5 Ecken – z. B. Raum, der sich verjüngt', pts: [{ x: 0, y: 0 }, { x: 3400, y: 0 }, { x: 4600, y: 1100 }, { x: 4600, y: 3200 }, { x: 0, y: 3200 }] },
   { id: 'l', label: 'L-Form', text: '6 Ecken, eine davon zeigt nach innen', pts: [{ x: 0, y: 0 }, { x: 4400, y: 0 }, { x: 4400, y: 2000 }, { x: 2600, y: 2000 }, { x: 2600, y: 3600 }, { x: 0, y: 3600 }] },
-  { id: 'u', label: 'Mit Nische', text: '8 Ecken – z. B. Erker oder Nische', pts: [{ x: 0, y: 0 }, { x: 4800, y: 0 }, { x: 4800, y: 3400 }, { x: 3300, y: 3400 }, { x: 3300, y: 2600 }, { x: 1500, y: 2600 }, { x: 1500, y: 3400 }, { x: 0, y: 3400 }] },
+  { id: 'u', label: 'Mit Nische', text: '8 Ecken – z. B. Erker oder Nische. Ecke A so wählen, dass man von dort alle anderen Ecken sieht (sonst läuft eine Diagonale durch die Wand)', pts: [{ x: 0, y: 0 }, { x: 4800, y: 0 }, { x: 4800, y: 3400 }, { x: 3300, y: 3400 }, { x: 3300, y: 2600 }, { x: 1500, y: 2600 }, { x: 1500, y: 3400 }, { x: 0, y: 3400 }] },
 ];
 
 export type SurveyStep = { kind: 'wall' | 'diag' | 'check' | 'height'; i: number; from: number; to: number; label: string; tip: string };
@@ -111,7 +111,7 @@ export function surveySteps(n: number): SurveyStep[] {
     const j = (i + 1) % n;
     out.push({ kind: 'wall', i, from: i, to: j, label: `Wand von ${cornerName(i)} nach ${cornerName(j)}`, tip: i === 0 ? `Laser in Ecke ${cornerName(i)} an die Wand halten und auf Ecke ${cornerName(j)} zielen – knapp über dem Boden, wo nichts im Weg steht.` : `Weiter im Kreis: von Ecke ${cornerName(i)} zu Ecke ${cornerName(j)}.` });
   }
-  for (let k = 2; k < n - 1; k++) out.push({ kind: 'diag', i: k - 2, from: 0, to: k, label: `Schräg durch den Raum: von ${cornerName(0)} nach ${cornerName(k)}`, tip: `Diese Diagonale legt die Winkel fest – so wird auch ein schiefer Raum genau. Von Ecke A quer zu Ecke ${cornerName(k)}.` });
+  for (let k = 2; k < n - 1; k++) out.push({ kind: 'diag', i: k - 2, from: 0, to: k, label: `Schräg durch den Raum: von ${cornerName(0)} nach ${cornerName(k)}`, tip: `Diese Diagonale legt die Winkel fest – so wird auch ein schiefer Raum genau. Von Ecke A quer zu Ecke ${cornerName(k)}. Steht eine Wand dazwischen (Nische, L-Form), lässt sich die Diagonale nicht messen – dann neu beginnen und eine Ecke als A wählen, von der aus alle Ecken sichtbar sind.` });
   if (n === 4) out.push({ kind: 'check', i: 0, from: 1, to: 3, label: 'Kontrolle: von B nach D', tip: 'Die zweite Diagonale prüft die Messung. Wer sie nicht messen kann, überspringt sie.' });
   out.push({ kind: 'height', i: 0, from: -1, to: -1, label: 'Raumhöhe', tip: 'Vom Boden senkrecht zur Decke – mitten im Raum.' });
   return out;

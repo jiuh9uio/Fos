@@ -9,11 +9,13 @@ const part = (id: string, length: number, width: number, qty: number, grain: Par
 function assertValid(r: PanelResult, parts: PartSpec[], o: PanelOptions) {
   const tol = 1e-6;
   for (const sh of r.sheets) {
+    // Reststücke haben bereits gesägte Kanten und werden nicht besäumt
+    const o2 = sh.remnant ? { ...o, trim: 0 } : o;
     for (const p of sh.placements) {
-      expect(p.x).toBeGreaterThanOrEqual(o.trim - tol);
-      expect(p.y).toBeGreaterThanOrEqual(o.trim - tol);
-      expect(p.x + p.w).toBeLessThanOrEqual(sh.length - o.trim + tol);
-      expect(p.y + p.h).toBeLessThanOrEqual(sh.width - o.trim + tol);
+      expect(p.x).toBeGreaterThanOrEqual(o2.trim - tol);
+      expect(p.y).toBeGreaterThanOrEqual(o2.trim - tol);
+      expect(p.x + p.w).toBeLessThanOrEqual(sh.length - o2.trim + tol);
+      expect(p.y + p.h).toBeLessThanOrEqual(sh.width - o2.trim + tol);
       const spec = parts.find((x) => x.id === p.partId)!;
       // Maße stimmen mit dem Werkstück überein, Drehung nur wenn erlaubt
       expect([p.w, p.h]).toEqual(p.rotated ? [spec.width, spec.length] : [spec.length, spec.width]);

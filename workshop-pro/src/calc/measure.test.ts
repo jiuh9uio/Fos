@@ -74,7 +74,8 @@ describe('Messen: Werte übertragen – nur in passende Rechner', () => {
     const w = transferDrafts(raum, 'waende', none)[0][1] as { values: Record<string, Record<string, number>> };
     expect(w.values.farbe.a).toBe(39.99);
     const tp = transferDrafts(raum, 'tapete', none)[0][1] as typeof w;
-    expect(tp.values.tapete).toEqual({ u: 14.7, h: 2.5 });
+    // Tapete: nur Türen abziehen, Fenster nicht (über/unter dem Fenster werden Bahnen gebraucht) → 17,1 m statt 14,7 m
+    expect(tp.values.tapete).toEqual({ u: 17.1, h: 2.5 });
   });
 });
 

@@ -66,7 +66,7 @@ describe('Schrauben', () => {
   it('Holzschraube 4,5 mm, 19 mm Anbauteil auf 60 mm Grundholz', () => {
     const r = woodScrew({ d: 4.5, hardwood: false, partThickness: 19, baseThickness: 60 });
     expect(r.pilot).toBe(2.5); // 0,6 · 4,5 = 2,7 → 2,5
-    expect(r.clearance).toBe(4.5);
+    expect(r.clearance).toBe(5); // Durchgangsloch ≈ d + 0,5 mm, auf halbe mm gerundet
     expect(r.minEmbed).toBe(27);
     expect(r.targetEmbed).toBe(38);
     expect(r.suggestedLength).toBe(60); // 19 + 38 = 57 → nächste gängige Länge

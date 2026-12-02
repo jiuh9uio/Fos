@@ -20,7 +20,7 @@ describe('Dübel-Berater (Oberfläche)', () => {
     expect(container.querySelectorAll('.pick')).toHaveLength(WALLS.length);
     fireEvent.click(getByRole('button', { name: 'Hohlstein / Lochziegel' }));
     fireEvent.click(getByRole('button', { name: 'Hängeschrank' }));
-    expect(getByText('Das passt in deine Wand')).toBeTruthy();
+    expect(getByText('Dübelarten für deine Wand')).toBeTruthy();
     expect(container.querySelector('[data-product="duopower"]')).not.toBeNull();
     expect(container.querySelector('[data-product="sx-plus"]')).toBeNull();
     expect(container.querySelectorAll('.anchor-detail [data-mark]').length).toBeGreaterThanOrEqual(3);
