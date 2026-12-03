@@ -1,5 +1,5 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
-import { Printer, Crosshair, Car, Zap, Spline, Rows3, Trophy, Cpu, BookMarked, CalendarCheck, Gauge, KeyRound, DoorOpen, Footprints, Wifi, Axe, BookOpen, Bot, ShieldCheck, Calculator, ClipboardList, Globe, Hammer, Package, Stethoscope, Anvil, Boxes, Cog, Drill, LayoutGrid, Wrench, FolderKanban, Grid2x2, LayoutDashboard, Puzzle, Ruler, Settings, Shapes, Star, Table2, type LucideIcon, ListChecks, PanelsTopLeft, ShoppingCart, BatteryCharging, DraftingCompass } from 'lucide-react';
+import { Thermometer, Printer, Crosshair, Car, Zap, Spline, Rows3, Trophy, Cpu, BookMarked, CalendarCheck, Gauge, KeyRound, DoorOpen, Footprints, Wifi, Axe, BookOpen, Bot, ShieldCheck, Calculator, ClipboardList, Globe, Hammer, Package, Stethoscope, Anvil, Boxes, Cog, Drill, LayoutGrid, Wrench, FolderKanban, Grid2x2, LayoutDashboard, Puzzle, Ruler, Settings, Shapes, Star, Table2, type LucideIcon, ListChecks, PanelsTopLeft, ShoppingCart, BatteryCharging, DraftingCompass } from 'lucide-react';
 
 /**
  * Zentrale Modulregistrierung. Ein neues Modul benötigt nur einen Eintrag hier
@@ -7,7 +7,7 @@ import { Printer, Crosshair, Car, Zap, Spline, Rows3, Trophy, Cpu, BookMarked, C
  */
 export type ModuleStatus = 'fertig' | 'teilweise' | 'geplant' | 'system';
 
-export type ModuleSection = 'Start' | 'Haus & Renovierung' | 'Holz' | 'Boden, Wand & Decke' | 'Elektro' | 'Sanitär & Heizung' | 'Metall & Fahrzeug' | 'Geräte, Lager & Betrieb' | 'Wissen' | 'System';
+export type ModuleSection = 'Start' | 'Haus & Renovierung' | 'Holz' | 'Boden, Wand & Decke' | 'Elektro' | 'Sanitär & Heizung' | 'Metall & Fahrzeug' | 'Geräte, Lager & Betrieb' | 'Protokolle' | 'Wissen' | 'System';
 
 export interface ModuleDef {
   id: string;
@@ -79,6 +79,7 @@ export const MODULES: ModuleDef[] = [
   { id: 'anleitungen', section: 'Haus & Renovierung', path: '/anleitungen', title: 'Arbeitsanleitungen', icon: BookMarked, status: 'fertig', description: 'Tausch- und Renovierungsarbeiten Schritt für Schritt: Sanitär, Heizung, Elektro, Wand, Boden, Türen', component: lazy(() => import('./GuidesPage')) },
   { id: 'diagnose', section: 'Haus & Renovierung', path: '/diagnose', title: 'Fehlersuche', icon: Stethoscope, status: 'fertig', description: 'Was ist kaputt? Strom, Wasser, Bad, Zimmergeräte, WLAN, Türen – Schritt für Schritt zur Ursache', component: lazy(() => import('./DiagnosisPage')) },
   { id: 'pruefung', section: 'Elektro', path: '/pruefung', title: 'Elektroprüfung', icon: ShieldCheck, status: 'fertig', description: 'Messprotokolle: Sichtprüfung, Messwerte je Stromkreis, Auswertung, Druck', component: lazy(() => import('./InspectionPage')) },
+  { id: 'kuehlprotokoll', section: 'Protokolle', path: '/kuehlprotokoll', title: 'Kühlprotokoll', icon: Thermometer, status: 'fertig', description: 'Temperaturen der Kühlgeräte täglich eintragen (Kühlkette, HACCP) – Monatsbogen fürs Hygieneamt, fürs Tablet, Übertragung zum Rechner', component: lazy(() => import('./CoolLogPage')) },
   { id: 'drucken', section: 'Geräte, Lager & Betrieb', path: '/drucken', title: 'Drucken & Etiketten', icon: Printer, status: 'fertig', description: 'Etiketten für Geräte, Lager, Räume, Kabel und Stromkreise drucken, Vorlagen gestalten, Drucker verwalten', component: lazy(() => import('./PrintPage')) },
   { id: 'lager', section: 'Geräte, Lager & Betrieb', path: '/lager', title: 'Material & Lager', icon: Package, status: 'fertig', description: 'Artikel, Bestände, Mindestbestand, Bestellliste', component: lazy(() => import('./StockPage')) },
   { id: 'kalkulation', section: 'Geräte, Lager & Betrieb', path: '/kalkulation', title: 'Kalkulation', icon: Calculator, status: 'fertig', description: 'Projektkosten, Angebotspreis netto/brutto, Stundensatz', component: lazy(() => import('./CostingPage')) },
@@ -101,8 +102,8 @@ export const MODULES: ModuleDef[] = [
 ];
 
 /** Sortierung nach Gewerk: oben Haus und Renovierung, dann je Gewerk ein Abschnitt, unten Betrieb und Wissen. */
-const SECTION_ORDER: ModuleSection[] = ['Start', 'Haus & Renovierung', 'Holz', 'Boden, Wand & Decke', 'Elektro', 'Sanitär & Heizung', 'Metall & Fahrzeug', 'Geräte, Lager & Betrieb', 'Wissen', 'System'];
-const MODULE_ORDER = ['messen', 'laser', 'raeume', 'grundriss', 'rundgang', 'plan', 'anleitungen', 'diagnose', 'zuschnitt', 'saegen', 'bohren', 'fraesen', 'verbindungen', 'moebelbau', 'programme', 'boden', 'trockenbau', 'unterkonstruktion', 'bau', 'elektro', 'pruefung', 'internet', 'haustechnik', 'zaehler', 'metall', 'profilbiegen', 'gewinde', 'obd', 'geraete', 'festool', 'inventar', 'ausleihe', 'drucken', 'lager', 'einkauf', 'kalkulation', 'projekte'];
+const SECTION_ORDER: ModuleSection[] = ['Start', 'Haus & Renovierung', 'Holz', 'Boden, Wand & Decke', 'Elektro', 'Sanitär & Heizung', 'Metall & Fahrzeug', 'Geräte, Lager & Betrieb', 'Protokolle', 'Wissen', 'System'];
+const MODULE_ORDER = ['messen', 'laser', 'raeume', 'grundriss', 'rundgang', 'plan', 'anleitungen', 'diagnose', 'zuschnitt', 'saegen', 'bohren', 'fraesen', 'verbindungen', 'moebelbau', 'programme', 'boden', 'trockenbau', 'unterkonstruktion', 'bau', 'elektro', 'pruefung', 'internet', 'haustechnik', 'zaehler', 'metall', 'profilbiegen', 'gewinde', 'obd', 'geraete', 'festool', 'inventar', 'ausleihe', 'drucken', 'lager', 'einkauf', 'kalkulation', 'projekte', 'kuehlprotokoll'];
 MODULES.sort((a, b) => SECTION_ORDER.indexOf(a.section) - SECTION_ORDER.indexOf(b.section) || MODULE_ORDER.indexOf(a.id) - MODULE_ORDER.indexOf(b.id));
 export const SECTIONS = SECTION_ORDER;
 
@@ -195,6 +196,11 @@ export const TASKS: TaskDef[] = [
     { module: 'elektro', path: '/elektro?reiter=verbinden', label: 'Kabel anschließen und verbinden', text: 'Querschnitt wählen – welche Aderendhülse, WAGO-Klemme oder welcher Kabelschuh (rot, blau, gelb).' },
     { module: 'laser', label: 'Laser verbinden', text: 'Entfernungsmesser und Kreuzlinienlaser verbinden und einrichten.' },
     { module: 'obd', label: 'Auto auslesen (OBD2)', text: 'Fehlerspeicher lesen und verstehen, Live-Werte, Prüfbereitschaft – mit USB-Adapter.' },
+  ] },
+  { id: 'protokolle', title: 'Protokolle', hint: 'Kühlprotokoll fürs Hygieneamt', icon: Thermometer, tone: 'betrieb', goals: [
+    { module: 'kuehlprotokoll', label: 'Kühlschränke messen', text: 'Temperatur jedes Kühlgeräts eintippen – Abweichungen mit Maßnahme, alles mit Uhrzeit und Kürzel.' },
+    { module: 'kuehlprotokoll', path: '/kuehlprotokoll?ansicht=bogen', label: 'Monatsbogen drucken', text: 'Das Kühlprotokoll eines Monats je Gerät – zum Abheften oder als PDF fürs Hygieneamt.' },
+    { module: 'kuehlprotokoll', path: '/kuehlprotokoll?ansicht=uebertragen', label: 'Tablet und Rechner abgleichen', text: 'Messungen vom Tablet als Datei auf den Rechner bringen – ohne Cloud, nichts doppelt.' },
   ] },
   { id: 'einkauf', title: 'Einkaufen & Lager', hint: 'Einkaufszettel, Bestand, Kosten', icon: ShoppingCart, tone: 'betrieb', goals: [
     { module: 'einkauf', label: 'Einkaufszettel', text: 'Alle Listen aus der App an einem Ort – abhaken, drucken, teilen.' },

@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.146.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.147.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1041,3 +1041,16 @@ Unter **Boden & Terrasse** gibt es den neuen Reiter **„Wand: Fliesen & Paneele
 - Fehler behoben: Die portable EXE hatte schon das Grundriss-Symbol, das **Programm darin** (`FacilityOS.exe`, entpackt beim Start) aber noch das Electron-Atom, weil `signAndEditExecutable: false` das Eintragen des Symbols (rcedit) übersprungen hat. Die Einstellung ist entfernt; der Bau läuft auf Windows, ohne Zertifikat wird nur das Signieren übersprungen.
 - Geprüft durch Auslesen der Symbol-Ressourcen aus der von GitHub gebauten EXE (äußere EXE und inneres Programm).
 - Wer noch Hämmer sieht, startet eine EXE von vor 0.141 – Update-Pakete ändern das Symbol der Datei nicht.
+
+## 0.147.0 – Neuer Bereich „Protokolle“: Kühlprotokoll (Kühlkette) fürs Hygieneamt
+
+- Neuer Abschnitt **Protokolle** in der Seitenleiste und Startseiten-Kachel „Protokolle“; Modul **Kühlprotokoll** (`/kuehlprotokoll`).
+- **Heute messen** (fürs Tablet): große Kacheln je Kühlgerät mit den Runden des Tages (1-, 2- oder 3-mal täglich), große Temperatur-Eingabe mit −/+ 0,5 °C, Kürzel wird gemerkt, sofortige Bewertung gegen den eigenen Grenzwert.
+  - **Abweichung** (zu warm/zu kalt) nur mit **Maßnahme** speicherbar – Vorschläge zum Antippen oder eigener Text; Maßnahme kann später ergänzt werden (mit Zeitstempel).
+  - **Streichen statt Löschen**: falsche Einträge werden mit Grund gestrichen und bleiben sichtbar. Nachgetragene Messungen (> 2 h nach Messzeit gespeichert, eigene Festlegung) werden gekennzeichnet.
+  - Hinweis „Heute noch offen“ für Runden, deren Zeit begonnen hat.
+- **Kühlgeräte**: Name, Art, Höchst-/Mindestwert, Messungen pro Tag, Standort. Vorschläge als **Richtwerte** (+7 °C gekühlt allgemein, −18 °C Tiefkühl) mit Hinweis, dass empfindliche Ware strengere Werte hat und Herstellerangaben, HACCP-Konzept und Behörde maßgeblich sind. Geräte mit Messungen werden nur stillgelegt.
+- **Monatsbogen & Druck**: je Gerät eine A4-Seite (Tag × Runde mit Wert, Uhrzeit, Kürzel; Maßnahmen, Gestrichenes, weitere Messungen; Betriebsname aus den Firmenangaben; Unterschriftszeile). Drucken oder als PDF speichern, CSV für Excel.
+- **Tablet ↔ Rechner**: keine Cloud. Übertragungsdatei (JSON) speichern und am anderen Gerät einlesen – Zusammenführung über Kennungen: nichts doppelt, nichts überschrieben, Streichungen setzen sich durch. Gerätename (z. B. „Tablet Küche“) steht an jeder Messung.
+- Daten unter `wp.kuehl` → in der normalen Datensicherung enthalten.
+- Tests: `src/test/kuehlprotokoll.test.tsx` (11). Im Browser im Tablet-Format geprüft, Probedruck als PDF; auf einem echten Tablet nicht getestet. Keine Rechtsberatung: ob der Bogen den Anforderungen der eigenen Behörde genügt, bitte dort abklären.

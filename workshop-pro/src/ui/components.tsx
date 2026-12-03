@@ -26,7 +26,7 @@ export function Card({ title, children, actions, className = '' }: { title?: Rea
 }
 
 /** Kurzname je Navigationsabschnitt für die Farbgebung */
-export const SECTION_CLASS: Record<string, string> = { 'Haus & Renovierung': 'betrieb', Holz: 'holz', 'Boden, Wand & Decke': 'bau', Elektro: 'bau', 'Sanitär & Heizung': 'bau', 'Metall & Fahrzeug': 'bau', 'Geräte, Lager & Betrieb': 'betrieb', Wissen: 'wissen', System: 'system', Start: 'system' };
+export const SECTION_CLASS: Record<string, string> = { 'Haus & Renovierung': 'betrieb', Holz: 'holz', 'Boden, Wand & Decke': 'bau', Elektro: 'bau', 'Sanitär & Heizung': 'bau', 'Metall & Fahrzeug': 'bau', 'Geräte, Lager & Betrieb': 'betrieb', Protokolle: 'betrieb', Wissen: 'wissen', System: 'system', Start: 'system' };
 
 /** Rechner-Abschnitte: dort zeigt der Kopf, zu welchem Projekt (und Raum) die Werte gehören. */
 const CALC_SECTIONS = ['Holz', 'Boden, Wand & Decke', 'Elektro', 'Sanitär & Heizung', 'Metall & Fahrzeug'];

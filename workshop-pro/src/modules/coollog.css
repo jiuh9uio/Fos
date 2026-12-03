@@ -1,0 +1,45 @@
+/* Kühlprotokoll – große Tippziele fürs Tablet */
+.cool-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 0.9rem; margin: 0.8rem 0; }
+.cool-tile { display: grid; gap: 0.7rem; padding: 1rem; border: 2px solid var(--border); border-radius: var(--r-card, 12px); background: var(--surface); }
+.cool-tile.done { border-color: color-mix(in srgb, var(--ok) 55%, var(--border)); }
+.cool-tile.alarm { border-color: var(--danger); }
+.cool-tile-head { display: flex; gap: 0.6rem; align-items: flex-start; }
+.cool-tile-head > span { display: grid; }
+.cool-tile-head strong { font-size: 1.1rem; }
+.cool-slots { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.cool-slot { display: grid; min-width: 6.5rem; padding: 0.4rem 0.6rem; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border); }
+.cool-slot b { font-size: 1.05rem; }
+.cool-slot.ok { border-color: color-mix(in srgb, var(--ok) 60%, var(--border)); }
+.cool-slot.bad { border-color: var(--danger); color: var(--danger); }
+.cool-warn { color: var(--danger); display: flex; gap: 0.3rem; align-items: center; margin: 0; }
+.cool-entry { display: grid; gap: 0.6rem; }
+.cool-temp-row { display: flex; gap: 0.5rem; align-items: stretch; }
+.cool-temp { flex: 1; display: flex; align-items: center; gap: 0.4rem; }
+.cool-temp input { width: 100%; font-size: 2rem !important; font-weight: 700; text-align: center; min-height: 3.4rem; }
+.cool-temp span { font-size: 1.3rem; font-weight: 600; }
+.cool-verdict { display: flex; align-items: center; gap: 0.35rem; margin: 0; font-weight: 700; }
+.cool-verdict.ok { color: var(--ok); }
+.cool-verdict.warm, .cool-verdict.kalt { color: var(--danger); }
+.cool-actions { display: grid; gap: 0.4rem; padding: 0.6rem; border-radius: 8px; border: 1px solid var(--danger); background: color-mix(in srgb, var(--danger) 6%, transparent); }
+.cool-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.5rem; }
+.cool-list li { display: grid; gap: 0.2rem; padding: 0.5rem 0.6rem; border: 1px solid var(--border); border-radius: 8px; }
+.cool-list li.bad { border-color: var(--danger); }
+.cool-list li.voided > span:first-child { text-decoration: line-through; color: var(--muted); }
+.cool-sheet { margin-top: 1rem; padding: 1rem; }
+.cool-sheet header h2 { margin-bottom: 0.2rem; }
+.cool-table td, .cool-table th { padding: 0.2rem 0.45rem; vertical-align: top; }
+.cool-table b.bad { color: var(--danger); }
+.cool-sign { margin-top: 1.2rem; }
+@media print {
+  .cool-sheet { break-after: page; border: 0; box-shadow: none; padding: 0; margin: 0; }
+  .cool-sheet:last-child { break-after: auto; }
+  .cool-table { font-size: 8.5pt; width: 100%; border-collapse: collapse; }
+  .cool-table td, .cool-table th { border: 0.5pt solid #555 !important; padding: 0.6pt 3pt !important; line-height: 1.2 !important; height: auto !important; min-height: 0 !important; }
+  .cool-table td:not(:last-child), .cool-table th { white-space: nowrap; }
+  .cool-table th { font-size: 8pt; }
+  .cool-sheet header h2 { font-size: 13pt; }
+  .cool-sheet header p { font-size: 9pt; margin: 2pt 0 4pt; }
+  .cool-sign { font-size: 9pt; margin-top: 10pt; }
+  .cool-table b.bad { color: #000; text-decoration: underline; }
+  .coollog .page-head { display: none; }
+}
