@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.147.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.148.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1054,3 +1054,13 @@ Unter **Boden & Terrasse** gibt es den neuen Reiter **„Wand: Fliesen & Paneele
 - **Tablet ↔ Rechner**: keine Cloud. Übertragungsdatei (JSON) speichern und am anderen Gerät einlesen – Zusammenführung über Kennungen: nichts doppelt, nichts überschrieben, Streichungen setzen sich durch. Gerätename (z. B. „Tablet Küche“) steht an jeder Messung.
 - Daten unter `wp.kuehl` → in der normalen Datensicherung enthalten.
 - Tests: `src/test/kuehlprotokoll.test.tsx` (11). Im Browser im Tablet-Format geprüft, Probedruck als PDF; auf einem echten Tablet nicht getestet. Keine Rechtsberatung: ob der Bogen den Anforderungen der eigenen Behörde genügt, bitte dort abklären.
+
+## 0.148.0 – Neustart-Timer fürs Internet (aus dem Hotel-PMS, jetzt auch auf dem Tablet)
+
+- Internet → Verbindung: neue Karte „Neustart-Timer“. Knöpfe „Ich starte jetzt: Verbindung neu aufbauen / Router neu starten“ – funktionieren auch auf dem Tablet bzw. im Browser. Am Rechner startet der Timer zusätzlich von selbst über die FRITZ!Box-Knöpfe.
+- Während des Timers wird alle 5 Sekunden geprüft (am Rechner über das Windows-Programm, sonst über den Browser). Anzeige: Restzeit, Fortschrittsbalken, „war weg“ / „gerade weg/da“. Läuft auch weiter, wenn man eine andere Seite öffnet (schmale Leiste oben).
+- Messwert = Start bis zur ersten erfolgreichen Prüfung nach einer Unterbrechung. Ohne sichtbare Unterbrechung oder nach 30 Minuten: kein Messwert.
+- Schätzung = Durchschnitt der letzten 20 eigenen Messungen je Art; ab 5 Messungen ohne schnellsten und langsamsten Wert. Startwerte ohne Messung (45 s / 4 min) sind grobe Schätzungen wie im PMS. Messwerte je Gerät (Schlüssel „wp.neustart“, in der Datensicherung), einzeln löschbar.
+- Tablet/Browser: Verbindungsprüfung jede Minute, solange die Seite offen ist.
+- Logik: src/calc/net/restart.ts, Speicher: src/store/netRestart.ts, Oberfläche: src/ui/RestartTimer.tsx, Tests: src/test/neustart-timer.test.tsx.
+- Nicht getestet: echtes iPad (Safari pausiert Timer im Hintergrund), echte FRITZ!Box-Neustarts.

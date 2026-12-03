@@ -10,6 +10,8 @@ import { Card, Field, Notice, PageHeader, Stat, Tabs } from '../ui/components';
 import { QrCode } from '../ui/QrCode';
 import { reward } from '../ui/reward';
 import { Spark } from '../ui/Spark';
+import { RestartTimerCard } from '../ui/RestartTimer';
+import { startRestart } from '../store/netRestart';
 
 export const INTERNET_MODULE = 'internet';
 type Tab = 'verbindung' | 'box' | 'geraete' | 'wlan';
@@ -24,7 +26,13 @@ function Connection() {
     try { const r = api ? await api.status() : { value: await browserOnline() }; if (r.value) setSt(r.value); } finally { setBusy(false); }
     if (api) { const o = await api.outages(); setOutages(o.value?.outages ?? []); }
   };
-  useEffect(() => { void check(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
+  useEffect(() => {
+    void check();
+    // Ohne Windows-Programm (Tablet): jede Minute prüfen, solange die Seite offen ist.
+    if (api) return;
+    const t = window.setInterval(() => { if (document.visibilityState !== 'hidden') void check(); }, 60_000);
+    return () => window.clearInterval(t);
+  /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
   return (
     <>
       <Card title="Internetverbindung" actions={<button className="btn" disabled={busy} onClick={check}><RefreshCw size={16} /> {busy ? 'Prüfe …' : 'Jetzt prüfen'}</button>}>
@@ -34,8 +42,9 @@ function Connection() {
             <div><strong>{st.online ? 'Internet ist da' : 'Kein Internet'}</strong><span className="muted small">{st.online ? `Antwort nach ${st.ms} ms` : st.error} · geprüft {fmt(st.checkedAt)}{st.addresses.length ? ` · dieser Rechner: ${st.addresses.join(', ')}` : ''}</span></div>
           </div>
         ) : <p className="muted">Prüfe …</p>}
-        <p className="muted small">Geprüft wird gegen zwei unabhängige Adressen; online, wenn eine antwortet. Es werden keine Daten übermittelt.</p>
+        <p className="muted small">{api ? 'Geprüft wird gegen zwei unabhängige Adressen; online, wenn eine antwortet. Es werden keine Daten übermittelt.' : 'Auf dem Tablet bzw. im Browser: Prüfung jede Minute, solange diese Seite offen ist (eine kleine Anfrage an einen öffentlichen Server, ohne eigene Daten).'}</p>
       </Card>
+      <RestartTimerCard />
       <Card title="Ausfallprotokoll">
         {!api ? <DesktopOnly what="Das Ausfallprotokoll (Prüfung jede Minute, auch im Hintergrund)" /> : outages.length === 0 ? <p className="muted">Bisher kein Ausfall aufgezeichnet. Geprüft wird jede Minute, solange das Windows-Programm läuft; ein Ausfall zählt ab der zweiten fehlgeschlagenen Prüfung.</p> : (
           <div className="table-wrap"><table className="list">
@@ -73,8 +82,8 @@ function FritzCard() {
         {s.enabled && s.hasPassword && <>
           <button className="btn" disabled={!!busy} onClick={() => run('info', api.fritzInfo, setInfo)}>{busy === 'info' ? 'Frage ab …' : 'Verbindung testen'}</button>
           <button className="btn" disabled={!!busy} onClick={() => run('usage', api.fritzUsage, setUsage)}>Datendurchsatz</button>
-          <button className="btn" disabled={!!busy} onClick={() => { if (confirm('Internetverbindung trennen? Die FRITZ!Box baut sie von selbst neu auf (meist unter einer Minute).')) void run('reconnect', () => api.fritzAction('reconnect'), () => setMsg({ kind: 'ok', text: 'Die Verbindung wird neu aufgebaut.' })); }}>Verbindung neu aufbauen</button>
-          <button className="btn danger" disabled={!!busy} onClick={() => { if (confirm('FRITZ!Box neu starten? Internet, WLAN und Telefon fallen dabei einige Minuten aus.')) void run('reboot', () => api.fritzAction('reboot'), () => setMsg({ kind: 'ok', text: 'Die FRITZ!Box startet neu – das dauert einige Minuten.' })); }}>Neu starten</button>
+          <button className="btn" disabled={!!busy} onClick={() => { if (confirm('Internetverbindung trennen? Die FRITZ!Box baut sie von selbst neu auf (meist unter einer Minute).')) void run('reconnect', () => api.fritzAction('reconnect'), () => { setMsg({ kind: 'ok', text: 'Die Verbindung wird neu aufgebaut – der Neustart-Timer läuft.' }); startRestart('reconnect'); }); }}>Verbindung neu aufbauen</button>
+          <button className="btn danger" disabled={!!busy} onClick={() => { if (confirm('FRITZ!Box neu starten? Internet, WLAN und Telefon fallen dabei einige Minuten aus.')) void run('reboot', () => api.fritzAction('reboot'), () => { setMsg({ kind: 'ok', text: 'Die FRITZ!Box startet neu – der Neustart-Timer läuft.' }); startRestart('reboot'); }); }}>Neu starten</button>
         </>}
       </div>
       {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
