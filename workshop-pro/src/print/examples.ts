@@ -23,7 +23,7 @@ const FIELD_EXAMPLE: Record<string, string> = {
 };
 const SOURCE_EXAMPLE: Partial<Record<SourceId, Data>> = {
   lager: { name: 'Holzschrauben 4 × 40', kategorie: 'Befestigung', kennung: 'FOS:art:art_miz3k9q1_2k7' },
-  raum: { name: 'Werkstatt', art: 'Werkstatt', kennung: 'FOS:raum:raum_miz3k9q1_2k7' },
+  raum: { name: 'Werkstatt', art: 'Werkstatt', kennung: 'FOS:raum:raum_miz3k9q1_2k7', adresse: 'https://beispiel.de/werkstatt/#/raeume?id=raum_miz3k9q1_2k7' },
   projekt: { name: 'Bad Erdgeschoss', kennung: 'FOS:proj:prj_miz3k9q1_2k7' },
   stromkreis: { name: 'F3 Küche Steckdosen' },
   wartung: { name: 'Kompressor' },

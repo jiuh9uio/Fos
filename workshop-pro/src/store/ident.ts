@@ -7,15 +7,18 @@ import { today } from '../calc/maintenance';
 import { dueList } from '../calc/maintenance';
 import { assetStore } from './assets';
 import { projectStore } from './projects';
-import { roomStore } from './rooms';
+import { ROOM_STATUS, roomStore } from './rooms';
 import { stockStore } from './stock';
 
 export type IdentKind = 'art' | 'inv' | 'raum' | 'proj' | 'platz';
 const KINDS: IdentKind[] = ['art', 'inv', 'raum', 'proj', 'platz'];
 /** Adresse, die der QR-Code eines Geräts öffnet – nur, wenn die App über eine Web-Adresse läuft (im Windows-Programm leer). */
-export function assetUrl(id: string, appUrl = ''): string {
+export function assetUrl(id: string, appUrl = ''): string { return pageUrl(`/inventar?id=${id}`, appUrl); }
+/** Adresse, die der QR-Code eines Raums öffnet (Raum mit Mängelliste) – nur in der Browser-Version. */
+export function roomUrl(id: string, appUrl = ''): string { return pageUrl(`/raeume?id=${encodeURIComponent(id)}`, appUrl); }
+function pageUrl(route: string, appUrl: string): string {
   const base = appUrl.trim() || (typeof location !== 'undefined' && location.protocol.startsWith('http') ? location.origin + location.pathname : '');
-  return base ? `${base.replace(/#.*$/, '').replace(/\/?$/, '/')}#/inventar?id=${id}` : '';
+  return base ? `${base.replace(/#.*$/, '').replace(/\/?$/, '/')}#${route}` : '';
 }
 export const identOf = (kind: IdentKind, id: string) => `FOS:${kind}:${kind === 'platz' ? encodeURIComponent(id) : id}`;
 
@@ -37,6 +40,8 @@ export function resolveScan(raw: string): ScanHit | { error: string } {
   // ältere Geräteetiketten aus der Web-Version: Adresse mit „#/inventar?id=…“
   const web = /#\/inventar\?id=([^&\s]+)/.exec(plain);
   if (!p && web) return resolveScan(identOf('inv', decodeURIComponent(web[1])));
+  const webRoom = /#\/raeume\?id=([^&\s]+)/.exec(plain);
+  if (!p && webRoom) return resolveScan(identOf('raum', safeDecode(webRoom[1])));
   if (!p) {
     // kein FacilityOS-Code: vielleicht eine Artikelnummer (z. B. Strichcode auf dem Lageretikett)
     const a = stockStore.get().articles.find((x) => x.number && x.number === plain);
@@ -63,7 +68,15 @@ export function resolveScan(raw: string): ScanHit | { error: string } {
     }
     case 'raum': {
       const r = roomStore.get().find((x) => (p.legacy ? x.name === p.value : x.id === p.value));
-      return r ? { kind: 'raum', id: r.id, title: r.name, sub: [r.area, r.kind].filter(Boolean).join(' · '), path: `/raeume?id=${encodeURIComponent(r.id)}` } : { error: 'Diesen Raum gibt es auf diesem Gerät nicht.' };
+      if (!r) return { error: 'Diesen Raum gibt es auf diesem Gerät nicht.' };
+      const open = r.tasks.filter((t) => !t.done).sort((a, b) => Number(b.priority === 'dringend') - Number(a.priority === 'dringend'));
+      const details: [string, string][] = ([
+        ['Zustand', ROOM_STATUS[r.status] ?? ''],
+        ['Offene Mängel', open.length === 0 ? 'keine' : `${open.length}${open.some((t) => t.priority === 'dringend') ? ' (dringend dabei)' : ''}`],
+        ...open.slice(0, 5).map((t, i): [string, string] => [`Mangel ${i + 1}`, `${t.title}${t.priority === 'dringend' ? ' – dringend' : ''}`]),
+        ['Zuletzt angesehen', r.lastCheck ? r.lastCheck.slice(0, 10).split('-').reverse().join('.') : ''],
+      ] as [string, string][]).filter(([, v]) => v.trim());
+      return { kind: 'raum', id: r.id, title: r.name, sub: [r.area, r.kind].filter(Boolean).join(' · '), path: `/raeume?id=${encodeURIComponent(r.id)}`, details };
     }
     case 'proj': {
       const pr = projectStore.get().find((x) => x.id === p.value);

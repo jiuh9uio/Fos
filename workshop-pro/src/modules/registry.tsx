@@ -1,5 +1,5 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
-import { Thermometer, Printer, Crosshair, Car, Zap, Spline, Rows3, Trophy, Cpu, BookMarked, CalendarCheck, Gauge, KeyRound, DoorOpen, Footprints, Wifi, Axe, BookOpen, Bot, ShieldCheck, Calculator, ClipboardList, Globe, Hammer, Package, Stethoscope, Anvil, Boxes, Cog, Drill, LayoutGrid, Wrench, FolderKanban, Grid2x2, LayoutDashboard, Puzzle, Ruler, Settings, Shapes, Star, Table2, type LucideIcon, ListChecks, PanelsTopLeft, ShoppingCart, BatteryCharging, DraftingCompass, Heater } from 'lucide-react';
+import { Thermometer, Printer, Crosshair, Car, Zap, Spline, Rows3, Trophy, BookMarked, CalendarCheck, Gauge, KeyRound, DoorOpen, Footprints, Wifi, Axe, BookOpen, Bot, ShieldCheck, Calculator, ClipboardList, Globe, Hammer, Package, Stethoscope, Anvil, Boxes, Cog, Drill, LayoutGrid, Wrench, FolderKanban, Grid2x2, LayoutDashboard, Puzzle, Ruler, Settings, Shapes, Star, Table2, type LucideIcon, ListChecks, PanelsTopLeft, ShoppingCart, BatteryCharging, DraftingCompass, Heater } from 'lucide-react';
 
 /**
  * Zentrale Modulregistrierung. Ein neues Modul benötigt nur einen Eintrag hier
@@ -41,7 +41,6 @@ export const MODULES: ModuleDef[] = [
   },
   { id: 'profilbiegen', section: 'Metall & Fahrzeug', path: '/profil-biegen', title: 'Profil biegen', icon: Spline, status: 'fertig', description: 'L- und U-Profile um die Ecke biegen: Ausklinkung, Biegezone, Zuschnitt, 3D-Ansicht und 1:1-Schablone', component: lazy(() => import('./ProfileBendPage')) },
   { id: 'programme', section: 'Holz', path: '/programme', title: 'Werkstückprogramme', icon: ListChecks, status: 'fertig', description: 'Bohrungen, Lochreihen, Nuten, Falze, Taschen: Programme speichern, hochladen, Schritt für Schritt abarbeiten', component: lazy(() => import('./ProgramsPage')) },
-  { id: 'geraete', section: 'Geräte, Lager & Betrieb', path: '/geraete', title: 'Maschinen-Grenzwerte', icon: Cpu, status: 'fertig', description: 'Eigene Sägen, Fräsen und Bohrmaschinen mit Grenzwerten für die Gerätevorschläge', component: lazy(() => import('./DevicesPage')) },
   {
     id: 'verbindungen', section: 'Holz', path: '/holzverbindungen', title: 'Holzverbindungen', icon: Puzzle, status: 'teilweise', description: 'Zinkenrechner mit Zeichnung, Katalog mit 16 Verbindungen',
     planned: ['Zeichnungen und Maßrechner für die übrigen Verbindungen (Schlitz und Zapfen, Dübel, Überblattung …)'],
@@ -73,7 +72,7 @@ export const MODULES: ModuleDef[] = [
   { id: 'internet', section: 'Elektro', path: '/internet', title: 'Internet & Hausnetz', icon: Wifi, status: 'fertig', description: 'Internetverbindung und Ausfallprotokoll, FRITZ!Box, Geräte im Netz, Gäste-WLAN-Aushang (aus dem PMS)', component: lazy(() => import('./InternetPage')) },
   { id: 'festool', section: 'Geräte, Lager & Betrieb', path: '/festool', title: 'Festool-Akkus', icon: BatteryCharging, status: 'fertig', description: 'Ladestand der Festool-Bluetooth-Akkus und Festool-Geräte in der Nähe (Windows-Programm, nur mithören)', component: lazy(() => import('./FestoolPage')) },
   { id: 'grundriss', section: 'Haus & Renovierung', path: '/grundriss', title: 'Grundriss', icon: DraftingCompass, status: 'fertig', description: 'Etagen zeichnen: Räume mit beliebig vielen Wänden und Winkeln, Maße Wand für Wand, Fläche und Umfang', component: lazy(() => import('./SketchPage')) },
-  { id: 'inventar', section: 'Geräte, Lager & Betrieb', path: '/inventar', title: 'Inventar & Wartung', icon: ClipboardList, status: 'fertig', description: 'Objekte, Anlagen, Werkzeuge, Messgeräte, Wartungsfristen, QR-Codes', component: lazy(() => import('./InventoryPage')) },
+  { id: 'inventar', section: 'Geräte, Lager & Betrieb', path: '/inventar', title: 'Inventar & Wartung', icon: ClipboardList, status: 'fertig', description: 'Alle Geräte an einem Ort: Anlagen, Werkzeuge, Messgeräte, Werkstatt-Maschinen mit Grenzwerten, Wartungsfristen, QR-Codes', component: lazy(() => import('./InventoryPage')) },
   { id: 'thermostat', section: 'Sanitär & Heizung', path: '/thermostat', title: 'Thermostatventile', icon: Heater, status: 'fertig', description: 'Heizkörperventil erkennen: alle Anschlüsse mit Skizze und Maßen (M30 × 1,5, M28, Danfoss RA/RAV/RAVL …), passender Thermostatkopf und Adapter', component: lazy(() => import('./ThermostatPage')) },
   { id: 'zaehler', section: 'Sanitär & Heizung', path: '/zaehler', title: 'Zählerstände', icon: Gauge, status: 'fertig', description: 'Strom, Wasser, Gas, Wärme, Öl ablesen – Ablese-Runde, Verbrauch je Monat, Vorjahresvergleich, CSV-Export', component: lazy(() => import('./MetersPage')) },
   { id: 'ausleihe', section: 'Geräte, Lager & Betrieb', path: '/ausleihe', title: 'Schlüssel & Ausleihe', icon: KeyRound, status: 'fertig', description: 'Schlüssel, Transponder, Werkzeug und Geräte ausgeben und zurücknehmen: wer hat was bis wann, Quittung, Schlüsselbuch', component: lazy(() => import('./LoansPage')) },
@@ -104,7 +103,7 @@ export const MODULES: ModuleDef[] = [
 
 /** Sortierung nach Gewerk: oben Haus und Renovierung, dann je Gewerk ein Abschnitt, unten Betrieb und Wissen. */
 const SECTION_ORDER: ModuleSection[] = ['Start', 'Haus & Renovierung', 'Holz', 'Boden, Wand & Decke', 'Elektro', 'Sanitär & Heizung', 'Metall & Fahrzeug', 'Geräte, Lager & Betrieb', 'Protokolle', 'Wissen', 'System'];
-const MODULE_ORDER = ['messen', 'laser', 'raeume', 'grundriss', 'rundgang', 'plan', 'anleitungen', 'diagnose', 'zuschnitt', 'saegen', 'bohren', 'fraesen', 'verbindungen', 'moebelbau', 'programme', 'boden', 'trockenbau', 'unterkonstruktion', 'bau', 'elektro', 'pruefung', 'internet', 'haustechnik', 'thermostat', 'zaehler', 'metall', 'profilbiegen', 'gewinde', 'obd', 'geraete', 'festool', 'inventar', 'ausleihe', 'drucken', 'lager', 'einkauf', 'kalkulation', 'projekte', 'kuehlprotokoll'];
+const MODULE_ORDER = ['messen', 'laser', 'raeume', 'grundriss', 'rundgang', 'plan', 'anleitungen', 'diagnose', 'zuschnitt', 'saegen', 'bohren', 'fraesen', 'verbindungen', 'moebelbau', 'programme', 'boden', 'trockenbau', 'unterkonstruktion', 'bau', 'elektro', 'pruefung', 'internet', 'haustechnik', 'thermostat', 'zaehler', 'metall', 'profilbiegen', 'gewinde', 'obd', 'festool', 'inventar', 'ausleihe', 'drucken', 'lager', 'einkauf', 'kalkulation', 'projekte', 'kuehlprotokoll'];
 MODULES.sort((a, b) => SECTION_ORDER.indexOf(a.section) - SECTION_ORDER.indexOf(b.section) || MODULE_ORDER.indexOf(a.id) - MODULE_ORDER.indexOf(b.id));
 export const SECTIONS = SECTION_ORDER;
 
@@ -169,7 +168,7 @@ export const TASKS: TaskDef[] = [
     { module: 'bohren', label: 'Bohren', text: 'Welche Drehzahl für welchen Bohrer und welches Material.' },
     { module: 'fraesen', label: 'Fräsen', text: 'Drehzahl und Vorschub für Oberfräse und Tischfräse.' },
     { module: 'programme', label: 'Werkstück mit Löchern und Nuten', text: 'Einmal anlegen, dann Schritt für Schritt abarbeiten.' },
-    { module: 'geraete', label: 'Maschinen-Grenzwerte', text: 'Werkstatt-Maschinen für Zuschnitt und Fräsen mit ihren Grenzwerten – die App schlägt die passende vor. Wartung und Störungen stehen im Inventar.' },
+    { module: 'inventar', path: '/inventar?reiter=maschinen', label: 'Maschinen für Zuschnitt', text: 'Sägen, Fräsen und Bohrmaschinen mit ihren Grenzwerten – die App schlägt die passende vor. Steht im Inventar beim Reiter „Maschinen“.' },
     { module: 'festool', label: 'Akkus prüfen (Festool)', text: 'Ladestand aller Bluetooth-Akkus auf einen Blick – leere zuerst.' },
   ] },
   { id: 'moebel', title: 'Möbel bauen', hint: 'Schrank, Schubkasten, Verbindungen', icon: Boxes, tone: 'holz', goals: [

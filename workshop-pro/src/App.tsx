@@ -11,6 +11,8 @@ export default function App() {
           {MODULES.map((m) => (
             <Route key={m.id} path={m.path} element={m.component ? <m.component /> : <PlannedPage module={m} />} />
           ))}
+          {/* „Meine Geräte“ / „Maschinen-Grenzwerte“ ist seit 0.154 ein Reiter im Inventar */}
+          <Route path="/geraete" element={<Navigate to="/inventar?reiter=maschinen" replace />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>

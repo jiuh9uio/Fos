@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.153.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.154.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1105,3 +1105,11 @@ Unter **Boden & Terrasse** gibt es den neuen Reiter **„Wand: Fliesen & Paneele
 - Ein Name für Sanitär/Heizung: „SHK“ (Haustechnik-Rechner, Normenverzeichnis, eigene Werte) und „Gebäudetechnik“ (Etiketten) heißen jetzt „Sanitär & Heizung“ bzw. „Sanitär, Heizung & Kühlung“ (Etiketten, wegen Kühlgerät). Gespeicherte eigene Werte mit „SHK“ werden beim Laden übernommen.
 - Drucken: Die Standardvorlagen hatten eigene Gruppennamen neben denen der Bibliothek („Wartung & Prüfung“/„Prüfung & Wartung“, „Lager“/„Lager & Ordnung“, „Räume“/„Räume & Gebäude“, „Allgemein“/„Versand & Allgemein“, dazu „P-touch-Band“ als Format statt Thema) → überall die Bibliotheksnamen.
 - „Materialdatenbank“ (Wissen) heißt „Werkstoffe“ – zur Unterscheidung von „Material & Lager“ (Bestände).
+
+## 0.154.0 – Inventar und Maschinen zusammengelegt, QR-Code am Raum
+
+- „Maschinen-Grenzwerte“ (früher „Meine Geräte“) ist kein eigener Menüpunkt mehr, sondern der Reiter „Maschinen für Zuschnitt“ in „Inventar & Wartung“. Alle Geräte stehen damit an einem Ort; die Grenzwerte für Sägen, Fräsen und Bohren bleiben unverändert erhalten. Alte Links auf /geraete öffnen den Reiter.
+- Räume & Mängel: Karte „QR-Code am Raum“ mit Code auf dem Bildschirm und „QR-Etikett drucken“ (Format passend zum Standarddrucker); in der Übersicht „QR-Etiketten für diese Räume“ (gefilterte Liste auf einmal).
+- Scannen (Kamera, Handscanner) zeigt beim Raum Zustand, Zahl der offenen Mängel (dringende zuerst, bis 5 einzeln) und zuletzt angesehen; „Öffnen“ zeigt den Raum mit der ganzen Liste.
+- Neue Bibliotheks-Etiketten „Raum mit QR-Code“ und – nur in der Browser-Version – „Raum mit QR-Code für die Handy-Kamera“ (Internetadresse des Raums; zeigt, was in diesem Browser gespeichert ist). Handscanner erkennen auch diese Adressen.
+- Tests: src/test/raum-qr.test.tsx. Echter Druck und Scannen am Gerät nicht getestet.

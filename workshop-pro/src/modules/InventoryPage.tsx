@@ -12,6 +12,7 @@ import {
 import { systemSuggestions } from '../calc/toolBatteries';
 import { BatteryOverview, ToolWizard } from './inventory/ToolWizard';
 import { ImportList } from './inventory/ImportList';
+import { MachinesTab } from './DevicesPage';
 import { MACHINE_LABEL } from '../calc/cutting/machines';
 import { machinesOfAsset, unlinkAsset, useMachines } from '../store/machines';
 import { readDraft } from '../store/projects';
@@ -24,7 +25,7 @@ import { identOf } from '../store/ident';
 import { quickLabelPath } from '../print/quickLabel';
 import { fmtDate } from '../core/date';
 
-type Tab = 'faellig' | AssetKind | 'objekte';
+type Tab = 'faellig' | AssetKind | 'maschinen' | 'objekte';
 const day = (iso: string) => (iso ? fmtDate(iso) : '–');
 const STATUS_CLASS: Record<DueStatus, string> = { ueberfaellig: 'bad', offen: 'warn', faellig: 'warn', ok: 'good' };
 
@@ -165,7 +166,7 @@ function AssetDetail({ asset, onBack }: { asset: Asset; onBack: () => void }) {
         })()}
         {machines.length > 0 && (
           <p className="small" data-asset-machines>
-            Grenzwerte für Zuschnitt in „Maschinen-Grenzwerte“: {machines.map((m, i) => <span key={m.id}>{i > 0 && ', '}<Link to="/geraete">{m.name || MACHINE_LABEL[m.type]}</Link></span>)}
+            Grenzwerte für Zuschnitt (Reiter „Maschinen für Zuschnitt“): {machines.map((m, i) => <span key={m.id}>{i > 0 && ', '}<Link to="/inventar?reiter=maschinen">{m.name || MACHINE_LABEL[m.type]}</Link></span>)}
             <span className="muted"> – dort stehen die Grenzwerte für Zuschnitt und Fräsen.</span>
           </p>
         )}
@@ -257,9 +258,10 @@ function AssetDetail({ asset, onBack }: { asset: Asset; onBack: () => void }) {
 export default function InventoryPage() {
   const db = useAssetDb();
   const rooms = useRooms();
+  const machineCount = useMachines().length;
   const [params, setParams] = useSearchParams();
   const wantTool = params.get('neu') === 'werkzeug';
-  const [tab, setTab] = useState<Tab>(wantTool ? 'werkzeug' : 'faellig');
+  const [tab, setTab] = useState<Tab>(wantTool ? 'werkzeug' : params.get('reiter') === 'maschinen' ? 'maschinen' : 'faellig');
   const [wizard, setWizard] = useState(wantTool);
   const [importing, setImporting] = useState(params.get('import') === '1');
   const [q, setQ] = useState('');
@@ -276,13 +278,14 @@ export default function InventoryPage() {
   }
   if (selected) return (<><PageHeader moduleId="inventar" title="Inventar & Wartung" subtitle={`${KIND_LABEL[selected.kind]} · ${db.sites.find((s) => s.id === selected.siteId)?.name ?? 'ohne Objekt'}`} /><AssetDetail asset={selected} onBack={() => setParams({})} /></>);
 
-  const kind = tab === 'faellig' || tab === 'objekte' ? null : tab;
+  const kind = tab === 'faellig' || tab === 'objekte' || tab === 'maschinen' ? null : tab;
   const needle = q.trim().toLowerCase();
   const list = kind ? db.assets.filter((a) => a.kind === kind && (!needle || [a.code, a.inventoryNo ?? '', a.name, a.category, a.location, a.manufacturer, a.model, a.serial, a.batterySystem ?? ''].join(' ').toLowerCase().includes(needle))) : [];
   return (
     <>
-      <PageHeader moduleId="inventar" title="Inventar & Wartung" subtitle="Objekte, Anlagen, Werkzeuge und Messgeräte mit Wartungsfristen, Historie und QR-Codes" />
-      <Tabs<Tab> value={tab} onChange={setTab} tabs={[{ id: 'faellig', label: `Fällig (${urgent.length})` }, { id: 'anlage', label: `Anlagen (${db.assets.filter((a) => a.kind === 'anlage').length})` }, { id: 'werkzeug', label: `Werkzeuge (${db.assets.filter((a) => a.kind === 'werkzeug').length})` }, { id: 'messgeraet', label: `Messgeräte (${db.assets.filter((a) => a.kind === 'messgeraet').length})` }, { id: 'objekte', label: `Objekte (${db.sites.length})` }]} />
+      <PageHeader moduleId="inventar" title="Inventar & Wartung" subtitle="Alle Geräte an einem Ort: Anlagen, Werkzeuge, Messgeräte und Werkstatt-Maschinen – mit Wartungsfristen, Historie und QR-Codes" />
+      <Tabs<Tab> value={tab} onChange={setTab} tabs={[{ id: 'faellig', label: `Fällig (${urgent.length})` }, { id: 'anlage', label: `Anlagen (${db.assets.filter((a) => a.kind === 'anlage').length})` }, { id: 'werkzeug', label: `Werkzeuge (${db.assets.filter((a) => a.kind === 'werkzeug').length})` }, { id: 'messgeraet', label: `Messgeräte (${db.assets.filter((a) => a.kind === 'messgeraet').length})` }, { id: 'maschinen', label: `Maschinen für Zuschnitt (${machineCount})` }, { id: 'objekte', label: `Objekte (${db.sites.length})` }]} />
+      {tab === 'maschinen' && <MachinesTab />}
       {tab === 'faellig' && (
         <>
           <div className="stats">

@@ -6,7 +6,7 @@
 import { LIBRARY } from './library';
 import { printerFor, printerStore, type PrinterDb } from './printers';
 
-const DESIGN = { inv: 'werkzeug-qr', art: 'artikel-qr' } as const;
+const DESIGN = { inv: 'werkzeug-qr', art: 'artikel-qr', raum: 'raum-qr', 'raum-web': 'raum-qr-web' } as const;
 
 /** Vorlagen-Kennung im Format des Standarddruckers, z. B. „lib-werkzeug-qr-band24“. */
 export function quickTemplate(kind: keyof typeof DESIGN, db: PrinterDb = printerStore.get()): string {

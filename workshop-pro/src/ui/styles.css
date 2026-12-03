@@ -2173,3 +2173,9 @@ details.lib-media > summary { cursor: pointer; padding: .2rem 0; }
   .dl-preview .label-stage { padding: .6rem; }
 }
 @media (max-width: 1180px) and (max-height: 700px) { .dl-preview { position: static; } }
+
+/* QR-Code am Raum (0.154) */
+.room-qr { display: grid; grid-template-columns: auto 1fr; gap: 1rem; align-items: start; }
+.room-qr-code { background: #fff; padding: .5rem; border-radius: 8px; border: 1px solid var(--border); line-height: 0; }
+.room-qr p { margin-top: 0; }
+@media (max-width: 560px) { .room-qr { grid-template-columns: 1fr; } .room-qr-code { justify-self: start; } }

@@ -6,7 +6,8 @@ import { dueInfo } from '../calc/maintenance';
 import { assetStore, KIND_LABEL, type Asset } from '../store/assets';
 import { distributionStore } from '../store/distribution';
 import { inspectionStore } from '../store/inspections';
-import { identOf } from '../store/ident';
+import { identOf, roomUrl } from '../store/ident';
+import { settingsStore } from '../store/settings';
 import { projectStore } from '../store/projects';
 import { roomStore } from '../store/rooms';
 import { stockStore } from '../store/stock';
@@ -25,7 +26,7 @@ export const SOURCE_FIELDS: Record<SourceId, string[]> = {
   pruefung: ['code', 'name', 'seriennummer', 'pruefart', 'pruefdatum', 'pruefer', 'ergebnis', 'naechste', 'kennung'],
   wartung: ['code', 'name', 'aufgabe', 'intervall', 'zuletzt', 'faellig', 'kennung'],
   lager: ['nummer', 'name', 'lagerplatz', 'kategorie', 'einheit', 'kennung'],
-  raum: ['name', 'bereich', 'art', 'kennung'],
+  raum: ['name', 'bereich', 'art', 'kennung', 'adresse'],
   projekt: ['name', 'notiz', 'kennung'],
   stromkreis: ['name', 'schutz', 'rcd', 'querschnitt', 'anlage', 'protokoll'],
 };
@@ -50,7 +51,7 @@ export function records(source: SourceId, todayIso = new Date().toISOString().sl
       return [...arts.map((a) => ({ id: a.id, title: `${a.number} · ${a.name}`, sub: [a.category, a.location].filter(Boolean).join(' · '), data: { nummer: a.number, name: a.name, lagerplatz: a.location, kategorie: a.category, einheit: a.unit, kennung: identOf('art', a.id) } })),
         ...places.map((p) => ({ id: `platz:${p}`, title: `Lagerplatz ${p}`, sub: `${arts.filter((a) => a.location.trim() === p).length} Artikel`, data: { nummer: '', name: `Lagerplatz ${p}`, lagerplatz: p, kategorie: '', einheit: '', kennung: identOf('platz', p) } }))];
     }
-    case 'raum': return rooms.map((r) => ({ id: r.id, title: r.name, sub: [r.area, r.kind].filter(Boolean).join(' · '), data: { name: r.name, bereich: r.area, art: r.kind, kennung: identOf('raum', r.id) } }));
+    case 'raum': return rooms.map((r) => ({ id: r.id, title: r.name, sub: [r.area, r.kind].filter(Boolean).join(' · '), data: { name: r.name, bereich: r.area, art: r.kind, kennung: identOf('raum', r.id), adresse: roomUrl(r.id, settingsStore.get().appUrl) } }));
     case 'projekt': return projectStore.get().map((p) => ({ id: p.id, title: p.name, sub: `angelegt ${de(p.createdAt)}`, data: { name: p.name, notiz: p.notes.split('\n')[0]?.slice(0, 60) ?? '', kennung: identOf('proj', p.id) } }));
     case 'stromkreis': return [...distributionStore.get().boards.flatMap((b) => b.circuits.map((c) => ({ id: `vt:${b.id}:${c.id}`, title: [c.nr, c.name].filter(Boolean).join(' ') || 'Stromkreis', sub: `Verteiler ${b.name}`, data: { name: [c.nr, c.name].filter(Boolean).join(' '), schutz: Number.isFinite(c.rated) ? `${c.characteristic}${c.rated} A` : '', rcd: c.rcd, querschnitt: Number.isFinite(c.area) ? `${String(c.area).replace('.', ',')} mm²` : '', anlage: b.name, protokoll: '' } }))), ...inspectionStore.get().flatMap((p) => p.circuits.map((c) => ({ id: `${p.id}:${c.id}`, title: c.name || 'Stromkreis', sub: `${p.title}${p.object ? ` · ${p.object}` : ''}`, data: { name: c.name, schutz: `${c.characteristic}${Number.isFinite(c.rated) ? c.rated : ''} A`, rcd: Number.isFinite(c.rcdRated) && c.rcdRated > 0 ? `RCD ${c.rcdRated} mA` : '', querschnitt: Number.isFinite(c.area) ? `${String(c.area).replace('.', ',')} mm²` : '', anlage: p.object, protokoll: p.title } })))];
   }

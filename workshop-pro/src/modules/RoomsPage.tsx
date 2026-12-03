@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowDown, ArrowLeft, ArrowUp, BookOpen, FolderPlus, Footprints, Layers, Map as MapIcon, Plus, Trash2, Wrench } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowUp, BookOpen, QrCode as QrIcon, FolderPlus, Footprints, Layers, Map as MapIcon, Plus, Trash2, Wrench } from 'lucide-react';
 import { addFloor, groupByFloor, moveFloor, removeFloor, renameFloor, setFloorUse, useFloors, type Floor } from '../store/floors';
 import { listTotal } from '../calc/shopping';
 import { allOpenIssues, assetsInRoom, openIssues, setAssetRoom, useAssetDb, type Asset, type AssetIssue } from '../store/assets';
@@ -16,7 +16,10 @@ import { sketchOfRoom, useSketches } from '../store/sketches';
 import { roomArea, roomPerimeter } from '../calc/sketch';
 import { Plan3D } from '../ui/Plan3D';
 import { PROJECT_STATUS } from '../store/projects';
-import { updateSettings } from '../store/settings';
+import { updateSettings, useSettings } from '../store/settings';
+import { identOf, roomUrl } from '../store/ident';
+import { quickLabelPath } from '../print/quickLabel';
+import { QrCode } from '../ui/QrCode';
 import { money, uid } from '../core/num';
 import { reward } from '../ui/reward';
 import { fmtDate } from '../core/date';
@@ -180,6 +183,27 @@ function RoomWork({ room }: { room: HotelRoom }) {
   );
 }
 
+/** QR-Code am Raum: davor stehen, scannen – der Raum mit Mängelliste öffnet sich. */
+function RoomQr({ room }: { room: HotelRoom }) {
+  const settings = useSettings();
+  const web = roomUrl(room.id, settings.appUrl);
+  return (
+    <Card title="QR-Code am Raum" className="no-print" actions={<QrIcon size={18} aria-hidden />}>
+      <div className="room-qr" data-room-qr={room.id}>
+        <div className="room-qr-code" aria-label={`QR-Code für ${room.name}`}><QrCode text={identOf('raum', room.id)} sizeMm={26} /></div>
+        <div>
+          <p>Etikett an die Tür oder den Rahmen kleben. Wer davorsteht und mit <strong>„Scannen“</strong> in FacilityOS den Code liest, sieht Zustand und offene Mängel – „Öffnen“ zeigt diesen Raum mit der ganzen Liste.</p>
+          <p className="row-actions">
+            <Link className="btn primary" to={quickLabelPath('raum', [room.id])} data-room-qr-print><QrIcon size={16} /> QR-Etikett drucken</Link>
+            {web && <Link className="btn" to={quickLabelPath('raum-web', [room.id])} data-room-qr-web>Für die Handy-Kamera drucken</Link>}
+          </p>
+          <p className="small muted">{web ? 'Handy-Kamera: Der Code enthält die Internetadresse – jede Kamera-App öffnet den Raum im Browser. Zu sehen ist, was in diesem Browser gespeichert ist.' : 'Im Windows-Programm gibt es keine Internetadresse – der Code wird mit „Scannen“ in FacilityOS gelesen (Kamera am Tablet oder Handscanner).'} Der Code enthält nur die feste Kennung des Raums – Umbenennen macht das Etikett nicht ungültig.</p>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
 function RoomDetail({ room }: { room: HotelRoom }) {
   const navigate = useNavigate();
   const lists = useShopping().filter((l) => l.roomId === room.id);
@@ -200,6 +224,8 @@ function RoomDetail({ room }: { room: HotelRoom }) {
         </div>
         <label className="field"><span className="field-label">Notiz</span><textarea rows={2} value={room.note} placeholder="Ausstattung, Besonderheiten, letzte Renovierung …" onChange={(e) => updateRoom(room.id, { note: e.target.value })} /></label>
       </Card>
+
+      <RoomQr room={room} />
 
       <Card title={`Aufgaben und Mängel (${open.length} offen)`}>
         <div className="choice-row no-print" role="group" aria-label="Dringlichkeit" style={{ marginBottom: '0.6rem' }}>
@@ -315,7 +341,7 @@ export default function RoomsPage() {
             </Card>
           )}
           {(rooms.length > 0 || floors.length > 0) && (
-            <Card title="Übersicht nach Etagen">
+            <Card title="Übersicht nach Etagen" actions={shown.length > 0 ? <Link className="btn small no-print" to={quickLabelPath('raum', shown.map((r) => r.id))} data-rooms-qr-all><QrIcon size={14} /> QR-Etiketten für {shown.length === 1 ? 'diesen Raum' : `diese ${shown.length} Räume`}</Link> : undefined}>
               <div className="variants no-print">
                 <button className={`btn small ${filter === 'alle' ? 'active' : ''}`} onClick={() => setFilter('alle')}>Alle</button>
                 {(Object.keys(ROOM_STATUS) as RoomStatus[]).map((k) => <button key={k} className={`btn small ${filter === k ? 'active' : ''}`} onClick={() => setFilter(k)}>{ROOM_STATUS[k]} ({count(k)})</button>)}

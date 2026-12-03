@@ -4,10 +4,9 @@ import { MACHINE_GROUPS, MACHINE_LABEL, machineErrors } from '../calc/cutting/ma
 import { dueList, today } from '../calc/maintenance';
 import { KIND_LABEL, openIssues, useAssetDb, type Asset } from '../store/assets';
 import { createAssetForMachine, linkMachine, useMachines, type WorkshopMachine } from '../store/machines';
-import { Card, PageHeader, Stat } from '../ui/components';
+import { Card, Stat } from '../ui/components';
 import { MachineEditor } from './cutting/MachinePark';
 
-export const DEVICES_MODULE = 'geraete';
 
 const KIND_ORDER = { werkzeug: 0, anlage: 1, messgeraet: 2 } as const;
 
@@ -44,31 +43,37 @@ function InventoryLink({ machine, assets }: { machine: WorkshopMachine; assets: 
   );
 }
 
-export default function DevicesPage() {
+/** Werkstatt-Maschinen mit Grenzwerten – als Reiter „Maschinen“ im Inventar (seit 0.154 kein eigener Menüpunkt mehr). */
+export function MachinesTab() {
   const machines = useMachines();
   const assets = useAssetDb().assets;
   const ready = machines.filter((m) => machineErrors(m).length === 0).length;
   const linked = machines.filter((m) => assets.some((a) => a.id === m.assetId)).length;
   return (
     <>
-      <PageHeader moduleId={DEVICES_MODULE} title="Maschinen-Grenzwerte" subtitle="Deine Werkstatt-Maschinen (Sägen, Fräsen, Bohren) mit ihren Grenzwerten – Grundlage für die Gerätevorschläge beim Zuschneiden und Fräsen. Wartung und Störungen stehen im Inventar." />
       <Card>
+        <p className="muted small" style={{ marginTop: 0 }}>Sägen, Fräsen und Bohrmaschinen mit ihren Grenzwerten – damit schlägt die App beim Zuschneiden und Fräsen die passende Maschine vor. Seriennummer, Wartung und Störungen stehen beim Inventareintrag der Maschine.</p>
         <div className="stats">
-          <Stat primary label="Geräte" value={machines.length} sub={`${ready} mit vollständigen Grenzwerten · ${linked} im Inventar verknüpft`} />
+          <Stat primary label="Maschinen" value={machines.length} sub={`${ready} mit vollständigen Grenzwerten · ${linked} im Inventar verknüpft`} />
           {MACHINE_GROUPS.map((g) => <Stat key={g.title} label={g.title} value={machines.filter((m) => g.types.includes(m.type)).length} sub={machines.filter((m) => g.types.includes(m.type)).map((m) => m.name || MACHINE_LABEL[m.type]).join(', ') || '–'} />)}
         </div>
       </Card>
-      <Card title="Geräteliste">
+      <Card title="Maschinenliste">
         <MachineEditor templates extra={(m) => <InventoryLink machine={m} assets={assets} />} />
       </Card>
       <Card title="Wofür die Angaben genutzt werden">
         <ul>
           <li><strong>Sägen</strong> erscheinen in der Sägeführung (Platten) und Schnittführung (Leisten).</li>
           <li><strong>Fräsen und Bohren</strong> erscheinen in der Bearbeitungsführung der Werkstückprogramme.</li>
-          <li><strong>Wartung, Prüfungen, Seriennummer und Störungen</strong> stehen in <Link to="/inventar">Inventar & Wartung</Link>. Verknüpfe dazu jede Maschine mit ihrem Inventareintrag – oder lege ihn mit „Im Inventar anlegen“ an.</li>
+          <li><strong>Wartung, Prüfungen, Seriennummer und Störungen</strong> stehen beim Inventareintrag. Verknüpfe dazu jede Maschine mit ihrem Eintrag – oder lege ihn mit „Im Inventar anlegen“ an.</li>
         </ul>
         <p className="muted small">Die Liste liegt lokal auf diesem Gerät und ist in der Datensicherung enthalten.</p>
       </Card>
     </>
   );
+}
+
+/** Eigenständige Ansicht (für Tests und alte Links); im Programm öffnet /geraete den Reiter im Inventar. */
+export default function DevicesPage() {
+  return <MachinesTab />;
 }
