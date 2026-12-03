@@ -10,6 +10,7 @@ import { SECTION_CLASS } from './components';
 import { ShellUpdateBanner, UpdateBanner } from './DesktopUpdate';
 import { NetAlertBanner } from './NetAlert';
 import { RestartRunner } from './RestartTimer';
+import { CoolStartDialog } from './CoolStartDialog';
 import { RewardLayer } from './RewardLayer';
 import { LevelChip } from './ProgressWidgets';
 import { LaserControl, LaserOverlay } from './LaserControl';
@@ -191,6 +192,7 @@ export function Layout() {
         <ShellUpdateBanner />
         <NetAlertBanner />
         <RestartRunner />
+        <CoolStartDialog />
         <StorageBanner />
         <Suspense fallback={<div className="skeleton" aria-label="Lädt" />}>
           <div key={location.pathname} className="page">

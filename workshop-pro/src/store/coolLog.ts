@@ -96,3 +96,17 @@ export function importCoolFile(text: string) {
   coolStore.set({ ...cur, units: m.units, entries: m.entries });
   return { newUnits: m.newUnits, newEntries: m.newEntries, voidedNow: m.voidedNow, from: str((raw as { device?: string }).device) };
 }
+
+/** Tagesabfrage beim Start der App (je Gerät gespeichert): aus = nie fragen; snooze = an diesem Tag nicht mehr fragen. */
+const START_KEY = 'wp.kuehlStart';
+export interface CoolStartPref { off: boolean; snooze: string }
+export const startPref = (): CoolStartPref => { const r = readJson<Partial<CoolStartPref>>(START_KEY, {}); return { off: r.off === true, snooze: typeof r.snooze === 'string' ? r.snooze : '' }; };
+export const setStartPref = (p: Partial<CoolStartPref>) => writeJson(START_KEY, { ...startPref(), ...p });
+/** Nur Art und erlaubten Bereich eines Geräts ändern (aus der Tagesabfrage). */
+export function setUnitRange(id: string, kind: UnitKind, min: number | null, max: number | null) {
+  if (min !== null && max !== null && min >= max) throw new Error('Der Mindestwert muss kälter sein als der Höchstwert.');
+  if (min === null && max === null) throw new Error('Bitte einen erlaubten Bereich wählen.');
+  const u = coolStore.get().units.find((x) => x.id === id);
+  if (!u) throw new Error('Gerät nicht gefunden.');
+  saveUnit({ ...u, kind, min, max });
+}

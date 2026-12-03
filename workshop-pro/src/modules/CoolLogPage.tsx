@@ -5,7 +5,7 @@ import {
   ACTIONS, coolCsv, dayOf, dayState, fmtAt, fmtDay, fmtTemp, isLate, limitText, LIMIT_NOTE, localStamp, monthSheet, openToday, parseTemp, UNIT_KINDS, verdict, VERDICT_TEXT,
   type CoolEntry, type CoolUnit, type UnitKind,
 } from '../calc/coolLog';
-import { addAction, addEntry, coolFile, deviceName, importCoolFile, removeUnit, saveUnit, setDeviceName, useCool, voidEntry } from '../store/coolLog';
+import { addAction, addEntry, coolFile, deviceName, importCoolFile, removeUnit, saveUnit, setDeviceName, setStartPref, startPref, useCool, voidEntry } from '../store/coolLog';
 import { useSettings } from '../store/settings';
 import { Card, Field, Notice, PageHeader, SelectField, Tabs } from '../ui/components';
 import './coollog.css';
@@ -222,10 +222,17 @@ function Units({ onDone }: { onDone: () => void }) {
               </li>
             ))}
           </ul>
+          <StartToggle />
         </Card>
       )}
     </>
   );
+}
+
+/** Abfrage beim Start der App ein- und ausschalten (gilt für dieses Gerät). */
+function StartToggle() {
+  const [on, setOn] = useState(() => !startPref().off);
+  return <label className="check" data-cool-start-toggle><input type="checkbox" checked={on} onChange={(e) => { setOn(e.target.checked); setStartPref({ off: !e.target.checked }); }} /> Beim Start der App nach offenen Messungen fragen (auf diesem Gerät)</label>;
 }
 
 function Sheet() {

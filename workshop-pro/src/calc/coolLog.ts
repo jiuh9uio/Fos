@@ -9,7 +9,7 @@ export type UnitKind = 'kuehlschrank' | 'kuehlzelle' | 'tiefkuehl' | 'theke' | '
 export const UNIT_KINDS: { id: UnitKind; label: string; max: number | null; hint: string }[] = [
   { id: 'kuehlschrank', label: 'Kühlschrank', max: 7, hint: 'Richtwert höchstens +7 °C für gekühlte Lebensmittel allgemein' },
   { id: 'kuehlzelle', label: 'Kühlzelle / Kühlraum', max: 7, hint: 'Richtwert höchstens +7 °C für gekühlte Lebensmittel allgemein' },
-  { id: 'tiefkuehl', label: 'Tiefkühler / Tiefkühlzelle', max: -18, hint: 'Tiefgefrorene Lebensmittel: −18 °C oder kälter' },
+  { id: 'tiefkuehl', label: 'Tiefkühltruhe / Tiefkühler', max: -18, hint: 'Tiefgefrorene Lebensmittel: −18 °C oder kälter' },
   { id: 'theke', label: 'Kühltheke / Vitrine', max: 7, hint: 'Richtwert höchstens +7 °C für gekühlte Lebensmittel allgemein' },
   { id: 'sonstiges', label: 'Sonstiges Gerät', max: null, hint: 'Grenzwert selbst eintragen' },
 ];
@@ -154,4 +154,46 @@ export function mergeCool(a: { units: CoolUnit[]; entries: CoolEntry[] }, b: { u
     if (!cur) { entries.set(e.id, e); newEntries++; } else if (e.voided && !cur.voided) { entries.set(e.id, { ...cur, voided: e.voided }); voidedNow++; }
   }
   return { units: [...units.values()], entries: [...entries.values()].sort((x, y) => x.at.localeCompare(y.at)), newUnits, newEntries, voidedNow };
+}
+
+/** Kurze Namen für die Auswahlknöpfe in der Tagesabfrage */
+export const KIND_SHORT: Record<UnitKind, string> = { kuehlschrank: 'Kühlschrank', tiefkuehl: 'Tiefkühltruhe', kuehlzelle: 'Kühlzelle', theke: 'Kühltheke', sonstiges: 'Sonstiges' };
+const COLD_KINDS: UnitKind[] = ['kuehlschrank', 'kuehlzelle', 'theke'];
+
+/**
+ * Bereiche zum Antippen. Nur „höchstens +7 °C“ und „−18 °C oder kälter“ sind die üblichen Richtwerte (siehe UNIT_KINDS);
+ * die übrigen sind Auswahlmöglichkeiten für strengere eigene Vorgaben (HACCP-Konzept, Hersteller) – keine Norm.
+ */
+export function rangePresets(kind: UnitKind): { label: string; min: number | null; max: number | null; note?: string }[] {
+  if (kind === 'tiefkuehl') return [
+    { label: '−18 °C oder kälter', min: null, max: -18, note: 'Richtwert' },
+    { label: '−25 bis −18 °C', min: -25, max: -18 },
+    { label: '−20 °C oder kälter', min: null, max: -20 },
+  ];
+  if (COLD_KINDS.includes(kind)) return [
+    { label: 'höchstens +7 °C', min: null, max: 7, note: 'Richtwert' },
+    { label: '0 bis +7 °C', min: 0, max: 7 },
+    { label: '0 bis +4 °C', min: 0, max: 4 },
+    { label: '0 bis +2 °C', min: 0, max: 2 },
+  ];
+  return [];
+}
+
+/** Temperaturen zum Antippen: ganze Grad rund um den erlaubten Bereich (feiner mit −/+ 0,5). */
+export function quickTemps(u: Pick<CoolUnit, 'kind' | 'max' | 'min'>): number[] {
+  const frozen = u.kind === 'tiefkuehl' || (u.max !== null && u.max < 0);
+  const max = u.max ?? (u.min !== null ? u.min + 8 : frozen ? -18 : 7);
+  const lo = Math.ceil((u.min ?? max - (frozen ? 6 : 7)) - 1), hi = Math.floor(max + 3);
+  const out: number[] = [];
+  for (let t = lo; t <= hi && out.length < 14; t++) out.push(t);
+  return out;
+}
+
+/** Tagesabfrage beim Start: Geräte, bei denen die aktuelle Messrunde noch offen ist; Geräte ohne Grenzwert zuerst. */
+export function startQuestion(units: CoolUnit[], entries: CoolEntry[], now = localStamp()): { unit: CoolUnit; slot: string; needsRange: boolean }[] {
+  const open = openToday(units, entries, now);
+  const byUnit = new Map<string, { unit: CoolUnit; slots: string[] }>();
+  for (const o of open) { const x = byUnit.get(o.unit.id) ?? { unit: o.unit, slots: [] }; x.slots.push(o.slot); byUnit.set(o.unit.id, x); }
+  return [...byUnit.values()].map(({ unit, slots }) => ({ unit, slot: slots.join(', '), needsRange: unit.max === null && unit.min === null }))
+    .sort((a, b) => Number(b.needsRange) - Number(a.needsRange));
 }

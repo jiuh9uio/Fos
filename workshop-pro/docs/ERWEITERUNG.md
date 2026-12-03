@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.148.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.149.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1064,3 +1064,13 @@ Unter **Boden & Terrasse** gibt es den neuen Reiter **„Wand: Fliesen & Paneele
 - Tablet/Browser: Verbindungsprüfung jede Minute, solange die Seite offen ist.
 - Logik: src/calc/net/restart.ts, Speicher: src/store/netRestart.ts, Oberfläche: src/ui/RestartTimer.tsx, Tests: src/test/neustart-timer.test.tsx.
 - Nicht getestet: echtes iPad (Safari pausiert Timer im Hintergrund), echte FRITZ!Box-Neustarts.
+
+## 0.149.0 – Kühlprotokoll: Abfrage beim Start der App
+
+- Beim Start der App erscheint „Kühlprotokoll – kurz messen“, wenn bei aktiven Kühlgeräten die aktuelle Messrunde noch offen ist (src/ui/CoolStartDialog.tsx, in Layout).
+- Je Gerät: Art und erlaubter Bereich. Fehlt der Bereich, zuerst Art antippen (Kühlschrank, Tiefkühltruhe, Kühlzelle, Kühltheke, Sonstiges) und Bereich antippen oder selbst eintragen; jederzeit über den Stift änderbar.
+- Bereiche zum Antippen (rangePresets): nur „höchstens +7 °C“ und „−18 °C oder kälter“ als Richtwert gekennzeichnet; die übrigen (0 bis +7/+4/+2 °C, −25 bis −18 °C, −20 °C oder kälter) sind Auswahlmöglichkeiten für eigene, strengere Vorgaben – keine Norm.
+- Temperatur antippen (ganze Grad rund um den Bereich, grün = erlaubt, rot = außerhalb), mit −/+ 0,5 fein, „Bestätigen“ speichert die Messung mit Kürzel. Außerhalb des Bereichs ist eine Maßnahme Pflicht.
+- „Später“ = bis zum nächsten Start, „Heute nicht mehr fragen“ = bis morgen (je Gerät, Schlüssel „wp.kuehlStart“); ganz abschalten unter Kühlprotokoll → Kühlgeräte.
+- Art „Tiefkühler / Tiefkühlzelle“ heißt jetzt „Tiefkühltruhe / Tiefkühler“.
+- Tests: src/test/kuehl-start.test.tsx. Nicht auf einem echten Tablet getestet.
