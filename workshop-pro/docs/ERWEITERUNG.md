@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.149.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.150.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1074,3 +1074,10 @@ Unter **Boden & Terrasse** gibt es den neuen Reiter **„Wand: Fliesen & Paneele
 - „Später“ = bis zum nächsten Start, „Heute nicht mehr fragen“ = bis morgen (je Gerät, Schlüssel „wp.kuehlStart“); ganz abschalten unter Kühlprotokoll → Kühlgeräte.
 - Art „Tiefkühler / Tiefkühlzelle“ heißt jetzt „Tiefkühltruhe / Tiefkühler“.
 - Tests: src/test/kuehl-start.test.tsx. Nicht auf einem echten Tablet getestet.
+
+## 0.150.0 – Thermostatventile erkennen (Sanitär & Heizung)
+
+- Neues Modul „Thermostatventile“ (/thermostat): Ventil erkennen in 4 Schritten (Gewinde ja/nein, Durchmesser, Gewindegänge auf 1 cm bzw. Stift, Aufdruck) und Übersicht aller Bauweisen mit Skizze (nicht maßstäblich), Durchmesser, Herstellern, Schließmaß (wo bekannt), nötigem Adapter mit Artikelnummern aus den Quellen.
+- Bauweisen: M30 × 1,5, M30 × 1,0 (Oventrop alt), M28 × 1,5 (Herz, Comap), Danfoss RTD, M32 × 1,0 (Ista), Danfoss RA / RAVL / RAV, Giacomini, Caleffi, Vaillant, seltene Gewinde (M38 × 1,5, M34 × 1,3, M33 × 2,0).
+- Daten: src/data/thermostatValves.ts mit Quellen je Eintrag; Widersprüche der Quellen sind gekennzeichnet (z. B. Danfoss RA 20–23 mm, Caleffi Klemm oder Gewinde). Vaillant ohne geprüfte Maße – nur über den Aufdruck erkennbar. Die Herstellerlisten (eQ-3, Danfoss) waren beim Erstellen nicht direkt abrufbar, nur über Suchergebnisse; nicht selbst nachgemessen.
+- Logik: src/calc/thermostat.ts (classifyValve, pitchFromTurns, nearestPitch), Tests: src/test/thermostat.test.tsx.
