@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.142.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.143.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -998,3 +998,16 @@ Unter **Boden & Terrasse** gibt es den neuen Reiter **„Wand: Fliesen & Paneele
 - **Scannen zeigt die Eckdaten**: Inventarnummer, Kategorie, Hersteller, Teilenummer, Seriennummer, Kaufdatum, Garantie (mit „abgelaufen“), Standort; „Öffnen“ ruft die Werkzeugseite auf.
   - „Vorlesen“ nutzt die Sprachausgabe des Systems (Web Speech API), nur wenn vorhanden. Unter Windows nicht an echter Hardware geprüft.
 - Nicht geprüft: Druck auf echtem P-touch (Drucker noch nicht da) und Lesbarkeit des QR-Codes mit der Gerätekamera auf 18-mm-Band.
+
+## 0.143.0 – Designs zum Umschalten
+
+- **Einstellungen → Darstellung → Design**: Kacheln mit kleiner Vorschau. Ein Klick stellt sofort um, die Wahl wird gemerkt. Hell oder dunkel lässt sich bei jedem Design weiter einstellen.
+  - **Professionell** – das aktuelle Design und der Standard.
+  - **Glas & Verlauf** – das Erscheinungsbild vor 0.69 (Glasflächen, Farbverläufe, bewegter Hintergrund).
+  - **Original** – die allererste Farbwelt: warmes Papier, oranger Akzent.
+  - **Werkstatt** (neu) – Anthrazit und Signalorange, kantig, kräftige Ränder, Überschriften in Großbuchstaben.
+  - **Hoher Kontrast** (neu) – Schwarz/Weiß, größere Schrift, dicke Ränder; dunkel mit gelbem Akzent.
+  - **Ozean** (neu) – Blau und Petrol, weich gerundet.
+- Technisch: `html[data-look=…]`; das Erscheinungsbild 2.0 ist mit `:where()` an „nicht Glas“ gebunden (Spezifität unverändert, „Professionell“ sieht aus wie bisher). Designs gelten nur am Bildschirm – Druck und PDF bleiben unverändert.
+- Ein Test prüft für jedes Design hell und dunkel: Schrift und Akzent ≥ 4,5:1, Feldränder ≥ 3:1, Vorschau-Farben = styles.css.
+- Der Bewegte Hintergrund von „Glas & Verlauf“ erscheint nur im Leistungsmodus „Schön“ bzw. auf kräftigen Geräten (im Modus „Lehrbuch“ bleibt er aus).

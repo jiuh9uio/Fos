@@ -10,6 +10,8 @@ import { ErrorLogCard, SnapshotCard } from '../ui/BackupCenter';
 import { safeSnapshot } from '../store/snapshots';
 import { applyPerformance, weakDevice, type Performance } from '../ui/renderMode';
 import { LaserDiagnose } from '../ui/LaserControl';
+import { Check } from 'lucide-react';
+import { LOOKS, applyLook } from '../ui/looks';
 
 interface InstallEvent extends Event { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> }
 
@@ -42,6 +44,39 @@ function InstallCard() {
   );
 }
 
+/** Design wählen: Kacheln mit kleiner Vorschau in den Farben des Designs (hell bzw. dunkel, wie gerade eingestellt). */
+function LookPicker() {
+  const s = useSettings();
+  const dark = s.theme === 'dark' || (s.theme === 'system' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  return (
+    <>
+      <p className="field-label">Design</p>
+      <div className="look-grid" role="radiogroup" aria-label="Design">
+        {LOOKS.map((l) => {
+          const c = dark ? l.dark : l.light;
+          const on = s.look === l.id;
+          return (
+            <button key={l.id} type="button" role="radio" aria-checked={on} className={`look-tile ${on ? 'on' : ''}`} data-look-pick={l.id} onClick={() => { updateSettings({ look: l.id }); applyLook(l.id); }}>
+              <span className="look-prev" aria-hidden style={{ background: c.bg, borderColor: c.border }}>
+                <span className="lp-side" style={{ background: c.surface, borderRight: `1px solid ${c.border}` }}><i className="on" style={{ background: c.accent }} /><i style={{ background: c.muted }} /><i style={{ background: c.muted }} /><i style={{ background: c.muted }} /></span>
+                <span className="lp-main">
+                  <span className="lp-line" style={{ background: c.text, width: '55%' }} />
+                  <span className="lp-card" style={{ background: c.surface, borderColor: c.border, borderRadius: l.id === 'werkstatt' ? 2 : l.id === 'ozean' ? 10 : 6, ...(l.id === 'werkstatt' ? { borderTop: `3px solid ${c.accent}` } : {}), ...(l.id === 'kontrast' ? { borderWidth: 2 } : {}) }}>
+                    <span className="lp-line" style={{ background: c.muted, width: '80%' }} />
+                    <span className="lp-btn" style={{ background: l.id === 'glas' ? `linear-gradient(120deg, ${c.accent}, #8ccf2d)` : c.accent, color: c.accentText, borderRadius: l.id === 'ozean' ? 99 : l.id === 'werkstatt' ? 2 : 4 }}>Los</span>
+                  </span>
+                </span>
+              </span>
+              <span className="look-name">{on && <Check size={15} aria-hidden />}{l.name}</span>
+              <span className="look-text">{l.text}</span>
+            </button>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
 export default function SettingsPage() {
   const s = useSettings();
   const file = useRef<HTMLInputElement>(null);
@@ -50,8 +85,9 @@ export default function SettingsPage() {
     <>
       <PageHeader title="Einstellungen" />
       <Card title="Darstellung">
+        <LookPicker />
         <div className="form-grid">
-          <SelectField<Theme> label="Farbschema" value={s.theme} onChange={(theme) => { updateSettings({ theme }); applyTheme(theme); }} options={[{ value: 'system', label: 'Wie System' }, { value: 'light', label: 'Hell' }, { value: 'dark', label: 'Dunkel' }]} />
+          <SelectField<Theme> label="Hell oder dunkel" value={s.theme} onChange={(theme) => { updateSettings({ theme }); applyTheme(theme); }} options={[{ value: 'system', label: 'Wie System' }, { value: 'light', label: 'Hell' }, { value: 'dark', label: 'Dunkel' }]} />
           <SelectField<LengthUnit> label="Längeneinheit für Ein- und Ausgabe" value={s.lengthUnit} onChange={(lengthUnit) => updateSettings({ lengthUnit })} options={[{ value: 'mm', label: 'Millimeter (mm)' }, { value: 'cm', label: 'Zentimeter (cm)' }, { value: 'm', label: 'Meter (m)' }, { value: 'in', label: 'Zoll (in)' }]} help="Intern wird immer in mm gerechnet; gespeicherte Werte bleiben unverändert." />
         </div>
         <label className="check"><input type="checkbox" checked={s.showSteps} onChange={(e) => updateSettings({ showSteps: e.target.checked })} /> Formeln und Rechenweg standardmäßig aufklappen</label>

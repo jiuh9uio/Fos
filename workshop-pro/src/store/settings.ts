@@ -2,11 +2,14 @@ import type { LengthUnit } from '../core/units';
 import { LENGTH_UNITS } from '../core/units';
 import { createStore, useStore } from './storage';
 import type { Performance } from '../ui/renderMode';
+import { isLook, type Look } from '../ui/looks';
 
 export type Theme = 'system' | 'light' | 'dark';
 
 export interface Settings {
   theme: Theme;
+  /** Design (Erscheinungsbild), unabhängig von Hell/Dunkel */
+  look: Look;
   lengthUnit: LengthUnit;
   activeProjectId: string | null;
   favorites: string[];
@@ -61,12 +64,13 @@ export const GITHUB_TOKEN_KEY = 'wpsecret.githubToken';
 export const readGithubToken = (): string => { try { return localStorage.getItem(GITHUB_TOKEN_KEY) ?? ''; } catch { return ''; } };
 export const writeGithubToken = (t: string) => { try { if (t) localStorage.setItem(GITHUB_TOKEN_KEY, t); else localStorage.removeItem(GITHUB_TOKEN_KEY); } catch { /* nur für diese Sitzung */ } };
 
-const DEFAULTS: Settings = { theme: 'system', lengthUnit: 'mm', activeProjectId: null, favorites: [], showSteps: false, appUrl: '', autoUpdate: true, effects: true, sounds: true, updateUrl: GITHUB_UPDATE_URL, company: NO_COMPANY, performance: 'auto', laser: LASER_DEFAULTS };
+const DEFAULTS: Settings = { theme: 'system', look: 'profi', lengthUnit: 'mm', activeProjectId: null, favorites: [], showSteps: false, appUrl: '', autoUpdate: true, effects: true, sounds: true, updateUrl: GITHUB_UPDATE_URL, company: NO_COMPANY, performance: 'auto', laser: LASER_DEFAULTS };
 
 export const settingsStore = createStore<Settings>('wp.settings', DEFAULTS, (raw) => {
   const r = (raw ?? {}) as Partial<Settings>;
   return {
     theme: r.theme === 'light' || r.theme === 'dark' ? r.theme : 'system',
+    look: isLook(r.look) ? r.look : 'profi',
     lengthUnit: LENGTH_UNITS.includes(r.lengthUnit as LengthUnit) ? (r.lengthUnit as LengthUnit) : 'mm',
     activeProjectId: typeof r.activeProjectId === 'string' ? r.activeProjectId : null,
     favorites: Array.isArray(r.favorites) ? r.favorites.filter((x) => typeof x === 'string') : [],
