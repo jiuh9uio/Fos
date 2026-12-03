@@ -279,7 +279,7 @@ function rawSteps(c: WizardChoice): GuidedStep[] {
       };
       for (const w of works) out.push(map[w]);
       out.push({ title: 'Material einkaufen', hint: 'Alle Listen aus den Rechnern landen zusammengefasst im Einkauf.', path: '/einkauf' });
-      if (works.includes('elektro')) out.push({ title: 'Elektro prüfen und dokumentieren', hint: 'Messwerte erfassen, Protokoll drucken.', path: '/pruefung' });
+      if (works.includes('elektro')) out.push({ title: 'Elektro prüfen und dokumentieren', hint: 'Messwerte erfassen, Protokoll drucken.', path: '/elektro?reiter=pruefung' });
       if (works.includes('waende') || works.includes('decke') || works.includes('tapete')) out.push({ title: 'Raum vorbereiten', hint: 'Abdecken, abkleben, Untergrund prüfen.', path: '/anleitungen?id=wand-streichen' });
       out.push({ title: 'Ausführen und abnehmen', hint: 'Arbeiten erledigen, Fotos machen, Projekt abschließen.' });
       return out;
@@ -331,11 +331,11 @@ function rawSteps(c: WizardChoice): GuidedStep[] {
       if (c.sub === 'geraet') return [
         { title: 'Sicher machen', hint: 'Netzstecker ziehen bzw. freischalten; Gerät auf sichtbare Schäden prüfen.' },
         { title: 'Fehler eingrenzen', hint: 'Fragen beantworten, bis die Ursache klar ist.', path: '/diagnose' },
-        { title: 'Gerät nachschlagen', hint: 'Typenschild: Hersteller, Modell – Anleitung, Ersatzteile, Fehlercodes.', path: '/nachschlagen' },
+        { title: 'Gerät nachschlagen', hint: 'Typenschild: Hersteller, Modell – Anleitung, Ersatzteile, Fehlercodes.', path: '/nachschlagen?reiter=geraet' },
         { title: 'Klemmen und Aderendhülsen wählen', hint: 'Querschnitt der Leitung eingeben – Aderendhülse, Klemme oder Kabelschuh in der richtigen Farbe.', path: '/elektro?reiter=verbinden' },
         { title: 'Teile einkaufen', hint: 'Ersatzteile, Hülsen, Klemmen, Zugentlastung.', path: '/einkauf' },
         { title: 'Reparieren', hint: 'Zugentlastung und Schutzleiter wieder richtig anschließen.' },
-        { title: 'Prüfen und dokumentieren', hint: 'Prüfung nach der Instandsetzung: Messwerte eintragen, Protokoll drucken.', path: '/pruefung' },
+        { title: 'Prüfen und dokumentieren', hint: 'Prüfung nach der Instandsetzung: Messwerte eintragen, Protokoll drucken.', path: '/elektro?reiter=pruefung' },
       ];
       const g = c.guide;
       if (!g) return [{ title: 'Ursache finden', hint: 'Fragen beantworten, bis die Ursache eingegrenzt ist.', path: '/diagnose' }, { title: 'Material besorgen', hint: '', path: '/einkauf' }, { title: 'Reparieren und prüfen', hint: '' }];
@@ -377,7 +377,7 @@ function rawSteps(c: WizardChoice): GuidedStep[] {
         { title: 'Klemmen und Aderendhülsen wählen', hint: 'Querschnitt eingeben – WAGO-Klemme, Aderendhülse oder Kabelschuh in der richtigen Farbe.', path: '/elektro?reiter=verbinden' },
         { title: 'Material einkaufen', hint: '', path: '/einkauf' },
         ...(g ? g.steps.map((s) => ({ title: s, hint: '', category: 'Ausführung' })) : [{ title: 'Ausführen', hint: 'Anschließen, Schutzleiter prüfen, Abdeckungen montieren.' }]),
-        { title: 'Prüfen und dokumentieren', hint: 'Messwerte erfassen, Protokoll drucken.', path: '/pruefung' },
+        { title: 'Prüfen und dokumentieren', hint: 'Messwerte erfassen, Protokoll drucken.', path: '/elektro?reiter=pruefung' },
       ];
     }
     case 'zuschnitt':
@@ -423,7 +423,7 @@ function rawSteps(c: WizardChoice): GuidedStep[] {
         { title: 'Material einkaufen', hint: '', path: '/einkauf' },
         { title: 'Ausführen', hint: c.sub === 'elektro' ? 'Nur als Elektrofachkraft: freischalten, sichern, Spannungsfreiheit feststellen.' : 'Im Rahmen der eigenen Qualifikation.' },
       ];
-      if (c.sub === 'elektro') steps.push({ title: 'Prüfen und dokumentieren', hint: 'Messwerte erfassen, Protokoll drucken.', path: '/pruefung' });
+      if (c.sub === 'elektro') steps.push({ title: 'Prüfen und dokumentieren', hint: 'Messwerte erfassen, Protokoll drucken.', path: '/elektro?reiter=pruefung' });
       return steps;
     }
     default:

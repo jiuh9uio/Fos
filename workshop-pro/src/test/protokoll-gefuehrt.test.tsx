@@ -28,7 +28,7 @@ describe('Messprotokoll: geführte Prüfung', () => {
   });
   it('Oberfläche: „Messung starten“ führt durch Messung 1 von 6, Messwert landet im Protokoll, Vorschlag fürs Gesamturteil', () => {
     const p = addInspection('UV Test');
-    const { container, getByRole, getByLabelText } = render(<MemoryRouter initialEntries={[`/pruefung?id=${p.id}`]}><InspectionPage /></MemoryRouter>);
+    const { container, getByRole, getByLabelText } = render(<MemoryRouter initialEntries={[`/elektro?reiter=pruefung&id=${p.id}`]}><InspectionPage /></MemoryRouter>);
     fireEvent.click(container.querySelector('[data-guided-start]')!);
     fireEvent.click(container.querySelector('[data-wizard-start]')!);
     expect(container.querySelector('[data-wizard-count]')!.textContent).toBe('Messung 1 von 6');

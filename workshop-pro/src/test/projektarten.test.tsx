@@ -21,14 +21,14 @@ describe('Projektarten', () => {
   });
   it('Elektrogerät reparieren: Fehlersuche, Klemmen & Aderendhülsen, Prüfung', () => {
     const paths = guidedSteps({ kind: 'reparatur', sub: 'geraet' }).map((s) => s.path);
-    expect(paths).toEqual(expect.arrayContaining(['/diagnose', '/elektro?reiter=verbinden', '/pruefung']));
+    expect(paths).toEqual(expect.arrayContaining(['/diagnose', '/elektro?reiter=verbinden', '/elektro?reiter=pruefung']));
   });
   it('Elektro: Steckdose bringt Anleitung, Klemmen-Berater, Prüfung; Leitung bringt Leitungsberechnung', () => {
     const g = GUIDES.find((x) => x.id === 'steckdose')!;
     const st = guidedSteps({ kind: 'elektro', sub: 'steckdose', guide: { id: g.id, title: g.title, steps: g.steps.map((s) => s.title) } });
     expect(st.filter((s) => /freischalt/i.test(s.title)).length).toBe(1); // nicht doppelt
     expect(guidedSteps({ kind: 'elektro', sub: 'leitung' })[0].title).toBe('Freischalten und sichern');
-    expect(st.map((s) => s.path)).toEqual(expect.arrayContaining(['/anleitungen?id=steckdose', '/elektro?reiter=verbinden', '/pruefung']));
+    expect(st.map((s) => s.path)).toEqual(expect.arrayContaining(['/anleitungen?id=steckdose', '/elektro?reiter=verbinden', '/elektro?reiter=pruefung']));
     expect(guidedSteps({ kind: 'elektro', sub: 'leitung' }).some((s) => s.path === '/elektro?reiter=leitung')).toBe(true);
   });
   it('Trockenbau: Unterart bestimmt die Schritte', () => {

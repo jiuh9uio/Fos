@@ -105,20 +105,9 @@ describe('Fahrzeug-Diagnose (OBD2)', () => {
     expect(sent.slice(-5)).toEqual(['ATFCSM0', 'ATCRA', 'ATSH7DF', 'ATAT1', 'ATST32']);
     expect(garageStore.get()[0].codings![0].modules[0]).toMatchObject({ tx: 0x7e0, coding: null });
 
-    // Ändern: erst nach drei Bestätigungen testbar; im Nachbau läuft der Motor → Vorab-Test stoppt, Ändern bleibt gesperrt, nichts geschrieben
-    fireEvent.click(container.querySelector('[data-vag-edit-start="714"]')!);
-    expect(container.querySelector('[data-vag-write="714"]')!.textContent).toMatch(/Hohes Risiko/);
-    expect((container.querySelector('[data-vag-tests]') as HTMLButtonElement).disabled).toBe(true);
-    container.querySelectorAll('[data-vag-write] input[type="checkbox"]').forEach((c) => fireEvent.click(c));
-    fireEvent.click(container.querySelector('[data-vag-tests]')!);
-    await waitFor(() => expect(container.querySelector('[data-precheck="motor"]')).not.toBeNull(), { timeout: 5000 });
-    expect(container.querySelector('[data-precheck="lesen"]')!.getAttribute('data-ok')).toBe('true');
-    expect(container.querySelector('[data-precheck="motor"]')!.getAttribute('data-ok')).toBe('false');
-    expect(container.querySelector('[data-precheck="sitzung"]')).toBeNull();
-    expect(container.querySelector('[data-vag-edit]')).toBeNull();
-    expect(sent.some((c) => /^2E|^10212E|^1003/.test(c))).toBe(false);
-    await waitFor(() => expect(sent.at(-1)).toBe('ATST32'));
-
+    // es gibt keinen Weg mehr, die Codierung zu ändern
+    expect(container.querySelector('[data-vag-edit-start]')).toBeNull();
+    expect(container.textContent).not.toMatch(/Ändern \(experimentell\)/);
     tab(/^Garage/);
     expect(container.querySelector('[data-garage-codings]')!.textContent).toMatch(/1 Steuergeräte/);
     expect(container.querySelector('[data-report]')!.textContent).toMatch(/Codes: P0420, P1234, P0171.*Fehler vorhanden/);

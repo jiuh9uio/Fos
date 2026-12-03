@@ -7,7 +7,7 @@ import { MeasureWizard } from '../ui/MeasureWizard';
 import { fmt, uid } from '../core/num';
 import { addLog, useAssetDb } from '../store/assets';
 import { addInspection, duplicateInspection, KIND_LABELS, newCircuit, removeInspection, updateInspection, useInspections, type Inspection, type InspectionKind, type VisualItem } from '../store/inspections';
-import { Card, Field, Notice, NumInput, PageHeader, Stat } from '../ui/components';
+import { Card, Field, Notice, NumInput, Stat } from '../ui/components';
 import { stepTitle } from '../ui/CalcPicker';
 import { fmtDate } from '../core/date';
 
@@ -171,15 +171,18 @@ function Detail({ p, onBack }: { p: Inspection; onBack: () => void }) {
   );
 }
 
+/** Messprotokolle – Reiter „Elektroprüfung“ im Modul Elektro (früher eigener Menüpunkt /pruefung). */
 export default function InspectionPage() {
   const list = useInspections();
-  const [params, setParams] = useSearchParams();
+  const [params, setP] = useSearchParams();
+  /** der Reiter bleibt in der Adresse, damit „Zurück“ und Öffnen im Elektro-Modul landen */
+  const setParams = (x: Record<string, string>) => setP({ reiter: 'pruefung', ...x });
   const [title, setTitle] = useState('');
   const sel = list.find((p) => p.id === params.get('id'));
-  if (sel) return (<><div className="no-print"><PageHeader moduleId="pruefung" title={sel.title} subtitle="Elektro-Messprotokoll" /></div><Detail p={sel} onBack={() => setParams({})} /></>);
+  if (sel) return (<><h2 className="sub-h">{sel.title} <span className="small muted">Elektro-Messprotokoll</span></h2><Detail p={sel} onBack={() => setParams({})} /></>);
   return (
     <>
-      <PageHeader moduleId="pruefung" title="Elektroprüfung" subtitle="Sichtprüfung und Messwerte je Stromkreis dokumentieren, auswerten und drucken" />
+      <p className="muted">Sichtprüfung und Messwerte je Stromkreis dokumentieren, auswerten und drucken.</p>
       <Notice kind="warn">Für Elektrofachkräfte. Die App dokumentiert und rechnet nach – sie prüft nicht und stellt keine Bescheinigung aus.</Notice>
       <Card>
         <form className="savebar" onSubmit={(e) => { e.preventDefault(); const p = addInspection(title); setTitle(''); setParams({ id: p.id }); }}>

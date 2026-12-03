@@ -45,13 +45,13 @@ export function resolveScan(raw: string): ScanHit | { error: string } {
   if (!p) {
     // kein FacilityOS-Code: vielleicht eine Artikelnummer (z. B. Strichcode auf dem Lageretikett)
     const a = stockStore.get().articles.find((x) => x.number && x.number === plain);
-    if (a) return { kind: 'art', id: a.id, title: a.name, sub: `${a.number}${a.location ? ` · ${a.location}` : ''}`, path: `/lager?artikel=${encodeURIComponent(a.id)}`, qty: a.qty, unit: a.unit };
+    if (a) return { kind: 'art', id: a.id, title: a.name, sub: `${a.number}${a.location ? ` · ${a.location}` : ''}`, path: `/inventar?reiter=lager&artikel=${encodeURIComponent(a.id)}`, qty: a.qty, unit: a.unit };
     return { error: `„${plain.slice(0, 60)}“ ist kein FacilityOS-Code und keine bekannte Artikelnummer.` };
   }
   switch (p.kind) {
     case 'art': {
       const a = stockStore.get().articles.find((x) => (p.legacy ? x.number === p.value : x.id === p.value));
-      return a ? { kind: 'art', id: a.id, title: a.name, sub: `${a.number}${a.location ? ` · ${a.location}` : ''}`, path: `/lager?artikel=${encodeURIComponent(a.id)}`, qty: a.qty, unit: a.unit } : { error: 'Diesen Lagerartikel gibt es auf diesem Gerät nicht (gelöscht oder Daten nicht übertragen).' };
+      return a ? { kind: 'art', id: a.id, title: a.name, sub: `${a.number}${a.location ? ` · ${a.location}` : ''}`, path: `/inventar?reiter=lager&artikel=${encodeURIComponent(a.id)}`, qty: a.qty, unit: a.unit } : { error: 'Diesen Lagerartikel gibt es auf diesem Gerät nicht (gelöscht oder Daten nicht übertragen).' };
     }
     case 'inv': {
       const a = assetStore.get().assets.find((x) => (p.legacy ? x.code === p.value : x.id === p.value));
@@ -84,7 +84,7 @@ export function resolveScan(raw: string): ScanHit | { error: string } {
     }
     case 'platz': {
       const arts = stockStore.get().articles.filter((x) => x.location.trim() === p.value);
-      return { kind: 'platz', id: p.value, title: `Lagerplatz ${p.value}`, sub: `${arts.length} Artikel`, path: `/lager?platz=${encodeURIComponent(p.value)}` };
+      return { kind: 'platz', id: p.value, title: `Lagerplatz ${p.value}`, sub: `${arts.length} Artikel`, path: `/inventar?reiter=lager&platz=${encodeURIComponent(p.value)}` };
     }
   }
 }

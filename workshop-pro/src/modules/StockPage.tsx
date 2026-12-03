@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Minus, Plus, Tag, Trash2 } from 'lucide-react';
 import { fmt, money } from '../core/num';
 import { addArticle, book, orderList, removeArticle, STOCK_CATEGORIES, stockValue, updateArticle, useStock, type Article } from '../store/stock';
-import { Card, Field, Notice, NumInput, PageHeader, Stat, Tabs } from '../ui/components';
+import { Card, Field, Notice, NumInput, Stat, Tabs } from '../ui/components';
 import { fmtDate } from '../core/date';
 import { quickLabelPath } from '../print/quickLabel';
 
@@ -64,6 +64,7 @@ function ArticleRow({ a, focus = false }: { a: Article; focus?: boolean }) {
   );
 }
 
+/** Material & Lager – Reiter im Modul „Werkstatt & Lager“ (früher eigener Menüpunkt /lager). */
 export default function StockPage() {
   const db = useStock();
   const [params] = useSearchParams();
@@ -79,7 +80,6 @@ export default function StockPage() {
   const bySupplier = [...new Set(orders.map((o) => o.article.supplier || 'ohne Lieferant'))];
   return (
     <>
-      <PageHeader moduleId="lager" title="Material & Lager" subtitle="Artikel, Bestände, Mindestbestand, Buchungshistorie und Bestellliste" />
       <div className="stats">
         <Stat primary label="Artikel" value={db.articles.length} />
         <Stat label="Unter Mindestbestand" value={orders.length} />

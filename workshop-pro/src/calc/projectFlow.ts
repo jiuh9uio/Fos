@@ -139,10 +139,10 @@ export function flowTemplate(kind: ProjectKind | undefined, sub?: string, works:
       if (sub === 'geraet') return [
         { id: 'sicher', title: 'Sicher machen', icon: 'sicher', hint: 'Stecker ziehen bzw. freischalten', tasks: /Sicher machen/ },
         { id: 'fehler', title: 'Fehler eingrenzen', icon: 'suche', href: '/diagnose', hint: 'Fragen beantworten, bis die Ursache klar ist', tasks: /Fehler eingrenzen/ },
-        { id: 'geraet', title: 'Gerät nachschlagen', icon: 'buch', href: '/nachschlagen', hint: 'Anleitung, Ersatzteile, Fehlercodes', tasks: /nachschlagen/ },
+        { id: 'geraet', title: 'Gerät nachschlagen', icon: 'buch', href: '/nachschlagen?reiter=geraet', hint: 'Anleitung, Ersatzteile, Fehlercodes', tasks: /nachschlagen/ },
         { id: 'klemmen', title: 'Klemmen und Aderendhülsen', icon: 'blitz', href: '/elektro?reiter=verbinden', hint: 'Passend zum Querschnitt', data: (i) => has(i.saved, 'klemmen'), tasks: /Klemmen/ },
         T.einkauf('Teile besorgen', 'Ersatzteile, Hülsen, Klemmen'), T.ausfuehren('Reparieren', 'Zugentlastung und Schutzleiter richtig anschließen'),
-        { id: 'pruefen', title: 'Prüfen und dokumentieren', icon: 'pruefen', href: '/pruefung', hint: 'Messwerte eintragen, Protokoll drucken', tasks: /Prüfen und dokumentieren/ },
+        { id: 'pruefen', title: 'Prüfen und dokumentieren', icon: 'pruefen', href: '/elektro?reiter=pruefung', hint: 'Messwerte eintragen, Protokoll drucken', tasks: /Prüfen und dokumentieren/ },
         T.kosten(),
       ];
       if (sub === 'anleitung') return [
@@ -160,7 +160,7 @@ export function flowTemplate(kind: ProjectKind | undefined, sub?: string, works:
         ...(guideId ? [{ id: 'anleitung', title: 'Anleitung ansehen', icon: 'buch' as const, href: guide, hint: 'Schritte und Material', tasks: /Anleitung ansehen/ }] : []),
         { id: 'klemmen', title: 'Klemmen und Aderendhülsen', icon: 'blitz', href: '/elektro?reiter=verbinden', hint: 'Passend zum Querschnitt', data: (i) => has(i.saved, 'klemmen'), tasks: /Klemmen/ },
         T.einkauf('Material besorgen', 'Schalter, Dosen, Klemmen, Hülsen'), T.ausfuehren('Anschließen', 'Schutzleiter prüfen, Abdeckungen montieren'),
-        { id: 'pruefen', title: 'Prüfen und dokumentieren', icon: 'pruefen', href: '/pruefung', hint: 'Messwerte, Protokoll', tasks: /Prüfen und dokumentieren/ },
+        { id: 'pruefen', title: 'Prüfen und dokumentieren', icon: 'pruefen', href: '/elektro?reiter=pruefung', hint: 'Messwerte, Protokoll', tasks: /Prüfen und dokumentieren/ },
         T.kosten(),
       ];
     case 'technik':

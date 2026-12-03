@@ -41,7 +41,7 @@ const FREISCHALTEN: GuideStep = {
 const PRUEFEN: GuideStep = {
   title: 'Prüfen und in Betrieb nehmen',
   text: 'Vor dem Zuschalten Schutzleiterverbindung, Isolationswiderstand und – nach dem Zuschalten – Schleifenimpedanz bzw. RCD-Auslösung messen und Funktion prüfen. Werte dokumentieren.',
-  link: { label: 'Elektroprüfung dokumentieren', path: '/pruefung' },
+  link: { label: 'Elektroprüfung dokumentieren', path: '/elektro?reiter=pruefung' },
 };
 
 export const GUIDES: Guide[] = [

@@ -8,6 +8,8 @@ import { addPlanTask, completePlanTask, planStore, dueToday, doneTodayCount, rem
 import { addRoomTask, useRooms, type HotelRoom, type Priority } from '../store/rooms';
 import { Card, Field, Notice, PageHeader, Stat, Tabs } from '../ui/components';
 import { reward } from '../ui/reward';
+import { DUE_LABEL, dueList } from '../calc/maintenance';
+import { useAssetDb } from '../store/assets';
 import './plan.css';
 
 export const PLAN_MODULE = 'plan';
@@ -39,7 +41,7 @@ export default function PlanPage() {
 
   return (
     <>
-      <PageHeader moduleId={PLAN_MODULE} title="Hausmeister-Plan" subtitle="Wiederkehrende Aufgaben: was heute dran ist, abhaken, fertig." />
+      <PageHeader moduleId={PLAN_MODULE} title="Hausmeister-Plan" subtitle="Alles, was heute dran ist: wiederkehrende Aufgaben und fällige Wartungen an Geräten – abhaken, fertig." />
       <Tabs value={view} onChange={setView} tabs={VIEWS.map((v) => (v.id === 'neu' && editing ? { ...v, label: 'Aufgabe bearbeiten' } : v))} />
       {view === 'heute' && <TodayView tasks={tasks} today={today} onNew={() => setView('neu')} />}
       {view === 'woche' && <WeekView tasks={tasks} today={today} />}
@@ -50,6 +52,29 @@ export default function PlanPage() {
 }
 
 // ───────────────────────── Heute ─────────────────────────
+
+/**
+ * Fällige Wartungen und Prüfungen der Geräte und Anlagen (aus „Werkstatt & Lager“) – damit alles, was heute
+ * zu tun ist, an einer Stelle steht. Eingetragen wird beim Gerät; hier wird nur angezeigt und verlinkt.
+ */
+function MaintenanceDue({ today }: { today: string }) {
+  const db = useAssetDb();
+  const rows = dueList(db.assets, today).filter((r) => r.info.status === 'ueberfaellig' || r.info.status === 'faellig');
+  if (rows.length === 0) return null;
+  return (
+    <Card title={`Wartung und Prüfung an Geräten (${rows.length})`}>
+      <ul className="plain-list" data-plan-maintenance>
+        {rows.map(({ asset, task, info }) => (
+          <li key={task.id}>
+            <Link className="linklike grow" to={`/inventar?id=${encodeURIComponent(asset.id)}`}><strong>{task.title}</strong> – {asset.code} {asset.name}<br /><span className="small muted">fällig {fmtDay(info.nextDue ?? today)}</span></Link>
+            <span className={`badge ${info.status === 'ueberfaellig' ? 'bad' : ''}`}>{DUE_LABEL[info.status]}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="small muted">Antippen öffnet das Gerät – dort „Erledigt“ drücken, dann verschwindet es hier.</p>
+    </Card>
+  );
+}
 
 interface JustDone { id: string; title: string; kind: 'done' | 'skip'; next: string }
 
@@ -64,10 +89,13 @@ function TodayView({ tasks, today, onNew }: { tasks: PlanTask[]; today: string; 
 
   if (tasks.length === 0) {
     return (
-      <Card>
-        <p>Noch keine Aufgaben im Plan. Am schnellsten geht es mit einer Vorlage – z. B. „Müll rausstellen“ oder „Heizungsdruck ablesen“.</p>
-        <button className="btn primary big-btn" onClick={onNew}><Plus size={22} /> Erste Aufgabe anlegen</button>
-      </Card>
+      <>
+        <Card>
+          <p>Noch keine Aufgaben im Plan. Am schnellsten geht es mit einer Vorlage – z. B. „Müll rausstellen“ oder „Heizungsdruck ablesen“.</p>
+          <button className="btn primary big-btn" onClick={onNew}><Plus size={22} /> Erste Aufgabe anlegen</button>
+        </Card>
+        <MaintenanceDue today={today} />
+      </>
     );
   }
 
@@ -115,6 +143,7 @@ function TodayView({ tasks, today, onNew }: { tasks: PlanTask[]; today: string; 
           </>
         )}
       </Card>
+      <MaintenanceDue today={today} />
       <div className="plan-preview">
         <Card title="Morgen">
           {tomorrow.length === 0 ? <p className="muted">Nichts geplant.</p> : <ul className="plan-mini">{tomorrow.map((x) => <li key={x.task.id}>{x.task.title}{roomName(rooms, x.task.roomId) && <span className="muted small"> · {roomName(rooms, x.task.roomId)}</span>}</li>)}</ul>}

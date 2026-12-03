@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.155.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.156.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1124,3 +1124,13 @@ Unter **Boden & Terrasse** gibt es den neuen Reiter **„Wand: Fliesen & Paneele
 - Herkunft der Werte: Durchmesser, Schlüsselweiten und Innensechskant aus dem Schrauben-Nachschlagewerk (data/screwData.ts, als „nicht gegen aktuelle Norm geprüft“ gekennzeichnet); Holzschrauben-Durchmesser und -Längen ebenfalls von dort. Längen metrischer Schrauben sind ein Richtwert (übliche Handelslängen) und so angezeigt. Vorbohr-Ø wird nicht vorgegeben.
 - Selbst Eingetipptes wird von der Auswahl nie überschrieben. Feld 3 der Schrauben-Vorlage heißt jetzt „Werkstoff oder Schlüssel“.
 - Tests: src/test/schrauben-vorauswahl.test.tsx.
+
+## 0.156.0 – Module zusammengelegt, Fahrzeug-Codierung nur noch lesen
+
+- Fahrzeug-Diagnose: Der experimentelle Weg zum Ändern der Codierung (VW-Konzern) ist entfernt (VagWritePanel, ui/vagWrite.ts samt Tests). Es bleibt das Sichern, das nur liest; ein Test stellt sicher, dass keine Schreib-, Freischalt- oder Sitzungsbefehle (2E, 27, 10) gesendet werden.
+- Elektroprüfung ist ein Reiter im Modul Elektro („Elektroprüfung (Protokolle)“). /pruefung leitet weiter, auch mit ?id= eines Protokolls.
+- Nachschlagen und Normen & Tabellen sind ein Modul „Nachschlagen“ mit den Reitern Gerät & Websuche, Eigene Werte, Normen, Tabellen. /normen leitet weiter.
+- „Inventar & Wartung“ heißt jetzt „Werkstatt & Lager“ (Werkstattverwaltung): Werkzeuge, Maschinen, Messgeräte, Anlagen – und Material & Lager als Reiter. /lager leitet weiter, auch mit ?artikel=, ?platz=, ?tab=; Scan von Artikeln und Lagerplätzen öffnet den Reiter.
+- Hausmeister-Plan ist die Stelle für alle Hausmeister-Aufgaben: Unter „Heute“ stehen zusätzlich überfällige und bald fällige Wartungen und Prüfungen der Geräte (aus Werkstatt & Lager), jeweils mit Sprung zum Gerät, wo „Erledigt“ eingetragen wird. Die Daten bleiben beim Gerät, nichts wird doppelt gespeichert.
+- Gespeicherte Daten sind unverändert; nur Menüpunkte und Adressen ändern sich.
+- Tests: src/test/module-zusammengelegt.test.tsx, ergänzt in raum-qr, obd-seite, scannen.

@@ -33,7 +33,7 @@ describe('Projekt-Konfigurator: Logik', () => {
   it('Schritte: Raum mit Boden und Wänden – Skizze, Boden, Wandfarbe, Einkauf, Vorbereiten, Ausführen', () => {
     const s = guidedSteps({ kind: 'raum', works: ['boden', 'waende'] });
     expect(s.map((x) => x.title)).toEqual(['Raum skizziert', 'Boden planen', 'Wandfarbe berechnen', 'Material einkaufen', 'Raum vorbereiten', 'Ausführen und abnehmen']);
-    expect(guidedSteps({ kind: 'technik', sub: 'elektro' }).some((x) => x.path === '/pruefung')).toBe(true);
+    expect(guidedSteps({ kind: 'technik', sub: 'elektro' }).some((x) => x.path === '/elektro?reiter=pruefung')).toBe(true);
     expect(guidedSteps({ kind: 'reparatur', guide: { id: 'siphon', title: 'Siphon tauschen', steps: ['Wasser auffangen', 'Siphon lösen'] } }).map((x) => x.title)).toContain('Siphon lösen');
   });
 

@@ -4,20 +4,18 @@ import { GRIT_STEPS, NORM_PUBLISHERS, NORMS, NORMS_CHECKED, PAPER_FORMATS, TOOTH
 import { METRIC_ROWS, SCREW_NOTE } from '../data/screwData';
 import { searchUrl } from '../store/references';
 import { fmt } from '../core/num';
-import { Card, Notice, PageHeader, Tabs } from '../ui/components';
+import { Card, Notice } from '../ui/components';
 
 const AREAS = ['Alle', ...new Set(NORMS.map((n) => n.area))];
 
-export default function NormsPage() {
-  const [tab, setTab] = useState<'normen' | 'tabellen'>('normen');
+/** Normenverzeichnis bzw. Werkstatt-Tabellen – Reiter im Modul „Nachschlagen“ (früher eigener Menüpunkt /normen). */
+export function NormsTab({ tab }: { tab: 'normen' | 'tabellen' }) {
   const [q, setQ] = useState('');
   const [area, setArea] = useState('Alle');
   const needle = q.trim().toLowerCase();
   const list = NORMS.filter((n) => (area === 'Alle' || n.area === area) && (!needle || `${n.id} ${n.title} ${n.note ?? ''} ${n.area}`.toLowerCase().includes(needle)));
   return (
     <>
-      <PageHeader moduleId="normen" title="Normen & Tabellen" subtitle="Wegweiser zu einschlägigen Normen und gebräuchliche Werkstatt-Tabellen" />
-      <Tabs value={tab} onChange={setTab} tabs={[{ id: 'normen', label: `Normenverzeichnis (${NORMS.length})` }, { id: 'tabellen', label: 'Tabellen' }]} />
       {tab === 'normen' && (
         <Card>
           <Notice kind="warn">

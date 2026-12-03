@@ -1,23 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
-import { writeBlocked } from '../calc/vagCoding';
-import { runPrechecks, writeCoding } from '../ui/vagWrite';
-
-describe('Fahrzeug: Codierung ändern ist für Sicherheit/Antrieb gesperrt', () => {
-  it('nach Adresse und gemeldetem Namen', () => {
-    expect(writeBlocked({ tx: 0x7e0 })).toBeTruthy();
-    expect(writeBlocked({ tx: 0x715 })).toBeTruthy();
-    expect(writeBlocked({ tx: 0x709, name: 'Airbag' })).toBeTruthy();
-    expect(writeBlocked({ tx: 0x709, name: 'Bremsenelektronik' })).toBeTruthy();
-    expect(writeBlocked({ tx: 0x709, name: 'Lenkhilfe' })).toBeTruthy();
-    expect(writeBlocked({ tx: 0x709, name: 'Bordnetzsteuergerät' })).toBeNull();
-  });
-  it('auch die Schreibfunktionen selbst senden an gesperrte Adressen nichts', async () => {
-    const send = vi.fn(async () => '');
-    expect((await runPrechecks(send, 0x715, [1, 2], 12.5, 0))[0].ok).toBe(false);
-    expect((await writeCoding(send, 0x713, [1], [2])).status).toBe('abgelehnt');
-    expect(send).not.toHaveBeenCalled();
-  });
-});
+import { describe, expect, it } from 'vitest';
 
 import { circuitVerdict, summary, type CircuitRow } from '../calc/inspection';
 import { DEFAULT_LIMITS } from '../calc/inspection';

@@ -34,7 +34,7 @@ describe('Kennungen', () => {
     const g = addAsset('werkzeug', 'Akkuschrauber');
     const r = addRoom('Werkstatt');
     const p = createProject('Garage');
-    expect(resolveScan(identOf('art', a.id))).toMatchObject({ kind: 'art', title: 'Dübel 8', path: `/lager?artikel=${a.id}`, qty: 0 });
+    expect(resolveScan(identOf('art', a.id))).toMatchObject({ kind: 'art', title: 'Dübel 8', path: `/inventar?reiter=lager&artikel=${a.id}`, qty: 0 });
     expect(resolveScan(`art:${a.number}`)).toMatchObject({ kind: 'art', id: a.id });
     expect(resolveScan(a.number)).toMatchObject({ kind: 'art', id: a.id });
     expect(resolveScan(identOf('inv', g.id))).toMatchObject({ kind: 'inv', path: `/inventar?id=${g.id}` });
@@ -67,7 +67,7 @@ describe('Scan-Fenster', () => {
     expect(v.container.textContent).toContain('Bestand reicht nicht');
     fireEvent.click(v.container.querySelector('[data-scan-open]')!);
     expect(closed).toBe(true);
-    expect(v.container.querySelector('[data-where]')!.textContent).toBe(`/lager?artikel=${a.id}`);
+    expect(v.container.querySelector('[data-where]')!.textContent).toBe(`/inventar?reiter=lager&artikel=${a.id}`);
   });
   it('Eintippen und Enter; unbekannter Code → Meldung', () => {
     const v = render(<MemoryRouter><ScanDialog onClose={() => {}} /></MemoryRouter>);

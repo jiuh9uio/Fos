@@ -68,3 +68,13 @@ describe('Inventar und Maschinen zusammengelegt', () => {
     expect(a.container.textContent).not.toContain('Maschinenliste');
   });
 });
+
+describe('Elektroprüfung im Modul Elektro', () => {
+  it('kein eigener Menüpunkt; alte Adresse mit Protokoll öffnet es im Reiter', async () => {
+    expect(MODULES.some((m) => m.path === '/pruefung')).toBe(false);
+    window.location.hash = '#/pruefung?id=gibtsnicht';
+    const a = render(<App />);
+    await waitFor(() => expect(window.location.hash).toBe('#/elektro?id=gibtsnicht&reiter=pruefung'), { timeout: 5000 });
+    await waitFor(() => expect(a.container.querySelector('input[aria-label="Bezeichnung des neuen Protokolls"]')).toBeTruthy(), { timeout: 5000 });
+  });
+});

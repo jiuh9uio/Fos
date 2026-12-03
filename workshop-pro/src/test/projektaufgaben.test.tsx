@@ -28,7 +28,7 @@ describe('Projekte gliedern: Bereiche, Stand, Unteraufgaben', () => {
   it('geführte Schritte bekommen sinnvolle Bereiche', () => {
     const s = guidedSteps({ kind: 'raum', works: ['waende'] });
     expect(Object.fromEntries(s.map((x) => [x.title, x.category]))).toMatchObject({ 'Raum skizziert': 'Planung', 'Wandfarbe berechnen': 'Planung', 'Material einkaufen': 'Material', 'Raum vorbereiten': 'Vorbereitung', 'Ausführen und abnehmen': 'Abnahme' });
-    expect(guidedSteps({ kind: 'technik', sub: 'elektro' }).find((x) => x.path === '/pruefung')?.category).toBe('Abnahme');
+    expect(guidedSteps({ kind: 'technik', sub: 'elektro' }).find((x) => x.path === '/elektro?reiter=pruefung')?.category).toBe('Abnahme');
   });
 
   it('im Projekt: Aufgabe mit eigenem Bereich anlegen, Unteraufgaben abhaken → Aufgabe erledigt; Ansicht nach Stand', () => {

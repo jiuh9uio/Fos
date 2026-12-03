@@ -1,7 +1,11 @@
 import { useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Download, ExternalLink, Plus, Trash2, Upload } from 'lucide-react';
 import { addRef, exportRefs, importRefs, REF_CATEGORIES, removeRef, useRefs, type RefCategory } from '../store/references';
-import { Card, Field, Notice, PageHeader } from '../ui/components';
+import { Card, Field, Notice, PageHeader, Tabs } from '../ui/components';
+import { NORMS } from '../data/normsData';
+import { NormsTab } from './NormsPage';
+import { useModuleState } from '../store/useModuleState';
 import { DeviceLookup } from '../ui/DeviceLookup';
 import { WebLookup } from '../ui/WebLookup';
 import { fmtDate } from '../core/date';
@@ -9,20 +13,29 @@ import { fmtDate } from '../core/date';
 export const LOOKUP_MODULE = 'nachschlagen';
 const EMPTY = { category: 'Anzugsmoment' as RefCategory, title: '', value: '', source: '', note: '' };
 
-export default function LookupPage() {
-  const refs = useRefs();
-  const [form, setForm] = useState(EMPTY);
-  const [filter, setFilter] = useState('');
-  const [cat, setCat] = useState<RefCategory | 'alle'>('alle');
-  const [msg, setMsg] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
-  const file = useRef<HTMLInputElement>(null);
-  const needle = filter.trim().toLowerCase();
-  const shown = refs.filter((r) => (cat === 'alle' || r.category === cat) && (!needle || [r.title, r.value, r.source, r.note].join(' ').toLowerCase().includes(needle)));
-  const isUrl = (s: string) => /^https?:\/\//i.test(s);
+type Tab = 'geraet' | 'werte' | 'normen' | 'tabellen';
+const TABS: Tab[] = ['geraet', 'werte', 'normen', 'tabellen'];
 
+/** Nachschlagen: Geräte und Web, eigene Werte, Normenverzeichnis, Werkstatt-Tabellen (seit 0.156 mit „Normen & Tabellen“ zusammengelegt). */
+export default function LookupPage() {
+  const { state, patch } = useModuleState<{ tab: Tab }>(LOOKUP_MODULE, { tab: 'geraet' });
+  const [params, setParams] = useSearchParams();
+  const wanted = params.get('reiter') as Tab | null;
+  const tab: Tab = wanted && TABS.includes(wanted) ? wanted : TABS.includes(state.tab) ? state.tab : 'geraet';
   return (
     <>
-      <PageHeader moduleId={LOOKUP_MODULE} title="Nachschlagen" subtitle="Gerätesuche nach Hersteller und Typ, Websuche für Herstellerangaben und eine eigene Datenbank für geprüfte Werte" />
+      <PageHeader moduleId={LOOKUP_MODULE} title="Nachschlagen" subtitle="Gerät reparieren, Websuche, eigene Werte mit Quelle, Normenverzeichnis und Werkstatt-Tabellen" />
+      <Tabs value={tab} onChange={(t) => { if (params.has('reiter')) setParams({}, { replace: true }); patch({ tab: t }); }} tabs={[{ id: 'geraet', label: 'Gerät & Websuche' }, { id: 'werte', label: 'Eigene Werte' }, { id: 'normen', label: `Normen (${NORMS.length})` }, { id: 'tabellen', label: 'Tabellen' }]} />
+      {tab === 'geraet' && <DeviceAndWeb />}
+      {tab === 'werte' && <OwnValues />}
+      {(tab === 'normen' || tab === 'tabellen') && <NormsTab tab={tab} />}
+    </>
+  );
+}
+
+function DeviceAndWeb() {
+  return (
+    <>
       <Card title="Gerät reparieren: Anleitung, Ersatzteile, Fehler suchen" className="no-print">
         <DeviceLookup />
       </Card>
@@ -36,7 +49,24 @@ export default function LookupPage() {
           { label: 'Topfscharnier Bohrbild', query: 'Topfscharnier Bohrbild Montageanleitung', mode: 'pdf' },
         ]}
       />
+      <p className="small muted">Gefundene Werte mit Quelle dauerhaft speichern: Reiter „Eigene Werte“.</p>
+    </>
+  );
+}
 
+function OwnValues() {
+  const refs = useRefs();
+  const [form, setForm] = useState(EMPTY);
+  const [filter, setFilter] = useState('');
+  const [cat, setCat] = useState<RefCategory | 'alle'>('alle');
+  const [msg, setMsg] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
+  const file = useRef<HTMLInputElement>(null);
+  const needle = filter.trim().toLowerCase();
+  const shown = refs.filter((r) => (cat === 'alle' || r.category === cat) && (!needle || [r.title, r.value, r.source, r.note].join(' ').toLowerCase().includes(needle)));
+  const isUrl = (s: string) => /^https?:\/\//i.test(s);
+
+  return (
+    <>
       <Card title="Eigene Werte-Datenbank">
         <Notice>Die Datenbank ist anfangs leer: Die App liefert hier bewusst keine eigenen Zahlen. Jeder Eintrag stammt von dir, mit Quelle und Prüfdatum – so bleibt nachvollziehbar, woher ein Wert kommt.</Notice>
         <form

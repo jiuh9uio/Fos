@@ -10,7 +10,7 @@ import { MachineEditor } from './cutting/MachinePark';
 
 const KIND_ORDER = { werkzeug: 0, anlage: 1, messgeraet: 2 } as const;
 
-/** Verknüpfung einer Werkstatt-Maschine mit ihrem Eintrag in „Inventar & Wartung“. */
+/** Verknüpfung einer Werkstatt-Maschine mit ihrem Eintrag in „Werkstatt & Lager“. */
 function InventoryLink({ machine, assets }: { machine: WorkshopMachine; assets: Asset[] }) {
   const asset = assets.find((a) => a.id === machine.assetId);
   const issues = asset ? openIssues(asset).length : 0;

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Activity, ShieldAlert, CircleAlert, CircleCheck, CircleHelp, CircleX, Download, Eraser, Plug, Printer, Save, ScanSearch, Search, Trash2, Unplug } from 'lucide-react';
 import { adapterError, BRANDS, brandFromVin, classifyDtc, COUNTER_PIDS, ecuCount, freezeDtc, freezeValue, infoText, isCanProtocol, noData, parseDtcs, parseStatus, parseVin, parseVoltage, PIDS, pidValue, supportedPids, type PidDef } from '../calc/obd';
 import { dtcInfo } from '../calc/obdCodes';
-import { answers, asHex, asText, backupFile, codingDiff, hex3, parseRead, RESTORE_COMMANDS, scanAddresses, targetCommands, VAG_BRANDS, writeBlocked, type CodingBackup, type CodingModule } from '../calc/vagCoding';
+import { answers, asHex, asText, backupFile, codingDiff, hex3, parseRead, RESTORE_COMMANDS, scanAddresses, targetCommands, VAG_BRANDS, type CodingBackup, type CodingModule } from '../calc/vagCoding';
 import { emissionCheck, healthFindings, logCsv, overallLevel, usedCarFindings, type Finding, type Level, type Snapshot } from '../calc/obdReport';
 import { fmtDateTime } from '../core/date';
 import { fmt, uid } from '../core/num';
@@ -10,7 +10,6 @@ import { removeReport, removeVehicle, saveCoding, saveReport, updateVehicle, use
 import { searchUrl } from '../store/references';
 import { Card, Field, Notice, NumInput, PageHeader, Stat, Tabs } from '../ui/components';
 import { ObdLink, serialApi, type SerialPortLike } from '../ui/obdLink';
-import { VagWritePanel } from './VagWritePanel';
 import { Spark } from '../ui/Spark';
 
 interface PortInfo { id: string; name: string }
@@ -64,7 +63,6 @@ export default function ObdPage({ port: testPort }: { port?: SerialPortLike }) {
   const [progress, setProgress] = useState('');
   const [anyBrand, setAnyBrand] = useState(false);
   const [can11, setCan11] = useState(false);
-  const [editTx, setEditTx] = useState<number | null>(null);
   const liveRef = useRef(false), log = useRef<{ t: number; v: (number | null)[] }[]>([]), logCols = useRef<PidDef[]>([]);
   const garage = useGarage();
   const api = serialApi();
@@ -321,7 +319,7 @@ export default function ObdPage({ port: testPort }: { port?: SerialPortLike }) {
       )}
 
       {s && tab === 'codierung' && (
-        <Card title="Codierung sichern und ändern (VW-Konzern)">
+        <Card title="Codierung sichern (VW-Konzern)">
           <Notice kind="warn"><strong>Risikohinweis.</strong> Diese Funktion geht über das genormte OBD2 hinaus und spricht die Steuergeräte direkt an. Das Sichern <strong>liest nur</strong>. Auf eigene Verantwortung: nur bei stehendem Fahrzeug, Zündung an, Motor aus, mit geladener Batterie. Während der Abfrage können kurz Warnleuchten aufblinken. Am echten Fahrzeug ist diese Funktion noch nicht erprobt; mit sehr billigen Adapter-Nachbauten kann sie unvollständige Ergebnisse liefern.</Notice>
           {!can11 ? <Notice kind="error">Dieses Fahrzeug nutzt nicht den üblichen CAN-Bus mit kurzen Adressen – die Codierung lässt sich so nicht lesen.</Notice> : !isVag && !anyBrand ? (
             <>
@@ -337,20 +335,15 @@ export default function ObdPage({ port: testPort }: { port?: SerialPortLike }) {
               {prevCoding && (() => { const d = codingDiff(coding, prevCoding); return d.length ? <Notice kind="warn">Gegenüber der vorigen Sicherung vom {fmtDateTime(prevCoding.date)} geändert: {d.map((x) => `${x.name} (${x.change === 'geaendert' ? 'Codierung anders' : x.change === 'neu' ? 'neu' : 'fehlt jetzt'})`).join(', ')}.</Notice> : <p className="small muted">Unverändert gegenüber der vorigen Sicherung vom {fmtDateTime(prevCoding.date)}.</p>; })()}
               <div className="table-wrap"><table className="list">
                 <thead><tr><th>Steuergerät</th><th>Teilenummer</th><th>Software</th><th>Codierung</th></tr></thead>
-                <tbody>{coding.modules.map((m) => <tr key={m.tx} data-module={hex3(m.tx)}><td><strong>{m.name}</strong><div className="small muted">Adresse 0x{hex3(m.tx)}</div></td><td className="mono">{m.part || '–'}</td><td className="mono">{m.software || '–'}{m.hardware ? ` / HW ${m.hardware}` : ''}</td><td className="mono obd-coding">{m.coding ?? <span className="muted">nicht lesbar{m.note ? ` – ${m.note}` : ''}</span>}{m.coding && <div className="no-print">{writeBlocked(m) ? <span className="small muted" data-vag-locked={hex3(m.tx)}>Ändern gesperrt (Sicherheit/Antrieb)</span> : <button type="button" className="btn small ghost" data-vag-edit-start={hex3(m.tx)} disabled={!!busy || live} onClick={() => setEditTx(m.tx)}>Ändern (experimentell) …</button>}</div>}</td></tr>)}</tbody>
+                <tbody>{coding.modules.map((m) => <tr key={m.tx} data-module={hex3(m.tx)}><td><strong>{m.name}</strong><div className="small muted">Adresse 0x{hex3(m.tx)}</div></td><td className="mono">{m.part || '–'}</td><td className="mono">{m.software || '–'}{m.hardware ? ` / HW ${m.hardware}` : ''}</td><td className="mono obd-coding">{m.coding ?? <span className="muted">nicht lesbar{m.note ? ` – ${m.note}` : ''}</span>}</td></tr>)}</tbody>
               </table></div>
-              {(() => { const em = coding.modules.find((x) => x.tx === editTx && x.coding); const l = link.current; return em && l ? (
-                <VagWritePanel key={em.tx} module={em} send={(c, t) => l.send(c, t)} onClose={() => setEditTx(null)}
-                  restore={async () => { for (const c of ['ATR1', 'ATCAF1', ...RESTORE_COMMANDS]) await l.send(c, 1500); }}
-                  vitals={async () => { for (const c of RESTORE_COMMANDS) await l.send(c, 1500); const volt = parseVoltage(await l.send('ATRV', 2500)); const rpm = avail.includes('0C') ? pidValue(await l.send('010C', 3000), pidOf('0C')) : null; return { volt, rpm }; }} />
-              ) : null; })()}
               <p className="row-actions no-print"><button type="button" className="btn" onClick={() => download(coding)}><Download size={16} /> Sicherung als Datei speichern</button><button type="button" className="btn" onClick={() => window.print()}><Printer size={16} /> Drucken</button></p>
             </div>
           )}
           <details className="advanced">
             <summary>Was geht – und was nicht?</summary>
             <p className="small"><strong>Sichern</strong> ist der sichere Teil: Es wird nur gelesen. Vor einem Werkstattbesuch, einem Steuergerätetausch oder bevor jemand codiert, hast du den Ausgangszustand schwarz auf weiß; beim nächsten Sichern zeigt die App, was sich geändert hat.</p>
-            <p className="small"><strong>Ändern</strong> ist experimentell und je Steuergerät erst nach bestandenen Vorab-Tests möglich. Viele Steuergeräte verlangen einen Werkstattcode und eine Freischaltung, deren Ablauf nicht offen dokumentiert ist – dort scheitert schon die Probe, und es bleibt beim Sichern. FacilityOS kennt die Bedeutung der einzelnen Bits nicht und bietet deshalb keine fertigen Schalter („Komfortblinken an“) an; du trägst den neuen Wert selbst ein.</p>
+            <p className="small"><strong>Ändern</strong> kann FacilityOS nicht – mit Absicht. Viele Steuergeräte verlangen dafür einen Werkstattcode und eine Freischaltung, deren Ablauf nicht offen dokumentiert ist, und ein Fehler kann das Fahrzeug lahmlegen. Zum Codieren eine Werkstatt oder ein dafür gebautes Diagnosegerät nutzen; die Sicherung hilft, den Ausgangszustand zu belegen.</p>
           </details>
         </Card>
       )}

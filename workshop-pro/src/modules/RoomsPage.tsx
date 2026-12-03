@@ -40,7 +40,7 @@ function AssetIssueRow({ issue, room }: { issue: AssetIssue; room?: HotelRoom })
   );
 }
 
-/** Geräte aus „Inventar & Wartung“, die diesem Raum zugeordnet sind, samt offener Störungen. */
+/** Geräte aus „Werkstatt & Lager“, die diesem Raum zugeordnet sind, samt offener Störungen. */
 function RoomAssets({ room }: { room: HotelRoom }) {
   const all = useAssetDb().assets;
   const own = assetsInRoom(all, room.id);
@@ -78,7 +78,7 @@ function RoomAssets({ room }: { room: HotelRoom }) {
           </select>
         </label>
       )}
-      <p className="muted small">Neue Geräte legst du in <Link to="/inventar">Inventar & Wartung</Link> an und wählst dort den Raum.</p>
+      <p className="muted small">Neue Geräte legst du in <Link to="/inventar">Werkstatt & Lager</Link> an und wählst dort den Raum.</p>
     </Card>
   );
 }
@@ -393,7 +393,7 @@ export default function RoomsPage() {
             </details>
           </Card>
           <FloorsCard />
-          <p className="muted small">Geräte, Wartungen, Störungen an Geräten und Prüffristen stehen in <Link to="/inventar">Inventar & Wartung</Link>.</p>
+          <p className="muted small">Geräte, Wartungen, Störungen an Geräten und Prüffristen stehen in <Link to="/inventar">Werkstatt & Lager</Link>.</p>
         </>
       )}
     </>

@@ -34,7 +34,7 @@ export function WebLookup({ title = 'Im Web nachschlagen', placeholder, suffix =
       )}
       <p className="muted small">
         Öffnet die Google-Suche im Browser (Internetverbindung nötig; der Suchbegriff wird dabei an Google übertragen). Treffer immer an der Originalquelle – Hersteller, Norm – prüfen.
-        {showDbLink && <> Gefundene Werte lassen sich unter <Link to="/nachschlagen">Nachschlagen</Link> mit Quelle dauerhaft speichern.</>}
+        {showDbLink && <> Gefundene Werte lassen sich unter <Link to="/nachschlagen?reiter=werte">Nachschlagen → Eigene Werte</Link> mit Quelle dauerhaft speichern.</>}
       </p>
     </section>
   );

@@ -13,6 +13,7 @@ import { systemSuggestions } from '../calc/toolBatteries';
 import { BatteryOverview, ToolWizard } from './inventory/ToolWizard';
 import { ImportList } from './inventory/ImportList';
 import { MachinesTab } from './DevicesPage';
+import StockPage from './StockPage';
 import { MACHINE_LABEL } from '../calc/cutting/machines';
 import { machinesOfAsset, unlinkAsset, useMachines } from '../store/machines';
 import { readDraft } from '../store/projects';
@@ -25,7 +26,7 @@ import { identOf } from '../store/ident';
 import { quickLabelPath } from '../print/quickLabel';
 import { fmtDate } from '../core/date';
 
-type Tab = 'faellig' | AssetKind | 'maschinen' | 'objekte';
+type Tab = 'faellig' | AssetKind | 'maschinen' | 'lager' | 'objekte';
 const day = (iso: string) => (iso ? fmtDate(iso) : '–');
 const STATUS_CLASS: Record<DueStatus, string> = { ueberfaellig: 'bad', offen: 'warn', faellig: 'warn', ok: 'good' };
 
@@ -259,9 +260,11 @@ export default function InventoryPage() {
   const db = useAssetDb();
   const rooms = useRooms();
   const machineCount = useMachines().length;
+  const articleCount = useStock().articles.length;
   const [params, setParams] = useSearchParams();
   const wantTool = params.get('neu') === 'werkzeug';
-  const [tab, setTab] = useState<Tab>(wantTool ? 'werkzeug' : params.get('reiter') === 'maschinen' ? 'maschinen' : 'faellig');
+  const reiter = params.get('reiter');
+  const [tab, setTab] = useState<Tab>(wantTool ? 'werkzeug' : reiter === 'maschinen' ? 'maschinen' : reiter === 'lager' ? 'lager' : 'faellig');
   const [wizard, setWizard] = useState(wantTool);
   const [importing, setImporting] = useState(params.get('import') === '1');
   const [q, setQ] = useState('');
@@ -274,17 +277,18 @@ export default function InventoryPage() {
   const issues = db.assets.flatMap((a) => openIssues(a).map((l) => ({ a, l })));
 
   if (params.get('id') && !selected) {
-    return (<><PageHeader title="Inventar & Wartung" /><Notice kind="warn">Dieses Gerät ist auf diesem Gerät nicht gespeichert. QR-Codes verweisen auf lokale Daten – Datenstand über Einstellungen → Datensicherung übertragen.</Notice><p><button className="btn" onClick={() => setParams({})}>Zur Übersicht</button></p></>);
+    return (<><PageHeader title="Werkstatt & Lager" /><Notice kind="warn">Dieses Gerät ist auf diesem Gerät nicht gespeichert. QR-Codes verweisen auf lokale Daten – Datenstand über Einstellungen → Datensicherung übertragen.</Notice><p><button className="btn" onClick={() => setParams({})}>Zur Übersicht</button></p></>);
   }
-  if (selected) return (<><PageHeader moduleId="inventar" title="Inventar & Wartung" subtitle={`${KIND_LABEL[selected.kind]} · ${db.sites.find((s) => s.id === selected.siteId)?.name ?? 'ohne Objekt'}`} /><AssetDetail asset={selected} onBack={() => setParams({})} /></>);
+  if (selected) return (<><PageHeader moduleId="inventar" title="Werkstatt & Lager" subtitle={`${KIND_LABEL[selected.kind]} · ${db.sites.find((s) => s.id === selected.siteId)?.name ?? 'ohne Objekt'}`} /><AssetDetail asset={selected} onBack={() => setParams({})} /></>);
 
-  const kind = tab === 'faellig' || tab === 'objekte' || tab === 'maschinen' ? null : tab;
+  const kind = tab === 'faellig' || tab === 'objekte' || tab === 'maschinen' || tab === 'lager' ? null : tab;
   const needle = q.trim().toLowerCase();
   const list = kind ? db.assets.filter((a) => a.kind === kind && (!needle || [a.code, a.inventoryNo ?? '', a.name, a.category, a.location, a.manufacturer, a.model, a.serial, a.batterySystem ?? ''].join(' ').toLowerCase().includes(needle))) : [];
   return (
     <>
-      <PageHeader moduleId="inventar" title="Inventar & Wartung" subtitle="Alle Geräte an einem Ort: Anlagen, Werkzeuge, Messgeräte und Werkstatt-Maschinen – mit Wartungsfristen, Historie und QR-Codes" />
-      <Tabs<Tab> value={tab} onChange={setTab} tabs={[{ id: 'faellig', label: `Fällig (${urgent.length})` }, { id: 'anlage', label: `Anlagen (${db.assets.filter((a) => a.kind === 'anlage').length})` }, { id: 'werkzeug', label: `Werkzeuge (${db.assets.filter((a) => a.kind === 'werkzeug').length})` }, { id: 'messgeraet', label: `Messgeräte (${db.assets.filter((a) => a.kind === 'messgeraet').length})` }, { id: 'maschinen', label: `Maschinen für Zuschnitt (${machineCount})` }, { id: 'objekte', label: `Objekte (${db.sites.length})` }]} />
+      <PageHeader moduleId="inventar" title="Werkstatt & Lager" subtitle="Werkstattverwaltung: Werkzeuge, Maschinen, Messgeräte und Anlagen mit Wartungsfristen und QR-Codes – dazu Material und Lagerbestand" />
+      <Tabs<Tab> value={tab} onChange={setTab} tabs={[{ id: 'faellig', label: `Wartung fällig (${urgent.length})` }, { id: 'anlage', label: `Anlagen (${db.assets.filter((a) => a.kind === 'anlage').length})` }, { id: 'werkzeug', label: `Werkzeuge (${db.assets.filter((a) => a.kind === 'werkzeug').length})` }, { id: 'messgeraet', label: `Messgeräte (${db.assets.filter((a) => a.kind === 'messgeraet').length})` }, { id: 'maschinen', label: `Maschinen für Zuschnitt (${machineCount})` }, { id: 'lager', label: `Material & Lager (${articleCount})` }, { id: 'objekte', label: `Objekte (${db.sites.length})` }]} />
+      {tab === 'lager' && <StockPage />}
       {tab === 'maschinen' && <MachinesTab />}
       {tab === 'faellig' && (
         <>
