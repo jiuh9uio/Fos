@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.144.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.145.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1024,3 +1024,13 @@ Unter **Boden & Terrasse** gibt es den neuen Reiter **„Wand: Fliesen & Paneele
 - Das Logo wechselt in der Seitenleiste, im Browser-Reiter, auf dem Startbildschirm und in den Design-Kacheln.
 - Bewegung (Glas, Ozean) bleibt aus, wenn Windows „Animationen anzeigen“ abgeschaltet hat (`prefers-reduced-motion`).
 - Das **Programm-Symbol der EXE** (Desktop, Taskleiste) bleibt das Standardlogo: Windows liest es fest aus der Datei.
+
+## 0.145.0 – Logo je Design auch in Fenster, Taskleiste und Desktop-Verknüpfung (neue EXE nötig)
+
+- **Fenster- und Taskleistensymbol** wechseln mit dem Design: `BrowserWindow.setIcon` mit `electron/icons/<design>.png` (IPC `look-icon`, nur von der App-Seite `app://workshop/`).
+- **Desktop-Verknüpfung**: Einstellungen → Design → „Desktop-Verknüpfung mit diesem Logo“ legt `FacilityOS.lnk` auf dem Desktop an (`shell.writeShortcutLink`, Ziel = die portable EXE aus `PORTABLE_EXECUTABLE_FILE`). Danach bekommt diese Verknüpfung bei jedem Designwechsel das neue Logo (`update`).
+  - Das Symbol (.ico, 16–256 px) wird nach `%APPDATA%\Workshop Pro\icons` kopiert, weil der Explorer nicht ins Programmarchiv schauen kann.
+  - Eine fremde Verknüpfung gleichen Namens (Ziel ist keine FacilityOS-EXE) wird nicht verändert.
+- **Nicht änderbar**: das Symbol der EXE-Datei selbst und an die Taskleiste angeheftete Verknüpfungen – Windows liest sie aus der Datei bzw. verwaltet sie selbst.
+- Geprüft: echtes Electron unter Linux (Xvfb) – `setIcon` läuft, Verknüpfung meldet „nur unter Windows“. **Unter Windows nicht ausgeführt**: Anlegen/Ändern der Verknüpfung und Aktualisierung des Symbol-Zwischenspeichers des Explorers.
+- Ältere EXE kennen die Funktionen nicht; das Update-Paket allein ändert dann nur die Logos in der App.

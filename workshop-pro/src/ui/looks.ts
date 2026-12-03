@@ -41,6 +41,18 @@ export function applyLook(look: Look) {
   else root.setAttribute('data-look', look);
   const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
   if (icon) icon.href = look === 'profi' ? './icon.svg' : logoUrl(look);
+  // Windows-Programm: Fenster- und Taskleistensymbol wechseln mit (ab EXE 0.145.0; ältere EXE kennen die Funktion nicht)
+  void lookDesktop()?.lookIcon?.(look)?.catch(() => undefined);
+}
+
+export interface ShortcutResult { ok: boolean; created?: boolean; path?: string; reason?: string }
+interface LookDesktop { lookIcon?: (look: Look) => Promise<boolean>; lookShortcut?: (look: Look, create: boolean) => Promise<ShortcutResult> }
+export const lookDesktop = (): LookDesktop | undefined => (window as unknown as { workshopDesktop?: LookDesktop }).workshopDesktop;
+/** Desktop-Verknüpfung mit dem Logo des Designs anlegen (create) oder eine vorhandene anpassen. */
+export async function lookShortcut(look: Look, create: boolean): Promise<ShortcutResult | null> {
+  const fn = lookDesktop()?.lookShortcut;
+  if (!fn) return null;
+  try { return await fn(look, create); } catch (e) { return { ok: false, reason: e instanceof Error ? e.message : 'Fehler' }; }
 }
 
 /** Kontrast nach WCAG 2.x (relative Leuchtdichte), z. B. 4.5 für normalen Text. */

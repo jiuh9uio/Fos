@@ -11,7 +11,7 @@ import { safeSnapshot } from '../store/snapshots';
 import { applyPerformance, weakDevice, type Performance } from '../ui/renderMode';
 import { LaserDiagnose } from '../ui/LaserControl';
 import { Check } from 'lucide-react';
-import { LOOKS, applyLook, logoUrl } from '../ui/looks';
+import { LOOKS, applyLook, logoUrl, lookDesktop, lookShortcut, type ShortcutResult } from '../ui/looks';
 
 interface InstallEvent extends Event { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> }
 
@@ -47,6 +47,13 @@ function InstallCard() {
 /** Design wählen: Kacheln mit kleiner Vorschau in den Farben des Designs (hell bzw. dunkel, wie gerade eingestellt). */
 function LookPicker() {
   const s = useSettings();
+  const canShortcut = !!lookDesktop()?.lookShortcut;
+  const [sc, setSc] = useState<ShortcutResult | null>(null);
+  const pick = (id: typeof s.look) => {
+    updateSettings({ look: id }); applyLook(id); setSc(null);
+    // vorhandene Desktop-Verknüpfung „FacilityOS“ bekommt das neue Logo; anlegen nur über den Knopf
+    if (canShortcut) void lookShortcut(id, false).then((r) => { if (r?.ok) setSc(r); });
+  };
   const dark = s.theme === 'dark' || (s.theme === 'system' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-color-scheme: dark)').matches);
   return (
     <>
@@ -56,7 +63,7 @@ function LookPicker() {
           const c = dark ? l.dark : l.light;
           const on = s.look === l.id;
           return (
-            <button key={l.id} type="button" role="radio" aria-checked={on} className={`look-tile ${on ? 'on' : ''}`} data-look-pick={l.id} onClick={() => { updateSettings({ look: l.id }); applyLook(l.id); }}>
+            <button key={l.id} type="button" role="radio" aria-checked={on} className={`look-tile ${on ? 'on' : ''}`} data-look-pick={l.id} onClick={() => pick(l.id)}>
               <span className="look-prev" aria-hidden style={{ background: c.bg, borderColor: c.border }}>
                 <span className="lp-side" style={{ background: c.surface, borderRight: `1px solid ${c.border}` }}><i className="on" style={{ background: c.accent }} /><i style={{ background: c.muted }} /><i style={{ background: c.muted }} /><i style={{ background: c.muted }} /></span>
                 <span className="lp-main">
@@ -73,6 +80,13 @@ function LookPicker() {
           );
         })}
       </div>
+      {canShortcut && (
+        <p className="row-actions" data-look-desktop>
+          <button type="button" className="btn small" data-look-shortcut onClick={() => void lookShortcut(s.look, true).then(setSc)}>Desktop-Verknüpfung mit diesem Logo</button>
+          <span className="small muted">Fenster und Taskleiste zeigen das Logo sofort. Die Verknüpfung „FacilityOS“ auf dem Desktop wechselt danach bei jedem Design mit.</span>
+        </p>
+      )}
+      {sc && (sc.ok ? <Notice kind="ok"><span data-look-shortcut-ok>{sc.created ? 'Verknüpfung „FacilityOS“ auf dem Desktop angelegt.' : 'Desktop-Verknüpfung hat das neue Logo.'} Falls Windows noch das alte Bild zeigt: kurz warten oder den Desktop mit F5 aktualisieren.</span></Notice> : <Notice kind="warn">{sc.reason}</Notice>)}
     </>
   );
 }

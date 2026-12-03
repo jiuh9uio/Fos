@@ -106,7 +106,7 @@ function createWindow() {
   win.loadURL('app://workshop/index.html');
   if (process.env.WORKSHOP_PRO_SELFTEST) {
     win.webContents.once('did-finish-load', async () => {
-      const js = `new Promise((res) => setTimeout(async () => { localStorage.setItem('wp.selftest', 'ok'); res(JSON.stringify({ h1: document.querySelector('h1')?.textContent, nav: document.querySelectorAll('nav a').length, storage: localStorage.getItem('wp.selftest'), updateUrl: JSON.parse(localStorage.getItem('wp.settings') || '{}').updateUrl, bluetooth: typeof navigator.bluetooth?.requestDevice, shellUpdate: typeof window.workshopDesktop?.shellUpdateCheck, laserButton: !!document.querySelector('[data-laser]'), origin: location.origin, desktopApi: typeof window.workshopDesktop?.listPrinters, printers: (await window.workshopDesktop.listPrinters()).length })); }, 1500))`;
+      const js = `new Promise((res) => setTimeout(async () => { localStorage.setItem('wp.selftest', 'ok'); res(JSON.stringify({ h1: document.querySelector('h1')?.textContent, nav: document.querySelectorAll('nav a').length, storage: localStorage.getItem('wp.selftest'), updateUrl: JSON.parse(localStorage.getItem('wp.settings') || '{}').updateUrl, bluetooth: typeof navigator.bluetooth?.requestDevice, shellUpdate: typeof window.workshopDesktop?.shellUpdateCheck, laserButton: !!document.querySelector('[data-laser]'), origin: location.origin, desktopApi: typeof window.workshopDesktop?.listPrinters, printers: (await window.workshopDesktop.listPrinters()).length, lookIcon: await window.workshopDesktop.lookIcon('werkstatt'), lookShortcut: await window.workshopDesktop.lookShortcut('werkstatt', false) })); }, 1500))`;
       console.log('SELFTEST ' + (await win.webContents.executeJavaScript(js)));
       if (process.env.WORKSHOP_PRO_NETTEST) {
         const st = await netApi().status();
@@ -144,6 +144,53 @@ app.on('second-instance', () => {
 // Etikettendruck: nur Aufrufe aus der eigenen App, Maße werden geprüft.
 const fromApp = (event) => event.senderFrame && event.senderFrame.url.startsWith('app://workshop/');
 ipcMain.handle('printers', async (event) => (fromApp(event) ? (await event.sender.getPrintersAsync()).map((p) => ({ name: p.name, displayName: p.displayName, isDefault: p.isDefault, status: typeof p.status === 'number' ? p.status : null, driver: (p.options && (p.options['printer-make-and-model'] || p.options.system_driverinfo)) || '', ...printCore.guessVendor(`${p.name} ${(p.options && p.options['printer-make-and-model']) || ''}`) })) : []));
+
+// ── Logo je Design: Fenster-/Taskleistensymbol und Desktop-Verknüpfung ────────────────────────────────
+// Dokumentierte Electron-Schnittstellen: BrowserWindow.setIcon (Windows/Linux), shell.readShortcutLink / writeShortcutLink (nur Windows).
+// Die EXE-Datei selbst behält ihr Symbol (Windows liest es aus der Datei; eine laufende EXE lässt sich nicht ändern).
+const LOOK_IDS = ['profi', 'glas', 'original', 'werkstatt', 'kontrast', 'ozean'];
+const lookId = (v) => (LOOK_IDS.includes(v) ? v : 'profi');
+const SHORTCUT_NAME = 'FacilityOS.lnk';
+const shortcutPath = () => path.join(app.getPath('desktop'), SHORTCUT_NAME);
+/** .ico liegt im Programmarchiv (asar) – der Explorer kann dort nicht lesen, deshalb eine Kopie im Benutzerprofil. */
+function iconFileFor(look) {
+  const dir = path.join(app.getPath('userData'), 'icons');
+  fs.mkdirSync(dir, { recursive: true });
+  const dest = path.join(dir, `${look}.ico`);
+  fs.writeFileSync(dest, fs.readFileSync(path.join(__dirname, 'icons', `${look}.ico`)));
+  return dest;
+}
+ipcMain.handle('look-icon', (event, look) => {
+  if (!fromApp(event)) return false;
+  const w = BrowserWindow.fromWebContents(event.sender);
+  if (!w) return false;
+  w.setIcon(path.join(__dirname, 'icons', `${lookId(look)}.png`));
+  return true;
+});
+/** Desktop-Verknüpfung „FacilityOS“ mit dem Logo des Designs. create=false: nur eine vorhandene (von uns angelegte) anpassen. */
+ipcMain.handle('look-shortcut', (event, look, create) => {
+  if (!fromApp(event)) return { ok: false, reason: 'nicht erlaubt' };
+  if (process.platform !== 'win32') return { ok: false, reason: 'Desktop-Verknüpfungen gibt es nur unter Windows.' };
+  const target = process.env.PORTABLE_EXECUTABLE_FILE || process.execPath;
+  const lnk = shortcutPath();
+  const exists = fs.existsSync(lnk);
+  if (!exists && !create) return { ok: false, reason: 'keine Verknüpfung' };
+  if (exists) {
+    // Fremde Verknüpfungen mit gleichem Namen nicht anfassen
+    let cur = null;
+    try { cur = shell.readShortcutLink(lnk); } catch { cur = null; }
+    const curExe = path.basename((cur && cur.target) || '').toLowerCase();
+    const ours = curExe === path.basename(target).toLowerCase() || /^facilityos.*\.exe$/.test(curExe);
+    if (!ours) return { ok: false, reason: 'Auf dem Desktop liegt schon eine andere Verknüpfung „FacilityOS“ – sie bleibt unverändert.' };
+  }
+  try {
+    const icon = iconFileFor(lookId(look));
+    const ok = shell.writeShortcutLink(lnk, exists ? 'update' : 'create', { target, cwd: path.dirname(target), icon, iconIndex: 0, description: 'FacilityOS' });
+    return ok ? { ok: true, created: !exists, path: lnk } : { ok: false, reason: 'Windows hat die Verknüpfung nicht geschrieben.' };
+  } catch (e) {
+    return { ok: false, reason: String((e && e.message) || e) };
+  }
+});
 
 // ── Zentrales Druckmodul ────────────────────────────────────────────────────────────────────────────────
 // Etiketten und Dokumente als HTML an einen Windows-Drucker (unsichtbares Fenster, Seitengröße in mm) oder als PDF;

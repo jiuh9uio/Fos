@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import App from '../App';
 import { LOOKS, applyLook, contrast, isLook, logoUrl } from '../ui/looks';
 import { existsSync } from 'node:fs';
@@ -82,5 +82,41 @@ describe('Designs', () => {
     await waitFor(() => expect(a.container.querySelector('[data-brand-logo]')!.getAttribute('src')).toBe('./logos/werkstatt.svg'));
     fireEvent.click(a.container.querySelector('[data-look-pick="profi"]')!);
     expect(document.documentElement.hasAttribute('data-look')).toBe(false);
+  });
+
+  it('Windows-Programm: Symbole je Design liegen bei; Haupt-Prozess kennt genau diese Designs', () => {
+    for (const l of LOOKS) {
+      const ico = readFileSync(join(process.cwd(), 'electron/icons', `${l.id}.ico`));
+      expect([...ico.subarray(0, 4)]).toEqual([0, 0, 1, 0]);
+      expect(ico.readUInt16LE(4)).toBeGreaterThanOrEqual(5);
+      expect([...readFileSync(join(process.cwd(), 'electron/icons', `${l.id}.png`)).subarray(1, 4)]).toEqual([0x50, 0x4e, 0x47]);
+    }
+    const main = readFileSync(join(process.cwd(), 'electron/main.cjs'), 'utf8');
+    const ids = /const LOOK_IDS = \[([^\]]+)\]/.exec(main)![1].match(/'([a-z]+)'/g)!.map((x) => x.slice(1, -1));
+    expect(ids).toEqual(LOOKS.map((l) => l.id));
+    expect(main).toContain("shell.writeShortcutLink(lnk, exists ? 'update' : 'create'");
+    const pre = readFileSync(join(process.cwd(), 'electron/preload.cjs'), 'utf8');
+    expect(pre).toContain("lookIcon: (look) => ipcRenderer.invoke('look-icon'");
+    expect(pre).toContain("lookShortcut: (look, create) => ipcRenderer.invoke('look-shortcut'");
+  });
+
+  it('Windows-Programm: Design wechseln setzt das Fenstersymbol und passt eine vorhandene Verknüpfung an; Knopf legt sie an', async () => {
+    const lookIcon = vi.fn(async () => true);
+    const lookShortcutFn = vi.fn(async (_l: string, create: boolean) => (create ? { ok: true, created: true, path: 'C:/x/FacilityOS.lnk' } : { ok: false, reason: 'keine Verknüpfung' }));
+    (window as unknown as { workshopDesktop: unknown }).workshopDesktop = { lookIcon, lookShortcut: lookShortcutFn };
+    try {
+      window.location.hash = '#/einstellungen';
+      const a = render(<App />);
+      const tile = await waitFor(() => { const t = a.container.querySelector('[data-look-pick="ozean"]'); expect(t).toBeTruthy(); return t!; }, { timeout: 5000 });
+      fireEvent.click(tile);
+      expect(lookIcon).toHaveBeenLastCalledWith('ozean');
+      await waitFor(() => expect(lookShortcutFn).toHaveBeenLastCalledWith('ozean', false));
+      expect(a.container.querySelector('[data-look-shortcut-ok]')).toBeNull();
+      fireEvent.click(a.container.querySelector('[data-look-shortcut]')!);
+      await waitFor(() => expect(a.container.querySelector('[data-look-shortcut-ok]')!.textContent).toContain('angelegt'));
+      expect(lookShortcutFn).toHaveBeenLastCalledWith('ozean', true);
+    } finally {
+      delete (window as unknown as { workshopDesktop?: unknown }).workshopDesktop;
+    }
   });
 });

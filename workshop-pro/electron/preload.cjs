@@ -3,6 +3,8 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('workshopDesktop', {
   listPrinters: () => ipcRenderer.invoke('printers'),
+  lookIcon: (look) => ipcRenderer.invoke('look-icon', String(look || '')),
+  lookShortcut: (look, create) => ipcRenderer.invoke('look-shortcut', String(look || ''), !!create),
   updateInfo: () => ipcRenderer.invoke('update-info'),
   checkUpdate: (url, token) => ipcRenderer.invoke('update-check', String(url || ''), String(token || '')),
   applyUpdate: () => ipcRenderer.invoke('update-apply'),
