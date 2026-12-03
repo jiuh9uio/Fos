@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.143.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.144.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1011,3 +1011,16 @@ Unter **Boden & Terrasse** gibt es den neuen Reiter **„Wand: Fliesen & Paneele
 - Technisch: `html[data-look=…]`; das Erscheinungsbild 2.0 ist mit `:where()` an „nicht Glas“ gebunden (Spezifität unverändert, „Professionell“ sieht aus wie bisher). Designs gelten nur am Bildschirm – Druck und PDF bleiben unverändert.
 - Ein Test prüft für jedes Design hell und dunkel: Schrift und Akzent ≥ 4,5:1, Feldränder ≥ 3:1, Vorschau-Farben = styles.css.
 - Der Bewegte Hintergrund von „Glas & Verlauf“ erscheint nur im Leistungsmodus „Schön“ bzw. auf kräftigen Geräten (im Modus „Lehrbuch“ bleibt er aus).
+
+## 0.144.0 – Eigenes Logo je Design
+
+- Jedes Design hat ein eigenes Logo (`public/logos/<design>.svg`), alle mit dem Grundriss als gemeinsamem Zeichen:
+  - **Professionell**: das bisherige (dunkel, oranger Grundriss).
+  - **Glas & Verlauf**: grüner Glasverlauf mit Lichtreflex, der langsam darüberzieht.
+  - **Original**: Papier mit Rasterlinien und Maßstab, oranger Grundriss.
+  - **Werkstatt**: Anthrazit mit Warnstreifen, kräftiger Grundriss in Signalorange.
+  - **Hoher Kontrast**: Schwarz mit weißem Grundriss und gelben Innenwänden.
+  - **Ozean**: Petrol-Verlauf mit Wellen, die sich langsam bewegen.
+- Das Logo wechselt in der Seitenleiste, im Browser-Reiter, auf dem Startbildschirm und in den Design-Kacheln.
+- Bewegung (Glas, Ozean) bleibt aus, wenn Windows „Animationen anzeigen“ abgeschaltet hat (`prefers-reduced-motion`).
+- Das **Programm-Symbol der EXE** (Desktop, Taskleiste) bleibt das Standardlogo: Windows liest es fest aus der Datei.

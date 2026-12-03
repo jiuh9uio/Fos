@@ -36,6 +36,10 @@
     </div>
     <div id="root"></div>
     <script>
+      // Logo des gewählten Designs schon im Startbildschirm (Einstellungen → Design)
+      try { var lk = JSON.parse(localStorage.getItem('wp.settings') || '{}').look; if (/^(glas|original|werkstatt|kontrast|ozean)$/.test(lk)) { document.querySelector('#boot img').src = './logos/' + lk + '.svg'; document.querySelector('link[rel="icon"]').href = './logos/' + lk + '.svg'; } } catch (e) { /* ohne Speicher: Standardlogo */ }
+    </script>
+    <script>
       // Nach 20 s ohne fertigen Start einen Hinweis zeigen (kein Skriptmodul nötig – greift auch, wenn das Laden hängt)
       setTimeout(function () { var b = document.getElementById('boot'); if (b && !b.classList.contains('done')) document.getElementById('boot-err').style.display = 'block'; }, 20000);
     </script>

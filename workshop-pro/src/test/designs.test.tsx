@@ -4,7 +4,8 @@ import { join } from 'node:path';
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import App from '../App';
-import { LOOKS, applyLook, contrast, isLook } from '../ui/looks';
+import { LOOKS, applyLook, contrast, isLook, logoUrl } from '../ui/looks';
+import { existsSync } from 'node:fs';
 import { settingsStore } from '../store/settings';
 
 const css = readFileSync(join(process.cwd(), 'src/ui/styles.css'), 'utf8');
@@ -51,6 +52,23 @@ describe('Designs', () => {
     expect(css).toContain(":where(html:not([data-look='glas'])) .aurora");
   });
 
+  it('jedes Design hat ein eigenes Logo; Reiter-Symbol und Startbildschirm wechseln mit', () => {
+    const files = LOOKS.map((l) => readFileSync(join(process.cwd(), 'public', logoUrl(l.id).slice(2)), 'utf8'));
+    for (const f of files) { expect(f.startsWith('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">')).toBe(true); expect(f).not.toMatch(/<script|href=["']http/i); }
+    expect(new Set(files).size).toBe(LOOKS.length);
+    // Bewegung nur, wenn das System sie nicht abgeschaltet hat
+    for (const f of files) if (/animation:/.test(f)) expect(f).toContain('prefers-reduced-motion:reduce');
+    expect(existsSync(join(process.cwd(), 'public/icon.svg'))).toBe(true);
+    const link = document.createElement('link'); link.rel = 'icon'; link.href = './icon.svg'; document.head.appendChild(link);
+    applyLook('kontrast');
+    expect(link.getAttribute('href')).toBe('./logos/kontrast.svg');
+    applyLook('profi');
+    expect(link.getAttribute('href')).toBe('./icon.svg');
+    link.remove();
+    const html = readFileSync(join(process.cwd(), 'index.html'), 'utf8');
+    for (const l of LOOKS.filter((x) => x.id !== 'profi')) expect(html).toContain(l.id);
+  });
+
   it('Einstellungen: Design-Kachel anklicken stellt sofort um und merkt es sich', async () => {
     window.location.hash = '#/einstellungen';
     const a = render(<App />);
@@ -61,6 +79,7 @@ describe('Designs', () => {
     expect(document.documentElement.getAttribute('data-look')).toBe('werkstatt');
     expect(settingsStore.get().look).toBe('werkstatt');
     expect(tile.getAttribute('aria-checked')).toBe('true');
+    await waitFor(() => expect(a.container.querySelector('[data-brand-logo]')!.getAttribute('src')).toBe('./logos/werkstatt.svg'));
     fireEvent.click(a.container.querySelector('[data-look-pick="profi"]')!);
     expect(document.documentElement.hasAttribute('data-look')).toBe(false);
   });

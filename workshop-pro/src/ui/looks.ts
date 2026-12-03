@@ -31,11 +31,16 @@ export const LOOKS: LookInfo[] = [
 
 export const isLook = (v: unknown): v is Look => LOOKS.some((l) => l.id === v);
 
-/** Design auf der Seite setzen: „Professionell“ ist der Grundzustand ohne Attribut. */
+/** Eigenes Logo je Design (public/logos). Das Programm-Symbol der EXE bleibt fest – Windows liest es aus der Datei. */
+export const logoUrl = (look: Look) => `./logos/${look}.svg`;
+
+/** Design auf der Seite setzen: „Professionell“ ist der Grundzustand ohne Attribut. Das Symbol im Browser-Reiter wechselt mit. */
 export function applyLook(look: Look) {
   const root = document.documentElement;
   if (look === 'profi') root.removeAttribute('data-look');
   else root.setAttribute('data-look', look);
+  const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+  if (icon) icon.href = look === 'profi' ? './icon.svg' : logoUrl(look);
 }
 
 /** Kontrast nach WCAG 2.x (relative Leuchtdichte), z. B. 4.5 für normalen Text. */

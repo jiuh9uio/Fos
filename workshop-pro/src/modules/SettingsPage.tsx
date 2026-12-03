@@ -11,7 +11,7 @@ import { safeSnapshot } from '../store/snapshots';
 import { applyPerformance, weakDevice, type Performance } from '../ui/renderMode';
 import { LaserDiagnose } from '../ui/LaserControl';
 import { Check } from 'lucide-react';
-import { LOOKS, applyLook } from '../ui/looks';
+import { LOOKS, applyLook, logoUrl } from '../ui/looks';
 
 interface InstallEvent extends Event { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> }
 
@@ -67,7 +67,7 @@ function LookPicker() {
                   </span>
                 </span>
               </span>
-              <span className="look-name">{on && <Check size={15} aria-hidden />}{l.name}</span>
+              <span className="look-name"><img className="look-logo" src={logoUrl(l.id)} alt="" />{l.name}{on && <Check size={15} aria-hidden />}</span>
               <span className="look-text">{l.text}</span>
             </button>
           );
