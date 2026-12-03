@@ -12,6 +12,11 @@ import { stockStore } from './stock';
 
 export type IdentKind = 'art' | 'inv' | 'raum' | 'proj' | 'platz';
 const KINDS: IdentKind[] = ['art', 'inv', 'raum', 'proj', 'platz'];
+/** Adresse, die der QR-Code eines Geräts öffnet – nur, wenn die App über eine Web-Adresse läuft (im Windows-Programm leer). */
+export function assetUrl(id: string, appUrl = ''): string {
+  const base = appUrl.trim() || (typeof location !== 'undefined' && location.protocol.startsWith('http') ? location.origin + location.pathname : '');
+  return base ? `${base.replace(/#.*$/, '').replace(/\/?$/, '/')}#/inventar?id=${id}` : '';
+}
 export const identOf = (kind: IdentKind, id: string) => `FOS:${kind}:${kind === 'platz' ? encodeURIComponent(id) : id}`;
 
 /** Gescannten Text zerlegen. Scanner liefern manchmal Leerzeichen oder Zeilenumbrüche mit. */

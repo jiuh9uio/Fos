@@ -146,7 +146,7 @@ export function useScannerWedge(onScan: (code: string) => void) {
       last = now;
       if (e.key === 'Enter') {
         const avg = times.length > 1 ? (times[times.length - 1] - times[0]) / (times.length - 1) : Infinity;
-        if (buf.length >= 6 && avg < 40 && /^(FOS:|inv:|art:|raum:|platz:)/i.test(buf)) { e.preventDefault(); onScan(buf); }
+        if (buf.length >= 6 && avg < 40 && (/^(FOS:|inv:|art:|raum:|platz:)/i.test(buf) || /^https?:\/\/\S*#\/inventar\?id=/i.test(buf))) { e.preventDefault(); onScan(buf); }
         buf = ''; times = [];
         return;
       }

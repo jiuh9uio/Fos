@@ -28,11 +28,8 @@ type Tab = 'faellig' | AssetKind | 'objekte';
 const day = (iso: string) => (iso ? fmtDate(iso) : '–');
 const STATUS_CLASS: Record<DueStatus, string> = { ueberfaellig: 'bad', offen: 'warn', faellig: 'warn', ok: 'good' };
 
-/** Adresse, die der QR-Code eines Geräts öffnet – nur, wenn die App über eine Web-Adresse läuft (im Windows-Programm leer). */
-export function assetUrl(id: string, appUrl = ''): string {
-  const base = appUrl.trim() || (location.protocol.startsWith('http') ? location.origin + location.pathname : '');
-  return base ? `${base.replace(/#.*$/, '').replace(/\/?$/, '/')}#/inventar?id=${id}` : '';
-}
+/** Adresse, die der QR-Code eines Geräts öffnet – liegt in store/ident (auch für den Etikettendruck). */
+export { assetUrl } from '../store/ident';
 
 function StatusBadge({ status, days }: { status: DueStatus; days: number | null }) {
   return <span className={`badge ${STATUS_CLASS[status]}`}>{DUE_LABEL[status]}{days !== null && status !== 'ok' ? ` (${days < 0 ? `${-days} Tage drüber` : days === 0 ? 'heute' : `in ${days} Tagen`})` : ''}</span>;

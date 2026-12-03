@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.150.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.151.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1081,3 +1081,15 @@ Unter **Boden & Terrasse** gibt es den neuen Reiter **„Wand: Fliesen & Paneele
 - Bauweisen: M30 × 1,5, M30 × 1,0 (Oventrop alt), M28 × 1,5 (Herz, Comap), Danfoss RTD, M32 × 1,0 (Ista), Danfoss RA / RAVL / RAV, Giacomini, Caleffi, Vaillant, seltene Gewinde (M38 × 1,5, M34 × 1,3, M33 × 2,0).
 - Daten: src/data/thermostatValves.ts mit Quellen je Eintrag; Widersprüche der Quellen sind gekennzeichnet (z. B. Danfoss RA 20–23 mm, Caleffi Klemm oder Gewinde). Vaillant ohne geprüfte Maße – nur über den Aufdruck erkennbar. Die Herstellerlisten (eQ-3, Danfoss) waren beim Erstellen nicht direkt abrufbar, nur über Suchergebnisse; nicht selbst nachgemessen.
 - Logik: src/calc/thermostat.ts (classifyValve, pitchFromTurns, nearestPitch), Tests: src/test/thermostat.test.tsx.
+
+## 0.151.0 – Geräte direkt im Etikettendruck anlegen
+
+- Drucken → „Neues Gerät anlegen und Etikett drucken“ (/drucken?geraet=neu): Art, Bezeichnung, Kategorie, Hersteller, Modell, Seriennummer, Inventarnummer („Nächste freie“), Kaufdatum, Garantie bis (Knöpfe +1/+2/+3/+5 Jahre ab Kauf – nur Hochzählen, die Laufzeit steht beim Hersteller), Garantienummer, Standort.
+- Live-Vorschau des Etiketts beim Eintippen; auf dem Tablet hochkant bleibt sie oben stehen.
+- „Was soll auf das Etikett?“: Angaben antippen (Vorschläge Kurz / Normal / Ausführlich), Auswahl wird gemerkt („wp.geraeteEtikett“). Anordnung automatisch (src/print/deviceLabel.ts): leere Angaben fallen weg, Hersteller + Modell und Kauf + Garantie kommen zusammen, zu lange Zeilen bekommen kleinere Schrift (mind. 6 pt), bei Platzmangel wird der QR-Code kleiner oder Unwichtiges weggelassen – mit Hinweis, was nicht mehr draufpasst. Ruhezone des QR-Codes (4 Module) wird eingehalten; auf Bändern wächst die Länge mit dem Text.
+- „Speichern und Etikett drucken“ legt das Gerät im Inventar an und druckt den QR-Code mit seiner echten Kennung; erneutes Drucken legt kein zweites Gerät an, Änderungen gehen gleich ins Inventar. „Nächstes Gerät anlegen“ zählt die Inventarnummer hoch.
+- Vorhandenes Gerät wählen (/drucken?geraet=vorhanden) und mit eigener Auswahl drucken.
+- QR-Code: FacilityOS-Kennung (Scannen in FacilityOS zeigt Hersteller, Seriennummer, Garantie, Fälligkeiten; „Öffnen“ → Inventar) oder – nur wenn FacilityOS im Browser über eine Internetadresse läuft – die Adresse des Geräts für jede Handy-Kamera (zeigt nur Daten, die in diesem Browser gespeichert sind). Handscanner erkennen jetzt auch diese Adressen.
+- Leere Inventar-Vorlagen verweisen nicht mehr ins Inventar, sondern auf „Gerät hier anlegen“.
+- Drucker-Teil des Schnelldrucks als gemeinsame Komponente (PrinterPanel), unverändert im Verhalten.
+- Tests: src/test/geraete-etikett.test.tsx. Echter Druck und Scannen am Gerät nicht getestet.

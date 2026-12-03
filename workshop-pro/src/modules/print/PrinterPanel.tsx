@@ -1,0 +1,64 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import { Printer } from 'lucide-react';
+import { checkOnline, fitFor, type Online } from '../../print/compat';
+import { consumableOf } from '../../print/consumables';
+import type { LabelDoc } from '../../print/model';
+import { adapterOf, printerFor, usePrinters, type PrinterProfile } from '../../print/printers';
+import { enqueue, printApi, STATUS_LABEL, useJobs } from '../../print/queue';
+import { validateJob } from '../../print/validate';
+import { Field, Notice, NumInput } from '../../ui/components';
+
+/**
+ * Drucker wählen, Druck prüfen, drucken, Ergebnis zeigen – gemeinsam für den Schnelldruck und das Geräte-Etikett.
+ * `prepare` liefert beim Antippen die endgültigen Etiketten (z. B. erst nach dem Speichern ins Inventar); null = abbrechen.
+ */
+export function PrinterPanel({ docs, title, waitText, blockText, initialPrinter, prepare, goLabel, extraCheck }: {
+  docs: LabelDoc[]; title: string; /** solange gesetzt: noch nicht druckbereit (Hinweis am Knopf) */ waitText?: string; blockText?: string;
+  initialPrinter?: string; prepare?: () => LabelDoc[] | null; goLabel?: string; extraCheck?: ReactNode;
+}) {
+  const db = usePrinters(), jobs = useJobs();
+  const [printerId, setPrinterId] = useState(initialPrinter ?? ''), [lastJob, setLastJob] = useState(''), [copies, setCopies] = useState(1);
+  const [online, setOnline] = useState<Online>('unbekannt'), [err, setErr] = useState('');
+  const printer: PrinterProfile | null = db.profiles.find((p) => p.id === printerId) ?? printerFor('etikett', db);
+  // Erreichbarkeit des gewählten Druckers prüfen (ohne zu drucken)
+  useEffect(() => {
+    let live = true;
+    setOnline('unbekannt');
+    if (!printer) return;
+    const win = (window as unknown as { workshopDesktop?: { listPrinters?: () => Promise<{ name: string; status?: number | null }[]> } }).workshopDesktop?.listPrinters?.();
+    void (win ? win.catch(() => null) : Promise.resolve(null)).then((w) => checkOnline([printer], w, printApi())).then((r) => { if (live) setOnline(r[printer.id] ?? 'unbekannt'); });
+    return () => { live = false; };
+  }, [printer?.id, printer?.adapter, printer?.deviceName, printer?.host]); // eslint-disable-line react-hooks/exhaustive-deps
+  const job = jobs.find((j) => j.id === lastJob);
+  const first = docs[0];
+  const fit = printer && first ? fitFor(first, printer) : undefined;
+  const issues = printer && docs.length && !waitText ? validateJob(docs, printer, consumableOf(printer.consumable)) : [];
+  const blocked = issues.some((i) => i.level === 'fehler') || online === 'nein';
+  const print = () => {
+    if (!printer) return;
+    setErr('');
+    const final = prepare ? prepare() : docs;
+    if (!final || !final.length) return;
+    const bad = validateJob(final, printer, consumableOf(printer.consumable)).filter((i) => i.level === 'fehler');
+    if (bad.length) { setErr(bad.map((b) => b.text).join(' ')); return; }
+    setLastJob(enqueue({ title: `${title}${final.length > 1 ? ` (${final.length})` : ''}`, profile: printer, docs: final, copies }));
+  };
+  if (db.profiles.length === 0) return <Notice kind="warn">Noch kein Drucker eingerichtet. <Link to="/drucken?reiter=drucker">Drucker einrichten</Link></Notice>;
+  return (
+    <>
+      <Field label="Drucker"><select aria-label="Drucker" value={printer?.id ?? ''} onChange={(e) => setPrinterId(e.target.value)}>{db.profiles.map((p) => <option key={p.id} value={p.id}>{p.name} – {adapterOf(p.adapter).label}</option>)}</select></Field>
+      <div className="print-check" data-print-check {...(fit && fit.fit !== 'passt' ? { 'data-print-fit': fit.fit } : {})}>
+        {online === 'nein' && <Notice kind="error">{printer?.name} ist nicht erreichbar – einschalten, verbinden und erneut wählen.</Notice>}
+        {issues.map((i) => <Notice key={i.text} kind={i.level === 'fehler' ? 'error' : i.level === 'warnung' ? 'warn' : 'info'}>{i.text}</Notice>)}
+        {extraCheck}
+        {!waitText && docs.length > 0 && issues.length === 0 && online !== 'nein' && <Notice kind="ok">Geprüft: passt zu Drucker und Material, alles im Druckbereich.</Notice>}
+      </div>
+      <Field label="Kopien je Etikett"><NumInput ariaLabel="Kopien je Etikett" value={copies} onChange={(v) => setCopies(Math.max(1, Math.min(999, Math.round(v) || 1)))} /></Field>
+      <button type="button" className="btn primary print-go" data-print-go disabled={!printer || docs.length === 0 || !!waitText || !!blockText || blocked} title={waitText ?? blockText ?? (blocked ? 'Erst die rot markierten Punkte beheben' : undefined)} onClick={print}><Printer size={22} /> {goLabel ?? (docs.length > 1 ? `${docs.length} Etiketten drucken` : 'Etikett drucken')}</button>
+      {(waitText || blockText) && <p className="small muted" data-print-wait>{waitText ?? blockText}</p>}
+      {err && <Notice kind="error">{err}</Notice>}
+      {job && <div data-print-status={job.status}><Notice kind={job.status === 'bestaetigt' || job.status === 'uebergeben' || job.status === 'gespeichert' ? 'ok' : job.status === 'wartend' || job.status === 'laeuft' ? 'info' : 'warn'}><strong>{STATUS_LABEL[job.status]}.</strong> {job.message}{job.notes.map((n) => <div key={n} className="small">{n}</div>)}</Notice></div>}
+    </>
+  );
+}

@@ -14,13 +14,14 @@ import type { Data, SourceId } from './model';
 
 export interface Rec { id: string; title: string; sub: string; data: Data }
 const de = (iso: string) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ''); return m ? `${m[3]}.${m[2]}.${m[1]}` : ''; };
-const assetData = (a: Asset, room: string): Data => ({ inventarnr: a.inventoryNo?.trim() || a.code, kaufdatum: de(a.purchaseDate), garantie: de(a.warrantyUntil), code: a.code, name: a.name, art: KIND_LABEL[a.kind], kategorie: a.category, hersteller: a.manufacturer, modell: a.model, seriennummer: a.serial, standort: a.location, raum: room, kennung: identOf('inv', a.id) });
+/** Felder eines Geräts für Etiketten (auch für den Etikettendruck beim Anlegen). */
+export const assetData = (a: Asset, room = ''): Data => ({ inventarnr: a.inventoryNo?.trim() || a.code, kaufdatum: de(a.purchaseDate), garantie: de(a.warrantyUntil), garantienr: a.warrantyNo ?? '', code: a.code, name: a.name, art: KIND_LABEL[a.kind], kategorie: a.category, hersteller: a.manufacturer, modell: a.model, seriennummer: a.serial, standort: a.location, raum: room, kennung: identOf('inv', a.id) });
 
 export const SOURCE_LABEL: Record<SourceId, string> = { frei: 'Freie Eingabe', inventar: 'Inventar: Geräte, Maschinen, Werkzeuge', pruefung: 'Dokumentierte Prüfungen', wartung: 'Wartungsaufgaben', lager: 'Lager: Artikel und Lagerplätze', raum: 'Räume', projekt: 'Projekte', stromkreis: 'Stromkreise aus Verteilern und Messprotokollen' };
 /** Felder, die eine Quelle liefert (für den Editor: „Feld einfügen“). */
 export const SOURCE_FIELDS: Record<SourceId, string[]> = {
   frei: ['text', 'zeile2', 'zeile3'],
-  inventar: ['inventarnr', 'code', 'name', 'art', 'kategorie', 'hersteller', 'modell', 'seriennummer', 'standort', 'raum', 'kaufdatum', 'garantie', 'kennung'],
+  inventar: ['inventarnr', 'code', 'name', 'art', 'kategorie', 'hersteller', 'modell', 'seriennummer', 'standort', 'raum', 'kaufdatum', 'garantie', 'garantienr', 'kennung'],
   pruefung: ['code', 'name', 'seriennummer', 'pruefart', 'pruefdatum', 'pruefer', 'ergebnis', 'naechste', 'kennung'],
   wartung: ['code', 'name', 'aufgabe', 'intervall', 'zuletzt', 'faellig', 'kennung'],
   lager: ['nummer', 'name', 'lagerplatz', 'kategorie', 'einheit', 'kennung'],
