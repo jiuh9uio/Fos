@@ -136,7 +136,7 @@ export function Layout() {
       </svg>
       <header className="topbar no-print">
         <button className="btn icon ghost" aria-label={open ? 'Menü schließen' : 'Menü öffnen'} aria-expanded={open} onClick={() => setOpen((o) => !o)}>{open ? <X size={22} /> : <Menu size={22} />}</button>
-        <span className="brand">Facility<b>OS</b></span>
+        <span className="brand"><img className="brand-logo" src="./icon.svg" alt="" />Facility<b>OS</b></span>
         {active && <span className="muted small ellipsis">{active.name}</span>}
         <span className="topbar-space" />
         <LaserControl compact />
@@ -146,7 +146,7 @@ export function Layout() {
       </header>
       <LaserOverlay />
       <nav className={`sidebar no-print ${open ? 'open' : ''}`} aria-label="Hauptnavigation">
-        <div className="brand desktop">Facility<b>OS</b></div>
+        <div className="brand desktop"><img className="brand-logo" src="./icon.svg" alt="" />Facility<b>OS</b></div>
         <button type="button" className="quick-search" onClick={() => setPalette(true)}><Search size={16} aria-hidden /><span>Suchen</span><kbd>Strg K</kbd></button>
         <button type="button" className="quick-search" data-open-scan-side onClick={() => setScan('')}><ScanLine size={16} aria-hidden /><span>Scannen</span></button>
         {SECTIONS.map((sec) => {

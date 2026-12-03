@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.140.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.141.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -975,3 +975,12 @@ Unter **Boden & Terrasse** gibt es den neuen Reiter **„Wand: Fliesen & Paneele
 - Laptop mit nur einer Webcam: wird wie bisher benutzt.
 - Test: `src/test/scan-kamera.test.ts` (5 Tests mit nachgebildeten Geräten); im Browser mit Chromium-Testkamera geprüft. Auf einem echten Tablet/Handy **nicht getestet**.
 - **Update:** Nur App-Dateien geändert, daher per Update-Paket einspielbar.
+
+## 0.141.0 – Ein Logo überall
+
+- Das Logo des Startbildschirms (dunkles Quadrat mit orangem Grundriss, `public/icon.svg`) ist jetzt überall dasselbe:
+  - **Seitenleiste und Kopfzeile** (Handy) vor dem Schriftzug „FacilityOS“ – per Update-Paket.
+  - **Programm-Symbol der EXE** (`build/icon.ico` mit 16–256 px, `build/icon.png`, Fenstersymbol `electron/icon.png`) – aus dem SVG gerendert. Kommt nur mit der **neuen EXE**.
+  - **Entpack-Bild der portablen EXE** (`build/splash.bmp`) im Stil des App-Startbildschirms – nur mit der neuen EXE.
+- Das bisherige grüne Hammer-/Schlüssel-Symbol (`build/icon.svg`) ist ersetzt.
+- Hinweis: Windows merkt sich Symbole im Symbol-Zwischenspeicher; eine alte Desktop-Verknüpfung kann noch kurz das alte Symbol zeigen.

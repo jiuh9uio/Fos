@@ -1987,3 +1987,6 @@ details.lib-media > summary { cursor: pointer; padding: .2rem 0; }
 .tool-sep { width: 1px; align-self: stretch; background: var(--border); margin: 0 .2rem; }
 .el-handle { position: absolute; right: -11px; bottom: -11px; width: 22px; height: 22px; border-radius: 50%; background: var(--accent, #2b6cb0); border: 2px solid #fff; cursor: nwse-resize; touch-action: none; box-shadow: 0 1px 3px rgb(0 0 0 / .3); }
 .layer-list li.sel { background: var(--surface-2); border-radius: 6px; }
+
+/* Logo vor dem Schriftzug (dasselbe wie im Startbildschirm und als Programm-Symbol) */
+.brand-logo { width: 1.55em; height: 1.55em; border-radius: 22%; vertical-align: middle; margin: -0.2em 0.45em 0 0; }
