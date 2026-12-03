@@ -61,6 +61,10 @@ export interface Asset {
   /** Links zu Anleitung, Datenblatt, Fotos (URLs) – eine je Zeile */
   links: string;
   notes: string;
+  /** Eigene Inventarnummer (z. B. „017“), zusätzlich zur fortlaufenden Kennung `code` */
+  inventoryNo?: string;
+  /** Garantie- oder Registriernummer des Herstellers */
+  warrantyNo?: string;
   /** Werkzeuge: Stromversorgung */
   power?: PowerSource;
   /** Werkzeuge, Akkus, Ladegeräte: Akku-System, wie der Nutzer es einträgt (z. B. „Makita LXT 18 V“) */
@@ -83,8 +87,10 @@ function normalize(raw: unknown): AssetDb {
   return {
     sites: Array.isArray(r.sites) ? r.sites.filter((s) => s && typeof s.id === 'string') : [],
     assets: assets.map((a) => {
-      const { roomId, power, batterySystem, voltage, capacityAh, ...rest } = a;
+      const { roomId, power, batterySystem, voltage, capacityAh, inventoryNo, warrantyNo, ...rest } = a;
       const base: Asset = { ...rest, tasks: Array.isArray(a.tasks) ? a.tasks : [], log: Array.isArray(a.log) ? a.log : [] };
+      if (typeof inventoryNo === 'string' && inventoryNo.trim()) base.inventoryNo = inventoryNo;
+      if (typeof warrantyNo === 'string' && warrantyNo.trim()) base.warrantyNo = warrantyNo;
       if (power === 'akku' || power === 'kabel' || power === 'ohne') base.power = power;
       if (typeof batterySystem === 'string' && batterySystem.trim()) base.batterySystem = batterySystem;
       if (typeof voltage === 'number' && Number.isFinite(voltage) && voltage > 0) base.voltage = voltage;
@@ -196,3 +202,17 @@ export function clearRoomFromAssets(roomId: string) {
     return rest;
   }) }));
 }
+
+/** Nächste freie Inventarnummer nach der höchsten vorhandenen (Ziffern am Ende hochzählen, führende Nullen bleiben): „017“ → „018“, „WZ-09“ → „WZ-10“. Ohne Nummern: „001“. */
+export function nextInventoryNo(assets: Asset[], start?: string): string {
+  const nos = assets.map((a) => (a.inventoryNo ?? '').trim()).filter((n) => /\d+$/.test(n));
+  const base = start?.trim() || nos.sort((x, y) => Number(/\d+$/.exec(x)![0]) - Number(/\d+$/.exec(y)![0]) || x.localeCompare(y)).at(-1);
+  if (!base) return '001';
+  const m = /^(.*?)(\d+)$/.exec(base);
+  if (!m) return base;
+  const taken = new Set(assets.map((a) => (a.inventoryNo ?? '').trim().toLowerCase()));
+  let n = Number(m[2]);
+  for (;;) { n++; const cand = `${m[1]}${String(n).padStart(m[2].length, '0')}`; if (!taken.has(cand.toLowerCase())) return cand; }
+}
+/** Gerät mit dieser Inventarnummer (Groß-/Kleinschreibung und Leerzeichen egal). */
+export const assetByInventoryNo = (assets: Asset[], no: string, exceptId?: string) => { const k = no.trim().toLowerCase(); return k ? assets.find((a) => a.id !== exceptId && (a.inventoryNo ?? '').trim().toLowerCase() === k) : undefined; };

@@ -1,10 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Camera, CameraOff, Minus, Plus, ScanLine, SwitchCamera, X } from 'lucide-react';
+import { Camera, CameraOff, Minus, Plus, ScanLine, SwitchCamera, Volume2, X } from 'lucide-react';
 import { listCameras, looksFront, openScanCamera, rankCameras, saveCamera, savedCamera, type CamInfo } from './cameraPick';
 import { resolveScan, type ScanHit } from '../store/ident';
 import { book, stockStore } from '../store/stock';
 import { Notice, NumInput } from './components';
+
+/** Vorlesen über die Sprachausgabe des Browsers bzw. Betriebssystems (Web Speech API), falls vorhanden – offline mit installierten Stimmen. */
+const canSpeak = () => typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
+function speak(text: string) {
+  if (!canSpeak()) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'de-DE';
+  window.speechSynthesis.speak(u);
+}
 
 /**
  * Scannen: Handscanner (USB/Bluetooth, arbeitet als Tastatur), Eintippen oder Kamera.
@@ -44,6 +54,8 @@ export function ScanDialog({ initial = '', onClose }: { initial?: string; onClos
           <div className="scan-hit" data-scan-hit={hit.kind}>
             <h3>{hit.title}</h3>
             <p className="small muted">{hit.sub}</p>
+            {hit.details && hit.details.length > 0 && <dl className="scan-details" data-scan-details>{hit.details.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
+            {hit.details && hit.details.length > 0 && canSpeak() && <p><button type="button" className="btn small" data-scan-speak onClick={() => speak(`${hit.title}. ${hit.details!.map(([k, v]) => `${k}: ${v}`).join('. ')}`)}><Volume2 size={14} /> Vorlesen</button></p>}
             {hit.kind === 'art' && (
               <>
                 <p>Bestand: <strong data-scan-qty>{(hit.qty ?? 0).toLocaleString('de-DE')} {hit.unit}</strong></p>

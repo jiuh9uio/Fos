@@ -15,13 +15,14 @@ import { Card, Field, Notice, NumInput } from '../../ui/components';
 import { LabelPreview } from './LabelPreview';
 
 /** Schnelldruck: Vorlage antippen, Datensätze wählen, drucken. Nach der Einrichtung zwei Schritte. */
-export function PrintQuick({ initialTemplate, initialRecord, initialPrinter, initialFree, libOptions }: { initialTemplate?: string; initialRecord?: string; initialPrinter?: string; initialFree?: Data; libOptions?: LibOptions }) {
+export function PrintQuick({ initialTemplate, initialRecord, initialRecords, initialPrinter, initialFree, libOptions }: { initialTemplate?: string; initialRecord?: string; initialRecords?: string[]; initialPrinter?: string; initialFree?: Data; libOptions?: LibOptions }) {
   const own = useOwnTemplates(), db = usePrinters(), jobs = useJobs();
   const templates = allTemplates(own);
   /** Kacheln zeigen eigene und Standardvorlagen; die Bibliothek wird über ihren Reiter geöffnet. */
   const known = [...templates, ...LIBRARY];
   const [tid, setTid] = useState(initialTemplate && known.some((t) => t.id === initialTemplate) ? initialTemplate : '');
-  const [picked, setPicked] = useState<string[]>(initialRecord ? [initialRecord] : []);
+  // initialRecord: ein Datensatz; mehrere (z. B. drei eben angelegte Akkus) kommen als „saetze“ mit Komma
+  const [picked, setPicked] = useState<string[]>(initialRecords?.length ? initialRecords : initialRecord ? [initialRecord] : []);
   const [q, setQ] = useState(''), [copies, setCopies] = useState(1), [count, setCount] = useState(1), [start, setStart] = useState(1);
   const [free, setFree] = useState<Data>({ text: '', zeile2: '', zeile3: '', ...initialFree });
   const [printerId, setPrinterId] = useState(initialPrinter ?? ''), [lastJob, setLastJob] = useState('');

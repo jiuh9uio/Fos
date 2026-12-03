@@ -24,7 +24,7 @@ export function parseIdent(raw: string): { kind: IdentKind; value: string; legac
 }
 const safeDecode = (v: string) => { try { return decodeURIComponent(v); } catch { return v; } };
 
-export interface ScanHit { kind: IdentKind; id: string; title: string; sub: string; path: string; /** Lagerartikel: aktueller Bestand */ qty?: number; unit?: string }
+export interface ScanHit { kind: IdentKind; id: string; title: string; sub: string; path: string; /** Eckdaten zum Anzeigen (Bezeichnung, Wert) */ details?: [string, string][]; /** Lagerartikel: aktueller Bestand */ qty?: number; unit?: string }
 /** Code einem Datensatz zuordnen – offline, nur aus den lokalen Daten. */
 export function resolveScan(raw: string): ScanHit | { error: string } {
   const p = parseIdent(raw);
@@ -47,7 +47,14 @@ export function resolveScan(raw: string): ScanHit | { error: string } {
       const a = assetStore.get().assets.find((x) => (p.legacy ? x.code === p.value : x.id === p.value));
       if (!a) return { error: 'Dieses Gerät gibt es im Inventar auf diesem Gerät nicht.' };
       const next = dueList([a], today())[0];
-      return { kind: 'inv', id: a.id, title: a.name, sub: `${a.code}${next?.info.nextDue ? ` · nächste Fälligkeit ${next.info.nextDue.split('-').reverse().join('.')} (${next.task.title})` : ''}`, path: `/inventar?id=${encodeURIComponent(a.id)}` };
+      const d = (iso: string) => iso.split('-').reverse().join('.');
+      const t = today();
+      const details: [string, string][] = ([
+        ['Inventarnummer', a.inventoryNo ?? ''], ['Kategorie', a.category], ['Hersteller', a.manufacturer], ['Modell / Teilenummer', a.model], ['Seriennummer', a.serial],
+        ['Akku-System', a.batterySystem ?? ''], ['Kaufdatum', a.purchaseDate ? d(a.purchaseDate) : ''],
+        ['Garantie bis', a.warrantyUntil ? `${d(a.warrantyUntil)}${a.warrantyUntil < t ? ' (abgelaufen)' : ''}` : ''], ['Garantienummer', a.warrantyNo ?? ''], ['Standort', a.location],
+      ] as [string, string][]).filter(([, v]) => v.trim());
+      return { kind: 'inv', id: a.id, title: a.name, sub: `${a.code}${next?.info.nextDue ? ` · nächste Fälligkeit ${d(next.info.nextDue)} (${next.task.title})` : ''}`, path: `/inventar?id=${encodeURIComponent(a.id)}`, details };
     }
     case 'raum': {
       const r = roomStore.get().find((x) => (p.legacy ? x.name === p.value : x.id === p.value));

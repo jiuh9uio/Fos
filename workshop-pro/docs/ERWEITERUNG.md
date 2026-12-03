@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.141.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.142.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -984,3 +984,17 @@ Unter **Boden & Terrasse** gibt es den neuen Reiter **„Wand: Fliesen & Paneele
   - **Entpack-Bild der portablen EXE** (`build/splash.bmp`) im Stil des App-Startbildschirms – nur mit der neuen EXE.
 - Das bisherige grüne Hammer-/Schlüssel-Symbol (`build/icon.svg`) ist ersetzt.
 - Hinweis: Windows merkt sich Symbole im Symbol-Zwischenspeicher; eine alte Desktop-Verknüpfung kann noch kurz das alte Symbol zeigen.
+
+## 0.142.0 – Werkzeug anlegen, Etikett mit QR-Code drucken, scannen
+
+- **Neue Felder beim Werkzeug** (wie in den Hersteller-Apps): Inventarnummer, Modell / Teilenummer, Kaufdatum, Garantie bis, Garantienummer – im Assistenten „Werkzeug oder Akku hinzufügen“, in der Gerätekarte und beim Listen-Import.
+  - „Nächste freie“ schlägt die nächste Inventarnummer vor (führende Nullen bleiben: 017 → 018); nach dem Hinzufügen steht die nächste Nummer schon im Feld.
+  - Mehrere gleiche Akkus bekommen fortlaufende Nummern. Doppelte Inventarnummern werden gemeldet.
+  - Prüfung: Garantie darf nicht vor dem Kaufdatum enden.
+- **Etikett drucken direkt nach dem Anlegen**: Knopf „Etikett mit QR-Code drucken“ (auch für mehrere Teile auf einmal) öffnet das Druckmodul mit der neuen Vorlage „Werkzeug / Koffer mit QR-Code und Inventarnummer“ und den Teilen schon ausgewählt.
+  - Format nach Standard-Etikettendrucker: P-touch mit eingelegter Bandbreite (18/24 mm), sonst 62 × 29 mm; 50 × 25 und 100 × 50 mm in der Bibliothek.
+  - Lager: gleicher Knopf beim Artikel (Vorlage „Lagerartikel mit QR-Code“), nach dem Anlegen wird der neue Artikel geöffnet.
+  - Datenfeld `{{inventarnr}}` (eigene Nummer, sonst Gerätekennung). `{{nr}}` bleibt die fortlaufende Druck-Nummer.
+- **Scannen zeigt die Eckdaten**: Inventarnummer, Kategorie, Hersteller, Teilenummer, Seriennummer, Kaufdatum, Garantie (mit „abgelaufen“), Standort; „Öffnen“ ruft die Werkzeugseite auf.
+  - „Vorlesen“ nutzt die Sprachausgabe des Systems (Web Speech API), nur wenn vorhanden. Unter Windows nicht an echter Hardware geprüft.
+- Nicht geprüft: Druck auf echtem P-touch (Drucker noch nicht da) und Lesbarkeit des QR-Codes mit der Gerätekamera auf 18-mm-Band.

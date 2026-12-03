@@ -1,12 +1,13 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { BatteryCharging, BatteryFull, Drill, Hammer, Plug, Plus } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { BatteryCharging, BatteryFull, Drill, Hammer, Plug, Plus, Tag } from 'lucide-react';
 import {
-  EMPTY_ENTRY, ENTRY_LABEL, TOOL_BRANDS, TOOL_TYPES, batteryOverview, entryAsset, entryName, entryProblem, systemSuggestions, usesSystem,
+  EMPTY_ENTRY, ENTRY_LABEL, TOOL_BRANDS, TOOL_TYPES, batteryOverview, entryAssets, entryName, inventoryNumbers, entryProblem, systemSuggestions, usesSystem,
   type ToolEntry, type ToolEntryKind,
 } from '../../calc/toolBatteries';
 import { fmt } from '../../core/num';
-import { addAsset, useAssetDb, type Asset, type PowerSource } from '../../store/assets';
+import { addAsset, nextInventoryNo, useAssetDb, type Asset, type PowerSource } from '../../store/assets';
+import { quickLabelPath } from '../../print/quickLabel';
 import { Card, Field, Notice, NumInput } from '../../ui/components';
 
 const KIND_ICON = { werkzeug: Drill, akku: BatteryFull, ladegeraet: BatteryCharging } as const;
@@ -27,18 +28,22 @@ export function ToolWizard({ onOpen, onClose }: { onOpen: (id: string) => void; 
   const [e, setE] = useState<ToolEntry>(EMPTY_ENTRY);
   const [err, setErr] = useState<string | null>(null);
   const [added, setAdded] = useState<Asset[]>([]);
+  const [batch, setBatch] = useState<Asset[]>([]);
+  const navigate = useNavigate();
   const set = (p: Partial<ToolEntry>) => { setE({ ...e, ...p }); setErr(null); };
   const systems = systemSuggestions(db.assets, e.brand);
   const sys = usesSystem(e);
 
   const save = () => {
-    const problem = entryProblem(e);
+    const problem = entryProblem(e, db.assets);
     if (problem) { setErr(problem); return; }
-    const { name, extra, count } = entryAsset(e);
-    const made = Array.from({ length: count }, () => addAsset('werkzeug', name, null, extra));
+    const made = entryAssets(e, db.assets).map((x) => addAsset('werkzeug', x.name, null, x.extra));
     setAdded([...made, ...added]);
-    // Für das nächste Teil bleiben Marke und Akku-System stehen – so ist ein ganzer Koffer schnell erfasst
-    setE({ ...EMPTY_ENTRY, kind: e.kind, brand: e.brand, system: e.system, power: e.power, voltage: e.kind === 'akku' ? e.voltage : null });
+    setBatch(made);
+    // Für das nächste Teil bleiben Marke, Akku-System und Kaufdaten stehen; die Inventarnummer zählt weiter
+    const lastNo = made.at(-1)?.inventoryNo;
+    setE({ ...EMPTY_ENTRY, kind: e.kind, brand: e.brand, system: e.system, power: e.power, voltage: e.kind === 'akku' ? e.voltage : null, purchaseDate: e.purchaseDate, warrantyUntil: e.warrantyUntil,
+      inventoryNo: lastNo ? nextInventoryNo([...db.assets, ...made], lastNo) : '' });
   };
 
   return (
@@ -66,7 +71,7 @@ export function ToolWizard({ onOpen, onClose }: { onOpen: (id: string) => void; 
               <input type="text" list="tool-types" value={e.type} placeholder="z. B. Akku-Bohrschrauber" onChange={(x) => set({ type: x.target.value })} />
             </Field>
           )}
-          <Field label="Modell (optional)" help="Steht auf dem Typenschild, z. B. DDF485">
+          <Field label="Modell / Teilenummer (optional)" help="Steht auf dem Typenschild, z. B. DDF485 oder 10487030">
             <input type="text" value={e.model} placeholder={e.kind === 'akku' ? 'z. B. BL1850B' : e.kind === 'ladegeraet' ? 'z. B. DC18RC' : 'z. B. DDF485'} onChange={(x) => set({ model: x.target.value })} />
           </Field>
         </div>
@@ -107,13 +112,32 @@ export function ToolWizard({ onOpen, onClose }: { onOpen: (id: string) => void; 
           <Field label="Wo liegt es? (optional)"><input type="text" value={e.location} placeholder="z. B. Werkstatt, Regal 2" onChange={(x) => set({ location: x.target.value })} /></Field>
         </div>
 
+        <p className="field-label">{e.kind === 'werkzeug' ? (sys ? '5.' : '4.') : '4.'} Inventar, Kauf und Garantie (alles freiwillig)</p>
+        <div className="form-grid">
+          <Field label="Inventarnummer" help={e.kind !== 'werkzeug' && e.count > 1 && e.inventoryNo ? `Wird hochgezählt: ${inventoryNumbers(e.inventoryNo, e.count, db.assets.map((a) => a.inventoryNo ?? '')).join(', ')}` : 'Deine eigene Nummer, z. B. 017. Steht auf dem Etikett.'}>
+            <span className="row-actions">
+              <input type="text" value={e.inventoryNo} placeholder="z. B. 017" aria-label="Inventarnummer" onChange={(x) => set({ inventoryNo: x.target.value })} />
+              {!e.inventoryNo && <button type="button" className="btn small" data-next-inv onClick={() => set({ inventoryNo: nextInventoryNo(db.assets) })}>Nächste freie</button>}
+            </span>
+          </Field>
+          <Field label="Kaufdatum"><input type="date" value={e.purchaseDate} aria-label="Kaufdatum" onChange={(x) => set({ purchaseDate: x.target.value })} /></Field>
+          <Field label="Garantie bis"><input type="date" value={e.warrantyUntil} aria-label="Garantie bis" onChange={(x) => set({ warrantyUntil: x.target.value })} /></Field>
+          {(e.kind === 'werkzeug' || e.count === 1) && <Field label="Garantienummer" help="Registrier- oder Garantienummer des Herstellers"><input type="text" value={e.warrantyNo} placeholder="z. B. 9811058541" aria-label="Garantienummer" onChange={(x) => set({ warrantyNo: x.target.value })} /></Field>}
+        </div>
+
         <p className="small" data-entry-preview>Wird angelegt als: <strong>{entryName(e)}</strong>{e.kind !== 'werkzeug' && e.count > 1 ? ` – ${e.count} Stück, jedes mit eigener Kennung` : ''}</p>
         {err && <Notice kind="error">{err}</Notice>}
         <div className="row-actions"><button className="btn primary" data-entry-save onClick={save}><Plus size={16} /> Hinzufügen</button></div>
         {added.length > 0 && (
           <Notice kind="ok">
             <span data-entry-added>Hinzugefügt: {added.slice(0, 6).map((a, i) => <span key={a.id}>{i > 0 && ', '}<button className="linklike" onClick={() => onOpen(a.id)}>{a.code} {a.name}</button></span>)}{added.length > 6 ? ` und ${added.length - 6} weitere` : ''}.</span>{' '}
-            Marke und Akku-System bleiben stehen – einfach das nächste Teil eintragen.
+            Marke, Akku-System und Kaufdaten bleiben stehen – einfach das nächste Teil eintragen.
+            {batch.length > 0 && (
+              <span className="row-actions" style={{ marginTop: '.5rem' }}>
+                <button type="button" className="btn primary small" data-entry-print onClick={() => navigate(quickLabelPath('inv', batch.map((a) => a.id)))}><Tag size={14} /> {batch.length === 1 ? 'Etikett mit QR-Code drucken' : `${batch.length} Etiketten mit QR-Code drucken`}</button>
+                {added.length > batch.length && <button type="button" className="btn small" data-entry-print-all onClick={() => navigate(quickLabelPath('inv', added.map((a) => a.id)))}>Alle {added.length} drucken</button>}
+              </span>
+            )}
           </Notice>
         )}
       </div>

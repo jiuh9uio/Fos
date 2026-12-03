@@ -5,6 +5,7 @@ import { fmt, money } from '../core/num';
 import { addArticle, book, orderList, removeArticle, STOCK_CATEGORIES, stockValue, updateArticle, useStock, type Article } from '../store/stock';
 import { Card, Field, Notice, NumInput, PageHeader, Stat, Tabs } from '../ui/components';
 import { fmtDate } from '../core/date';
+import { quickLabelPath } from '../print/quickLabel';
 
 
 function ArticleRow({ a, focus = false }: { a: Article; focus?: boolean }) {
@@ -51,7 +52,8 @@ function ArticleRow({ a, focus = false }: { a: Article; focus?: boolean }) {
               <Field label="Buchungsgrund (für die nächste Buchung)"><input type="text" value={reason} placeholder="z. B. Projekt Schrank Müller" onChange={(e) => setReason(e.target.value)} /></Field>
             </div>
             <div className="row-actions">
-              <button className="btn small" onClick={() => navigate(`/drucken?vorlage=std-ersatzteil&satz=${a.id}`)}><Tag size={14} /> Etikett drucken</button>
+              <button className="btn small primary" data-art-print-qr onClick={() => navigate(quickLabelPath('art', [a.id]))}><Tag size={14} /> Etikett mit QR-Code</button>
+              <button className="btn small" onClick={() => navigate(`/drucken?vorlage=std-ersatzteil&satz=${a.id}`)}><Tag size={14} /> Etikett mit Strichcode</button>
               {a.location.trim() && <button className="btn small" onClick={() => navigate(`/drucken?vorlage=std-lagerplatz&satz=${encodeURIComponent(`platz:${a.location.trim()}`)}`)}><Tag size={14} /> Etikett für Lagerplatz</button>}
               <button className="btn small danger" onClick={() => { if (confirm(`Artikel „${a.name}“ mit allen Buchungen löschen?`)) removeArticle(a.id); }}><Trash2 size={14} /> Artikel löschen</button>
             </div>
@@ -67,7 +69,8 @@ export default function StockPage() {
   const [params] = useSearchParams();
   const [tab, setTab] = useState<'bestand' | 'bestellen' | 'buchungen'>(() => (params.get('tab') === 'bestellen' ? 'bestellen' : params.get('tab') === 'buchungen' ? 'buchungen' : 'bestand'));
   const [name, setName] = useState('');
-  const focusId = params.get('artikel') ?? '';
+  const [justAdded, setJustAdded] = useState('');
+  const focusId = params.get('artikel') ?? justAdded;
   const [q, setQ] = useState(() => params.get('platz') ?? '');
   const [cat, setCat] = useState('Alle');
   const needle = q.trim().toLowerCase();
@@ -85,7 +88,7 @@ export default function StockPage() {
       <Tabs value={tab} onChange={setTab} tabs={[{ id: 'bestand', label: 'Bestand' }, { id: 'bestellen', label: `Bestellliste (${orders.length})` }, { id: 'buchungen', label: 'Buchungen' }]} />
       {tab === 'bestand' && (
         <Card>
-          <form className="savebar" onSubmit={(e) => { e.preventDefault(); addArticle(name); setName(''); }}>
+          <form className="savebar" onSubmit={(e) => { e.preventDefault(); const a = addArticle(name); setName(''); setQ(''); setCat('Alle'); setJustAdded(a.id); }}>
             <input type="text" value={name} placeholder="Artikel anlegen – Bezeichnung" aria-label="Bezeichnung des neuen Artikels" onChange={(e) => setName(e.target.value)} />
             <button className="btn primary" type="submit"><Plus size={16} /> Artikel</button>
           </form>
@@ -95,6 +98,7 @@ export default function StockPage() {
               <Field label="Kategorie"><select value={cat} onChange={(e) => setCat(e.target.value)}><option>Alle</option>{STOCK_CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select></Field>
             </div>
           )}
+          {justAdded && db.articles.some((x) => x.id === justAdded) && <Notice kind="ok"><span data-art-added>Angelegt – unten Kategorie, Lagerort und Einheit eintragen, dann „Etikett mit QR-Code“ drucken. Der Scan öffnet den Artikel zum Buchen.</span></Notice>}
           <ul className="plain-list">{list.map((a) => <ArticleRow key={a.id} a={a} focus={a.id === focusId} />)}</ul>
           {list.length === 0 && <p className="muted">{db.articles.length ? 'Kein Treffer.' : 'Noch keine Artikel. Auf den Namen tippen öffnet später die Stammdaten.'}</p>}
           <p className="muted small">Der Bestand ändert sich nur über Buchungen und kann nicht negativ werden. Ersatzteile lassen sich auch direkt aus einem Wartungseintrag im Inventar ausbuchen.</p>

@@ -5,12 +5,12 @@
  */
 import type { Asset, AssetExtra } from '../store/assets';
 
-export type ImportField = 'name' | 'manufacturer' | 'model' | 'type' | 'serial' | 'inventoryNo' | 'location' | 'person' | 'purchaseDate' | 'price' | 'category' | 'batterySystem' | 'notes';
+export type ImportField = 'name' | 'manufacturer' | 'model' | 'type' | 'serial' | 'inventoryNo' | 'location' | 'person' | 'purchaseDate' | 'price' | 'warrantyUntil' | 'warrantyNo' | 'category' | 'batterySystem' | 'notes';
 
 export const IMPORT_FIELDS: { id: ImportField; label: string; synonyms: string[] }[] = [
   { id: 'name', label: 'Bezeichnung', synonyms: ['bezeichnung', 'name', 'gerätename', 'geraetename', 'produktname', 'produkt', 'artikelbezeichnung', 'beschreibung', 'description', 'product name', 'asset name', 'tool name', 'gerät', 'geraet'] },
   { id: 'manufacturer', label: 'Marke / Hersteller', synonyms: ['hersteller', 'marke', 'manufacturer', 'brand', 'make'] },
-  { id: 'model', label: 'Modell / Sachnummer', synonyms: ['modell', 'model', 'typ', 'type', 'sachnummer', 'artikelnummer', 'artikel nr', 'artikel-nr', 'materialnummer', 'part number', 'article number', 'product number', 'typbezeichnung'] },
+  { id: 'model', label: 'Modell / Sachnummer', synonyms: ['modell', 'model', 'typ', 'type', 'sachnummer', 'artikelnummer', 'artikel nr', 'artikel-nr', 'materialnummer', 'teilenummer', 'produktnummer', 'part number', 'article number', 'product number', 'typbezeichnung'] },
   { id: 'type', label: 'Was ist es (Geräteart)', synonyms: ['geräteart', 'geraeteart', 'produktart', 'art', 'werkzeugart', 'tool type', 'asset type', 'produktgruppe'] },
   { id: 'serial', label: 'Seriennummer', synonyms: ['seriennummer', 'serien nr', 'serien-nr', 'serial', 'serial number', 'serialnumber', 's/n', 'sn'] },
   { id: 'inventoryNo', label: 'Inventarnummer', synonyms: ['inventarnummer', 'inventar nr', 'inventar-nr', 'inventory number', 'asset id', 'asset number', 'anlagennummer', 'id-nummer', 'id'] },
@@ -18,6 +18,8 @@ export const IMPORT_FIELDS: { id: ImportField; label: string; synonyms: string[]
   { id: 'person', label: 'Zugewiesen an', synonyms: ['mitarbeiter', 'zugewiesen', 'zugewiesen an', 'verantwortlich', 'employee', 'assigned to', 'user', 'benutzer', 'nutzer'] },
   { id: 'purchaseDate', label: 'Kaufdatum', synonyms: ['kaufdatum', 'anschaffungsdatum', 'anschaffung', 'purchase date', 'date of purchase', 'gekauft am'] },
   { id: 'price', label: 'Kaufpreis netto', synonyms: ['kaufpreis', 'preis', 'anschaffungspreis', 'price', 'purchase price', 'wert', 'value'] },
+  { id: 'warrantyUntil', label: 'Garantie bis', synonyms: ['garantie bis', 'garantie läuft ab', 'garantieende', 'garantie ende', 'warranty until', 'warranty end', 'warranty expiry', 'warranty expires'] },
+  { id: 'warrantyNo', label: 'Garantienummer', synonyms: ['garantienummer', 'garantie nr', 'garantie-nr', 'warranty number', 'registriernummer'] },
   { id: 'category', label: 'Kategorie', synonyms: ['kategorie', 'category', 'produktkategorie', 'gruppe', 'group'] },
   { id: 'batterySystem', label: 'Akku-System', synonyms: ['akku-system', 'akkusystem', 'akku system', 'battery system', 'battery platform', 'plattform'] },
   { id: 'notes', label: 'Notizen', synonyms: ['notiz', 'notizen', 'bemerkung', 'bemerkungen', 'kommentar', 'notes', 'note', 'comment', 'comments'] },
@@ -116,6 +118,7 @@ export function buildImport(rows: string[][], headerRow: number, mapping: Mappin
   const get = (r: string[], f: ImportField) => { const i = mapping[f]; return i === undefined ? '' : (r[i] ?? '').trim(); };
   const key = (manu: string, serial: string) => `${manu.toLowerCase()}|${serial.toLowerCase().replace(/\s+/g, '')}`;
   const seen = new Set(existing.filter((a) => a.serial.trim()).map((a) => key(a.manufacturer, a.serial)));
+  const invSeen = new Set(existing.map((a) => (a.inventoryNo ?? '').trim().toLowerCase()).filter(Boolean));
   const out: ImportRow[] = [];
   rows.slice(headerRow + 1).forEach((r, idx) => {
     const line = headerRow + idx + 2;
@@ -125,8 +128,15 @@ export function buildImport(rows: string[][], headerRow: number, mapping: Mappin
     if (!name && !serial) { out.push({ line, name: '', extra: {}, skip: 'leere Zeile', notes }); return; }
     const k = key(manufacturer, serial);
     if (serial && seen.has(k)) { out.push({ line, name: name || serial, extra: {}, skip: `Seriennummer ${serial} ist schon im Inventar`, notes }); return; }
+    const inv = get(r, 'inventoryNo');
+    if (inv && invSeen.has(inv.toLowerCase())) { out.push({ line, name: name || serial, extra: {}, skip: `Inventarnummer ${inv} ist schon vergeben`, notes }); return; }
     if (serial) seen.add(k);
+    if (inv) invSeen.add(inv.toLowerCase());
     const extra: AssetExtra = { manufacturer, model, serial, location: get(r, 'location') };
+    if (inv) extra.inventoryNo = inv;
+    if (get(r, 'warrantyNo')) extra.warrantyNo = get(r, 'warrantyNo');
+    const wRaw = get(r, 'warrantyUntil'), w = parseDate(wRaw);
+    if (w) extra.warrantyUntil = w; else if (wRaw) notes.push(`Garantie-Datum „${wRaw}“ nicht erkannt`);
     const text = [name, type, get(r, 'category')].join(' ');
     if (kind === 'werkzeug') {
       const cat = guessToolCategory(text);
@@ -149,7 +159,6 @@ export function buildImport(rows: string[][], headerRow: number, mapping: Mappin
     const price = parsePrice(priceRaw);
     if (price !== null) extra.price = price; else if (priceRaw) notes.push(`Preis „${priceRaw}“ nicht erkannt`);
     const extraNotes = [
-      get(r, 'inventoryNo') && `Inventarnummer: ${get(r, 'inventoryNo')}`,
       get(r, 'person') && `Zugewiesen an: ${get(r, 'person')}`,
       get(r, 'category') && `Kategorie laut Liste: ${get(r, 'category')}`,
       get(r, 'notes'),

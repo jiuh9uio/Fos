@@ -1990,3 +1990,7 @@ details.lib-media > summary { cursor: pointer; padding: .2rem 0; }
 
 /* Logo vor dem Schriftzug (dasselbe wie im Startbildschirm und als Programm-Symbol) */
 .brand-logo { width: 1.55em; height: 1.55em; border-radius: 22%; vertical-align: middle; margin: -0.2em 0.45em 0 0; }
+.scan-details { display: grid; grid-template-columns: max-content 1fr; gap: .2rem .9rem; margin: .4rem 0 .6rem; }
+.scan-details > div { display: contents; }
+.scan-details dt { color: var(--muted, #6b7280); font-size: .9rem; }
+.scan-details dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }

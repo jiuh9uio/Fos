@@ -60,9 +60,33 @@ export interface ToolEntry {
   count: number;
   serial: string;
   location: string;
+  /** Eigene Inventarnummer; bei mehreren Stück die erste – die weiteren werden hochgezählt */
+  inventoryNo: string;
+  /** JJJJ-MM-TT oder leer */
+  purchaseDate: string;
+  warrantyUntil: string;
+  warrantyNo: string;
 }
 
-export const EMPTY_ENTRY: ToolEntry = { kind: 'werkzeug', brand: '', type: '', model: '', power: 'akku', system: '', voltage: null, capacityAh: null, count: 1, serial: '', location: '' };
+export const EMPTY_ENTRY: ToolEntry = { kind: 'werkzeug', brand: '', type: '', model: '', power: 'akku', system: '', voltage: null, capacityAh: null, count: 1, serial: '', location: '', inventoryNo: '', purchaseDate: '', warrantyUntil: '', warrantyNo: '' };
+
+/** Inventarnummern für `count` Stück ab `first` („017“ → „017“, „018“, …); belegte Nummern werden übersprungen. */
+export function inventoryNumbers(first: string, count: number, taken: string[]): string[] {
+  const f = clean(first);
+  if (!f) return Array(count).fill('');
+  const used = new Set(taken.map((t) => t.trim().toLowerCase()));
+  const m = /^(.*?)(\d+)$/.exec(f);
+  if (!m) return count === 1 ? [f] : Array.from({ length: count }, (_, i) => `${f}-${i + 1}`);
+  const out: string[] = [];
+  let n = Number(m[2]);
+  while (out.length < count) {
+    const c = `${m[1]}${String(n).padStart(m[2].length, '0')}`;
+    if (out.length === 0 || !used.has(c.toLowerCase())) out.push(c);
+    n++;
+  }
+  return out;
+}
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
 const clean = (s: string) => s.trim().replace(/\s+/g, ' ');
 const de = (n: number) => String(n).replace('.', ',');
@@ -84,13 +108,19 @@ export function entryName(e: ToolEntry): string {
 const systemBrand = (system: string) => BATTERY_SYSTEMS.find((s) => sameSystem(s.name, system))?.brand ?? '';
 
 /** Prüft die Eingabe; gibt die erste verständliche Fehlermeldung oder null zurück. */
-export function entryProblem(e: ToolEntry): string | null {
+export function entryProblem(e: ToolEntry, assets: Asset[] = []): string | null {
   if (e.kind === 'werkzeug' && !clean(e.type) && !clean(e.model)) return 'Bitte eintragen, was es ist – z. B. „Akku-Bohrschrauber“.';
   if (!clean(e.brand) && !(e.kind !== 'werkzeug' && clean(e.system))) return 'Bitte die Marke eintragen – z. B. „Makita“.';
   if (e.kind === 'akku' && !clean(e.system)) return 'Bitte das Akku-System eintragen – es steht meist auf dem Akku, z. B. „18 V“ und der Name der Akku-Reihe.';
   if (e.voltage !== null && !(Number.isFinite(e.voltage) && e.voltage > 0 && e.voltage <= 120)) return 'Die Spannung muss zwischen 0 und 120 V liegen – sie steht auf dem Akku.';
   if (e.capacityAh !== null && !(Number.isFinite(e.capacityAh) && e.capacityAh > 0 && e.capacityAh <= 30)) return 'Die Kapazität muss zwischen 0 und 30 Ah liegen – sie steht auf dem Akku.';
   if (!(Number.isInteger(e.count) && e.count >= 1 && e.count <= 20)) return 'Anzahl: 1 bis 20 Stück.';
+  if (e.purchaseDate && !ISO.test(e.purchaseDate)) return 'Bitte ein gültiges Kaufdatum wählen.';
+  if (e.warrantyUntil && !ISO.test(e.warrantyUntil)) return 'Bitte ein gültiges Datum für „Garantie bis“ wählen.';
+  if (e.purchaseDate && e.warrantyUntil && e.warrantyUntil < e.purchaseDate) return '„Garantie bis“ liegt vor dem Kaufdatum – bitte prüfen.';
+  const nos = inventoryNumbers(e.inventoryNo, e.kind === 'werkzeug' ? 1 : e.count, assets.map((a) => a.inventoryNo ?? ''));
+  const clash = nos.map((n) => n && assets.find((a) => (a.inventoryNo ?? '').trim().toLowerCase() === n.toLowerCase())).find(Boolean);
+  if (clash) return `Die Inventarnummer ${clash.inventoryNo} ist schon vergeben (${clash.code} ${clash.name}). Bitte eine andere nehmen.`;
   return null;
 }
 
@@ -109,7 +139,17 @@ export function entryAsset(e: ToolEntry): { name: string; extra: AssetExtra; cou
   if (e.kind === 'akku' && e.capacityAh) extra.capacityAh = e.capacityAh;
   const count = e.kind === 'werkzeug' ? 1 : e.count;
   if (count === 1 && clean(e.serial)) extra.serial = clean(e.serial);
+  if (e.purchaseDate) extra.purchaseDate = e.purchaseDate;
+  if (e.warrantyUntil) extra.warrantyUntil = e.warrantyUntil;
+  if (clean(e.warrantyNo) && count === 1) extra.warrantyNo = clean(e.warrantyNo);
   return { name: entryName(e), extra, count };
+}
+
+/** Alle anzulegenden Einträge, je mit eigener Inventarnummer. */
+export function entryAssets(e: ToolEntry, assets: Asset[]): { name: string; extra: AssetExtra }[] {
+  const { name, extra, count } = entryAsset(e);
+  const nos = inventoryNumbers(e.inventoryNo, count, assets.map((a) => a.inventoryNo ?? ''));
+  return nos.map((no) => ({ name, extra: no ? { ...extra, inventoryNo: no } : extra }));
 }
 
 /** Akku-Systeme gelten als gleich, wenn sie sich nur in Groß-/Kleinschreibung, Leerzeichen oder „V“/„Volt“ unterscheiden. */

@@ -95,7 +95,8 @@ describe('Import-Logik', () => {
     const items = buildImport(rows, 1, guessMapping(rows[1]), [], 'werkzeug').filter((i) => !i.skip);
     expect(items.map((i) => i.extra.category)).toEqual(['Elektrowerkzeug', 'Akku', 'Ladegerät', 'Sonstiges']);
     expect(items[0].extra).toMatchObject({ manufacturer: 'Bosch', model: '06019H5200', serial: '123456789', location: 'Bus 1', purchaseDate: '2023-04-17', price: 199.9, power: 'akku' });
-    expect(items[0].extra.notes).toBe('Inventarnummer: INV-001\nZugewiesen an: Max');
+    expect(items[0].extra.notes).toBe('Zugewiesen an: Max');
+    expect(items[0].extra.inventoryNo).toBe('INV-001');
     expect(items[1].extra).toMatchObject({ voltage: 18, capacityAh: 5, price: 89 });
     expect(items[3].notes).toEqual(['Kaufdatum „irgendwann“ nicht erkannt']);
     expect(items[3].extra.purchaseDate).toBeUndefined();

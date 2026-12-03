@@ -7,7 +7,7 @@ import { DUE_LABEL, dueInfo, dueList, INTERVAL_PRESETS, today, type DueStatus } 
 import { fmt, money } from '../core/num';
 import {
   addAsset, addLog, addSite, addTask, ASSET_CATEGORIES, assetCost, KIND_LABEL, LOG_LABEL, openIssues, POWER_LABEL, removeAsset, removeLog, removeSite, removeTask,
-  setAssetRoom, updateAsset, updateLog, updateSite, updateTask, useAssetDb, type Asset, type AssetKind, type LogType, type PowerSource,
+  assetByInventoryNo, setAssetRoom, updateAsset, updateLog, updateSite, updateTask, useAssetDb, type Asset, type AssetKind, type LogType, type PowerSource,
 } from '../store/assets';
 import { systemSuggestions } from '../calc/toolBatteries';
 import { BatteryOverview, ToolWizard } from './inventory/ToolWizard';
@@ -21,6 +21,7 @@ import { Card, Field, Notice, NumInput, PageHeader, Stat, Tabs } from '../ui/com
 import { QrCode } from '../ui/QrCode';
 import { labelSize, setPrintMode, LABEL_DEFAULTS, LABEL_MODULE } from './LabelsTab';
 import { identOf } from '../store/ident';
+import { quickLabelPath } from '../print/quickLabel';
 import { fmtDate } from '../core/date';
 
 type Tab = 'faellig' | AssetKind | 'objekte';
@@ -154,6 +155,8 @@ function AssetDetail({ asset, onBack }: { asset: Asset; onBack: () => void }) {
           <Field label="Hersteller"><input type="text" value={asset.manufacturer} onChange={(e) => set({ manufacturer: e.target.value })} /></Field>
           <Field label="Modell / Typ"><input type="text" value={asset.model} onChange={(e) => set({ model: e.target.value })} /></Field>
           <Field label="Seriennummer"><input type="text" value={asset.serial} onChange={(e) => set({ serial: e.target.value })} /></Field>
+          <Field label="Inventarnummer" help={(() => { const d = assetByInventoryNo(db.assets, asset.inventoryNo ?? '', asset.id); return d ? `Achtung: auch bei ${d.code} ${d.name} eingetragen.` : 'Deine eigene Nummer, z. B. 017 – steht auf dem Etikett.'; })()}><input type="text" value={asset.inventoryNo ?? ''} placeholder="z. B. 017" onChange={(e) => set({ inventoryNo: e.target.value || undefined })} /></Field>
+          <Field label="Garantienummer"><input type="text" value={asset.warrantyNo ?? ''} placeholder="z. B. 9811058541" onChange={(e) => set({ warrantyNo: e.target.value || undefined })} /></Field>
           <Field label="Kaufdatum"><input type="date" value={asset.purchaseDate} onChange={(e) => set({ purchaseDate: e.target.value })} /></Field>
           <Field label="Kaufpreis netto"><NumInput value={asset.price ?? NaN} allowEmpty unit="€" onChange={(v) => set({ price: Number.isNaN(v) ? null : v })} ariaLabel="Kaufpreis" /></Field>
           <Field label="Garantie bis"><input type="date" value={asset.warrantyUntil} onChange={(e) => set({ warrantyUntil: e.target.value })} /></Field>
@@ -238,7 +241,7 @@ function AssetDetail({ asset, onBack }: { asset: Asset; onBack: () => void }) {
               <p className="small">Mit „Scannen“ in FacilityOS (Handscanner oder Kamera) öffnet der Code diese Geräteseite.</p>
               <p className="small muted" style={{ overflowWrap: 'anywhere' }}>{qrText}</p>
               <button className="btn no-print" onClick={() => { setPrintMode(true, w, h); setTimeout(() => window.print(), 50); }}><Printer size={16} /> Etikett drucken ({w} × {h} mm)</button>
-              <p className="row-actions no-print"><Link className="btn small" to={`/drucken?vorlage=std-betriebsmittel&satz=${asset.id}`}>Geräteetikett im Druckmodul</Link>{asset.tasks[0] ? <Link className="btn small" data-print-maint to={`/drucken?vorlage=std-wartung&satz=${encodeURIComponent(`${asset.id}:${asset.tasks[0].id}`)}`}>Wartungsetikett</Link> : <span className="small muted">Wartungsetikett: erst eine Wartungsaufgabe anlegen</span>}{lastCheck ? <Link className="btn small" data-print-check-label to={`/drucken?vorlage=std-pruefung&satz=${encodeURIComponent(`${asset.id}:${lastCheck.id}`)}`}>Prüfkennzeichnung</Link> : <span className="small muted">Prüfkennzeichnung: erst eine Prüfung in der Historie eintragen</span>}</p>
+              <p className="row-actions no-print"><Link className="btn small primary" data-print-quick to={quickLabelPath('inv', [asset.id])}>Etikett mit QR-Code und Inventarnummer</Link><Link className="btn small" to={`/drucken?vorlage=std-betriebsmittel&satz=${asset.id}`}>Geräteetikett im Druckmodul</Link>{asset.tasks[0] ? <Link className="btn small" data-print-maint to={`/drucken?vorlage=std-wartung&satz=${encodeURIComponent(`${asset.id}:${asset.tasks[0].id}`)}`}>Wartungsetikett</Link> : <span className="small muted">Wartungsetikett: erst eine Wartungsaufgabe anlegen</span>}{lastCheck ? <Link className="btn small" data-print-check-label to={`/drucken?vorlage=std-pruefung&satz=${encodeURIComponent(`${asset.id}:${lastCheck.id}`)}`}>Prüfkennzeichnung</Link> : <span className="small muted">Prüfkennzeichnung: erst eine Prüfung in der Historie eintragen</span>}</p>
             </div>
           </div>
         )}
@@ -278,7 +281,7 @@ export default function InventoryPage() {
 
   const kind = tab === 'faellig' || tab === 'objekte' ? null : tab;
   const needle = q.trim().toLowerCase();
-  const list = kind ? db.assets.filter((a) => a.kind === kind && (!needle || [a.code, a.name, a.category, a.location, a.manufacturer, a.model, a.serial, a.batterySystem ?? ''].join(' ').toLowerCase().includes(needle))) : [];
+  const list = kind ? db.assets.filter((a) => a.kind === kind && (!needle || [a.code, a.inventoryNo ?? '', a.name, a.category, a.location, a.manufacturer, a.model, a.serial, a.batterySystem ?? ''].join(' ').toLowerCase().includes(needle))) : [];
   return (
     <>
       <PageHeader moduleId="inventar" title="Inventar & Wartung" subtitle="Objekte, Anlagen, Werkzeuge und Messgeräte mit Wartungsfristen, Historie und QR-Codes" />
@@ -319,7 +322,7 @@ export default function InventoryPage() {
           <ul className="plain-list">
             {list.map((a) => {
               const worst = dueList([a], t)[0];
-              return <li key={a.id}><button className="linklike grow" onClick={() => open(a.id)}><strong>{a.code} · {a.name}</strong><br /><span className="small muted">{[a.category, a.batterySystem, a.capacityAh ? `${fmt(a.capacityAh, 1)} Ah` : '', db.sites.find((s) => s.id === a.siteId)?.name, rooms.find((r) => r.id === a.roomId)?.name, a.location, a.manufacturer, a.model].filter(Boolean).join(' · ')}</span></button>{worst && <StatusBadge status={worst.info.status} days={worst.info.daysLeft} />}{openIssues(a).length > 0 && <span className="badge bad">{openIssues(a).length} Mangel</span>}</li>;
+              return <li key={a.id}><button className="linklike grow" onClick={() => open(a.id)}><strong>{a.code}{a.inventoryNo ? ` · Nr. ${a.inventoryNo}` : ''} · {a.name}</strong><br /><span className="small muted">{[a.category, a.batterySystem, a.capacityAh ? `${fmt(a.capacityAh, 1)} Ah` : '', db.sites.find((s) => s.id === a.siteId)?.name, rooms.find((r) => r.id === a.roomId)?.name, a.location, a.manufacturer, a.model].filter(Boolean).join(' · ')}</span></button>{worst && <StatusBadge status={worst.info.status} days={worst.info.daysLeft} />}{openIssues(a).length > 0 && <span className="badge bad">{openIssues(a).length} Mangel</span>}</li>;
             })}
           </ul>
           {list.length === 0 && <p className="muted">{needle ? 'Kein Treffer.' : 'Noch nichts angelegt.'}</p>}
