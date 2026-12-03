@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.145.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.146.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1034,3 +1034,10 @@ Unter **Boden & Terrasse** gibt es den neuen Reiter **„Wand: Fliesen & Paneele
 - **Nicht änderbar**: das Symbol der EXE-Datei selbst und an die Taskleiste angeheftete Verknüpfungen – Windows liest sie aus der Datei bzw. verwaltet sie selbst.
 - Geprüft: echtes Electron unter Linux (Xvfb) – `setIcon` läuft, Verknüpfung meldet „nur unter Windows“. **Unter Windows nicht ausgeführt**: Anlegen/Ändern der Verknüpfung und Aktualisierung des Symbol-Zwischenspeichers des Explorers.
 - Ältere EXE kennen die Funktionen nicht; das Update-Paket allein ändert dann nur die Logos in der App.
+
+## 0.146.0 – Festes Programm-Symbol auch im Programm selbst (neue EXE nötig)
+
+- Festes Windows-Logo bleibt „Professionell“ (dunkles Quadrat, oranger Grundriss).
+- Fehler behoben: Die portable EXE hatte schon das Grundriss-Symbol, das **Programm darin** (`FacilityOS.exe`, entpackt beim Start) aber noch das Electron-Atom, weil `signAndEditExecutable: false` das Eintragen des Symbols (rcedit) übersprungen hat. Die Einstellung ist entfernt; der Bau läuft auf Windows, ohne Zertifikat wird nur das Signieren übersprungen.
+- Geprüft durch Auslesen der Symbol-Ressourcen aus der von GitHub gebauten EXE (äußere EXE und inneres Programm).
+- Wer noch Hämmer sieht, startet eine EXE von vor 0.141 – Update-Pakete ändern das Symbol der Datei nicht.
