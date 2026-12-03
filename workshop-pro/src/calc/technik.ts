@@ -27,7 +27,7 @@ const TORQUE_THREADS = COARSE_THREADS.filter((t) => t.d >= 4 && t.d <= 30);
 
 export const SHK_CALCS: CalcDef[] = [
   {
-    id: 'rohrinhalt', title: 'Rohrinhalt (Wassermenge)', group: 'SHK',
+    id: 'rohrinhalt', title: 'Rohrinhalt (Wassermenge)', group: 'Sanitär & Heizung',
     formula: ['V = π · di² / 4 · L'],
     inputs: [num('di', 'Innendurchmesser', 'mm', 16), num('l', 'Rohrlänge', 'm', 25)],
     compute: ({ di, l }) => {
@@ -40,7 +40,7 @@ export const SHK_CALCS: CalcDef[] = [
     },
   },
   {
-    id: 'fliessgeschwindigkeit', title: 'Fließgeschwindigkeit im Rohr', group: 'SHK',
+    id: 'fliessgeschwindigkeit', title: 'Fließgeschwindigkeit im Rohr', group: 'Sanitär & Heizung',
     formula: ['v = Q / A', 'A = π · di² / 4'],
     inputs: [num('q', 'Volumenstrom', 'l/min', 12), num('di', 'Innendurchmesser', 'mm', 16)],
     compute: ({ q, di }) => {
@@ -54,7 +54,7 @@ export const SHK_CALCS: CalcDef[] = [
     },
   },
   {
-    id: 'heizleistung', title: 'Heizleistung ↔ Volumenstrom', group: 'SHK',
+    id: 'heizleistung', title: 'Heizleistung ↔ Volumenstrom', group: 'Sanitär & Heizung',
     description: 'Wasser als Wärmeträger. Aus Leistung und Spreizung folgt der nötige Volumenstrom.',
     formula: ['Q̇ = ṁ · c · ΔT', 'V̇ [l/h] = Q̇ [W] / (1,163 Wh/(l·K) · ΔT)'],
     inputs: [num('p', 'Heizleistung', 'W', 1500), num('dt', 'Spreizung Vorlauf − Rücklauf', 'K', 10)],
@@ -68,7 +68,7 @@ export const SHK_CALCS: CalcDef[] = [
     },
   },
   {
-    id: 'laengenausdehnung', title: 'Längenausdehnung von Rohren', group: 'SHK',
+    id: 'laengenausdehnung', title: 'Längenausdehnung von Rohren', group: 'Sanitär & Heizung',
     formula: ['ΔL = α · L · ΔT'],
     inputs: [
       { key: 'alpha', label: 'Rohrwerkstoff – α in mm/(m·K)', kind: 'custom', unit: 'mm/(m·K)', default: 0.0166, min: 0, minExclusive: true, options: EXPANSION },
@@ -81,7 +81,7 @@ export const SHK_CALCS: CalcDef[] = [
     }),
   },
   {
-    id: 'gefaelle', title: 'Gefälle von Leitungen', group: 'SHK',
+    id: 'gefaelle', title: 'Gefälle von Leitungen', group: 'Sanitär & Heizung',
     formula: ['h = L · Gefälle / 100', 'Verhältnis 1 : (100 / Gefälle)'],
     inputs: [num('l', 'Leitungslänge', 'm', 6), num('g', 'Gefälle', '%', 1.5)],
     compute: ({ l, g }) => ({
@@ -91,7 +91,7 @@ export const SHK_CALCS: CalcDef[] = [
     }),
   },
   {
-    id: 'druck', title: 'Druck umrechnen', group: 'SHK',
+    id: 'druck', title: 'Druck umrechnen', group: 'Sanitär & Heizung',
     formula: ['1 bar = 100 kPa = 14,5038 psi = 10,1972 m Wassersäule'],
     inputs: [num('bar', 'Druck', 'bar', 3, { minExclusive: false })],
     compute: ({ bar }) => ({

@@ -38,7 +38,7 @@ function MaterialHint({ mode }: { mode: 'milling' | 'sawing' }) {
       </div>
       <p><strong>{m.name}:</strong> {m[mode]}</p>
       {m.notes.length > 0 && <ul>{m.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
-      <p className="muted small">Werkstattempfehlungen aus der Materialdatenbank – Angaben von Werkzeug- und Plattenhersteller haben Vorrang.</p>
+      <p className="muted small">Werkstattempfehlungen aus „Werkstoffe“ – Angaben von Werkzeug- und Plattenhersteller haben Vorrang.</p>
     </Card>
   );
 }

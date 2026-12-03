@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.152.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.153.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1098,3 +1098,10 @@ Unter **Boden & Terrasse** gibt es den neuen Reiter **„Wand: Fliesen & Paneele
 
 - Etiketten-Bibliothek: „Inventar & Geräte“ und „Maschinen & Werkstatt“ waren zwei Gruppen für dieselben Inventar-Geräte → zusammengelegt zu „Geräte & Maschinen“. Standardvorlagen-Gruppe „Geräte & Inventar“ heißt ebenso. Vorlagen-Kennungen bleiben gleich, gespeicherte Links funktionieren weiter.
 - Seitenleiste: „Meine Geräte“ heißt jetzt „Maschinen-Grenzwerte“ – dort stehen nur Sägen, Fräsen und Bohrmaschinen mit ihren Grenzwerten für die Gerätevorschläge. Alle Geräte mit Daten, Garantie, Wartung und QR-Code stehen im „Inventar & Wartung“.
+
+## 0.153.0 – Weitere doppelte Kategorien bereinigt
+
+- Fehlersuche: „Wasser & Heizung“, „Bad & Sanitär“ und „Maschinen & Lüftung“ überschnitten sich (Badlüfter bei Bad, Lüftungsanlage bei Maschinen; Warmwasser und Leck bei Heizung). Jetzt dieselben Gruppen wie im Rundgang: „Bad & Sanitär“ (Abfluss, WC, Geruch, Warmwasser, Wasserdruck, Leck) und „Heizung & Lüftung“ (Heizkörper, Therme, Geräusche, Pumpe, Lüftungsanlage, Badlüfter); „Elektromotor startet nicht“ unter „Elektro & Licht“.
+- Ein Name für Sanitär/Heizung: „SHK“ (Haustechnik-Rechner, Normenverzeichnis, eigene Werte) und „Gebäudetechnik“ (Etiketten) heißen jetzt „Sanitär & Heizung“ bzw. „Sanitär, Heizung & Kühlung“ (Etiketten, wegen Kühlgerät). Gespeicherte eigene Werte mit „SHK“ werden beim Laden übernommen.
+- Drucken: Die Standardvorlagen hatten eigene Gruppennamen neben denen der Bibliothek („Wartung & Prüfung“/„Prüfung & Wartung“, „Lager“/„Lager & Ordnung“, „Räume“/„Räume & Gebäude“, „Allgemein“/„Versand & Allgemein“, dazu „P-touch-Band“ als Format statt Thema) → überall die Bibliotheksnamen.
+- „Materialdatenbank“ (Wissen) heißt „Werkstoffe“ – zur Unterscheidung von „Material & Lager“ (Bestände).

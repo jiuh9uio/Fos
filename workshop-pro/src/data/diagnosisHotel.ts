@@ -39,9 +39,9 @@ export const HOTEL_TREES: DiagTree[] = [
       { id: 'ls3', question: 'Laufen in diesem Stromkreis mehrere große Verbraucher gleichzeitig (Wasserkocher, Heizlüfter, Föhn, Kaffeemaschine)?', options: [{ label: 'Ja', result: { cause: 'Überlast: Die Summe der Verbraucher ist größer, als der Stromkreis tragen darf.', action: 'Verbraucher auf andere Stromkreise verteilen. Heizlüfter im Zimmer nicht zulassen.' } }, { label: 'Nein', result: { cause: 'Möglicherweise schlechte Klemmstelle (Erwärmung) oder alternder Schutzschalter.', action: 'Klemmstellen im Verteiler und Abzweig prüfen (Wärmebild, Verfärbungen), ggf. Schutzschalter tauschen.', qualified: EFK } }] },
     ],
   },
-  /* ---------- Wasser & Heizung ---------- */
+  /* ---------- Bad & Sanitär, Heizung & Lüftung ---------- */
   {
-    id: 'warmwasser', title: 'Kein oder nur lauwarmes Warmwasser im Zimmer', category: 'Wasser & Heizung', safety: 'Verbrühungsgefahr bei Arbeiten an Warmwasser. An der Trinkwasser-Installation und an Gasgeräten nichts einstellen – melden.', start: 'ww1',
+    id: 'warmwasser', title: 'Kein oder nur lauwarmes Warmwasser im Zimmer', category: 'Bad & Sanitär', safety: 'Verbrühungsgefahr bei Arbeiten an Warmwasser. An der Trinkwasser-Installation und an Gasgeräten nichts einstellen – melden.', start: 'ww1',
     nodes: [
       { id: 'ww1', question: 'Betrifft es nur dieses Zimmer oder mehrere / alle?', options: [{ label: 'Nur dieses Zimmer', next: 'ww2' }, { label: 'Mehrere oder alle', next: 'ww4' }] },
       { id: 'ww2', question: 'Kommt warmes Wasser nach längerem Laufenlassen (eine bis zwei Minuten)?', options: [{ label: 'Ja, nach einer Weile', result: { cause: 'Lange Leitung ohne funktionierende Zirkulation zu diesem Strang, oder Zirkulationsventil zu.', action: 'An die Haustechnik bzw. den SHK-Betrieb melden (Zirkulation, Strangventile). Auch wegen der Trinkwasserhygiene wichtig.', qualified: SHK } }, { label: 'Nein, bleibt kalt / lauwarm', next: 'ww3' }] },
@@ -50,7 +50,7 @@ export const HOTEL_TREES: DiagTree[] = [
     ],
   },
   {
-    id: 'wasserdruck', title: 'Zu wenig Wasserdruck an einer Zapfstelle', category: 'Wasser & Heizung', safety: 'Vor dem Abschrauben von Strahlreglern und Brauseköpfen den Hahn schließen.', start: 'wd1',
+    id: 'wasserdruck', title: 'Zu wenig Wasserdruck an einer Zapfstelle', category: 'Bad & Sanitär', safety: 'Vor dem Abschrauben von Strahlreglern und Brauseköpfen den Hahn schließen.', start: 'wd1',
     nodes: [
       { id: 'wd1', question: 'Ist nur eine Zapfstelle betroffen?', options: [{ label: 'Ja, nur eine', next: 'wd2' }, { label: 'Nein, mehrere / das ganze Haus', result: { cause: 'Problem vor den Zapfstellen: Hausfilter verschmutzt, Druckminderer, Störung des Versorgers.', action: 'Hauswasserfilter prüfen bzw. rückspülen, beim Versorger nach Störungen fragen, Druckminderer prüfen lassen.', qualified: SHK } }] },
       { id: 'wd2', question: 'Strahlregler (Perlator) bzw. Brausekopf abschrauben – kommt mehr Wasser?', options: [{ label: 'Ja', result: { cause: 'Strahlregler oder Brausekopf verkalkt.', action: 'Entkalken oder tauschen.' } }, { label: 'Nein', next: 'wd3' }] },
@@ -58,7 +58,7 @@ export const HOTEL_TREES: DiagTree[] = [
     ],
   },
   {
-    id: 'kessel', title: 'Heizkessel / Therme in Störung', category: 'Wasser & Heizung', safety: 'Bei Gasgeruch: kein Licht und keine Schalter betätigen, kein offenes Feuer, Fenster öffnen, Gebäude verlassen, von draußen den Notdienst des Gasversorgers rufen. Am Gasgerät selbst nichts öffnen oder einstellen.', start: 'ke1',
+    id: 'kessel', title: 'Heizkessel / Therme in Störung', category: 'Heizung & Lüftung', safety: 'Bei Gasgeruch: kein Licht und keine Schalter betätigen, kein offenes Feuer, Fenster öffnen, Gebäude verlassen, von draußen den Notdienst des Gasversorgers rufen. Am Gasgerät selbst nichts öffnen oder einstellen.', start: 'ke1',
     nodes: [
       { id: 'ke1', question: 'Riecht es nach Gas?', options: [{ label: 'Ja', result: { cause: 'Möglicher Gasaustritt – Gefahr.', action: 'Sofort die Sicherheitshinweise oben befolgen und den Notdienst rufen. Nichts weiter prüfen.', qualified: 'Gasversorger / SHK-Fachbetrieb' } }, { label: 'Nein', next: 'ke2' }] },
       { id: 'ke2', question: 'Zeigt der Kessel einen Störungscode oder eine Störungslampe?', options: [{ label: 'Ja', next: 'ke3' }, { label: 'Nein, aber er heizt nicht', next: 'ke4' }] },
@@ -67,14 +67,14 @@ export const HOTEL_TREES: DiagTree[] = [
     ],
   },
   {
-    id: 'heizgeraeusch', title: 'Heizung macht Geräusche', category: 'Wasser & Heizung', safety: 'Heizkörper und Ventile können heiß sein.', start: 'hg1',
+    id: 'heizgeraeusch', title: 'Heizung macht Geräusche', category: 'Heizung & Lüftung', safety: 'Heizkörper und Ventile können heiß sein.', start: 'hg1',
     nodes: [
       { id: 'hg1', question: 'Wie klingt es?', options: [{ label: 'Gluckern, Plätschern', result: { cause: 'Luft im Heizkörper oder in der Anlage.', action: 'Heizkörper entlüften, danach Anlagendruck prüfen. Anleitung „Heizkörper entlüften“.', guide: 'heizkoerper-entlueften' } }, { label: 'Pfeifen, Rauschen am Ventil', next: 'hg2' }, { label: 'Knacken beim Aufheizen / Abkühlen', result: { cause: 'Wärmedehnung der Rohre an Halterungen oder Durchführungen.', action: 'Meist harmlos. Bei starkem Knacken Rohrschellen und Durchführungen prüfen lassen.' } }] },
       { id: 'hg2', question: 'Tritt es auf, wenn wenige Heizkörper offen sind (z. B. nachts)?', options: [{ label: 'Ja', result: { cause: 'Zu hoher Differenzdruck: Pumpe fördert zu stark, Anlage nicht hydraulisch abgeglichen.', action: 'Pumpenstufe bzw. Regelung prüfen und hydraulischen Abgleich durch den SHK-Betrieb.', qualified: SHK } }, { label: 'Nein', result: { cause: 'Thermostatventil oder Voreinstellung am Ventil verschmutzt bzw. falsch eingestellt.', action: 'Thermostatkopf abnehmen, Ventilstift gangbar machen; Voreinstellung prüfen lassen. Anleitung „Thermostatkopf tauschen“.', guide: 'thermostatkopf' } }] },
     ],
   },
   {
-    id: 'leck', title: 'Wasser auf dem Boden / Leck', category: 'Wasser & Heizung', safety: 'Bei Wasser in der Nähe von Steckdosen oder Geräten: zuerst den Stromkreis abschalten. Dann Wasser absperren.', start: 'le1',
+    id: 'leck', title: 'Wasser auf dem Boden / Leck', category: 'Bad & Sanitär', safety: 'Bei Wasser in der Nähe von Steckdosen oder Geräten: zuerst den Stromkreis abschalten. Dann Wasser absperren.', start: 'le1',
     nodes: [
       { id: 'le1', question: 'Läuft es noch nach, und lässt es sich absperren (Eckventil, Geräteventil, Wohnungs-/Strangventil)?', options: [{ label: 'Abgesperrt – Leck steht', next: 'le2' }, { label: 'Läuft weiter', result: { cause: 'Leck vor der nächsten Absperrung.', action: 'Nächstgelegene größere Absperrung schließen (Strang, Etage, Hauptabsperrung). Zimmer sperren, SHK-Notdienst rufen, Schaden fotografieren.', qualified: SHK } }] },
       { id: 'le2', question: 'Woher kommt das Wasser?', options: [{ label: 'Unter dem Waschbecken (Schlauch, Siphon)', result: { cause: 'Undichter Anschlussschlauch, Eckventil oder Siphon.', action: 'Verbindungen nachziehen (nur handfest), Dichtungen tauschen. Anleitungen „Siphon tauschen“ / „Eckventil tauschen“.', guide: 'siphon' } }, { label: 'Am WC', result: { cause: 'Spülkasten, Anschluss oder Abdichtung am WC undicht.', action: 'Prüfen, ob es Frisch- oder Abwasser ist; Anschlüsse prüfen. Anleitung „WC-Spülkasten läuft nach“.', guide: 'spuelkasten' } }, { label: 'Dusche / Wanne', result: { cause: 'Silikonfuge oder Abdichtung undicht – Wasser läuft dahinter.', action: 'Fuge erneuern und Untergrund trocknen lassen; bei feuchter Wand Abdichtung prüfen lassen. Anleitung „Silikonfuge erneuern“.', guide: 'silikonfuge' } }, { label: 'Aus der Decke / Wand', result: { cause: 'Leck in einer Leitung oder im Bad darüber.', action: 'Zimmer darüber prüfen, Strom im betroffenen Bereich abschalten, SHK-Betrieb rufen.', qualified: SHK } }] },
@@ -98,7 +98,7 @@ export const HOTEL_TREES: DiagTree[] = [
     ],
   },
   {
-    id: 'badluefter', title: 'Badlüfter läuft nicht', category: 'Bad & Sanitär', safety: FREI, start: 'bl1',
+    id: 'badluefter', title: 'Badlüfter läuft nicht', category: 'Heizung & Lüftung', safety: FREI, start: 'bl1',
     nodes: [
       { id: 'bl1', question: 'Läuft der Lüfter mit dem Licht oder über einen eigenen Schalter / Feuchtesensor?', options: [{ label: 'Mit dem Licht', next: 'bl2' }, { label: 'Eigener Schalter / Sensor / Dauerbetrieb', next: 'bl2' }] },
       { id: 'bl2', question: 'Hört man ein Brummen, aber das Flügelrad dreht nicht?', options: [{ label: 'Ja, brummt', result: { cause: 'Flügelrad blockiert oder Lager fest.', action: 'Freischalten, Abdeckung ab, Flügelrad und Gitter reinigen. Dreht es schwer: Lüftereinsatz tauschen.', qualified: EFK } }, { label: 'Nein, ganz still', next: 'bl3' }] },

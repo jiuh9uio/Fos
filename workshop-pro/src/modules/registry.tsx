@@ -88,7 +88,7 @@ export const MODULES: ModuleDef[] = [
   { id: 'nachschlagen', section: 'Wissen', path: '/nachschlagen', title: 'Nachschlagen', icon: Globe, status: 'fertig', description: 'Gerätesuche (Anleitung, Ersatzteile, Fehler), Websuche, eigene Werte-Datenbank mit Quellen', component: lazy(() => import('./LookupPage')) },
   { id: 'geometrie', section: 'Wissen', path: '/geometrie', title: 'Geometrie', icon: Shapes, status: 'fertig', description: 'Flächen, Körper, Winkel, Gehrung, Schifter, Gewicht, Einheiten', component: lazy(() => import('./GeometryPage')) },
   {
-    id: 'material', section: 'Wissen', path: '/material', title: 'Materialdatenbank', icon: Table2, status: 'fertig', description: 'Hölzer, Plattenwerkstoffe (inkl. Siebdruckplatte), Metalle, Kunststoffe',
+    id: 'material', section: 'Wissen', path: '/material', title: 'Werkstoffe', icon: Table2, status: 'fertig', description: 'Hölzer, Plattenwerkstoffe (inkl. Siebdruckplatte), Metalle, Kunststoffe',
     component: lazy(() => import('./MaterialPage')),
   },
   {

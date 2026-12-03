@@ -16,13 +16,13 @@ const EFK = 'Elektrofachkraft';
 const SHK = 'SHK-Fachbetrieb';
 
 /** Feste Reihenfolge der Bereiche auf der Startseite der Fehlersuche. */
-export const DIAG_CATEGORIES = ['Elektro & Licht', 'Wasser & Heizung', 'Bad & Sanitär', 'Zimmer & Geräte', 'Internet & Telefon', 'Türen & Fenster', 'Maschinen & Lüftung'] as const;
+export const DIAG_CATEGORIES = ['Elektro & Licht', 'Bad & Sanitär', 'Heizung & Lüftung', 'Zimmer & Geräte', 'Internet & Telefon', 'Türen & Fenster'] as const;
 
 export const DIAG_NOTE = 'Die Diagnosehilfe grenzt Ursachen systematisch ein. Sie ersetzt weder die Herstellerunterlagen noch die Beurteilung durch eine qualifizierte Person. Vor Arbeiten an elektrischen Anlagen freischalten und Spannungsfreiheit feststellen; an Gas-, Trinkwasser- und Druckanlagen nur im Rahmen der eigenen Qualifikation arbeiten.';
 
 const TECH_TREES: DiagTree[] = [
   {
-    id: 'motor', title: 'Elektromotor startet nicht', category: 'Maschinen & Lüftung',
+    id: 'motor', title: 'Elektromotor startet nicht', category: 'Elektro & Licht',
     safety: 'Messungen unter Spannung und Arbeiten im Klemmenkasten nur durch Elektrofachkräfte. Vor mechanischen Prüfungen freischalten und gegen Wiedereinschalten sichern.',
     start: 'm1',
     nodes: [
@@ -50,7 +50,7 @@ const TECH_TREES: DiagTree[] = [
     ],
   },
   {
-    id: 'heizkoerper', title: 'Heizkörper wird nicht warm', category: 'Wasser & Heizung',
+    id: 'heizkoerper', title: 'Heizkörper wird nicht warm', category: 'Heizung & Lüftung',
     safety: 'Heizungswasser kann heiß sein und unter Druck stehen. Arbeiten am Wärmeerzeuger, an Gasleitungen und am Sicherheitsventil nur durch den Fachbetrieb.',
     start: 'h1',
     nodes: [
@@ -63,7 +63,7 @@ const TECH_TREES: DiagTree[] = [
     ],
   },
   {
-    id: 'pumpe', title: 'Pumpe fördert nicht oder zu wenig', category: 'Wasser & Heizung',
+    id: 'pumpe', title: 'Pumpe fördert nicht oder zu wenig', category: 'Heizung & Lüftung',
     safety: 'Vor Arbeiten an der Pumpe freischalten, Druck abbauen und abkühlen lassen. Elektrische Prüfungen nur durch Elektrofachkräfte.',
     start: 'p1',
     nodes: [
@@ -86,7 +86,7 @@ const TECH_TREES: DiagTree[] = [
     ],
   },
   {
-    id: 'lueftung', title: 'Lüftungsanlage fördert zu wenig Luft', category: 'Maschinen & Lüftung',
+    id: 'lueftung', title: 'Lüftungsanlage fördert zu wenig Luft', category: 'Heizung & Lüftung',
     safety: 'Vor dem Öffnen des Geräts freischalten und den Auslauf des Ventilators abwarten. Küchenabluftanlagen: Fettablagerungen sind eine Brandlast – Reinigung und Brandschutzeinrichtungen nach den geltenden Vorschriften durch Fachbetriebe.',
     start: 'l1',
     nodes: [

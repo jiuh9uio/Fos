@@ -42,7 +42,7 @@ describe('Bibliothek: Bereiche und Druckerauswahl', () => {
   it('neue Bereiche belegt, Vorlagen in jedem Bereich', () => {
     expect(CATEGORIES).not.toContain('Maschinen & Werkstatt');
     expect(CATEGORIES).not.toContain('Inventar & Geräte');
-    for (const c of ['Geräte & Maschinen', 'Sicherheit & Hinweise', 'Gebäudetechnik']) expect(CATEGORIES).toContain(c);
+    for (const c of ['Geräte & Maschinen', 'Sicherheit & Hinweise', 'Sanitär, Heizung & Kühlung']) expect(CATEGORIES).toContain(c);
     for (const c of CATEGORIES) expect(LIBRARY.filter((t) => t.group === c).length, c).toBeGreaterThan(2);
     expect(LIBRARY.filter((t) => t.group === 'Sicherheit & Hinweise').every((t) => (t.note ?? '').includes('ISO 7010') || (t.note ?? '').includes('13850'))).toBe(true);
   });

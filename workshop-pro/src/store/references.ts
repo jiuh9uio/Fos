@@ -6,7 +6,7 @@ import { uid } from '../core/num';
 import { today } from '../calc/maintenance';
 import { createStore, useStore } from './storage';
 
-export const REF_CATEGORIES = ['Anzugsmoment', 'Elektro', 'SHK', 'Möbelbeschlag', 'Holz & Material', 'Sonstiges'] as const;
+export const REF_CATEGORIES = ['Anzugsmoment', 'Elektro', 'Sanitär & Heizung', 'Möbelbeschlag', 'Holz & Material', 'Sonstiges'] as const;
 export type RefCategory = (typeof REF_CATEGORIES)[number];
 
 export interface RefEntry {
@@ -51,7 +51,7 @@ export function importRefs(json: string): number {
   if (!data || data.format !== REF_EXPORT_FORMAT || !Array.isArray(data.entries)) throw new Error('Die Datei ist kein Export der Werte-Datenbank.');
   const entries = data.entries.filter(valid).map((e) => ({
     id: uid('ref'),
-    category: (REF_CATEGORIES as readonly string[]).includes(e.category) ? e.category : 'Sonstiges',
+    category: (e.category as string) === 'SHK' ? 'Sanitär & Heizung' : (REF_CATEGORIES as readonly string[]).includes(e.category) ? e.category : 'Sonstiges', // „SHK“ hieß es bis 0.152
     title: e.title, value: e.value, source: typeof e.source === 'string' ? e.source : '', note: typeof e.note === 'string' ? e.note : '',
     checkedAt: typeof e.checkedAt === 'string' ? e.checkedAt : '',
   })) as RefEntry[];

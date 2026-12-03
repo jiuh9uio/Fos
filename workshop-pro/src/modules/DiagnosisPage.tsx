@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, BookOpen, Check, ChevronRight, DoorOpen, Droplets, Fan, Lightbulb, Loader2, RotateCcw, Save, Search, ShowerHead, Tv, Wifi, type LucideIcon } from 'lucide-react';
+import { ArrowLeft, BookOpen, Check, ChevronRight, DoorOpen, Fan, Lightbulb, Loader2, RotateCcw, Save, Search, ShowerHead, Tv, Wifi, type LucideIcon } from 'lucide-react';
 import { today } from '../calc/maintenance';
 import { DIAG_CATEGORIES, DIAG_NOTE, DIAG_TREES, type DiagNode, type DiagResult, type DiagTree } from '../data/diagnosis';
 import { GUIDES } from '../data/guides';
@@ -12,8 +12,8 @@ import { Card, Field, Notice, PageHeader } from '../ui/components';
 import { reward } from '../ui/reward';
 
 const ICONS: Record<string, LucideIcon> = {
-  'Elektro & Licht': Lightbulb, 'Wasser & Heizung': Droplets, 'Bad & Sanitär': ShowerHead, 'Zimmer & Geräte': Tv,
-  'Internet & Telefon': Wifi, 'Türen & Fenster': DoorOpen, 'Maschinen & Lüftung': Fan,
+  'Elektro & Licht': Lightbulb, 'Heizung & Lüftung': Fan, 'Bad & Sanitär': ShowerHead, 'Zimmer & Geräte': Tv,
+  'Internet & Telefon': Wifi, 'Türen & Fenster': DoorOpen,
 };
 const categories = [...DIAG_CATEGORIES.filter((c) => DIAG_TREES.some((t) => t.category === c)), ...new Set(DIAG_TREES.map((t) => t.category).filter((c) => !(DIAG_CATEGORIES as readonly string[]).includes(c)))];
 

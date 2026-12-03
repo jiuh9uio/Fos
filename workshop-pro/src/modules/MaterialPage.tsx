@@ -12,7 +12,7 @@ export default function MaterialPage() {
   const list = MATERIALS.filter((m) => (group === 'Alle' || m.group === group) && (!needle || [m.name, m.workability, m.sawing, m.milling, m.finish, ...m.uses, ...m.notes].join(' ').toLowerCase().includes(needle)));
   return (
     <>
-      <PageHeader moduleId="material" title="Materialdatenbank" subtitle={`${MATERIALS.length} Werkstoffe: Eigenschaften, Bearbeitung, Oberfläche, Besonderheiten`} />
+      <PageHeader moduleId="material" title="Werkstoffe" subtitle={`${MATERIALS.length} Werkstoffe: Eigenschaften, Bearbeitung, Oberfläche, Besonderheiten`} />
       <Card>
         <label className="search"><Search size={18} aria-hidden /><input type="search" placeholder="Werkstoff, Anwendung oder Stichwort suchen …" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Materialien durchsuchen" /></label>
         <div className="variants">{GROUPS.map((g) => <button key={g} className={`btn small ${group === g ? 'active' : ''}`} onClick={() => setGroup(g)}>{g}</button>)}</div>

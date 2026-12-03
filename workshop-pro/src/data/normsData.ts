@@ -59,8 +59,8 @@ export const NORMS: NormEntry[] = [
   { id: 'DIN VDE 0105-100', area: 'Elektro', title: 'Betrieb von elektrischen Anlagen', note: 'enthält die fünf Sicherheitsregeln' },
   { id: 'DIN VDE 0293-308', area: 'Elektro', title: 'Kennzeichnung der Adern von Kabeln und Leitungen durch Farben' },
   { id: 'DIN 18015', area: 'Elektro', title: 'Elektrische Anlagen in Wohngebäuden', note: 'Teil 1 Planungsgrundlagen, Teil 3 Leitungsführung und Installationszonen' },
-  { id: 'DIN 1988-300 / EN 806-3', area: 'SHK', title: 'Trinkwasser-Installationen – Ermittlung der Rohrdurchmesser' },
-  { id: 'DIN 1986-100 / EN 12056', area: 'SHK', title: 'Entwässerungsanlagen für Gebäude und Grundstücke' },
+  { id: 'DIN 1988-300 / EN 806-3', area: 'Sanitär & Heizung', title: 'Trinkwasser-Installationen – Ermittlung der Rohrdurchmesser' },
+  { id: 'DIN 1986-100 / EN 12056', area: 'Sanitär & Heizung', title: 'Entwässerungsanlagen für Gebäude und Grundstücke' },
 ];
 
 /** Tabellen mit exakt definierten oder allgemein gebräuchlichen Werten */

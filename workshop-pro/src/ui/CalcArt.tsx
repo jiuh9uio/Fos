@@ -137,7 +137,7 @@ function SawArt({ c, z, top, left, right }: { c: Ctx; z: number; top: string; le
 const Pipe: Art = () => <><rect x={16} y={54} width={208} height={42} rx={4} className="ca-m2" /><rect x={16} y={60} width={208} height={30} className="ca-fluid" /><path d="M24 75 h192" className="ca-flow" /><path d="M120 54 v-24 h-18 h36" className="ca-sheet" /></>;
 const Circuit: Art = () => <><path d="M40 110 V40 H200 V110 Z" className="ca-wire" /><path d="M40 110 V40 H200 V110 Z" className="ca-flow" /><rect x={24} y={62} width={32} height={26} className="ca-m2" /><path d="M32 70 h16 M36 80 h8" className="ca-l" /><circle cx={200} cy={75} r={16} className="ca-hot ca-pulse" /><path d="M190 65 l20 20 M210 65 l-20 20" className="ca-l" /><rect x={100} y={32} width={40} height={16} className="ca-m" /></>;
 const GROUP: Record<string, Art> = {
-  Rohrhydraulik: Pipe, SHK: Pipe,
+  Rohrhydraulik: Pipe, 'Sanitär & Heizung': Pipe,
   Heizung: () => <><g className="ca-m">{[40, 66, 92, 118, 144, 170].map((x) => <rect key={x} x={x} y={50} width={20} height={70} rx={8} />)}</g><path d="M22 60 h18 M190 110 h28" className="ca-flow" /><g className="ca-rise"><path d="M60 40 q6 -8 0 -16 M110 40 q6 -8 0 -16 M160 40 q6 -8 0 -16" className="ca-hotl" /></g></>,
   'Lüftung & Klima': () => <><rect x={16} y={40} width={208} height={72} rx={6} className="ca-m2" /><Spin cx={76} cy={76}><path d="M76 76 q-6 -30 16 -26 q-2 18 -16 26 M76 76 q30 -6 26 16 q-18 -2 -26 -16 M76 76 q6 30 -16 26 q2 -18 16 -26 M76 76 q-30 6 -26 -16 q18 2 26 16" className="ca-tool" /></Spin><path d="M120 60 h92 M120 76 h92 M120 92 h92" className="ca-flow" /></>,
   Schaltungen: Circuit, Bauteile: Circuit, Grundlagen: Circuit, Leistung: Circuit, Leitung: Circuit, Schutz: Circuit, 'Energie & Betriebskosten': Circuit,
