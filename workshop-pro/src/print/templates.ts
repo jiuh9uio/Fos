@@ -15,17 +15,17 @@ const mk = (tid: string, name: string, group: string, source: SourceId, w: numbe
 /** Geräteetikett 62 × 29 mm mit QR-Code rechts. */
 const device = (tid: string, name: string, head: string): LabelTemplate => mk(tid, name, 'Geräte & Maschinen', 'inventar', 62, 29, [
   T(2, 1.5, 6, head), T(2, 5, 12, '{{name}}', { bold: true, w: 38 }), T(2, 11.5, 8, '{{hersteller}} {{modell}}', { w: 38 }), T(2, 15.5, 7, 'SN {{seriennummer}}', { w: 38 }),
-  LINE(2, 20, 38), T(2, 21.5, 11, '{{code}}', { bold: true }), QR(42, 5.5, 18, '{{kennung}}'),
+  LINE(2, 20, 38), T(2, 21.5, 11, '{{code}}', { bold: true, w: 38 }), QR(42, 5.5, 18, '{{kennung}}'),
 ]);
 export const BUILTIN: LabelTemplate[] = [
   device('maschine', 'Maschinenkennzeichnung', 'MASCHINE'),
   device('betriebsmittel', 'Betriebsmittelkennzeichnung', 'BETRIEBSMITTEL'),
-  mk('inventar', 'Inventaretikett', 'Geräte & Maschinen', 'inventar', 50, 25, [T(2, 1.5, 6, 'INVENTAR'), T(2, 5, 10, '{{name}}', { bold: true, w: 28 }), T(2, 10.5, 7, '{{standort}}', { w: 28 }), T(2, 17, 12, '{{code}}', { bold: true }), QR(32, 4, 16, '{{kennung}}')]),
-  mk('werkzeug', 'Werkzeugkennzeichnung', 'Geräte & Maschinen', 'inventar', 40, 12, [T(1.5, 1.2, 8, '{{name}}', { bold: true, w: 26 }), T(1.5, 6, 9, '{{code}}', { bold: true }), QR(29, 1, 10, '{{kennung}}')]),
-  mk('qr', 'QR-Code Betriebsmittelverwaltung', 'Geräte & Maschinen', 'inventar', 25, 25, [QR(3.5, 1.5, 18, '{{kennung}}'), T(1, 20.2, 8, '{{code}}', { bold: true, w: 23, align: 'center' })]),
+  mk('inventar', 'Inventaretikett', 'Geräte & Maschinen', 'inventar', 50, 25, [T(2, 1.5, 6, 'INVENTAR'), T(2, 5, 10, '{{name}}', { bold: true, w: 28 }), T(2, 10.5, 7, '{{standort}}', { w: 28 }), T(2, 17, 12, '{{code}}', { bold: true, w: 28 }), QR(32, 4, 16, '{{kennung}}')]),
+  mk('werkzeug', 'Werkzeugkennzeichnung', 'Geräte & Maschinen', 'inventar', 40, 12, [T(1.5, 1.2, 8, '{{name}}', { bold: true, w: 26 }), T(1.5, 6, 9, '{{code}}', { bold: true, w: 26 }), QR(29, 1, 10, '{{kennung}}')]),
+  mk('qr', 'QR-Code Betriebsmittelverwaltung', 'Geräte & Maschinen', 'inventar', 25, 25, [QR(4, 1.2, 17, '{{kennung}}'), T(1, 19.9, 8, '{{code}}', { bold: true, w: 23, align: 'center' })]),
   mk('seriennummer', 'Seriennummer mit Strichcode', 'Geräte & Maschinen', 'inventar', 62, 29, [T(2, 2, 8, '{{name}}', { w: 58 }), T(2, 7, 7, 'Seriennummer'), BC(2, 11, 58, 13, '{{seriennummer}}')]),
-  mk('wartung', 'Wartungsetikett', 'Prüfung & Wartung', 'wartung', 62, 29, [BOX(62, 29), T(2.5, 2, 7, 'WARTUNG'), T(2.5, 6, 10, '{{aufgabe}}', { bold: true, w: 57 }), T(2.5, 11.5, 8, '{{code}} · {{name}}', { w: 57 }), LINE(2.5, 16.5, 57), T(2.5, 18, 8, 'Zuletzt: {{zuletzt}}'), T(2.5, 22.5, 9, 'Nächste: {{faellig}}', { bold: true })]),
-  mk('pruefung', 'Prüfkennzeichnung', 'Prüfung & Wartung', 'pruefung', 40, 30, [BOX(40, 30), T(2, 2, 10, '{{pruefart}}', { bold: true, w: 36, align: 'center' }), LINE(2, 7.5, 36), T(2, 9, 8, 'am {{pruefdatum}}', { w: 36 }), T(2, 13.5, 8, 'durch {{pruefer}}', { w: 36 }), T(2, 18, 9, 'Nächste Prüfung:', { bold: true }), T(2, 22.5, 11, '{{naechste}}', { bold: true }), T(24, 23.5, 7, '{{code}}')], 'Nur für Geräte mit dokumentierter Prüfung oder Kalibrierung in der Gerätehistorie.'),
+  mk('wartung', 'Wartungsetikett', 'Prüfung & Wartung', 'wartung', 62, 29, [BOX(62, 29), T(2.5, 2, 7, 'WARTUNG'), T(2.5, 6, 10, '{{aufgabe}}', { bold: true, w: 57 }), T(2.5, 11.5, 8, '{{code}} · {{name}}', { w: 57 }), LINE(2.5, 16.5, 57), T(2.5, 18, 8, 'Zuletzt: {{zuletzt}}', { w: 57 }), T(2.5, 22.5, 9, 'Nächste: {{faellig}}', { bold: true, w: 57 })]),
+  mk('pruefung', 'Prüfkennzeichnung', 'Prüfung & Wartung', 'pruefung', 40, 30, [BOX(40, 30), T(2, 2, 10, '{{pruefart}}', { bold: true, w: 36, align: 'center' }), LINE(2, 7.5, 36), T(2, 9, 8, 'am {{pruefdatum}}', { w: 36 }), T(2, 13.5, 8, 'durch {{pruefer}}', { w: 36 }), T(2, 18, 9, 'Nächste Prüfung:', { bold: true }), T(2, 22.5, 11, '{{naechste}}', { bold: true, w: 21 }), T(24.5, 23.5, 7, '{{code}}', { w: 13.5, align: 'right' })], 'Nur für Geräte mit dokumentierter Prüfung oder Kalibrierung in der Gerätehistorie.'),
   mk('lagerplatz', 'Lagerplatzkennzeichnung', 'Lager & Ordnung', 'lager', 100, 50, [BOX(100, 50), T(4, 4, 9, 'LAGERPLATZ'), T(4, 11, 40, '{{lagerplatz}}', { bold: true, w: 62 }), T(4, 38, 11, '{{name}}', { w: 62 }), QR(70, 11, 26, '{{kennung}}')]),
   mk('ersatzteil', 'Ersatzteiletikett', 'Lager & Ordnung', 'lager', 62, 29, [T(2, 2, 11, '{{name}}', { bold: true, w: 58 }), T(2, 8, 8, '{{kategorie}}', { w: 36 }), T(2, 12.5, 8, 'Platz: {{lagerplatz}}', { w: 36 }), BC(2, 17, 36, 10, '{{nummer}}'), QR(42, 9, 17, '{{kennung}}')]),
   mk('raum', 'Raumkennzeichnung', 'Räume & Gebäude', 'raum', 100, 50, [BOX(100, 50), T(4, 5, 32, '{{name}}', { bold: true, w: 92, align: 'center' }), T(4, 26, 13, '{{bereich}}', { w: 92, align: 'center' }), T(4, 38, 10, '{{art}}', { w: 92, align: 'center' })]),
@@ -36,7 +36,7 @@ export const BUILTIN: LabelTemplate[] = [
   mk('pt24', 'P-touch-Band 24 mm: zwei Zeilen', 'Versand & Allgemein', 'frei', 80, 24, [T(3, 3.5, 22, '{{text}}', { bold: true, w: 74 }), T(3, 13.5, 16, '{{zeile2}}', { w: 74 })], 'Für 24-mm-TZe-Band. Bedruckbar ist der mittlere Streifen von rund 18 mm.', true),
   mk('pt12', 'P-touch-Band 12 mm: eine Zeile', 'Versand & Allgemein', 'frei', 60, 12, [T(2, 1.3, 22, '{{text}}', { bold: true, w: 56 })], 'Für 12-mm-TZe-Band. Bedruckbar ist der mittlere Streifen von rund 10,7 mm.', true),
   mk('pt9-stromkreis', 'P-touch-Band 9 mm: Stromkreis', 'Elektro', 'stromkreis', 40, 9, [T(1.5, 1.1, 16, '{{name}}', { bold: true, w: 37 })], 'Für 9-mm-TZe-Band, z. B. an Klemmen und Leitungen.', true),
-  mk('laufnummer', 'Fortlaufende Nummer', 'Versand & Allgemein', 'frei', 40, 12, [T(2, 2, 8, '{{text}}'), T(2, 5.5, 13, '{{nr:4}}', { bold: true })]),
+  mk('laufnummer', 'Fortlaufende Nummer', 'Versand & Allgemein', 'frei', 40, 12, [T(2, 2, 8, '{{text}}', { w: 36 }), T(2, 5.5, 13, '{{nr:4}}', { bold: true, w: 36 })]),
   mk('frei', 'Freies Etikett (drei Zeilen)', 'Versand & Allgemein', 'frei', 62, 29, [T(2, 2.5, 14, '{{text}}', { bold: true, w: 58 }), T(2, 11, 10, '{{zeile2}}', { w: 58 }), T(2, 18, 9, '{{zeile3}}', { w: 58 })]),
 ];
 // die Fahnen-Trennlinie ist senkrecht

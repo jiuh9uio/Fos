@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import PrintPage from '../modules/PrintPage';
 import { plusYears } from '../modules/print/DeviceLabel';
-import { defaultDevFormat, DEV_EXAMPLE, devPrefStore, deviceLayout, linesFor, normalizePrefs, type DevField } from '../print/deviceLabel';
+import { defaultDevFormat, DEV_EXAMPLE, devPrefStore, deviceLayout, linesFor, MIN_PT, normalizePrefs, type DevField } from '../print/deviceLabel';
 import { resolve, type LabelDoc } from '../print/model';
 import { emptyProfile, printerStore, saveProfile } from '../print/printers';
 import { jobStore } from '../print/queue';
@@ -50,10 +50,11 @@ describe('Geräte-Etikett: Anordnung aus den gewählten Angaben', () => {
     expect(l.merged).toBe(true);
     expect(texts(resolve(l.template.doc, DATA))).toHaveLength(4);
     expect([...l.shown, ...l.dropped].sort()).toEqual([...all].sort());
-    // mit QR-Code wäre die Sammelzeile zu klein – dann lieber weglassen und melden
+    // mit QR-Code: nie stärker als 15 % gestaucht und nie kleiner als die Mindestschrift – sonst weglassen und melden
     const withQr = deviceLayout(all, DATA, 'e62x29', true);
     expect(withQr.squeeze).toBeLessThanOrEqual(1.15);
-    expect(withQr.dropped.length).toBeGreaterThan(0);
+    expect([...withQr.shown, ...withQr.dropped].sort()).toEqual([...all].sort());
+    for (const e of withQr.template.doc.elements) if (e.type === 'text') expect(e.size).toBeGreaterThanOrEqual(MIN_PT);
     // Kauf und Garantie kommen zusammen
     expect(texts(resolve(l.template.doc, DATA))).toContain('Kauf 18.09.2025 · Garantie bis 17.09.2028');
     // großes Etikett: alles einzeln

@@ -6,7 +6,7 @@
  */
 import { createStore, useStore } from '../store/storage';
 import { buildTemplate, FORMATS, squeezeOf, tapeOfFormat, type Design, type FormatId } from './library';
-import { PT, resolve, type Data, type LabelDoc, type LabelTemplate } from './model';
+import { textWidthMm, resolve, type Data, type LabelDoc, type LabelTemplate } from './model';
 import { codeModules } from './renderSvg';
 import { printerFor, printerStore, type PrinterDb } from './printers';
 
@@ -136,7 +136,7 @@ export function roomForText(doc: LabelDoc, qrData: string): LabelDoc {
   const qr = doc.elements.find((e) => e.type === 'qr');
   const n = qrData ? codeModules('qrcode', qrData) : null;
   if (!qr || qr.type !== 'qr' || !n || qr.x < doc.w / 2) return doc;
-  const tight = doc.elements.some((e) => e.type === 'text' && e.w && e.text && (e.text.length * e.size * PT * 0.55) / e.w > 1.1);
+  const tight = doc.elements.some((e) => e.type === 'text' && e.w && e.text && textWidthMm(e.text, e.size, e.bold, e.font) / e.w > 1.1);
   if (!tight) return doc;
   const s = Math.min(qr.size, Math.max(14, Math.ceil(n * 0.6)));
   const gain = qr.size - s;
@@ -150,7 +150,7 @@ export const MIN_PT = 6;
 export function fitText(doc: LabelDoc): LabelDoc {
   return { ...doc, elements: doc.elements.map((e) => {
     if (e.type !== 'text' || !e.w || !e.text) return e;
-    const fit = e.w / (e.text.length * PT * 0.55);
+    const fit = (e.w / textWidthMm(e.text, 1, e.bold, e.font)) * 0.99;
     return fit < e.size ? { ...e, size: Math.max(MIN_PT, Math.floor(fit * 100) / 100) } : e;
   }) };
 }

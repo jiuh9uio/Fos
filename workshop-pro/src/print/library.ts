@@ -7,7 +7,7 @@
  * Text, der zu lang ist, wird beim Druck schmaler gesetzt (feste Breite) – er läuft nie über den Rand.
  */
 import type { Data, LabelDoc, LabelEl, LabelTemplate, SourceId } from './model';
-import { PT, boxOf, resolve } from './model';
+import { PT, boxOf, resolve, textWidthMm } from './model';
 import { PT_TAPES, safeMm, type PtTape } from './ptouch';
 
 export type FormatId = 'band6' | 'band9' | 'band12' | 'band18' | 'band24' | 'hse58' | 'hse88' | 'hse117' | 'hse177' | 'hse236' | 'e50x25' | 'e62x29' | 'e100x50' | 'e100x100' | 'e100x150';
@@ -55,7 +55,7 @@ const VORBOHR_NOTE = 'Vorbohr-Ø und Bit stehen nur da, wenn du sie einträgst �
 const FREI3 = (a: string, b?: string, c?: string) => ({ text: a, ...(b ? { zeile2: b } : {}), ...(c ? { zeile3: c } : {}) });
 export const DESIGNS: Design[] = [
   // Schrauben & Befestigung
-  { id: 'schraube', name: 'Schrauben, Muttern, Scheiben', cat: 'Schrauben & Befestigung', source: 'frei', hints: FREI3('Größe, z. B. M6 × 20', 'Art und Norm, z. B. Zylinderkopf ISO 4762', 'Werkstoff, z. B. 8.8 verzinkt'), lines: [{ t: '{{text}}', w: 2, bold: true }, { t: '{{zeile2}}' }, { t: '{{zeile3}}' }], formats: ['band12', 'band18', 'band24', 'e50x25', 'e62x29', 'e100x50'], bandLen: 60 },
+  { id: 'schraube', name: 'Schrauben, Muttern, Scheiben', cat: 'Schrauben & Befestigung', source: 'frei', hints: FREI3('Größe, z. B. M6 × 20', 'Art und Norm, z. B. Zylinderkopf ISO 4762', 'Werkstoff oder Schlüssel, z. B. 8.8 verzinkt'), lines: [{ t: '{{text}}', w: 2, bold: true }, { t: '{{zeile2}}' }, { t: '{{zeile3}}' }], formats: ['band12', 'band18', 'band24', 'e50x25', 'e62x29', 'e100x50'], bandLen: 60 },
   { id: 'duebel', name: 'Dübel und Anker', cat: 'Schrauben & Befestigung', source: 'frei', hints: FREI3('Dübel, z. B. Spreizdübel 8 × 40', 'Bohrer, z. B. Ø 8 mm, 50 mm tief', 'Schraube, z. B. 5–6 mm'), lines: [{ t: '{{text}}', w: 2, bold: true }, { t: '{{zeile2}}' }, { t: '{{zeile3}}' }], formats: ['band18', 'band24', 'e50x25', 'e62x29', 'e100x50'], bandLen: 70 },
   { id: 'sortiment', name: 'Sortimentskasten', cat: 'Schrauben & Befestigung', source: 'frei', hints: FREI3('Inhalt, z. B. Holzschrauben 4 mm', 'Längen, z. B. 16 – 60 mm', 'Ort, z. B. Regal 2'), head: 'SORTIMENT', lines: [{ t: '{{text}}', w: 2, bold: true }, { t: '{{zeile2}}' }, { t: '{{zeile3}}' }], formats: ['band24', 'e62x29', 'e100x50', 'e100x100'], frame: true, bandLen: 80 },
   { id: 'sortiment-tabelle', name: 'Sortimentskasten-Fach als Tabelle (Größe, Kopf, Bit, Vorbohren)', cat: 'Schrauben & Befestigung', source: 'frei', hints: { art: 'Art, z. B. Holzschraube', groesse: 'Größe, z. B. 4 × 40', kopf: 'Kopf, z. B. Senkkopf', bit: 'Bit, z. B. TX20', vorbohren: 'Vorbohren, z. B. Ø 2,5 mm' }, lines: [], table: { rows: [['Art', '{{art}}'], ['Größe', '{{groesse}}'], ['Kopf', '{{kopf}}'], ['Bit', '{{bit}}'], ['Vorbohren', '{{vorbohren}}']] }, formats: ['band24', 'e50x25', 'e62x29', 'e100x50'], bandLen: 50, note: VORBOHR_NOTE },
@@ -247,12 +247,11 @@ export function libraryTemplate(id: string, o: LibOptions = {}): LabelTemplate |
   return buildTemplate({ ...ref.design, ...(head !== undefined ? { head: head || undefined } : {}), ...(len !== undefined ? { bandLen: len } : {}) }, ref.format);
 }
 /**
- * Wie stark ein Text gestaucht wird (1 = passt). Gleiche grobe Schätzung wie die Darstellung:
- * Zeichenbreite ≈ 0,55 · Schriftgröße.
+ * Wie stark ein Text gestaucht wird (1 = passt). Gleiche Breitenberechnung wie die Darstellung (Arial-Zeichenbreiten).
  */
 export const squeezeOf = (doc: LabelDoc): number => Math.max(1, ...doc.elements.flatMap((e) => {
-  if (e.type === 'text' && e.w) return [(e.text.length * e.size * PT * 0.55) / e.w];
-  if (e.type === 'table') { const cw = e.w / Math.max(1, ...e.rows.map((r) => r.length)) - 1.4; return e.rows.flat().map((t) => (t.length * e.size * PT * 0.55) / Math.max(cw, 0.5)); }
+  if (e.type === 'text' && e.w) return [textWidthMm(e.text, e.size, e.bold, e.font) / e.w];
+  if (e.type === 'table') { const cw = e.w / Math.max(1, ...e.rows.map((r) => r.length)) - 1.4; return e.rows.flatMap((row, r) => row.map((t) => textWidthMm(t, e.size, r === 0 && !!e.head) / Math.max(cw, 0.5))); }
   return [1];
 }));
 /** Kürzeste Bandlänge (in 5-mm-Schritten, ab `from`), bei der kein Text gestaucht wird; undefined, wenn auch die Höchstlänge nicht reicht. */

@@ -1,0 +1,75 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it } from 'vitest';
+import { cleanup, fireEvent, render } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import PrintPage from '../modules/PrintPage';
+import { COMMON_WOOD_SCREW_D, COMMON_WOOD_SCREW_L, METRIC_ROWS } from '../data/screwData';
+import { LIBRARY } from '../print/library';
+import { resolve } from '../print/model';
+import { SCREW_PRESETS, screwFields, sizesOf, toggleSize } from '../print/screwPresets';
+import { problems } from './labelOverlap';
+
+afterEach(cleanup);
+const P = (id: string) => SCREW_PRESETS.find((p) => p.id === id)!;
+
+describe('Schrauben-Vorauswahl', () => {
+  it('Werte stammen aus dem Schrauben-Nachschlagewerk', () => {
+    expect(sizesOf(P('spanplatte'))).toEqual({ d: COMMON_WOOD_SCREW_D, l: COMMON_WOOD_SCREW_L });
+    for (const d of sizesOf(P('zylinder')).d) expect(METRIC_ROWS.some((r) => r.d === d)).toBe(true);
+    expect(screwFields('schraube', P('zylinder'), [{ d: 6, l: 20 }])).toEqual({ text: 'M6 × 20', zeile2: 'Zylinderkopfschraube ISO 4762', zeile3: 'Innensechskant SW 5' });
+    expect(screwFields('schraube', P('sechskant'), [{ d: 10, l: 40 }]).zeile3).toBe('SW 16 (DIN: 17)');
+    expect(screwFields('schraube', P('spanplatte'), [])).toMatchObject({ text: 'Spanplattenschraube' });
+    expect(screwFields('schraube', P('spanplatte'), [{ d: 4.5, l: 40 }])).toMatchObject({ text: '4,5 × 40', zeile2: 'Spanplattenschraube', zeile3: '' });
+    expect(screwFields('schraube', P('spanplatte'), [{ d: 4.5, l: 40 }], 'Tellerkopf').zeile2).toBe('Spanplattenschraube Tellerkopf');
+    expect(screwFields('schrauben-tabelle', P('spanplatte'), [{ d: 4, l: 40 }]).z1b).toBe('');
+  });
+  it('Sortiment: Längen eines Durchmessers; Tabelle: bis 8 Zeilen', () => {
+    let s = toggleSize('laengen', [], { d: 4, l: 30 });
+    s = toggleSize('laengen', s, { d: 4, l: 50 }); s = toggleSize('laengen', s, { d: 4, l: 40 });
+    expect(screwFields('sortiment', P('spanplatte'), s)).toEqual({ text: 'Spanplattenschraube 4 mm', zeile2: 'Längen 30, 40, 50 mm' });
+    expect(toggleSize('laengen', s, { d: 5, l: 60 })).toEqual([{ d: 5, l: 60 }]);
+    let t: { d: number; l?: number }[] = [];
+    for (const l of [10, 12, 16, 20, 25, 30, 35, 40, 45]) t = toggleSize('tabelle', t, { d: 6, l });
+    expect(t).toHaveLength(8);
+    const f = screwFields('schrauben-tabelle', P('zylinder'), t);
+    expect([f.z1a, f.z1b, f.z1c]).toEqual(['M6 × 10', 'Zylinderkopf', 'Innen-SW 5']);
+  });
+  it('gefüllte Schrauben-Etiketten überschneiden sich nicht', () => {
+    const bad: string[] = [];
+    for (const t of LIBRARY.filter((x) => /^lib-(schraube|sortiment|sortiment-tabelle|schrauben-tabelle)-/.test(x.id))) {
+      const design = t.id.replace(/^lib-/, '').replace(/-(band\d+|e\d+x\d+)$/, '');
+      for (const p of SCREW_PRESETS) {
+        const { d, l } = sizesOf(p);
+        const sel = design === 'schrauben-tabelle' ? d.slice(0, 8).map((x) => ({ d: x, l: l[l.length - 1] })) : design === 'sortiment' ? l.map((x) => ({ d: d[d.length - 1], l: x })) : [{ d: d[d.length - 1], l: l[l.length - 1] }];
+        for (const x of problems(resolve(t.doc, screwFields(design, p, sel)))) bad.push(`${t.id} ${p.id}: ${x}`);
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+  it('Oberfläche: Art antippen, Größe antippen – Etikett zeigt beides', () => {
+    const v = render(<MemoryRouter initialEntries={['/drucken?vorlage=lib-schraube-e62x29']}><PrintPage /></MemoryRouter>);
+    fireEvent.click(v.container.querySelector('[data-screw-type="zylinder"]')!);
+    expect((v.container.querySelector('input[aria-label="Text"]') as HTMLInputElement).value).toBe('Zylinderkopfschraube');
+    fireEvent.click(v.container.querySelector('[data-screw-size="6x20"]')!);
+    expect((v.container.querySelector('input[aria-label="Text"]') as HTMLInputElement).value).toBe('M6 × 20');
+    expect((v.container.querySelector('input[aria-label="zeile2"]') as HTMLInputElement).value).toBe('Zylinderkopfschraube ISO 4762');
+    const prev = v.container.querySelector('[data-label-preview]')!.innerHTML;
+    expect(prev).toContain('M6 × 20'); expect(prev).toContain('Zylinderkopfschraube ISO 4762');
+    expect(v.container.querySelector('[data-print-example]')).toBeNull();
+    // selbst Eingetipptes bleibt stehen, auch beim Wechsel der Größe
+    fireEvent.change(v.container.querySelector('input[aria-label="zeile3"]')!, { target: { value: '8.8 verzinkt' } });
+    fireEvent.click(v.container.querySelector('[data-screw-size="8x30"]')!);
+    expect((v.container.querySelector('input[aria-label="Text"]') as HTMLInputElement).value).toBe('M8 × 30');
+    expect((v.container.querySelector('input[aria-label="zeile3"]') as HTMLInputElement).value).toBe('8.8 verzinkt');
+  });
+  it('Tabellen-Vorlage: mehrere Größen werden Zeilen', () => {
+    const v = render(<MemoryRouter initialEntries={['/drucken?vorlage=lib-schrauben-tabelle-e100x50']}><PrintPage /></MemoryRouter>);
+    fireEvent.click(v.container.querySelector('[data-screw-type="spanplatte"]')!);
+    fireEvent.click(v.container.querySelector('[data-screw-head="Senkkopf"]')!);
+    fireEvent.click(v.container.querySelector('[data-screw-size="4x40"]')!);
+    fireEvent.click(v.container.querySelector('[data-screw-size="5x60"]')!);
+    expect(v.container.querySelector('[data-screw-chosen]')!.textContent).toBe('Gewählt: 4 × 40 · 5 × 60');
+    const prev = v.container.querySelector('[data-label-preview]')!.innerHTML;
+    expect(prev).toContain('4 × 40'); expect(prev).toContain('5 × 60'); expect(prev).toContain('Senkkopf');
+  });
+});

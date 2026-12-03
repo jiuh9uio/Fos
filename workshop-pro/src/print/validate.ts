@@ -8,7 +8,7 @@
 import { fitFor } from './compat';
 import type { Consumable } from './consumables';
 import { deviceOf } from './devices';
-import { boxOf, outside, PT, type LabelDoc, type LabelEl } from './model';
+import { boxOf, outside, textWidthMm, type LabelDoc, type LabelEl } from './model';
 import { QL_DPI } from './brotherQl';
 import type { PrinterProfile } from './printers';
 import { printableMm, ptTape, safeMm } from './ptouch';
@@ -33,7 +33,7 @@ export function effectiveDpi(p: PrinterProfile): number | null {
 function inkBox(e: LabelEl): { x0: number; y0: number; x1: number; y1: number } {
   const b = boxOf(e);
   if (e.type === 'text') {
-    const est = Math.max(0.5, e.text.length * e.size * PT * 0.55), w = e.w !== undefined ? Math.min(e.w, est) : est;
+    const est = Math.max(0.5, textWidthMm(e.text, e.size, e.bold, e.font)), w = e.w !== undefined ? Math.min(e.w, est) : est;
     const x0 = e.align === 'center' && e.w ? e.x + (e.w - w) / 2 : e.align === 'right' && e.w ? e.x + e.w - w : e.x;
     return e.rot === 90 || e.rot === 270 ? { x0: e.x, y0: e.y, x1: e.x + b.w, y1: e.y + b.h } : { x0, y0: e.y, x1: x0 + w, y1: e.y + b.h };
   }
@@ -113,7 +113,7 @@ export function validateDoc(doc: LabelDoc, p: PrinterProfile, c?: Consumable): I
     const small = doc.elements.filter((e): e is Extract<LabelEl, { type: 'text' }> => e.type === 'text' && e.text.trim() !== '' && (e.size / 72) * dpi < 12);
     if (small.length) add('warnung', `Schrift unter ${de((12 / dpi) * 72)} pt wird bei ${dpi} dpi kaum lesbar (Richtwert: mindestens 12 Druckpunkte Zeichenhöhe).`);
   }
-  const squeezed = doc.elements.some((e) => e.type === 'text' && e.w && (e.text.length * e.size * PT * 0.55) / e.w > 1.3);
+  const squeezed = doc.elements.some((e) => e.type === 'text' && e.w && textWidthMm(e.text, e.size, e.bold, e.font) / e.w > 1.3);
   if (squeezed) add('warnung', 'Text ist mehr als 30 % gestaucht – kürzer fassen oder größeres Etikett wählen.');
   return out;
 }

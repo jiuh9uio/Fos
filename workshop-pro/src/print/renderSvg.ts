@@ -1,6 +1,6 @@
 /** Etikett → SVG in echten Millimetern (Vorschau, Windows-Druck, PDF). Codes kommen aus bwip-js (geprüfte Encoder). */
 import bwipjs from 'bwip-js/browser';
-import { boxOf, PT, type LabelDoc, type LabelEl } from './model';
+import { boxOf, PT, textWidthMm, type LabelDoc, type LabelEl } from './model';
 
 /** Schriftarten: nur auf jedem Windows vorhandene Familien (Arial, Times New Roman, Courier New) */
 export const FONTS = { sans: 'Arial, Helvetica, sans-serif', serif: "'Times New Roman', Times, serif", mono: "'Courier New', Courier, monospace" } as const;
@@ -27,10 +27,12 @@ function el(e: LabelEl): string {
     case 'text': {
       const fs = e.size * PT, anchor = e.align === 'center' ? 'middle' : e.align === 'right' ? 'end' : 'start';
       const x = e.w ? (e.align === 'center' ? e.w / 2 : e.align === 'right' ? e.w : 0) : 0;
-      const fit = e.w ? ` textLength="${e.w}" lengthAdjust="spacingAndGlyphs"` : '';
-      // nur stauchen, wenn der Text zu breit wäre: grobe Breite ≈ 0,55 · Schriftgröße je Zeichen
-      const tooWide = !!e.w && e.text.length * fs * 0.55 > e.w;
-      return g(`<text x="${x}" y="${fs * 0.82}" font-family="${FONTS[e.font ?? 'sans']}" font-size="${fs}"${e.bold ? ' font-weight="700"' : ''} text-anchor="${anchor}"${tooWide && anchor === 'start' ? fit : ''}>${esc(e.text)}</text>`);
+      // Breite fest vorgeben (Zeichenbreiten von Arial, höchstens die Feldbreite): so läuft der Text auch dann nicht
+      // in den Code oder ins Nachbarfeld, wenn die eingesetzte Schrift etwas breiter ausfällt als berechnet (Serifenschrift ist schmaler: nur bei Überlänge)
+      const est = textWidthMm(e.text, e.size, e.bold, e.font), tooWide = !!e.w && est > e.w;
+      const len = tooWide ? e.w! : est, xs = tooWide ? 0 : x, as = tooWide ? 'start' : anchor;
+      const fit = e.text.trim() && len > 0 && (tooWide || e.font !== 'serif') ? ` textLength="${+len.toFixed(3)}" lengthAdjust="spacingAndGlyphs"` : '';
+      return g(`<text x="${xs}" y="${fs * 0.82}" font-family="${FONTS[e.font ?? 'sans']}" font-size="${fs}"${e.bold ? ' font-weight="700"' : ''} text-anchor="${as}"${fit}>${esc(e.text)}</text>`);
     }
     case 'qr': return g(codeSvg('qrcode', e.data, e.size, e.size));
     case 'datamatrix': return g(codeSvg('datamatrix', e.data, e.size, e.size));
@@ -45,7 +47,7 @@ function el(e: LabelEl): string {
       for (let r = 1; r < e.rows.length; r++) s += `<line x1="0" y1="${r * e.rowH}" x2="${e.w}" y2="${r * e.rowH}" stroke="#000" stroke-width="0.15"/>`;
       for (let c = 1; c < cols; c++) s += `<line x1="${c * cw}" y1="0" x2="${c * cw}" y2="${h}" stroke="#000" stroke-width="0.15"/>`;
       // zu lange Zelleninhalte schmaler setzen, damit sie nie in die Nachbarzelle laufen (gleiche Schätzung wie bei Text)
-      e.rows.forEach((row, r) => row.forEach((t, c) => { const room = cw - 1.4, fit = t.length * fs * 0.55 > room && room > 0 ? ` textLength="${room}" lengthAdjust="spacingAndGlyphs"` : ''; s += `<text x="${c * cw + 0.7}" y="${r * e.rowH + e.rowH / 2 + fs * 0.35}" font-family="Arial, Helvetica, sans-serif" font-size="${fs}"${r === 0 && e.head ? ' font-weight="700"' : ''}${fit}>${esc(t)}</text>`; }));
+      e.rows.forEach((row, r) => row.forEach((t, c) => { const room = cw - 1.4, fit = textWidthMm(t, e.size, r === 0 && !!e.head) > room && room > 0 ? ` textLength="${room}" lengthAdjust="spacingAndGlyphs"` : ''; s += `<text x="${c * cw + 0.7}" y="${r * e.rowH + e.rowH / 2 + fs * 0.35}" font-family="Arial, Helvetica, sans-serif" font-size="${fs}"${r === 0 && e.head ? ' font-weight="700"' : ''}${fit}>${esc(t)}</text>`; }));
       return g(s);
     }
   }

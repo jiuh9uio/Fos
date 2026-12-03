@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.154.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.155.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1113,3 +1113,14 @@ Unter **Boden & Terrasse** gibt es den neuen Reiter **„Wand: Fliesen & Paneele
 - Scannen (Kamera, Handscanner) zeigt beim Raum Zustand, Zahl der offenen Mängel (dringende zuerst, bis 5 einzeln) und zuletzt angesehen; „Öffnen“ zeigt den Raum mit der ganzen Liste.
 - Neue Bibliotheks-Etiketten „Raum mit QR-Code“ und – nur in der Browser-Version – „Raum mit QR-Code für die Handy-Kamera“ (Internetadresse des Raums; zeigt, was in diesem Browser gespeichert ist). Handscanner erkennen auch diese Adressen.
 - Tests: src/test/raum-qr.test.tsx. Echter Druck und Scannen am Gerät nicht getestet.
+
+## 0.155.0 – Etiketten ohne Überschneidungen, Schrauben-Vorauswahl
+
+- Textbreite wird jetzt mit den Zeichenbreiten von Arial/Helvetica berechnet (statt pauschal 0,55 × Schriftgröße). Die alte Schätzung war für fette Großbuchstaben zu klein; dadurch lief z. B. das „N“ von „NACHBESTELLEN“ in den QR-Code. Gilt für Vorschau, Rasterdruck (gleiche SVG-Darstellung), Druckprüfung, Bibliothek und Geräte-Etikett.
+- Die Darstellung gibt jedem Text seine berechnete Breite fest vor (höchstens die Feldbreite). Ist die Schrift auf dem Gerät etwas breiter, wird sie gestaucht statt in den Code zu laufen. Zebra/TSC-Direktdruck nutzt eingebaute Druckerschriften – dort gilt das nicht.
+- Standardvorlagen: Felder neben Codes haben jetzt eine Breite (Code, Nächste Prüfung, Fortlaufende Nummer, Wartung); QR-Etikett 25 × 25 mm mit mehr Abstand zwischen Code und Text.
+- Neuer Test prüft alle Bibliotheks- und Standardvorlagen sowie das Geräte-Etikett (alle Formate und Feldauswahlen) mit Beispieldaten und mit sehr langen Einträgen: kein Text in Code (1 mm Abstand), kein Text in Text, nichts über den Rand (src/test/etikett-ueberlappung.test.ts). Geometrische Prüfung – am echten Ausdruck nicht getestet.
+- Schrauben-Etiketten (Schrauben/Muttern/Scheiben, Sortimentskasten, Sortimentsfach-Tabelle, Schrauben-Tabelle): oben „Welche Schraube?“ antippen (Zylinderkopf ISO 4762, Sechskant ISO 4017, Senkkopf ISO 10642, Spanplattenschraube mit Kopfform, Gewindestange DIN 975, Sechskantmutter ISO 4032, Unterlegscheibe ISO 7089), dann Größen in einer Tabelle antippen. Die Art steht sofort auf dem Etikett.
+- Herkunft der Werte: Durchmesser, Schlüsselweiten und Innensechskant aus dem Schrauben-Nachschlagewerk (data/screwData.ts, als „nicht gegen aktuelle Norm geprüft“ gekennzeichnet); Holzschrauben-Durchmesser und -Längen ebenfalls von dort. Längen metrischer Schrauben sind ein Richtwert (übliche Handelslängen) und so angezeigt. Vorbohr-Ø wird nicht vorgegeben.
+- Selbst Eingetipptes wird von der Auswahl nie überschrieben. Feld 3 der Schrauben-Vorlage heißt jetzt „Werkstoff oder Schlüssel“.
+- Tests: src/test/schrauben-vorauswahl.test.tsx.

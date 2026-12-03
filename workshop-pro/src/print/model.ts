@@ -46,13 +46,34 @@ export function fieldsOf(doc: LabelDoc): string[] {
   for (const e of doc.elements) { if (e.type === 'text') scan(e.text); else if (e.type === 'qr' || e.type === 'datamatrix' || e.type === 'barcode') scan(e.data); else if (e.type === 'table') e.rows.flat().forEach(scan); }
   return [...out];
 }
+/**
+ * Zeichenbreiten von Arial (= Helvetica-Metriken aus den Adobe-AFM-Dateien), in 1/1000 der Schriftgröße.
+ * Ersetzt die frühere Pauschale 0,55 – Großbuchstaben und Fettschrift sind deutlich breiter und liefen sonst in Codes hinein.
+ */
+const W_REG: Record<string, number> = {};
+const W_BOLD: Record<string, number> = {};
+const put = (t: Record<string, number>, chars: string, w: number) => { for (const c of chars) t[c] = w; };
+put(W_REG, 'abdeghnopqu0123456789#$_?ä öü', 556); put(W_REG, 'ckszvxyJ', 500); put(W_REG, 'ijl\'', 222); put(W_REG, 'ft .,:;!/\\[]I·', 278); put(W_REG, 'r-()°²³', 333);
+put(W_REG, 'mM', 833); put(W_REG, 'w', 722); put(W_REG, 'ABEKPSVXYÄ&', 667); put(W_REG, 'CDHNRUwÜ', 722); put(W_REG, 'GOQÖØ', 778); put(W_REG, 'FTZ', 611); put(W_REG, 'L', 556); put(W_REG, 'W', 944);
+put(W_REG, 'ß', 611); put(W_REG, '×+=<>→←≈±~', 584); put(W_REG, '%', 889); put(W_REG, '@', 1015); put(W_REG, '"', 355); put(W_REG, '–', 556); put(W_REG, '—', 1000); put(W_REG, '½¼', 834); put(W_REG, 'µø', 578); put(W_REG, 'Ø', 778); put(W_REG, '€', 556);
+put(W_BOLD, 'aceshkvxy0123456789#$_?äß', 556); put(W_BOLD, 'bdgnopquöüJ', 611); put(W_BOLD, 'z', 500); put(W_BOLD, 'ijl \'.,/\\I·', 278); put(W_BOLD, 'ft:;!-()°²³', 333); put(W_BOLD, 'r', 389);
+put(W_BOLD, 'm', 889); put(W_BOLD, 'M', 833); put(W_BOLD, 'w', 778); put(W_BOLD, 'ABCDHKNRUÄÜ&', 722); put(W_BOLD, 'EPSVXY', 667); put(W_BOLD, 'GOQÖØ', 778); put(W_BOLD, 'FLTZ', 611); put(W_BOLD, 'W', 944);
+put(W_BOLD, '×+=<>→←≈±~', 584); put(W_BOLD, '%', 889); put(W_BOLD, '@', 975); put(W_BOLD, '"', 474); put(W_BOLD, '–', 556); put(W_BOLD, '—', 1000); put(W_BOLD, '½¼', 834); put(W_BOLD, 'µø', 611); put(W_BOLD, '€', 556);
+/** Breite eines Texts in mm (Arial/Helvetica; Courier: 0,6 je Zeichen). Unbekannte Zeichen zählen breit (0,7). */
+export function textWidthMm(text: string, sizePt: number, bold = false, font: FontId = 'sans'): number {
+  if (font === 'mono') return text.length * 0.6 * sizePt * PT;
+  const t = bold ? W_BOLD : W_REG;
+  let u = 0;
+  for (const c of text) u += t[c] ?? 700;
+  return (u / 1000) * sizePt * PT;
+}
 export const mmToDots = (mm: number, dpi: number) => Math.round((mm * dpi) / 25.4);
 /** Umschließendes Rechteck eines Elements in mm (Text: geschätzt aus Schriftgröße und Länge, wenn keine Breite gesetzt ist). */
 export function boxOf(e: LabelEl): { w: number; h: number } {
   let w: number, h: number;
   switch (e.type) {
     case 'qr': case 'datamatrix': w = e.size; h = e.size; break;
-    case 'text': w = e.w ?? Math.max(3, e.text.length * e.size * 0.3528 * 0.55); h = e.size * 0.3528 * 1.2; break;
+    case 'text': w = e.w ?? Math.max(3, textWidthMm(e.text, e.size, e.bold, e.font)); h = e.size * 0.3528 * 1.2; break;
     case 'line': w = e.w; h = Math.max(e.thickness, 0.6); break;
     case 'table': w = e.w; h = e.rows.length * e.rowH; break;
     default: w = e.w; h = e.h;
