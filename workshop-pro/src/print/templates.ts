@@ -13,17 +13,17 @@ const LINE = (x: number, y: number, w: number): LabelEl => ({ id: id(), type: 'l
 const mk = (tid: string, name: string, group: string, source: SourceId, w: number, h: number, elements: LabelEl[], note?: string, continuous = false): LabelTemplate => ({ id: `std-${tid}`, name, group, source, builtin: true, note, doc: { w, h, continuous, elements } });
 
 /** Geräteetikett 62 × 29 mm mit QR-Code rechts. */
-const device = (tid: string, name: string, head: string): LabelTemplate => mk(tid, name, 'Geräte & Inventar', 'inventar', 62, 29, [
+const device = (tid: string, name: string, head: string): LabelTemplate => mk(tid, name, 'Geräte & Maschinen', 'inventar', 62, 29, [
   T(2, 1.5, 6, head), T(2, 5, 12, '{{name}}', { bold: true, w: 38 }), T(2, 11.5, 8, '{{hersteller}} {{modell}}', { w: 38 }), T(2, 15.5, 7, 'SN {{seriennummer}}', { w: 38 }),
   LINE(2, 20, 38), T(2, 21.5, 11, '{{code}}', { bold: true }), QR(42, 5.5, 18, '{{kennung}}'),
 ]);
 export const BUILTIN: LabelTemplate[] = [
   device('maschine', 'Maschinenkennzeichnung', 'MASCHINE'),
   device('betriebsmittel', 'Betriebsmittelkennzeichnung', 'BETRIEBSMITTEL'),
-  mk('inventar', 'Inventaretikett', 'Geräte & Inventar', 'inventar', 50, 25, [T(2, 1.5, 6, 'INVENTAR'), T(2, 5, 10, '{{name}}', { bold: true, w: 28 }), T(2, 10.5, 7, '{{standort}}', { w: 28 }), T(2, 17, 12, '{{code}}', { bold: true }), QR(32, 4, 16, '{{kennung}}')]),
-  mk('werkzeug', 'Werkzeugkennzeichnung', 'Geräte & Inventar', 'inventar', 40, 12, [T(1.5, 1.2, 8, '{{name}}', { bold: true, w: 26 }), T(1.5, 6, 9, '{{code}}', { bold: true }), QR(29, 1, 10, '{{kennung}}')]),
-  mk('qr', 'QR-Code Betriebsmittelverwaltung', 'Geräte & Inventar', 'inventar', 25, 25, [QR(3.5, 1.5, 18, '{{kennung}}'), T(1, 20.2, 8, '{{code}}', { bold: true, w: 23, align: 'center' })]),
-  mk('seriennummer', 'Seriennummer mit Strichcode', 'Geräte & Inventar', 'inventar', 62, 29, [T(2, 2, 8, '{{name}}', { w: 58 }), T(2, 7, 7, 'Seriennummer'), BC(2, 11, 58, 13, '{{seriennummer}}')]),
+  mk('inventar', 'Inventaretikett', 'Geräte & Maschinen', 'inventar', 50, 25, [T(2, 1.5, 6, 'INVENTAR'), T(2, 5, 10, '{{name}}', { bold: true, w: 28 }), T(2, 10.5, 7, '{{standort}}', { w: 28 }), T(2, 17, 12, '{{code}}', { bold: true }), QR(32, 4, 16, '{{kennung}}')]),
+  mk('werkzeug', 'Werkzeugkennzeichnung', 'Geräte & Maschinen', 'inventar', 40, 12, [T(1.5, 1.2, 8, '{{name}}', { bold: true, w: 26 }), T(1.5, 6, 9, '{{code}}', { bold: true }), QR(29, 1, 10, '{{kennung}}')]),
+  mk('qr', 'QR-Code Betriebsmittelverwaltung', 'Geräte & Maschinen', 'inventar', 25, 25, [QR(3.5, 1.5, 18, '{{kennung}}'), T(1, 20.2, 8, '{{code}}', { bold: true, w: 23, align: 'center' })]),
+  mk('seriennummer', 'Seriennummer mit Strichcode', 'Geräte & Maschinen', 'inventar', 62, 29, [T(2, 2, 8, '{{name}}', { w: 58 }), T(2, 7, 7, 'Seriennummer'), BC(2, 11, 58, 13, '{{seriennummer}}')]),
   mk('wartung', 'Wartungsetikett', 'Wartung & Prüfung', 'wartung', 62, 29, [BOX(62, 29), T(2.5, 2, 7, 'WARTUNG'), T(2.5, 6, 10, '{{aufgabe}}', { bold: true, w: 57 }), T(2.5, 11.5, 8, '{{code}} · {{name}}', { w: 57 }), LINE(2.5, 16.5, 57), T(2.5, 18, 8, 'Zuletzt: {{zuletzt}}'), T(2.5, 22.5, 9, 'Nächste: {{faellig}}', { bold: true })]),
   mk('pruefung', 'Prüfkennzeichnung', 'Wartung & Prüfung', 'pruefung', 40, 30, [BOX(40, 30), T(2, 2, 10, '{{pruefart}}', { bold: true, w: 36, align: 'center' }), LINE(2, 7.5, 36), T(2, 9, 8, 'am {{pruefdatum}}', { w: 36 }), T(2, 13.5, 8, 'durch {{pruefer}}', { w: 36 }), T(2, 18, 9, 'Nächste Prüfung:', { bold: true }), T(2, 22.5, 11, '{{naechste}}', { bold: true }), T(24, 23.5, 7, '{{code}}')], 'Nur für Geräte mit dokumentierter Prüfung oder Kalibrierung in der Gerätehistorie.'),
   mk('lagerplatz', 'Lagerplatzkennzeichnung', 'Lager', 'lager', 100, 50, [BOX(100, 50), T(4, 4, 9, 'LAGERPLATZ'), T(4, 11, 40, '{{lagerplatz}}', { bold: true, w: 62 }), T(4, 38, 11, '{{name}}', { w: 62 }), QR(70, 11, 26, '{{kennung}}')]),

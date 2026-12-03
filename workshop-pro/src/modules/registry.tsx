@@ -41,7 +41,7 @@ export const MODULES: ModuleDef[] = [
   },
   { id: 'profilbiegen', section: 'Metall & Fahrzeug', path: '/profil-biegen', title: 'Profil biegen', icon: Spline, status: 'fertig', description: 'L- und U-Profile um die Ecke biegen: Ausklinkung, Biegezone, Zuschnitt, 3D-Ansicht und 1:1-Schablone', component: lazy(() => import('./ProfileBendPage')) },
   { id: 'programme', section: 'Holz', path: '/programme', title: 'Werkstückprogramme', icon: ListChecks, status: 'fertig', description: 'Bohrungen, Lochreihen, Nuten, Falze, Taschen: Programme speichern, hochladen, Schritt für Schritt abarbeiten', component: lazy(() => import('./ProgramsPage')) },
-  { id: 'geraete', section: 'Geräte, Lager & Betrieb', path: '/geraete', title: 'Meine Geräte', icon: Cpu, status: 'fertig', description: 'Eigene Sägen, Fräsen und Bohrmaschinen mit Grenzwerten für die Gerätevorschläge', component: lazy(() => import('./DevicesPage')) },
+  { id: 'geraete', section: 'Geräte, Lager & Betrieb', path: '/geraete', title: 'Maschinen-Grenzwerte', icon: Cpu, status: 'fertig', description: 'Eigene Sägen, Fräsen und Bohrmaschinen mit Grenzwerten für die Gerätevorschläge', component: lazy(() => import('./DevicesPage')) },
   {
     id: 'verbindungen', section: 'Holz', path: '/holzverbindungen', title: 'Holzverbindungen', icon: Puzzle, status: 'teilweise', description: 'Zinkenrechner mit Zeichnung, Katalog mit 16 Verbindungen',
     planned: ['Zeichnungen und Maßrechner für die übrigen Verbindungen (Schlitz und Zapfen, Dübel, Überblattung …)'],
@@ -169,7 +169,7 @@ export const TASKS: TaskDef[] = [
     { module: 'bohren', label: 'Bohren', text: 'Welche Drehzahl für welchen Bohrer und welches Material.' },
     { module: 'fraesen', label: 'Fräsen', text: 'Drehzahl und Vorschub für Oberfräse und Tischfräse.' },
     { module: 'programme', label: 'Werkstück mit Löchern und Nuten', text: 'Einmal anlegen, dann Schritt für Schritt abarbeiten.' },
-    { module: 'geraete', label: 'Meine Geräte', text: 'Werkstatt-Maschinen für Zuschnitt und Fräsen mit ihren Grenzwerten – die App schlägt die passende vor. Wartung und Störungen stehen im Inventar.' },
+    { module: 'geraete', label: 'Maschinen-Grenzwerte', text: 'Werkstatt-Maschinen für Zuschnitt und Fräsen mit ihren Grenzwerten – die App schlägt die passende vor. Wartung und Störungen stehen im Inventar.' },
     { module: 'festool', label: 'Akkus prüfen (Festool)', text: 'Ladestand aller Bluetooth-Akkus auf einen Blick – leere zuerst.' },
   ] },
   { id: 'moebel', title: 'Möbel bauen', hint: 'Schrank, Schubkasten, Verbindungen', icon: Boxes, tone: 'holz', goals: [

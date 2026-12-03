@@ -105,7 +105,7 @@ export function deviceLayout(fields: DevField[], data: Data, fid: FormatId, qr: 
   };
   const build = (list: Item[]) => {
     const kept = list.slice(0, cap);
-    const design: Design = { id: 'geraet-auto', name: 'Geräte-Etikett', cat: 'Inventar & Geräte', source: 'inventar', lines: kept.map(({ t, bold, w }) => ({ t, ...(bold ? { bold } : {}), ...(w ? { w } : {}) })), formats: [fid], ...(qr ? { code: { type: 'qr', data: '{{qr}}' } } : {}) };
+    const design: Design = { id: 'geraet-auto', name: 'Geräte-Etikett', cat: 'Geräte & Maschinen', source: 'inventar', lines: kept.map(({ t, bold, w }) => ({ t, ...(bold ? { bold } : {}), ...(w ? { w } : {}) })), formats: [fid], ...(qr ? { code: { type: 'qr', data: '{{qr}}' } } : {}) };
     const f = FORMATS[fid];
     const make = (len?: number): LabelTemplate => { const t = buildTemplate(len ? { ...design, bandLen: len } : design, fid); const d = quiet(f.band ? t.doc : roomForText(t.doc, data.qr ?? ''), data.qr ?? ''); return { ...t, doc: f.band ? d : fitText(d) }; };
     let template = make();

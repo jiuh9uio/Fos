@@ -165,7 +165,7 @@ function AssetDetail({ asset, onBack }: { asset: Asset; onBack: () => void }) {
         })()}
         {machines.length > 0 && (
           <p className="small" data-asset-machines>
-            Werkstatt-Maschine in „Meine Geräte“: {machines.map((m, i) => <span key={m.id}>{i > 0 && ', '}<Link to="/geraete">{m.name || MACHINE_LABEL[m.type]}</Link></span>)}
+            Grenzwerte für Zuschnitt in „Maschinen-Grenzwerte“: {machines.map((m, i) => <span key={m.id}>{i > 0 && ', '}<Link to="/geraete">{m.name || MACHINE_LABEL[m.type]}</Link></span>)}
             <span className="muted"> – dort stehen die Grenzwerte für Zuschnitt und Fräsen.</span>
           </p>
         )}

@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.151.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.152.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1093,3 +1093,8 @@ Unter **Boden & Terrasse** gibt es den neuen Reiter **„Wand: Fliesen & Paneele
 - Leere Inventar-Vorlagen verweisen nicht mehr ins Inventar, sondern auf „Gerät hier anlegen“.
 - Drucker-Teil des Schnelldrucks als gemeinsame Komponente (PrinterPanel), unverändert im Verhalten.
 - Tests: src/test/geraete-etikett.test.tsx. Echter Druck und Scannen am Gerät nicht getestet.
+
+## 0.152.0 – Doppelte Gruppen bei Geräten bereinigt
+
+- Etiketten-Bibliothek: „Inventar & Geräte“ und „Maschinen & Werkstatt“ waren zwei Gruppen für dieselben Inventar-Geräte → zusammengelegt zu „Geräte & Maschinen“. Standardvorlagen-Gruppe „Geräte & Inventar“ heißt ebenso. Vorlagen-Kennungen bleiben gleich, gespeicherte Links funktionieren weiter.
+- Seitenleiste: „Meine Geräte“ heißt jetzt „Maschinen-Grenzwerte“ – dort stehen nur Sägen, Fräsen und Bohrmaschinen mit ihren Grenzwerten für die Gerätevorschläge. Alle Geräte mit Daten, Garantie, Wartung und QR-Code stehen im „Inventar & Wartung“.

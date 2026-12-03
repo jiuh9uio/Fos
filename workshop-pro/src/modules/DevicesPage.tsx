@@ -51,7 +51,7 @@ export default function DevicesPage() {
   const linked = machines.filter((m) => assets.some((a) => a.id === m.assetId)).length;
   return (
     <>
-      <PageHeader moduleId={DEVICES_MODULE} title="Meine Geräte" subtitle="Deine Werkstatt-Maschinen (Sägen, Fräsen, Bohren) mit ihren Grenzwerten – Grundlage für die Gerätevorschläge beim Zuschneiden und Fräsen. Wartung und Störungen stehen im Inventar." />
+      <PageHeader moduleId={DEVICES_MODULE} title="Maschinen-Grenzwerte" subtitle="Deine Werkstatt-Maschinen (Sägen, Fräsen, Bohren) mit ihren Grenzwerten – Grundlage für die Gerätevorschläge beim Zuschneiden und Fräsen. Wartung und Störungen stehen im Inventar." />
       <Card>
         <div className="stats">
           <Stat primary label="Geräte" value={machines.length} sub={`${ready} mit vollständigen Grenzwerten · ${linked} im Inventar verknüpft`} />

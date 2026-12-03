@@ -10,7 +10,7 @@ const blank = (type: MachineType, name: string): Machine => ({ id: uid('ma'), ty
 
 /**
  * Liste und Eingabe der eigenen Geräte; `types` beschränkt auf die für die Seite relevanten Arten.
- * `extra` hängt je Maschine zusätzliche Bedienelemente an (z. B. die Verknüpfung zum Inventar auf „Meine Geräte“).
+ * `extra` hängt je Maschine zusätzliche Bedienelemente an (z. B. die Verknüpfung zum Inventar auf „Maschinen-Grenzwerte“).
  */
 export function MachineEditor({ types, templates = false, extra }: { types?: MachineType[]; templates?: boolean; extra?: (m: WorkshopMachine) => ReactNode }) {
   const all = useMachines();
@@ -70,7 +70,7 @@ export function MachinePark({ types, title = 'Meine Sägen' }: { types?: Machine
 
 /** Anzeige des Vorschlags in den Führungen. */
 export function ToolAdvice({ rec, count }: { rec: Recommendation; count: number }) {
-  if (count === 0) return <div className="tool-advice none" data-advice="leer"><strong>Gerätevorschlag:</strong> <span className="muted">Trage unter „Meine Geräte“ deine Maschinen ein, dann steht hier, womit sich dieser Schritt am besten ausführen lässt.</span></div>;
+  if (count === 0) return <div className="tool-advice none" data-advice="leer"><strong>Gerätevorschlag:</strong> <span className="muted">Trage unter „Maschinen-Grenzwerte“ deine Maschinen ein, dann steht hier, womit sich dieser Schritt am besten ausführen lässt.</span></div>;
   return (
     <div className={`tool-advice ${rec.best ? '' : 'none'}`} data-advice={rec.best?.machine.type ?? 'keins'}>
       {rec.best ? (
