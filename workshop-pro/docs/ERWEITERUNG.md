@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.164.0 (Bluetooth-Anschluss des Etikettendruckers). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.165.0 (Bluetooth-Drucker: längeres Warten und Diagnose). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1206,3 +1206,10 @@ Unter **Boden & Terrasse** gibt es den neuen Reiter **„Wand: Fliesen & Paneele
 - Verständliche Meldung statt des englischen Fehlertexts, mit den nächsten Schritten (Drucker an, gekoppelt, P-touch Editor schließen).
 - Betrifft das Windows-Programm: neue EXE nötig (das Update-Paket enthält nur die Web-Teile).
 - Nicht mit dem echten Drucker getestet. Tests: src/test/serial-auswahl.test.ts (Auflisten und Wählen, geänderte Kennung, spät gemeldeter Anschluss, kein fremder Anschluss, Automatik wie bisher, Meldung).
+
+## 0.165.0 – Bluetooth-Drucker: längeres Warten und Diagnose
+
+- Rückmeldung zu 0.164.0 (Foto): weiterhin „Windows hat den Anschluss nicht bereitgestellt“ beim Anschluss „PT-E560BT_8767 (94:DD:F8:A2:A4:CC)“ – das ist ein Bluetooth-Anschluss, den Chromium/Electron direkt über die Bluetooth-Schnittstelle von Windows anbietet (kein klassischer COM-Name). Ursache weiterhin nicht nachgewiesen. Aus dem Electron-Quelltext (v45.4.1, shell/browser/serial/serial_chooser_controller.cc) folgt: Die Auswahl gelingt nur, wenn der Anschluss in der Liste des jeweiligen Auswahlvorgangs steht; Bluetooth-Anschlüsse kommen dort ggf. erst über 'serial-port-added' nach.
+- Wartezeit auf den gewählten Anschluss von 6 auf 20 Sekunden erhöht (die Bluetooth-Suche von Windows kann so lange dauern); Hinweis im Assistenten.
+- Diagnose: Schlägt die Auswahl fehl, nennt die Meldung, welcher Anschluss gesucht wurde, welche Anschlüsse Windows meldete und was geschah (gewählt / nicht erschienen nach … s / abgebrochen). Läuft noch ein Windows-Programm vor 0.165.0 (nur Update-Paket eingespielt), sagt die Meldung das ausdrücklich.
+- Neue EXE nötig. Nicht mit dem echten Drucker getestet.

@@ -459,6 +459,7 @@ const btPreferred = () => { try { const j = JSON.parse(fs.readFileSync(btFile(),
 const serial = require('./serial-pick.cjs').createSerialPicker();
 ipcMain.handle('serial-ports', () => serial.ports());
 ipcMain.handle('serial-want', (_e, id) => serial.setWant(id));
+ipcMain.handle('serial-debug', () => serial.debug());
 let btMode = 'glm';
 const lineFile = () => path.join(app.getPath('userData'), 'linienlaser.json');
 const linePreferred = () => { try { const j = JSON.parse(fs.readFileSync(lineFile(), 'utf8')); return typeof j.id === 'string' ? j.id : ''; } catch { return ''; } };

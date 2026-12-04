@@ -75,7 +75,7 @@ export function PtouchSetup() {
   // Bluetooth: Status abfragen (ESC i S laut Brother-Rasterreferenz) – liest das eingelegte Band, druckt nichts
   const checkBt = async () => {
     if (!serial.trim()) return;
-    setBusy(true); setMsg({ kind: 'info', text: 'Frage den Drucker …' });
+    setBusy(true); setMsg({ kind: 'info', text: 'Frage den Drucker … Über Bluetooth kann das bis zu 20 Sekunden dauern.' });
     const r = await serialExchange(serial.trim(), 9600, ptStatusRequest(), 32, 3000).catch((e: unknown) => ({ state: 'nicht-verbunden' as const, error: e instanceof Error ? e.message : String(e), bytes: undefined }));
     const st = r.bytes ? parsePtStatus(r.bytes) : null;
     if (r.state === 'nicht-verbunden') setMsg({ kind: 'error', text: r.error ?? 'Keine Verbindung.' });

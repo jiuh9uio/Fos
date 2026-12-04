@@ -2,16 +2,25 @@
 import { serialApi } from '../ui/obdLink';
 import type { SerialExchange, SerialSend } from './queue';
 
-interface Desk { serialPorts?: () => Promise<{ id: string; name: string }[]>; serialWant?: (id: string) => Promise<boolean> }
+export interface SerialDebug { want: string; listed: string[]; result: string; waitedMs: number }
+interface Desk { serialPorts?: () => Promise<{ id: string; name: string }[]>; serialWant?: (id: string) => Promise<boolean>; serialDebug?: () => Promise<SerialDebug | null> }
 const desk = (): Desk | undefined => (window as unknown as { workshopDesktop?: Desk }).workshopDesktop;
 
-/** Fehlermeldung beim Öffnen verständlich machen („No port selected by the user“ heißt: Windows hat den Anschluss nicht bereitgestellt). */
-export function openError(e: unknown): string {
+/**
+ * Fehlermeldung beim Öffnen verständlich machen („No port selected by the user“ heißt: Windows hat den Anschluss nicht bereitgestellt).
+ * dbg: was das Windows-Programm bei der Auswahl gesehen hat; 'alt' = Windows-Programm ohne diese Auskunft (vor 0.165.0).
+ */
+export function openError(e: unknown, dbg?: SerialDebug | null | 'alt'): string {
   const m = e instanceof Error ? e.message : String(e);
-  if (/no port selected/i.test(m)) return 'Windows hat den Anschluss nicht bereitgestellt (nach 6 Sekunden Warten nicht gefunden). Drucker einschalten und Bluetooth am Drucker an? Gerät in Windows gekoppelt? P-touch Editor oder andere Programme schließen, die den Anschluss belegen könnten. Dann „Anschlüsse suchen“ und erneut prüfen.';
+  if (/no port selected/i.test(m)) {
+    if (dbg === 'alt') return 'Windows hat den Anschluss nicht bereitgestellt. Das Windows-Programm auf diesem Rechner ist noch älter als 0.165.0 – bitte die neue EXE starten (das Update-Paket allein ändert die Anschlusswahl nicht) und erneut prüfen.';
+    const seen = dbg ? ` Gesucht: „${dbg.want}“. Windows meldete: ${dbg.listed.length ? dbg.listed.map((n) => `„${n}“`).join(', ') : 'keinen Anschluss'}. Ergebnis: ${dbg.result}${dbg.waitedMs ? ` nach ${Math.round(dbg.waitedMs / 1000)} s` : ''}.` : '';
+    return `Windows hat den Anschluss nicht bereitgestellt.${seen} Drucker eingeschaltet und Bluetooth am Drucker an? In Windows gekoppelt? P-touch Editor oder andere Programme schließen, die den Anschluss belegen könnten. Dann „Anschlüsse suchen“ und erneut prüfen.`;
+  }
   if (/failed to open|access denied|in use|already open/i.test(m)) return `Anschluss belegt oder gesperrt – ein anderes Programm (z. B. P-touch Editor) schließen und erneut versuchen (${m}).`;
   return `Anschluss lässt sich nicht öffnen (${m}).`;
 }
+const debugOf = async (d: Desk | undefined): Promise<SerialDebug | null | 'alt' | undefined> => (!d?.serialWant ? undefined : d.serialDebug ? await d.serialDebug().catch(() => null) : 'alt');
 
 export const serialSend: SerialSend = async (portName, baud, data) => {
   const api = serialApi(), d = desk();
@@ -27,7 +36,7 @@ export const serialSend: SerialSend = async (portName, baud, data) => {
     }
     port = await api.requestPort();
     await port.open({ baudRate: baud });
-  } catch (e) { return { state: 'nicht-verbunden', error: openError(e) }; }
+  } catch (e) { return { state: 'nicht-verbunden', error: openError(e, await debugOf(d)) }; }
   const w = port.writable!.getWriter();
   try { await w.write(new TextEncoder().encode(data)); await w.close(); return { state: 'gesendet' }; }
   catch (e) { return { state: 'unklar', error: `Verbindung während des Sendens abgebrochen (${e instanceof Error ? e.message : e}).` }; }
@@ -52,7 +61,7 @@ export const serialExchange: SerialExchange = async (portName, baud, data, readL
     }
     port = await api.requestPort();
     await port.open({ baudRate: baud });
-  } catch (e) { return { state: 'nicht-verbunden', error: openError(e) }; }
+  } catch (e) { return { state: 'nicht-verbunden', error: openError(e, await debugOf(d)) }; }
   const w = port.writable!.getWriter();
   let written = false;
   try {
