@@ -48,6 +48,10 @@ describe('Schrauben-Vorauswahl', () => {
   });
   it('Oberfläche: Art antippen, Größe antippen – Etikett zeigt beides', () => {
     const v = render(<MemoryRouter initialEntries={['/drucken?vorlage=lib-schraube-e62x29']}><PrintPage /></MemoryRouter>);
+    expect(v.container.querySelector('[data-screw-type]')).toBeNull(); // Kopf/Norm erst nach der Art
+    fireEvent.click(v.container.querySelector('[data-screw-group="metrisch"]')!);
+    expect([...v.container.querySelectorAll('[data-screw-type]')].map((b) => b.getAttribute('data-screw-type'))).toEqual(['zylinder', 'sechskant', 'senkkopf']);
+    expect(v.container.querySelector('[data-screw-sizes]')).toBeNull();
     fireEvent.click(v.container.querySelector('[data-screw-type="zylinder"]')!);
     expect((v.container.querySelector('input[aria-label="Text"]') as HTMLInputElement).value).toBe('Zylinderkopfschraube');
     fireEvent.click(v.container.querySelector('[data-screw-size="6x20"]')!);
@@ -64,12 +68,33 @@ describe('Schrauben-Vorauswahl', () => {
   });
   it('Tabellen-Vorlage: mehrere Größen werden Zeilen', () => {
     const v = render(<MemoryRouter initialEntries={['/drucken?vorlage=lib-schrauben-tabelle-e100x50']}><PrintPage /></MemoryRouter>);
-    fireEvent.click(v.container.querySelector('[data-screw-type="spanplatte"]')!);
+    fireEvent.click(v.container.querySelector('[data-screw-group="holz"]')!);
+    expect(v.container.querySelector('[data-screw-type]')).toBeNull(); // nur eine Art – direkt weiter zum Kopf
+    // Holzschrauben haben andere Größen als Gewindeschrauben
+    expect(v.container.querySelector('[data-screw-sizes] th')!.textContent).toMatch(/^Ø /);
     fireEvent.click(v.container.querySelector('[data-screw-head="Senkkopf"]')!);
     fireEvent.click(v.container.querySelector('[data-screw-size="4x40"]')!);
     fireEvent.click(v.container.querySelector('[data-screw-size="5x60"]')!);
     expect(v.container.querySelector('[data-screw-chosen]')!.textContent).toBe('Gewählt: 4 × 40 · 5 × 60');
     const prev = v.container.querySelector('[data-label-preview]')!.innerHTML;
     expect(prev).toContain('4 × 40'); expect(prev).toContain('5 × 60'); expect(prev).toContain('Senkkopf');
+  });
+  it('Bibliothek: eine Karte „Schrauben, Muttern, Scheiben“, darin Art → Norm → Größe, Band danach wählbar', () => {
+    const v = render(<MemoryRouter initialEntries={['/drucken?reiter=bibliothek']}><PrintPage /></MemoryRouter>);
+    fireEvent.change(v.getByLabelText('Bibliothek durchsuchen'), { target: { value: 'Schrauben, Muttern' } });
+    const cards = v.container.querySelectorAll('[data-lib-grid] [data-lib-design="schraube"]');
+    expect(cards).toHaveLength(1);
+    expect([...cards[0].querySelectorAll('[data-lib-size]')].map((x) => x.textContent)).toContain('Band 18 mm');
+    fireEvent.click(cards[0].querySelector('[data-lib-edit]')!);
+    const ed = () => v.container.querySelector('[data-lib-editor]')!;
+    fireEvent.click(ed().querySelector('[data-screw-group="metrisch"]')!);
+    fireEvent.click(ed().querySelector('[data-screw-type="sechskant"]')!);
+    fireEvent.click(ed().querySelector('[data-screw-size="8x30"]')!);
+    expect((v.getByLabelText('Text') as HTMLInputElement).value).toBe('M8 × 30');
+    fireEvent.click(ed().querySelector('[data-lib-format="lib-schraube-band18"]')!);
+    expect(ed().getAttribute('data-lib')).toBe('lib-schraube-band18');
+    expect((v.getByLabelText('Text') as HTMLInputElement).value).toBe('M8 × 30');
+    expect(ed().querySelector('[data-screw-type="sechskant"]')!.getAttribute('aria-pressed')).toBe('true');
+    expect(ed().querySelector('[data-label-preview]')!.textContent).toContain('Sechskantschraube ISO 4017');
   });
 });

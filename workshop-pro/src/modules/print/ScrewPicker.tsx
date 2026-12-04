@@ -1,15 +1,16 @@
 import { useRef, useState } from 'react';
 import { designOf } from '../../print/library';
 import type { Data } from '../../print/model';
-import { SCREW_DESIGNS, SCREW_PRESETS, TABLE_ROWS, de, screwFields, sizeText, sizesOf, toggleSize, type Size } from '../../print/screwPresets';
+import { SCREW_DESIGNS, SCREW_GROUPS, SCREW_PRESETS, TABLE_ROWS, de, screwFields, sizeText, sizesOf, toggleSize, type Size } from '../../print/screwPresets';
 
-/** Für Schrauben-Etiketten: Art antippen, dann übliche Größen aus der Tabelle – füllt die Felder darunter. */
-export function ScrewPicker({ templateId, values, onFill }: { templateId: string; values: Data; onFill: (d: Data) => void }) {
+/** Für Schrauben-Etiketten: Art antippen, dann Kopf und Norm, dann übliche Größen aus der Tabelle – füllt die Felder darunter. */
+/** `inStep`: steht schon unter einer Überschrift „Welche Schraube?“ – dann ohne eigene Nummern */
+export function ScrewPicker({ templateId, values, onFill, inStep = false }: { templateId: string; values: Data; onFill: (d: Data) => void; inStep?: boolean }) {
   /** zuletzt von hier eingesetzte Werte – was jemand selbst eingetippt hat, wird nie überschrieben */
   const last = useRef<Data>({});
   const design = designOf(templateId)?.design.id ?? '';
   const mode = SCREW_DESIGNS[design];
-  const [pid, setPid] = useState(''), [sel, setSel] = useState<Size[]>([]), [head, setHead] = useState('');
+  const [gid, setGid] = useState(''), [pid, setPid] = useState(''), [sel, setSel] = useState<Size[]>([]), [head, setHead] = useState('');
   if (!mode) return null;
   const fill = (d: Data) => {
     const out: Data = {};
@@ -17,22 +18,31 @@ export function ScrewPicker({ templateId, values, onFill }: { templateId: string
     last.current = { ...last.current, ...out };
     onFill(out);
   };
+  const g = SCREW_GROUPS.find((x) => x.id === gid);
   const p = SCREW_PRESETS.find((x) => x.id === pid);
   const pick = (id: string) => { const np = SCREW_PRESETS.find((x) => x.id === id)!; setPid(id); setSel([]); setHead(''); fill(screwFields(design, np, [])); };
+  const pickGroup = (ng: (typeof SCREW_GROUPS)[number]) => { setGid(ng.id); if (ng.presets.length === 1) pick(ng.presets[0]); else { setPid(''); setSel([]); setHead(''); } };
   const tap = (s: Size) => { const n = toggleSize(mode, sel, s); setSel(n); fill(screwFields(design, p!, n, head)); };
   const on = (s: Size) => sel.some((x) => x.d === s.d && x.l === s.l);
   const sizes = p ? sizesOf(p) : undefined;
-  const ask = mode === 'eine' ? 'Größe antippen' : mode === 'laengen' ? 'Durchmesser-Zeile wählen und alle Längen antippen, die im Fach liegen' : `Bis zu ${TABLE_ROWS} Größen antippen – jede wird eine Tabellenzeile`;
+  const ask = mode === 'eine' ? 'Welche Größe?' : mode === 'laengen' ? 'Welcher Durchmesser, welche Längen? (alle antippen, die im Fach liegen)' : `Welche Größen? (bis zu ${TABLE_ROWS}, jede wird eine Tabellenzeile)`;
+  const multi = !!g && g.presets.length > 1;
+  let n = 1;
+  const h = (t: string) => <h3 className="sub-h">{inStep ? t : `${n++}. ${t}`}</h3>;
   return (
     <div className="screw-pick" data-screw-picker>
-      <h3 className="sub-h">1. Welche Schraube?</h3>
-      <div className="choice-row compact">{SCREW_PRESETS.map((x) => <button key={x.id} type="button" className={`choice-btn${x.id === pid ? ' on' : ''}`} aria-pressed={x.id === pid} data-screw-type={x.id} onClick={() => pick(x.id)}>{x.name}</button>)}</div>
+      {!inStep && h('Was für eine Schraube?')}
+      <div className="choice-row compact">{SCREW_GROUPS.map((x) => <button key={x.id} type="button" className={`choice-btn${x.id === gid ? ' on' : ''}`} aria-pressed={x.id === gid} data-screw-group={x.id} onClick={() => pickGroup(x)}><strong>{x.name}</strong><span className="small muted">{x.sub}</span></button>)}</div>
+      {multi && <>
+        {h('Welcher Kopf, welche Norm?')}
+        <div className="choice-row compact">{g!.presets.map((id) => { const x = SCREW_PRESETS.find((y) => y.id === id)!; return <button key={id} type="button" className={`choice-btn${id === pid ? ' on' : ''}`} aria-pressed={id === pid} data-screw-type={id} onClick={() => pick(id)}><strong>{x.head}</strong><span className="small muted">{x.norm}</span></button>; })}</div>
+      </>}
       {p?.heads && <>
-        <h3 className="sub-h">Welcher Kopf?</h3>
+        {h('Welcher Kopf?')}
         <div className="choice-row compact">{p.heads.map((h) => <button key={h} type="button" className={`choice-btn${h === head ? ' on' : ''}`} aria-pressed={h === head} data-screw-head={h} onClick={() => { const nh = h === head ? '' : h; setHead(nh); fill(screwFields(design, p, sel, nh)); }}>{h}</button>)}</div>
       </>}
       {p && sizes && <>
-        <h3 className="sub-h">2. {ask}</h3>
+        {h(ask)}
         <div className="screw-table-wrap">
           <table className="screw-table" data-screw-sizes>
             <tbody>{sizes.d.map((d) => (

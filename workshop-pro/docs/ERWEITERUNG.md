@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.157.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.158.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1143,3 +1143,10 @@ Unter **Boden & Terrasse** gibt es den neuen Reiter **„Wand: Fliesen & Paneele
 - Beispieldaten: Seriennummer ohne doppeltes „SN“.
 - Kategorie „Maschine“ gibt es nur noch bei „Werkzeuge & Maschinen“. Vorhandene Anlagen mit Kategorie Maschine werden beim Laden dorthin verschoben; die Kennung (z. B. A-0003) bleibt, gedruckte Etiketten stimmen weiter.
 - Tests: src/test/maschine-zusammengelegt.test.ts, src/print/fieldNames.test.ts; Editor-Tests (druck-editor, druck-oberflaeche) unverändert grün. Bedienung am Tablet und Ausdruck nicht am Gerät getestet.
+
+## 0.158.0 – Bibliothek je Vorlage, Schrauben Schritt für Schritt, Hinweise schließbar
+
+- Der Hinweis „Noch kein Drucker eingerichtet“ (Bibliothek und Etikett drucken) hat einen Schließen-Knopf; das bleibt auf dem Gerät gemerkt (localStorage `wp.hint.keinDrucker`). Beim Etikettdruck bleibt danach eine kleine Zeile „Kein Drucker eingerichtet · Drucker einrichten“. Auch „Drucker nicht erreichbar“, Druckfehler und Auftragsstatus lassen sich wegklicken (nur bis zum nächsten Wechsel bzw. Auftrag).
+- Bibliothek: eine Karte je Vorlage statt je Band-/Etikettengröße (60 statt 265 Karten). Auf der Karte stehen die verfügbaren Größen mit Punkt (grün/gelb/grau, Grund beim Darüberfahren); gewählt wird die Größe beim Beschriften unter „Wie groß? Band oder Etikett“. Eingetragenes bleibt beim Wechsel der Größe erhalten.
+- Schrauben-Vorlagen (Schrauben/Muttern/Scheiben, Sortimentskasten, Sortimentsfach-Tabelle, Schrauben-Tabelle): Auswahl jetzt direkt in der Bibliothek und beim Etikettdruck, in Schritten: Art (Holz-/Spanplattenschraube, Gewindeschraube metrisch, Gewindestange, Mutter, Unterlegscheibe) → bei Gewindeschrauben Kopf und Norm (Zylinderkopf ISO 4762, Sechskant ISO 4017, Senkkopf ISO 10642), bei Spanplattenschrauben die Kopfform → Größe. Holzschrauben zeigen Ø-Reihen in mm, Gewindeschrauben M-Reihen. Werte unverändert aus dem Schrauben-Nachschlagewerk (Längen metrisch: Richtwert).
+- Tests: src/test/hinweis-schliessen.test.tsx; erweitert in schrauben-vorauswahl und bibliothek-drucker.

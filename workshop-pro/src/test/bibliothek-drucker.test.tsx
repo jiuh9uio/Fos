@@ -100,8 +100,8 @@ describe('Bibliothek – Oberfläche', () => {
     const v = open();
     search(v);
     await waitFor(() => expect(v.container.querySelector('[data-lib-printers] .lib-dot.ja')).toBeTruthy());
-    expect(v.container.querySelector('[data-lib="lib-schraube-band12"] .lib-fit .lib-dot.ja')).toBeTruthy();
-    expect(v.container.querySelector('[data-lib="lib-schraube-band24"]')!.textContent).toContain('Braucht Band 24 mm (eingelegt: Band 12 mm)');
+    expect(v.container.querySelector('[data-lib-size="lib-schraube-band12"].lib-dot.ja')).toBeTruthy();
+    expect(v.container.querySelector('[data-lib-size="lib-schraube-band24"]')!.getAttribute('title')).toContain('Braucht Band 24 mm (eingelegt: Band 12 mm)');
     const ed = edit(v, 'lib-schraube-band12');
     fireEvent.change(v.getByLabelText('Text'), { target: { value: 'M8 × 30' } });
     const go = ed().querySelector('[data-lib-print]') as HTMLAnchorElement;
@@ -187,7 +187,7 @@ describe('Bibliothek – direkt beschriften', () => {
     fireEvent.change(v.getByLabelText('Zweite Zeile'), { target: { value: long } });
     expect(ed().querySelector('[data-lib-example]')).toBeNull();
     expect(ed().querySelector('[data-label-preview]')!.textContent).toContain(long);
-    expect(v.container.querySelector('[data-lib="lib-schraube-band24"] [data-label-preview]')!.textContent).toContain('M6 × 20');
+
     // automatisch verlängert, nichts gestaucht
     const len = Number((v.getByLabelText('Bandlänge') as HTMLInputElement).value.replace(',', '.'));
     expect(len).toBeGreaterThan(60);

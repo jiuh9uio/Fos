@@ -24,6 +24,17 @@ export const SCREW_PRESETS: ScrewPreset[] = [
   { id: 'scheibe', name: 'Unterlegscheibe', head: 'Scheibe', norm: 'ISO 7089', kind: 'scheibe' },
 ];
 
+/** Erst die Art wählen, dann (wo es mehrere gibt) Kopf und Norm – Holzschrauben und Gewindeschrauben haben andere Größen und Normen */
+export interface ScrewGroup { id: string; name: string; sub: string; presets: string[] }
+export const SCREW_GROUPS: ScrewGroup[] = [
+  { id: 'holz', name: 'Holz- / Spanplattenschraube', sub: 'Ø in mm, z. B. 4 × 40', presets: ['spanplatte'] },
+  { id: 'metrisch', name: 'Gewindeschraube (metrisch)', sub: 'M…, z. B. M6 × 20', presets: ['zylinder', 'sechskant', 'senkkopf'] },
+  { id: 'stange', name: 'Gewindestange', sub: 'M…, 1 – 3 m', presets: ['gewindestange'] },
+  { id: 'mutter', name: 'Mutter', sub: 'Sechskant, M…', presets: ['mutter'] },
+  { id: 'scheibe', name: 'Unterlegscheibe', sub: 'für M…', presets: ['scheibe'] },
+];
+export const groupOf = (presetId: string) => SCREW_GROUPS.find((g) => g.presets.includes(presetId));
+
 /** gängige metrische Durchmesser aus der Maßtabelle (bis M16) */
 const METRIC_D = METRIC_ROWS.map((r) => r.d).filter((d) => d <= 16);
 /** Richtwert: übliche Handelslängen metrischer Schrauben in mm */

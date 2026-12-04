@@ -2278,3 +2278,11 @@ button.led-choice:hover { border-color: var(--accent); }
   .led-start-choices { grid-template-columns: 1fr; }
 }
 .led-note { margin: -0.2rem 0 0; }
+.notice.closable { align-items: flex-start; }
+.notice.closable > div { flex: 1; }
+.notice-close { flex: none; margin: -0.3rem -0.4rem -0.3rem 0; width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 8px; background: none; color: var(--muted); cursor: pointer; }
+.notice-close:hover { background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); }
+.notice-close svg { margin: 0; color: inherit; }
+.screw-pick .choice-btn { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 0.1rem; text-align: left; }
+.screw-pick .choice-btn .small { font-weight: 400; }
+.lib-sizes { display: flex; flex-wrap: wrap; gap: 0.25rem 0.6rem; margin: 0.2rem 0 0.4rem; font-size: 0.8rem; }

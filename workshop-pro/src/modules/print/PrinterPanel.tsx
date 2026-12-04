@@ -7,7 +7,7 @@ import type { LabelDoc } from '../../print/model';
 import { adapterOf, printerFor, usePrinters, type PrinterProfile } from '../../print/printers';
 import { enqueue, printApi, STATUS_LABEL, useJobs } from '../../print/queue';
 import { validateJob } from '../../print/validate';
-import { Field, Notice, NumInput } from '../../ui/components';
+import { Field, Notice, NumInput, useHiddenHint } from '../../ui/components';
 
 /**
  * Drucker wählen, Druck prüfen, drucken, Ergebnis zeigen – gemeinsam für den Schnelldruck und das Geräte-Etikett.
@@ -19,7 +19,8 @@ export function PrinterPanel({ docs, title, waitText, blockText, initialPrinter,
 }) {
   const db = usePrinters(), jobs = useJobs();
   const [printerId, setPrinterId] = useState(initialPrinter ?? ''), [lastJob, setLastJob] = useState(''), [copies, setCopies] = useState(1);
-  const [online, setOnline] = useState<Online>('unbekannt'), [err, setErr] = useState('');
+  const [online, setOnline] = useState<Online>('unbekannt'), [err, setErr] = useState(''), [offClosed, setOffClosed] = useState(''), [jobClosed, setJobClosed] = useState('');
+  const [noPrinterHidden, hideNoPrinter] = useHiddenHint('keinDrucker');
   const printer: PrinterProfile | null = db.profiles.find((p) => p.id === printerId) ?? printerFor('etikett', db);
   // Erreichbarkeit des gewählten Druckers prüfen (ohne zu drucken)
   useEffect(() => {
@@ -44,12 +45,12 @@ export function PrinterPanel({ docs, title, waitText, blockText, initialPrinter,
     if (bad.length) { setErr(bad.map((b) => b.text).join(' ')); return; }
     setLastJob(enqueue({ title: `${title}${final.length > 1 ? ` (${final.length})` : ''}`, profile: printer, docs: final, copies }));
   };
-  if (db.profiles.length === 0) return <Notice kind="warn">Noch kein Drucker eingerichtet. <Link to="/drucken?reiter=drucker">Drucker einrichten</Link></Notice>;
+  if (db.profiles.length === 0) return noPrinterHidden ? <p className="small muted" data-no-printer>Kein Drucker eingerichtet · <Link to="/drucken?reiter=drucker">Drucker einrichten</Link></p> : <Notice kind="warn" onClose={hideNoPrinter}>Noch kein Drucker eingerichtet. <Link to="/drucken?reiter=drucker">Drucker einrichten</Link></Notice>;
   return (
     <>
       <Field label="Drucker"><select aria-label="Drucker" value={printer?.id ?? ''} onChange={(e) => setPrinterId(e.target.value)}>{db.profiles.map((p) => <option key={p.id} value={p.id}>{p.name} – {adapterOf(p.adapter).label}</option>)}</select></Field>
       <div className="print-check" data-print-check {...(fit && fit.fit !== 'passt' ? { 'data-print-fit': fit.fit } : {})}>
-        {online === 'nein' && <Notice kind="error">{printer?.name} ist nicht erreichbar – einschalten, verbinden und erneut wählen.</Notice>}
+        {online === 'nein' && offClosed !== printer?.id && <Notice kind="error" onClose={() => setOffClosed(printer?.id ?? '')}>{printer?.name} ist nicht erreichbar – einschalten, verbinden und erneut wählen.</Notice>}
         {issues.map((i) => <Notice key={i.text} kind={i.level === 'fehler' ? 'error' : i.level === 'warnung' ? 'warn' : 'info'}>{i.text}</Notice>)}
         {extraCheck}
         {!waitText && docs.length > 0 && issues.length === 0 && online !== 'nein' && <Notice kind="ok">Geprüft: passt zu Drucker und Material, alles im Druckbereich.</Notice>}
@@ -57,8 +58,8 @@ export function PrinterPanel({ docs, title, waitText, blockText, initialPrinter,
       <Field label="Kopien je Etikett"><NumInput ariaLabel="Kopien je Etikett" value={copies} onChange={(v) => setCopies(Math.max(1, Math.min(999, Math.round(v) || 1)))} /></Field>
       <button type="button" className="btn primary print-go" data-print-go disabled={!printer || docs.length === 0 || !!waitText || !!blockText || blocked} title={waitText ?? blockText ?? (blocked ? 'Erst die rot markierten Punkte beheben' : undefined)} onClick={print}><Printer size={22} /> {goLabel ?? (docs.length > 1 ? `${docs.length} Etiketten drucken` : 'Etikett drucken')}</button>
       {(waitText || blockText) && <p className="small muted" data-print-wait>{waitText ?? blockText}</p>}
-      {err && <Notice kind="error">{err}</Notice>}
-      {job && <div data-print-status={job.status}><Notice kind={job.status === 'bestaetigt' || job.status === 'uebergeben' || job.status === 'gespeichert' ? 'ok' : job.status === 'wartend' || job.status === 'laeuft' ? 'info' : 'warn'}><strong>{STATUS_LABEL[job.status]}.</strong> {job.message}{job.notes.map((n) => <div key={n} className="small">{n}</div>)}</Notice></div>}
+      {err && <Notice kind="error" onClose={() => setErr('')}>{err}</Notice>}
+      {job && jobClosed !== `${job.id}:${job.status}` && <div data-print-status={job.status}><Notice onClose={() => setJobClosed(`${job.id}:${job.status}`)} kind={job.status === 'bestaetigt' || job.status === 'uebergeben' || job.status === 'gespeichert' ? 'ok' : job.status === 'wartend' || job.status === 'laeuft' ? 'info' : 'warn'}><strong>{STATUS_LABEL[job.status]}.</strong> {job.message}{job.notes.map((n) => <div key={n} className="small">{n}</div>)}</Notice></div>}
     </>
   );
 }

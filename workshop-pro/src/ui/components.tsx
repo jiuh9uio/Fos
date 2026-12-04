@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { PrintDialog, pageApi } from './PrintDialog';
-import { AlertTriangle, Check, ChevronDown, History, Info, Printer, Save, Star } from 'lucide-react';
+import { AlertTriangle, Check, ChevronDown, History, Info, Printer, Save, Star, X } from 'lucide-react';
 import type { ValueKind } from '../core/calcdef';
 import { fmt, parseNum, round } from '../core/num';
 import { fmtArea, fmtLength, fmtVolume, fromMm, toMm, type LengthUnit } from '../core/units';
@@ -202,12 +202,14 @@ export function SelectField<T extends string | number>({ label, value, onChange,
   );
 }
 
-export function Notice({ kind = 'info', children }: { kind?: 'info' | 'warn' | 'error' | 'ok'; children: ReactNode }) {
+/** Hinweis; mit `onClose` erscheint rechts ein Schließen-Knopf. */
+export function Notice({ kind = 'info', children, onClose }: { kind?: 'info' | 'warn' | 'error' | 'ok'; children: ReactNode; onClose?: () => void }) {
   const Icon = kind === 'info' ? Info : kind === 'ok' ? Check : AlertTriangle;
   return (
-    <div className={`notice ${kind}`} role={kind === 'error' ? 'alert' : undefined}>
+    <div className={`notice ${kind}${onClose ? ' closable' : ''}`} role={kind === 'error' ? 'alert' : undefined}>
       <Icon size={18} aria-hidden />
       <div>{children}</div>
+      {onClose && <button type="button" className="notice-close" aria-label="Hinweis schließen" title="Schließen" data-notice-close onClick={onClose}><X size={16} /></button>}
     </div>
   );
 }
@@ -339,4 +341,11 @@ export function Tabs<T extends string>({ value, onChange, tabs }: { value: T; on
       ))}
     </div>
   );
+}
+
+/** Ob ein schließbarer Hinweis weggeklickt wurde – bleibt auf diesem Gerät gemerkt. */
+export function useHiddenHint(key: string): [boolean, () => void] {
+  const k = `wp.hint.${key}`;
+  const [hidden, setHidden] = useState(() => { try { return localStorage.getItem(k) === '1'; } catch { return false; } });
+  return [hidden, () => { setHidden(true); try { localStorage.setItem(k, '1'); } catch { /* ohne Speicher nur für diese Sitzung */ } }];
 }
