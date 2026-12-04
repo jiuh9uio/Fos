@@ -62,7 +62,8 @@ describe('Schraubenkatalog', () => {
     expect(v.container.querySelector('[data-screw-note]')!.textContent).toContain('Richtwert');
     // andere Schraube wählen: Muttern
     fireEvent.click(v.container.querySelector('[data-screw-change]')!);
-    fireEvent.click(v.container.querySelector('[data-screw-group="muttern"]')!);
+    fireEvent.click(v.container.querySelector('[data-screw-area="Muttern & Scheiben"]')!);
+    fireEvent.click(document.body.querySelector('[data-screw-dialog] [data-screw-group="muttern"]')!);
     fireEvent.click(v.container.querySelector('[data-screw-type="mutter-flansch"]')!);
     fireEvent.click(v.container.querySelector('[data-screw-size="10"]')!);
     expect(val('Text')).toBe('M10');
@@ -108,7 +109,8 @@ describe('Schraubenkatalog', () => {
   });
   it('Konfigurator: erledigte Schritte klappen zu, oben steht die ganze Auswahl', () => {
     const v = render(<MemoryRouter initialEntries={['/drucken?vorlage=lib-schraube-qr-e62x29']}><PrintPage /></MemoryRouter>);
-    fireEvent.click(v.container.querySelector('[data-screw-group="spanplatte"]')!);
+    fireEvent.click(v.container.querySelector('[data-screw-area="Holz"]')!);
+    fireEvent.click(document.body.querySelector('[data-screw-dialog] [data-screw-group="spanplatte"]')!);
     fireEvent.click(v.container.querySelector('[data-screw-head="Senkkopf"]')!);
     expect(v.container.querySelector('[data-screw-head]')).toBeNull();
     expect(v.container.querySelector('[data-screw-step="kopf"]')!.textContent).toContain('Senkkopf');

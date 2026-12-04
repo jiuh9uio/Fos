@@ -52,7 +52,8 @@ describe('Schrauben-Vorauswahl', () => {
   it('Oberfläche: Art antippen, Größe antippen – Etikett zeigt beides', () => {
     const v = render(<MemoryRouter initialEntries={['/drucken?vorlage=lib-schraube-e62x29']}><PrintPage /></MemoryRouter>);
     expect(v.container.querySelector('[data-screw-type]')).toBeNull(); // Kopf/Norm erst nach der Art
-    fireEvent.click(v.container.querySelector('[data-screw-group="maschine"]')!);
+    fireEvent.click(v.container.querySelector('[data-screw-area="Metall & Maschinenbau"]')!);
+    fireEvent.click(document.body.querySelector('[data-screw-dialog] [data-screw-group="maschine"]')!);
     expect([...v.container.querySelectorAll('[data-screw-type]')].map((b) => b.getAttribute('data-screw-type')).slice(0, 3)).toEqual(['zylinder', 'zylinder-niedrig', 'sechskant']);
     expect(v.container.querySelector('[data-screw-sizes]')).toBeNull();
     fireEvent.click(v.container.querySelector('[data-screw-type="zylinder"]')!);
@@ -71,7 +72,8 @@ describe('Schrauben-Vorauswahl', () => {
   });
   it('Tabellen-Vorlage: mehrere Größen werden Zeilen', () => {
     const v = render(<MemoryRouter initialEntries={['/drucken?vorlage=lib-schrauben-tabelle-e100x50']}><PrintPage /></MemoryRouter>);
-    fireEvent.click(v.container.querySelector('[data-screw-group="spanplatte"]')!);
+    fireEvent.click(v.container.querySelector('[data-screw-area="Holz"]')!);
+    fireEvent.click(document.body.querySelector('[data-screw-dialog] [data-screw-group="spanplatte"]')!);
     expect(v.container.querySelector('[data-screw-type]')).toBeNull(); // nur eine Art – direkt weiter zum Kopf
     // Holzschrauben haben andere Größen als Gewindeschrauben
     expect(v.container.querySelector('[data-screw-sizes] th')!.textContent).toMatch(/^Ø /);
@@ -90,7 +92,8 @@ describe('Schrauben-Vorauswahl', () => {
     expect([...cards[0].querySelectorAll('[data-lib-size]')].map((x) => x.textContent)).toContain('Band 18 mm');
     fireEvent.click(cards[0].querySelector('[data-lib-edit]')!);
     const ed = () => v.container.querySelector('[data-lib-editor]')!;
-    fireEvent.click(ed().querySelector('[data-screw-group="maschine"]')!);
+    fireEvent.click(ed().querySelector('[data-screw-area="Metall & Maschinenbau"]')!);
+    fireEvent.click(document.body.querySelector('[data-screw-dialog] [data-screw-group="maschine"]')!);
     fireEvent.click(ed().querySelector('[data-screw-type="sechskant"]')!);
     fireEvent.click(ed().querySelector('[data-screw-size="8x30"]')!);
     expect((v.getByLabelText('Text') as HTMLInputElement).value).toBe('M8 × 30');

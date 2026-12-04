@@ -2302,3 +2302,32 @@ button.led-choice:hover { border-color: var(--accent); }
 .screw-step.done .btn { margin-left: auto; }
 .screw-facts { margin: 0.5rem 0; padding: 0.55rem 0.75rem; border-left: 3px solid var(--accent); background: var(--surface-2); border-radius: 0 10px 10px 0; }
 .screw-facts p { margin: 0.15rem 0; }
+
+/* Schemaskizzen Schrauben, Dübel, Muttern */
+.ssk { display: inline-flex; align-items: flex-end; gap: 0.35rem; color: var(--text); flex-wrap: wrap; }
+.ssk-side { width: 46px; height: 90px; flex: none; }
+.ssk-top { width: 40px; height: 40px; flex: none; }
+.ssk-small .ssk-side { width: 30px; height: 58px; }
+.ssk-cap { flex-basis: 100%; font-size: 0.72rem; color: var(--muted); }
+.ssk svg * { stroke-linejoin: round; }
+.ssk .ssk-m { fill: color-mix(in srgb, var(--text) 14%, var(--surface)); stroke: var(--text); stroke-width: 0.9; }
+.ssk .ssk-p { fill: color-mix(in srgb, #d9c27a 45%, var(--surface)); stroke: var(--text); stroke-width: 0.9; }
+.ssk .ssk-r { fill: color-mix(in srgb, var(--text) 70%, var(--surface)); stroke: var(--text); stroke-width: 0.7; }
+.ssk .ssk-h { fill: var(--surface); stroke: var(--text); stroke-width: 0.7; }
+.ssk .ssk-k { fill: color-mix(in srgb, var(--text) 75%, var(--surface)); stroke: none; }
+.ssk .ssk-l { stroke: var(--text); stroke-width: 0.6; fill: none; opacity: 0.7; }
+.ssk .ssk-d { stroke: var(--text); stroke-width: 0.7; stroke-dasharray: 2 1.6; fill: none; opacity: 0.75; }
+.ssk .ssk-o { fill: none; stroke: var(--text); stroke-width: 10; stroke-linecap: round; }
+.ssk .ssk-i { fill: none; stroke: color-mix(in srgb, var(--text) 14%, var(--surface)); stroke-width: 8.2; stroke-linecap: round; }
+.screw-areas { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0.45rem; }
+.screw-area-btn, .screw-fam-btn { display: flex; align-items: center; gap: 0.6rem; text-align: left; min-height: 64px; }
+.screw-area-btn .ssk-side, .screw-fam-btn .ssk-side { width: 36px; height: 70px; }
+.screw-area-btn small, .screw-fam-btn small { display: block; font-weight: 400; color: var(--muted); font-size: 0.78rem; }
+.screw-dialog { width: min(760px, 100%); max-height: 84vh; }
+.screw-dialog-body { overflow: auto; padding: 0.4rem 1rem 1rem; }
+.screw-fams { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0.45rem; }
+.screw-type-btn { display: flex; align-items: center; gap: 0.55rem; text-align: left; }
+.screw-type-btn > span:last-child { display: flex; flex-direction: column; }
+.screw-facts-row { display: flex; gap: 0.9rem; align-items: flex-start; }
+.screw-facts-row > div { flex: 1; min-width: 0; }
+.screw-fam-btn > span, .screw-area-btn > span { min-width: 0; overflow-wrap: anywhere; hyphens: auto; }

@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.160.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.161.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1168,3 +1168,10 @@ Unter **Boden & Terrasse** gibt es den neuen Reiter **„Wand: Fliesen & Paneele
 - Dübel & Anker als eigener Bereich (Spreiz-, Universal-, Nagel-, Rahmen-, Porenbeton-, Gipskarton-, Hohlraum-, Kippdübel, Bolzen- und Einschlaganker) in der Vorlage „Dübel und Anker“ (Überschrift „Welcher Dübel?“). Kunststoffdübel: Bohrer-Ø = Dübel-Ø, Bohrtiefe ca. Dübellänge + 10 mm (Richtwert, nur im Hinweis), passende Schrauben-Ø aus der Dübel-Tabelle; Anker: Bohrtiefe laut Zulassung. Keine Tragfähigkeitsangaben.
 - Bit- und Schlüsselgrößen wählt man selbst (herstellerabhängig), außer wo die Maßtabelle die Schlüsselweite liefert.
 - Tests: src/test/schrauben-katalog.test.tsx erweitert (Trockenbau, Vorbohrtexte, QR-Inhalt, Dübel-Felder und -Oberfläche, Zusammenklappen der Schritte).
+
+## 0.161.0 – Schrauben-Oberkategorien als Fenster, Skizzen zu jeder Art
+
+- Schritt „Was für eine Schraube?“ zeigt nur noch die Oberkategorien (Holz, Metall & Maschinenbau, Trockenbau/Blech/Dach, Beton & Mauerwerk, Möbel, Fahrzeug, Elektro/Sanitär/Heizung, Sicherheit, Muttern & Scheiben) als Kacheln mit Bild. Antippen öffnet ein Fenster nur mit den Schraubenarten dieser Kategorie; Wahl schließt es (auch Esc, ✕ oder daneben tippen). Die Suche bleibt darüber. Dübel: nur eine Kategorie, daher ohne Fenster.
+- Schemaskizzen für alle Unterarten (Schrauben, Dübel, Anker, Muttern, Scheiben): Seitenansicht mit Kopfform, Schaft, Voll-/Teilgewinde und Spitze (spitz, Bohrspitze, Kegel, Zapfen, Ringschneide), dazu der Antrieb von oben (Torx, TR, PH, PZ, Schlitz, Innensechskant, Sechskant, Zweiloch, Einweg). Der gewählte Kopf ändert die Skizze. Beschriftet „Schemaskizze, nicht maßstäblich“ – keine Maße aus der Zeichnung ablesen.
+- Zuordnung getrennt und getestet: src/print/screwSketch.ts (Kopfform aus dem Kopfnamen, Schaft/Spitze je Art), Zeichnung src/ui/ScrewSketch.tsx.
+- Tests: src/test/schrauben-skizzen.test.tsx (jede Unterart hat eine Skizze ohne Rechenfehler, jeder wählbare Kopf eine Kopfform, Antriebe von oben, Fenster öffnet nur die Arten der Kategorie und schließt bei Wahl/Esc).
