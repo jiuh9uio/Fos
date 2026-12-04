@@ -2294,3 +2294,11 @@ button.led-choice:hover { border-color: var(--accent); }
 .screw-chosen-family { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0.2rem 0 0.4rem; padding: 0.5rem 0.7rem; background: var(--accent-bg); border-radius: 10px; }
 .screw-chosen-family .btn { margin-left: auto; }
 .screw-bits { margin: 0.3rem 0; }
+.screw-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; margin: 0 0 0.7rem; padding: 0.55rem 0.75rem; border-radius: 10px; background: var(--accent-bg); color: var(--accent); font-weight: 600; }
+.screw-summary span + span::before { content: '›'; margin-right: 0.3rem; opacity: 0.6; }
+.screw-step { margin-bottom: 0.5rem; }
+.screw-step.done { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.35rem 0.6rem; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+.screw-step.done .screw-step-t { color: var(--muted); font-size: 0.85rem; min-width: 9rem; }
+.screw-step.done .btn { margin-left: auto; }
+.screw-facts { margin: 0.5rem 0; padding: 0.55rem 0.75rem; border-left: 3px solid var(--accent); background: var(--surface-2); border-radius: 0 10px 10px 0; }
+.screw-facts p { margin: 0.15rem 0; }

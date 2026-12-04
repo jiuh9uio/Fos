@@ -5,6 +5,8 @@
  * sonst wird Bit bzw. Schlüsselweite von Hand gewählt. Vorbohr-Ø wird nie vorgegeben.
  */
 import { CATALOG_TYPES, DRIVES, FAMILIES, type CatalogType, type DriveId, type Family, type SizeUnit } from '../data/screwCatalog';
+import { PLUG_SCREW } from '../data/anchorData';
+import { COARSE_THREADS } from '../data/threadData';
 import { METRIC_ROWS } from '../data/screwData';
 import type { Data } from './model';
 
@@ -24,10 +26,11 @@ export const groupOf = (presetId: string): Family | undefined => FAMILIES.find((
 export interface Size { d: number; l?: number; /** benanntes Gewinde, z. B. „M14 × 1,5“ */ t?: string }
 /** Zeilen der Größentabelle: je Durchmesser bzw. Gewinde die wählbaren Größen */
 export function rowsOf(p: ScrewPreset): { label: string; sizes: Size[] }[] {
-  const { d = [], l = [], t } = p.sizes;
+  const { d = [], l = [], t, pairs } = p.sizes;
   const one = (base: Size) => (l.length ? l.map((x) => ({ ...base, l: x })) : [base]);
   if (t) return t.map((name, i) => ({ label: name, sizes: one({ d: i, t: name }) }));
-  return d.map((x) => ({ label: p.kind === 'holz' || p.kind === 'schulter' ? `Ø ${de(x)}` : p.kind === 'blech' ? `ST ${de(x)}` : `M${de(x)}`, sizes: one({ d: x }) }));
+  if (pairs) return [...new Set(pairs.map(([x]) => x))].map((x) => ({ label: `Ø ${de(x)}`, sizes: pairs.filter(([y]) => y === x).map(([, y]) => ({ d: x, l: y })) }));
+  return d.map((x) => ({ label: p.kind === 'holz' || p.kind === 'schulter' || p.kind === 'duebel' ? `Ø ${de(x)}` : p.kind === 'blech' ? `ST ${de(x)}` : `M${de(x)}`, sizes: one({ d: x }) }));
 }
 /** Größenreihen (für Tests und Übersicht) */
 export function sizesOf(p: ScrewPreset): { d: number[]; l: number[] } { return { d: p.sizes.d ?? [], l: p.sizes.l ?? [] }; }
@@ -36,7 +39,7 @@ export const sizeText = (p: ScrewPreset, s: Size): string => {
   const L = s.l !== undefined ? ` × ${de(s.l)}` : '';
   if (s.t) return `${s.t}${L}`;
   switch (p.kind) {
-    case 'holz': return s.l ? `${de(s.d)} × ${de(s.l)}` : `${de(s.d)} mm`;
+    case 'holz': case 'duebel': return s.l ? `${de(s.d)} × ${de(s.l)}` : `${de(s.d)} mm`;
     case 'schulter': return `Ø ${de(s.d)}${L}`;
     case 'blech': return `ST ${de(s.d)}${L}`;
     case 'stange': return s.l ? `M${de(s.d)} · ${s.l / 1000} m` : `M${de(s.d)}`;
@@ -46,13 +49,15 @@ export const sizeText = (p: ScrewPreset, s: Size): string => {
   }
 };
 /** Durchmesser allein (für Sortimentskästen) */
-const diaText = (p: ScrewPreset, s: Size) => (s.t ? s.t : p.kind === 'holz' || p.kind === 'schulter' ? `${de(s.d)} mm` : p.kind === 'blech' ? `ST ${de(s.d)}` : `M${de(s.d)}`);
+const diaText = (p: ScrewPreset, s: Size) => (s.t ? s.t : p.kind === 'holz' || p.kind === 'schulter' || p.kind === 'duebel' ? `${de(s.d)} mm` : p.kind === 'blech' ? `ST ${de(s.d)}` : `M${de(s.d)}`);
 const title = (p: ScrewPreset) => [p.name, p.heads && p.head ? p.head : '', p.norm ?? ''].filter(Boolean).join(' ');
 const sameSize = (a: Size, b: Size) => a.d === b.d && a.l === b.l && a.t === b.t;
 
 /** Wie viele Größen eine Vorlage aufnimmt: eine, mehrere Längen eines Durchmessers oder eine Tabelle */
 export type PickMode = 'eine' | 'laengen' | 'tabelle';
-export const SCREW_DESIGNS: Record<string, PickMode> = { schraube: 'eine', 'sortiment-tabelle': 'eine', sortiment: 'laengen', 'schrauben-tabelle': 'tabelle' };
+export const SCREW_DESIGNS: Record<string, PickMode> = { schraube: 'eine', 'schraube-qr': 'eine', duebel: 'eine', 'sortiment-tabelle': 'eine', sortiment: 'laengen', 'schrauben-tabelle': 'tabelle' };
+/** Vorlagen, die mit Dübeln statt Schrauben beginnen */
+export const ANCHOR_DESIGNS = new Set(['duebel']);
 export const TABLE_ROWS = 8;
 
 /** Antippen einer Größe: neue Auswahl je nach Vorlage */
@@ -74,13 +79,65 @@ export function toolText(p: ScrewPreset, s: Size | undefined, drive?: DrivePick,
 /** Ob nach dem Antrieb noch eine Bit- bzw. Schlüsselgröße zu wählen ist (nicht, wenn die Maßtabelle sie liefert) */
 export const needsDriveSize = (p: ScrewPreset, d: DriveId) => DRIVES[d].sizes.length > 0 && !(p.tool && d === p.drives[0]);
 
+const round05 = (x: number) => Math.round(x * 2) / 2;
+const range = (a: number, b: number) => (a === b ? de(a) : `${de(a)}–${de(b)}`);
+/**
+ * Vorbohren in einfachen Worten. Quellen: Holz = Werkstattregel (Kernloch ca. 60–70 % des Gewinde-Ø in Hartholz) – Richtwert;
+ * metrisch = Durchgangsloch ISO 273 „mittel“ und Kernlochbohrer DIN 336 aus den Maßtabellen; Kunststoffdübel: Bohr-Ø = Dübel-Ø,
+ * passende Schrauben aus der Dübel-Tabelle (Packung maßgeblich). Sonst Verweis auf Hersteller, Zulassung oder Packung.
+ */
+export function drillText(p: ScrewPreset, s: Size | undefined, short = false): string {
+  const d = s && !s.t ? s.d : undefined;
+  switch (p.drill) {
+    case 'holz': return d ? (short ? `Ø ${range(round05(d * 0.6), round05(d * 0.7))}` : `Hartholz Ø ${range(round05(d * 0.6), round05(d * 0.7))} mm, Weichholz meist ohne (Richtwert)`) : (short ? '' : 'Hartholz vorbohren (ca. 60–70 % des Ø), Weichholz meist ohne – Richtwert');
+    case 'metrisch': {
+      const c = METRIC_ROWS.find((r) => r.d === d)?.clearance, k = COARSE_THREADS.find((r) => r.d === d)?.drill;
+      if (!d || (!c && !k)) return '';
+      return short ? (k ? `Kern Ø ${de(k)}` : `Ø ${de(c!)}`) : [c ? `Durchgangsloch Ø ${de(c)}` : '', k ? `Gewinde-Kernloch Ø ${de(k)}` : ''].filter(Boolean).join(', ');
+    }
+    case 'kunststoff': {
+      if (!d) return short ? '' : 'Bohrer-Ø = Dübel-Ø';
+      const sc = PLUG_SCREW.find((x) => x.plug === d);
+      return short ? `Ø ${de(d)}` : `Bohrer Ø ${de(d)}${s?.l ? `, ca. ${s.l + 10} mm tief (Richtwert)` : ''}${sc ? `, Schraube Ø ${range(sc.screwMin, sc.screwMax)}` : ''}`;
+    }
+    case 'duebel': {
+      const plugs = d ? PLUG_SCREW.filter((x) => d >= x.screwMin && d <= x.screwMax).map((x) => x.plug) : [];
+      return plugs.length ? (short ? `Dübel ${plugs.join('/')}` : `passt in Dübel Ø ${plugs.join(' oder ')} (Packung maßgeblich)`) : '';
+    }
+    case 'bolzen': return d ? (short ? `Ø ${de(d)}` : `Bohrer Ø ${de(d)}, Bohrtiefe laut Zulassung`) : '';
+    case 'selbst': return short ? 'ohne' : 'ohne Vorbohren (bohrt bzw. schneidet selbst)';
+    case 'anker': return short ? '' : 'Bohr-Ø und -tiefe laut Zulassung';
+    case 'packung': return short ? '' : 'Bohr-Ø laut Packung';
+    case 'hersteller': return short ? '' : 'Vorbohren laut Hersteller';
+  }
+  return '';
+}
+
+/** Alle Angaben in einer Zeile für den QR-Code (Klartext – jede Handy-Kamera zeigt ihn an) */
+export function screwInfo(p: ScrewPreset, sel: Size[], head = '', drive?: DrivePick): string {
+  const first = sel[0], h = head || (p.heads ? '' : p.head);
+  return [
+    `${p.name}${h && !p.name.includes(h) ? ` ${h}` : ''}`,
+    sel.length ? sel.map((s) => sizeText(p, s)).join(', ') : '',
+    toolText(p, first, drive) ? `Antrieb ${toolText(p, first, drive)}` : '',
+    p.norm ? `${p.norm}${p.alt ? ` (früher ${p.alt.split(' · ')[0]})` : ''}` : '',
+    drillText(p, first) ? `Vorbohren: ${drillText(p, first)}` : '',
+  ].filter(Boolean).join(' · ');
+}
+
 /** Felder der Vorlage aus Art und Größen; nur die Felder, die die Auswahl betrifft */
 export function screwFields(design: string, p0: ScrewPreset, sel: Size[], head = '', drive?: DrivePick): Data {
   const p = head ? { ...p0, head } : p0;
   const first = sel[0];
   switch (design) {
     case 'schraube': return { text: first ? sizeText(p, first) : p.name, zeile2: first ? title(p) : [p.heads ? p.head : '', p.norm ?? ''].filter(Boolean).join(' '), zeile3: toolText(p, first, drive) };
-    case 'sortiment-tabelle': return { art: p.name, groesse: first ? sizeText(p, first) : '', kopf: p.head, bit: toolText(p, first, drive, true) };
+    case 'schraube-qr': return { text: first ? sizeText(p, first) : p.name, zeile2: first ? p.name : '', zeile3: [head, toolText(p, first, drive)].filter(Boolean).join(' · '), info: screwInfo(p, sel, head, drive) };
+    case 'duebel': {
+      const sc = p.drill === 'kunststoff' && first ? PLUG_SCREW.find((x) => x.plug === first.d) : undefined;
+      const bohr = p.drill === 'kunststoff' && first && !first.t ? `Bohrer Ø ${de(first.d)}` : '';
+      return { text: first ? sizeText(p, first) : p.name, zeile2: first ? p.head : '', zeile3: [bohr, sc ? `Schraube ${range(sc.screwMin, sc.screwMax)}` : ''].filter(Boolean).join(' · ') };
+    }
+    case 'sortiment-tabelle': return { art: p.name, groesse: first ? sizeText(p, first) : '', kopf: p.head, bit: toolText(p, first, drive, true), vorbohren: drillText(p, first, true) };
     case 'sortiment': {
       const ls = sel.map((x) => x.l).filter((x): x is number => x !== undefined);
       const lens = p.kind === 'stange' ? ls.map((l) => `${l / 1000} m`).join(', ') : ls.length > 4 ? `${de(ls[0])} – ${de(ls[ls.length - 1])} mm` : ls.length ? `${ls.map(de).join(', ')} mm` : '';
@@ -90,7 +147,7 @@ export function screwFields(design: string, p0: ScrewPreset, sel: Size[], head =
       const out: Data = {};
       for (let r = 0; r < TABLE_ROWS; r++) {
         const s = sel[r];
-        out[`z${r + 1}a`] = s ? sizeText(p, s) : ''; out[`z${r + 1}b`] = s ? p.head : ''; out[`z${r + 1}c`] = s ? toolText(p, s, drive, true) : '';
+        out[`z${r + 1}a`] = s ? sizeText(p, s) : ''; out[`z${r + 1}b`] = s ? p.head : ''; out[`z${r + 1}c`] = s ? toolText(p, s, drive, true) : ''; out[`z${r + 1}d`] = s ? drillText(p, s, true) : '';
       }
       return out;
     }

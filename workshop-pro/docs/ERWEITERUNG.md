@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.159.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.160.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1158,3 +1158,13 @@ Unter **Boden & Terrasse** gibt es den neuen Reiter **„Wand: Fliesen & Paneele
 - Datenherkunft: Normnummern nur bei gesicherter Zuordnung (Fachwissen, nicht gegen aktuelle Ausgaben geprüft); Größenreihen sind übliche Handelsgrößen (Richtwert) und in der Oberfläche so bezeichnet. Bit- und Schlüsselgrößen werden nicht geschätzt: automatisch nur aus der Maßtabelle (ISO 4762, ISO 4014/4017, ISO 4032), sonst wählt man selbst. Keine Angaben zu Tragfähigkeit, Anzugsmoment oder Bemessung; bei Ring-, Beton-, Konstruktions- und Gerüstschrauben steht der Hinweis auf Zulassung bzw. Herstellerangabe.
 - Fahrzeugteile (Rad-, Zylinderkopf-, Ölablassschrauben) sind fahrzeugabhängig und als solche gekennzeichnet.
 - Tests: src/test/schrauben-katalog.test.tsx (alle genannten Hauptarten vorhanden, Suche, Antrieb, Schreibweise, Oberfläche); Überschneidungstest der Schrauben-Etiketten läuft jetzt über alle Unterarten.
+
+## 0.160.0 – Schrauben-Konfigurator, Trockenbau, Vorbohren, QR-Etikett, Dübel
+
+- Trockenbauschrauben (Gipskarton, Gipsfaser) als eigene Hauptart; der Bereich heißt jetzt „Trockenbau, Blech & Dach“.
+- Schrauben-Auswahl als Konfigurator: Was für eine Schraube → Kopf → Antrieb (je Schraube eigene Auswahl; Spanplattenschraube: Torx, Pozidriv, Phillips, Sechskant) → Größe. Erledigte Schritte klappen zu einer Zeile mit „ändern“ zusammen, oben steht die ganze Auswahl.
+- Vorbohren für jede Schraube (drillText in src/print/screwPresets.ts): Holz = Werkstattregel für Hartholz (ca. 60–70 % des Ø, Richtwert, Herstellerangabe geht vor); metrisch = Durchgangsloch und Gewinde-Kernloch aus den Maßtabellen; selbstbohrende Schrauben „ohne“; Beton-/Ankerschrauben Verweis auf Zulassung bzw. Hersteller.
+- Neue Vorlage „Schraube mit QR-Code“: auf dem Etikett nur Größe, Art, Kopf und Antrieb; der QR-Code enthält alle Angaben als Klartext (Art, Größe, Antrieb, Norm, Vorbohren).
+- Dübel & Anker als eigener Bereich (Spreiz-, Universal-, Nagel-, Rahmen-, Porenbeton-, Gipskarton-, Hohlraum-, Kippdübel, Bolzen- und Einschlaganker) in der Vorlage „Dübel und Anker“ (Überschrift „Welcher Dübel?“). Kunststoffdübel: Bohrer-Ø = Dübel-Ø, Bohrtiefe ca. Dübellänge + 10 mm (Richtwert, nur im Hinweis), passende Schrauben-Ø aus der Dübel-Tabelle; Anker: Bohrtiefe laut Zulassung. Keine Tragfähigkeitsangaben.
+- Bit- und Schlüsselgrößen wählt man selbst (herstellerabhängig), außer wo die Maßtabelle die Schlüsselweite liefert.
+- Tests: src/test/schrauben-katalog.test.tsx erweitert (Trockenbau, Vorbohrtexte, QR-Inhalt, Dübel-Felder und -Oberfläche, Zusammenklappen der Schritte).

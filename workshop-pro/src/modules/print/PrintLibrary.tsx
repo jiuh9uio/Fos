@@ -139,7 +139,7 @@ export function PrintLibrary() {
           {v.isExample && <p className="lib-example" data-lib-example>{base.source === 'frei' ? 'Beispiel – so sieht es aus. Gedruckt wird nur, was du einträgst.' : 'Beispiel – gedruckt werden die Daten, die du auswählst.'}</p>}
         </div>
 
-        <section className="lib-step"><h4><span className="lib-step-nr">1</span> {SCREW_DESIGNS[v.d] ? 'Welche Schraube?' : base.source === 'frei' ? 'Was soll draufstehen?' : PICK_LABEL[base.source] ?? 'Was soll drauf?'}</h4>
+        <section className="lib-step"><h4><span className="lib-step-nr">1</span> {SCREW_DESIGNS[v.d] ? (v.d === 'duebel' ? 'Welcher Dübel?' : 'Welche Schraube?') : base.source === 'frei' ? 'Was soll draufstehen?' : PICK_LABEL[base.source] ?? 'Was soll drauf?'}</h4>
           {SCREW_DESIGNS[v.d] && <ScrewPicker inStep templateId={base.id} values={v.vals} onFill={(d) => set('vals', v.d, { ...v.vals, ...d })} />}
           {SCREW_DESIGNS[v.d] && <p className="small strong lib-own">Steht dann auf dem Etikett – hier lässt sich alles ändern oder selbst eintragen:</p>}
           {base.source === 'frei' && tableOf(base) && <TableInputs t={base} vals={v.vals} onChange={(k, x) => set('vals', v.d, { ...v.vals, [k]: x })} />}

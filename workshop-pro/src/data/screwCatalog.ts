@@ -28,13 +28,16 @@ export const DRIVES: Record<DriveId, { name: string; sizes: number[]; text: (n?:
 };
 
 /** Wie die Größe geschrieben wird */
-export type SizeUnit = 'metrisch' | 'holz' | 'blech' | 'stange' | 'mutter' | 'scheibe' | 'schulter' | 'liste';
-export interface SizeSpec { d?: number[]; l?: number[]; /** benannte Gewinde (z. B. „M14 × 1,5“, „G 1/4“) statt Durchmesser */ t?: string[] }
+export type SizeUnit = 'metrisch' | 'holz' | 'blech' | 'stange' | 'mutter' | 'scheibe' | 'schulter' | 'liste' | 'duebel';
+export interface SizeSpec { d?: number[]; l?: number[]; /** nur diese Paare Ø × Länge */ pairs?: [number, number][]; /** benannte Gewinde (z. B. „M14 × 1,5“, „G 1/4“) statt Durchmesser */ t?: string[] }
 export interface CatalogType {
   id: string; name: string; unit: SizeUnit; sizes: SizeSpec;
   /** Kopfspalte (fest) bzw. zur Auswahl */ head: string; heads?: string[];
   drives: DriveId[]; norm?: string; alt?: string; note?: string;
+  /** Vorbohren: Werkstattregel Holz, Maßtabelle (metrisch), Dübel, selbstbohrend oder nur laut Hersteller */
+  drill?: DrillRule;
 }
+export type DrillRule = 'holz' | 'metrisch' | 'duebel' | 'kunststoff' | 'bolzen' | 'anker' | 'selbst' | 'hersteller' | 'packung';
 export interface Family { id: string; name: string; area: string; types: string[]; also?: string }
 
 // ── Größenreihen (Richtwerte: übliche Handelsgrößen) ──
@@ -52,8 +55,8 @@ const FEIN = ['M10 × 1', 'M12 × 1,5', 'M14 × 1,5', 'M16 × 1,5', 'M18 × 1,5'
 const ZOLL = ['G 1/8', 'G 1/4', 'G 3/8', 'G 1/2', 'G 3/4', 'G 1'];
 
 const T = (id: string, name: string, unit: SizeUnit, sizes: SizeSpec, head: string, drives: DriveId[], more: Partial<CatalogType> = {}): CatalogType => ({ id, name, unit, sizes, head, drives, ...more });
-const metric = (id: string, name: string, head: string, drives: DriveId[], more: Partial<CatalogType> = {}, sizes: SizeSpec = { d: M_STD, l: L_M }) => T(id, name, 'metrisch', sizes, head, drives, more);
-const wood = (id: string, name: string, head: string, drives: DriveId[], more: Partial<CatalogType> = {}, sizes: SizeSpec = { d: WOOD_D, l: WOOD_L }) => T(id, name, 'holz', sizes, head, drives, more);
+const metric = (id: string, name: string, head: string, drives: DriveId[], more: Partial<CatalogType> = {}, sizes: SizeSpec = { d: M_STD, l: L_M }) => T(id, name, 'metrisch', sizes, head, drives, { drill: 'metrisch', ...more });
+const wood = (id: string, name: string, head: string, drives: DriveId[], more: Partial<CatalogType> = {}, sizes: SizeSpec = { d: WOOD_D, l: WOOD_L }) => T(id, name, 'holz', sizes, head, drives, { drill: 'holz', ...more });
 const named = (id: string, name: string, t: string[], head: string, drives: DriveId[], more: Partial<CatalogType> = {}, l?: number[]) => T(id, name, 'liste', { t, l }, head, drives, more);
 
 export const CATALOG_TYPES: CatalogType[] = [
@@ -61,14 +64,14 @@ export const CATALOG_TYPES: CatalogType[] = [
   wood('holz-senk', 'Holzschraube Senkkopf', 'Senkkopf', ['SL', 'PZ'], { norm: 'DIN 97' }),
   wood('holz-halbrund', 'Holzschraube Halbrundkopf', 'Halbrundkopf', ['SL', 'PZ'], { norm: 'DIN 96' }),
   wood('holz-linsensenk', 'Holzschraube Linsensenkkopf', 'Linsensenkkopf', ['SL', 'PZ'], { norm: 'DIN 95' }),
-  wood('spanplatte', 'Spanplattenschraube', '', ['TX', 'PZ'], { heads: ['Senkkopf', 'Linsenkopf', 'Tellerkopf'], note: 'Keine DIN-Norm; Maße und Bit laut Hersteller.' }),
-  wood('holzbau-senk', 'Holzbauschraube Senkkopf', 'Senkkopf', ['TX'], { heads: ['Senkkopf', 'Tellerkopf', 'Zylinderkopf'], note: 'Bemessung nur nach der Zulassung (ETA) des Herstellers.' }, { d: [5, 6, 8, 10, 12], l: [60, 80, 100, 120, 140, 160, 180, 200, 240, 280, 300] }),
-  wood('konstr-vg', 'Konstruktionsschraube Vollgewinde', 'Zylinderkopf', ['TX'], { heads: ['Zylinderkopf', 'Senkkopf'], note: 'Bemessung nur nach der Zulassung (ETA) des Herstellers.' }, { d: [6, 8, 10, 12], l: [80, 100, 120, 140, 160, 180, 200, 240, 280, 300, 340, 400, 500, 600] }),
-  wood('konstr-tg', 'Konstruktionsschraube Teilgewinde', 'Tellerkopf', ['TX'], { heads: ['Tellerkopf', 'Senkkopf', 'Sechskant'], note: 'Bemessung nur nach der Zulassung (ETA) des Herstellers.' }, { d: [6, 8, 10, 12], l: [80, 100, 120, 140, 160, 180, 200, 240, 280, 300, 340, 400] }),
+  wood('spanplatte', 'Spanplattenschraube', '', ['TX', 'PZ', 'PH', 'SW'], { heads: ['Senkkopf', 'Linsenkopf', 'Linsensenkkopf', 'Halbrundkopf', 'Tellerkopf', 'Zylinderkopf', 'Sechskant'], note: 'Keine DIN-Norm; Maße und Bit laut Hersteller. Sechskant (SW) nur bei Sechskantkopf.' }, { d: WOOD_D, l: [...WOOD_L, 140, 160, 180, 200] }),
+  wood('holzbau-senk', 'Holzbauschraube Senkkopf', 'Senkkopf', ['TX'], { drill: 'hersteller', heads: ['Senkkopf', 'Tellerkopf', 'Zylinderkopf'], note: 'Bemessung nur nach der Zulassung (ETA) des Herstellers.' }, { d: [5, 6, 8, 10, 12], l: [60, 80, 100, 120, 140, 160, 180, 200, 240, 280, 300] }),
+  wood('konstr-vg', 'Konstruktionsschraube Vollgewinde', 'Zylinderkopf', ['TX'], { drill: 'hersteller', heads: ['Zylinderkopf', 'Senkkopf'], note: 'Bemessung nur nach der Zulassung (ETA) des Herstellers.' }, { d: [6, 8, 10, 12], l: [80, 100, 120, 140, 160, 180, 200, 240, 280, 300, 340, 400, 500, 600] }),
+  wood('konstr-tg', 'Konstruktionsschraube Teilgewinde', 'Tellerkopf', ['TX'], { drill: 'hersteller', heads: ['Tellerkopf', 'Senkkopf', 'Sechskant'], note: 'Bemessung nur nach der Zulassung (ETA) des Herstellers.' }, { d: [6, 8, 10, 12], l: [80, 100, 120, 140, 160, 180, 200, 240, 280, 300, 340, 400] }),
   wood('schluessel', 'Sechskant-Holzschraube (Schlüsselschraube)', 'Sechskant', ['SW'], { norm: 'DIN 571' }, { d: [6, 8, 10, 12, 16], l: [30, 40, 50, 60, 70, 80, 100, 120, 140, 160, 180, 200] }),
   wood('terrasse', 'Terrassenschraube', '', ['TX'], { heads: ['Zylinderkopf', 'Linsenkopf', 'Senkkopf'], note: 'Meist Edelstahl (A2/A4) oder gehärtet beschichtet – Werkstoff ins dritte Feld.' }, { d: [4.5, 5, 5.5, 6], l: [40, 45, 50, 55, 60, 70, 80] }),
   wood('diele', 'Dielenschraube', 'Senkkopf', ['TX', 'PZ'], { heads: ['Senkkopf', 'Zylinderkopf'] }, { d: [3.5, 4, 4.5, 5], l: [40, 45, 50, 55, 60, 70] }),
-  wood('distanz-holz', 'Distanzschraube (Unterkonstruktion)', 'Zylinderkopf', ['TX'], { note: 'Zum Ausrichten von Latten oder Rahmen mit Abstand zum Untergrund.' }, { d: [6, 7.5], l: [80, 100, 120, 140, 160, 180, 200, 240, 280, 300] }),
+  wood('distanz-holz', 'Distanzschraube (Unterkonstruktion)', 'Zylinderkopf', ['TX'], { drill: 'hersteller', note: 'Zum Ausrichten von Latten oder Rahmen mit Abstand zum Untergrund.' }, { d: [6, 7.5], l: [80, 100, 120, 140, 160, 180, 200, 240, 280, 300] }),
   T('stock', 'Stockschraube', 'liste', { t: ['M6', 'M8', 'M10', 'M12'], l: [40, 50, 60, 80, 100, 120, 140, 160, 200] }, 'Stockschraube', ['OHNE'], { note: 'Holzgewinde und metrisches Gewinde; eindrehen mit gekonterten Muttern.' }),
   T('stock-sanitaer', 'Sanitär-Stockschraube (WC, Waschtisch)', 'liste', { t: ['M8', 'M10', 'M12'], l: [80, 100, 120, 140, 160, 180, 200] }, 'Stockschraube', ['OHNE']),
   wood('haken-holz', 'Hakenschraube (Holzgewinde)', 'Haken', ['HAND'], {}, { d: [3, 3.5, 4, 5, 6, 8], l: [20, 30, 40, 50, 60, 80, 100] }),
@@ -101,7 +104,7 @@ export const CATALOG_TYPES: CatalogType[] = [
   metric('stehbolzen-125d', 'Stiftschraube Einschraubende 1,25 d', 'Stiftschraube', ['OHNE'], { norm: 'DIN 939' }, { d: M_STD, l: L_M_LONG.slice(0, 8) }),
   metric('stehbolzen-2d', 'Stiftschraube Einschraubende 2 d', 'Stiftschraube', ['OHNE'], { norm: 'DIN 835' }, { d: M_STD, l: L_M_LONG.slice(0, 8) }),
   metric('stehbolzen-25d', 'Stiftschraube Einschraubende 2,5 d', 'Stiftschraube', ['OHNE'], { norm: 'DIN 940' }, { d: M_STD, l: L_M_LONG.slice(0, 8) }),
-  metric('ring', 'Ringschraube', 'Ring', ['HAND'], { norm: 'DIN 580', note: 'Keine Lastangabe hier – nur nach Kennzeichnung und Herstellerangabe belasten.' }, { d: [6, 8, 10, 12, 16, 20, 24, 30] }),
+  metric('ring', 'Ringschraube', 'Ring', ['HAND'], { drill: 'metrisch', norm: 'DIN 580', note: 'Keine Lastangabe hier – nur nach Kennzeichnung und Herstellerangabe belasten.' }, { d: [6, 8, 10, 12, 16, 20, 24, 30] }),
   metric('augen', 'Augenschraube', 'Auge', ['OHNE'], { norm: 'DIN 444' }, { d: [5, 6, 8, 10, 12, 16, 20], l: [20, 25, 30, 40, 50, 60, 80, 100, 120] }),
   metric('haken-metr', 'Hakenschraube (metrisch)', 'Haken', ['OHNE'], {}, { d: [4, 5, 6, 8, 10, 12], l: [30, 40, 50, 60, 80, 100] }),
   metric('hammer', 'Hammerschraube', 'Hammerkopf', ['OHNE'], { norm: 'DIN 186 / DIN 188', note: 'Für Aluprofile: Hammerkopfschraube passend zur Nutbreite.' }, { d: [6, 8, 10, 12, 16, 20], l: [20, 25, 30, 40, 50, 60, 80, 100] }),
@@ -115,8 +118,8 @@ export const CATALOG_TYPES: CatalogType[] = [
   metric('zug', 'Zugschraube', 'Zugschraube', ['SW', 'ISK'], {}, { d: M_BIG, l: L_M_LONG }),
   metric('sicherung', 'Schraube mit Sicherung (Klemmteil/beschichtet)', 'Sechskant', ['SW', 'ISK', 'TX'], { heads: ['Sechskant', 'Zylinderkopf', 'Flansch'] }),
   metric('sperrzahn', 'Sperrzahnschraube', 'Flansch', ['SW', 'ISK'], {}, { d: [5, 6, 8, 10, 12], l: L_M }),
-  metric('gewindefurchend', 'Gewindefurchende Schraube', '', ['TX', 'PZ', 'SW'], { norm: 'DIN 7500', heads: ['Linsenkopf', 'Zylinderkopf', 'Senkkopf', 'Sechskant'] }, { d: [2.5, 3, 4, 5, 6, 8], l: [4, 5, 6, 8, 10, 12, 16, 20, 25, 30] }),
-  metric('gewindeschneidend', 'Gewindeschneidende Schraube', '', ['SW', 'SL'], { norm: 'DIN 7513', heads: ['Sechskant', 'Zylinderkopf', 'Senkkopf'] }, { d: [3, 4, 5, 6, 8], l: [6, 8, 10, 12, 16, 20, 25, 30] }),
+  metric('gewindefurchend', 'Gewindefurchende Schraube', '', ['TX', 'PZ', 'SW'], { drill: 'hersteller', norm: 'DIN 7500', heads: ['Linsenkopf', 'Zylinderkopf', 'Senkkopf', 'Sechskant'] }, { d: [2.5, 3, 4, 5, 6, 8], l: [4, 5, 6, 8, 10, 12, 16, 20, 25, 30] }),
+  metric('gewindeschneidend', 'Gewindeschneidende Schraube', '', ['SW', 'SL'], { drill: 'hersteller', norm: 'DIN 7513', heads: ['Sechskant', 'Zylinderkopf', 'Senkkopf'] }, { d: [3, 4, 5, 6, 8], l: [6, 8, 10, 12, 16, 20, 25, 30] }),
   // ── Blech, Dach & Fassade ──
   T('blech-linsen', 'Blechschraube Linsenkopf', 'blech', { d: ST_D, l: ST_L }, 'Linsenkopf', ['PH', 'PZ', 'TX'], { norm: 'ISO 7049', alt: 'DIN 7981' }),
   T('blech-senk', 'Blechschraube Senkkopf', 'blech', { d: ST_D, l: ST_L }, 'Senkkopf', ['PH', 'PZ', 'TX'], { norm: 'ISO 7050', alt: 'DIN 7982' }),
@@ -137,9 +140,9 @@ export const CATALOG_TYPES: CatalogType[] = [
   T('beton', 'Betonschraube', 'holz', { d: [6, 7.5, 8, 10, 12, 14], l: [40, 50, 60, 70, 80, 100, 120, 140, 160, 200, 240, 300] }, '', ['SW', 'TX'], { heads: ['Sechskant mit Bund', 'Senkkopf', 'Linsenkopf', 'Flachkopf'], note: 'Ø bezeichnet je nach Hersteller den Schrauben- oder Bohrdurchmesser – Bohr-Ø laut Hersteller ins dritte Feld. Tragfähigkeit nur nach Zulassung.' }),
   T('rahmen', 'Rahmenschraube', 'holz', { d: [7.5], l: [52, 62, 72, 82, 92, 102, 112, 132, 152, 182, 212] }, '', ['TX'], { heads: ['Zylinderkopf', 'Senkkopf'], note: 'Für Tür- und Fensterrahmen ohne Dübel; Bohr-Ø laut Hersteller.' }),
   T('fensterbau', 'Fensterbauschraube', 'holz', { d: [7.5], l: [52, 62, 72, 82, 92, 102, 112, 132, 152, 182, 212] }, '', ['TX'], { heads: ['Zylinderkopf', 'Senkkopf'] }),
-  wood('duebel', 'Dübelschraube (für Kunststoffdübel)', '', ['TX', 'PZ'], { heads: ['Senkkopf', 'Linsenkopf', 'Sechskant'] }, { d: [4, 4.5, 5, 6, 8, 10], l: [30, 35, 40, 50, 60, 70, 80, 100, 120] }),
-  metric('anker', 'Ankerstange (Injektion)', 'Ankerstange', ['OHNE'], { note: 'Nur nach Zulassung des Injektionssystems verwenden.' }, { d: [8, 10, 12, 16, 20, 24], l: [110, 130, 160, 190, 200, 260, 300] }),
-  metric('stein', 'Steinschraube (Fundamentschraube)', 'Steinschraube', ['OHNE'], { norm: 'DIN 529' }, { d: [10, 12, 16, 20, 24], l: [100, 125, 160, 200, 250, 300, 400, 500] }),
+  wood('duebel', 'Dübelschraube (für Kunststoffdübel)', '', ['TX', 'PZ'], { drill: 'duebel', heads: ['Senkkopf', 'Linsenkopf', 'Sechskant'] }, { d: [4, 4.5, 5, 6, 8, 10], l: [30, 35, 40, 50, 60, 70, 80, 100, 120] }),
+  metric('anker', 'Ankerstange (Injektion)', 'Ankerstange', ['OHNE'], { drill: 'anker', note: 'Nur nach Zulassung des Injektionssystems verwenden.' }, { d: [8, 10, 12, 16, 20, 24], l: [110, 130, 160, 190, 200, 260, 300] }),
+  metric('stein', 'Steinschraube (Fundamentschraube)', 'Steinschraube', ['OHNE'], { drill: 'anker', norm: 'DIN 529' }, { d: [10, 12, 16, 20, 24], l: [100, 125, 160, 200, 250, 300, 400, 500] }),
   T('geruest', 'Gerüstschraube (Ringöse)', 'holz', { d: [12, 14], l: [90, 120, 160, 190, 230, 300, 350] }, 'Ringöse', ['HAND'], { note: 'Verankerung nur nach Aufbau- und Verwendungsanleitung des Gerüsts.' }),
   // ── Möbel & Innenausbau ──
   T('confirmat', 'Confirmat-Schraube (Möbelverbinder)', 'holz', { d: [5, 6.3, 7], l: [40, 50, 60, 70] }, 'Senkkopf', ['ISK', 'PZ'], { note: 'Bohrung mit Stufenbohrer laut Hersteller.' }),
@@ -148,8 +151,8 @@ export const CATALOG_TYPES: CatalogType[] = [
   wood('moebel', 'Möbelschraube Flachkopf', 'Flachkopf', ['PZ', 'TX', 'ISK'], {}, { d: [3.5, 4, 4.5, 5], l: [12, 16, 20, 25, 30, 35, 40, 50] }),
   wood('rueckwand', 'Rückwandschraube', 'Flachkopf', ['PZ', 'TX'], {}, { d: [3, 3.5], l: [12, 15, 16, 20, 25] }),
   wood('beschlag', 'Beschlagschraube', 'Senkkopf', ['PZ', 'TX'], { heads: ['Senkkopf', 'Linsenkopf'] }, { d: [3.5, 4, 4.5, 5], l: [12, 13, 15, 16, 17, 20, 25, 30] }),
-  wood('sockel', 'Sockelleistenschraube', 'Senkkopf', ['TX', 'PZ'], { note: 'Oft mit Dübel im Set.' }, { d: [3.5, 4, 4.5], l: [30, 35, 40, 45, 50, 60] }),
-  wood('kunststoff-direkt', 'Schraube für Kunststoff (Direktverschraubung)', '', ['TX', 'PZ'], { heads: ['Linsenkopf', 'Senkkopf', 'Zylinderkopf'], note: 'Kernloch laut Hersteller (abhängig vom Kunststoff).' }, { d: [2.2, 2.5, 3, 3.5, 4, 5], l: [6, 8, 10, 12, 14, 16, 20, 25, 30] }),
+  wood('sockel', 'Sockelleistenschraube', 'Senkkopf', ['TX', 'PZ'], { drill: 'duebel', note: 'Oft mit Dübel im Set.' }, { d: [3.5, 4, 4.5], l: [30, 35, 40, 45, 50, 60] }),
+  wood('kunststoff-direkt', 'Schraube für Kunststoff (Direktverschraubung)', '', ['TX', 'PZ'], { drill: 'hersteller', heads: ['Linsenkopf', 'Senkkopf', 'Zylinderkopf'], note: 'Kernloch laut Hersteller (abhängig vom Kunststoff).' }, { d: [2.2, 2.5, 3, 3.5, 4, 5], l: [6, 8, 10, 12, 14, 16, 20, 25, 30] }),
   // ── Fahrzeug & Motor ──
   named('rad-kegel', 'Radschraube Kegelbund 60°', ['M12 × 1,5', 'M12 × 1,25', 'M14 × 1,5', 'M14 × 1,25'], 'Kegelbund 60°', ['SW'], { note: 'Bundform und Länge passend zu Felge und Fahrzeug (Gutachten/Hersteller).' }, [22, 24, 26, 28, 30, 35, 40, 45, 50]),
   named('rad-kugel', 'Radschraube Kugelbund', ['M12 × 1,5', 'M14 × 1,5'], 'Kugelbund', ['SW'], { note: 'Bundform und Länge passend zu Felge und Fahrzeug (Gutachten/Hersteller).' }, [22, 24, 26, 28, 30, 35, 40, 45, 50]),
@@ -168,7 +171,7 @@ export const CATALOG_TYPES: CatalogType[] = [
   metric('leiterplatte', 'Leiterplattenschraube', 'Linsenkopf', ['PH', 'TX'], {}, { d: [2, 2.5, 3], l: [3, 4, 5, 6, 8, 10, 12] }),
   metric('distanz-bolzen', 'Distanzbolzen (Abstandshalter)', 'Sechskant', ['SW'], { heads: ['Innen-/Innengewinde', 'Innen-/Außengewinde'] }, { d: [2.5, 3, 4, 5, 6], l: [5, 8, 10, 12, 15, 20, 25, 30, 40] }),
   metric('geraet', 'Geräteschraube (klein)', 'Linsenkopf', ['PH', 'PZ', 'TX'], { heads: ['Linsenkopf', 'Zylinderkopf', 'Senkkopf'] }, { d: M_SMALL, l: L_M_SHORT }),
-  wood('heizkoerper', 'Heizkörper-Befestigung (Schraube und Dübel)', 'Sechskant', ['SW', 'TX'], { heads: ['Sechskant', 'Linsenkopf'] }, { d: [6, 8, 10], l: [60, 70, 80, 100, 120] }),
+  wood('heizkoerper', 'Heizkörper-Befestigung (Schraube und Dübel)', 'Sechskant', ['SW', 'TX'], { drill: 'duebel', heads: ['Sechskant', 'Linsenkopf'] }, { d: [6, 8, 10], l: [60, 70, 80, 100, 120] }),
   // ── Sicherheits- & Sonderschrauben ──
   metric('sicher-tr', 'Sicherheitsschraube Torx mit Stift', '', ['TR'], { heads: ['Linsenkopf', 'Senkkopf', 'Zylinderkopf'] }),
   metric('sicher-zw', 'Sicherheitsschraube Zweiloch', '', ['ZW'], { heads: ['Linsenkopf', 'Senkkopf'] }),
@@ -177,6 +180,19 @@ export const CATALOG_TYPES: CatalogType[] = [
   metric('schloss', 'Schlossschraube', 'Flachrundkopf', ['VK'], { norm: 'DIN 603', alt: 'ISO 8677 · Flachrundschraube mit Vierkantansatz' }, { d: [5, 6, 8, 10, 12, 16], l: [16, 20, 25, 30, 40, 50, 60, 70, 80, 100, 120, 140, 160, 200] }),
   metric('reparatur', 'Reparaturschraube (Übermaß)', 'Sechskant', ['SW', 'ISK'], { note: 'Für ausgerissene Gewinde – Übermaß laut Hersteller ins zweite Feld.' }),
   metric('befestigung', 'Befestigungsschraube allgemein', '', ['SW', 'ISK', 'TX', 'PZ'], { heads: ['Sechskant', 'Zylinderkopf', 'Senkkopf', 'Linsenkopf'] }),
+  // ── Trockenbau ──
+  T('gipsfaser', 'Gipsfaserplattenschraube', 'holz', { d: [3.9], l: [19, 22, 30, 40] }, 'Senkkopf', ['PH'], { note: 'Für Gipsfaserplatten auf Holz- oder Metallständern; Länge nach Plattendicke laut Plattenhersteller.' }),
+  // ── Dübel & Anker (keine Lastwerte – siehe Zulassung bzw. Packung) ──
+  T('d-spreiz', 'Spreizdübel (Kunststoff)', 'duebel', { pairs: [[5, 25], [6, 30], [8, 40], [10, 50], [12, 60], [14, 70]] }, 'Spreizdübel', ['OHNE'], { drill: 'kunststoff', note: 'Für Beton und Vollstein.' }),
+  T('d-universal', 'Universaldübel', 'duebel', { pairs: [[5, 25], [6, 30], [8, 40], [10, 50], [12, 60], [14, 70]] }, 'Universaldübel', ['OHNE'], { drill: 'kunststoff', note: 'Für Voll-, Loch- und Plattenbaustoffe.' }),
+  T('d-nagel', 'Nageldübel (Schlagdübel)', 'duebel', { d: [5, 6, 8], l: [30, 40, 50, 60, 80, 100] }, 'Nageldübel', ['OHNE'], { drill: 'kunststoff', note: 'Durchsteckmontage durch das Anbauteil.' }),
+  T('d-rahmen', 'Rahmendübel (Langschaft)', 'duebel', { d: [8, 10], l: [60, 80, 100, 120, 140, 160] }, 'Rahmendübel', ['OHNE'], { drill: 'kunststoff', note: 'Durchsteckmontage; Verankerungstiefe laut Hersteller.' }),
+  T('d-porenbeton', 'Porenbetondübel', 'duebel', { d: [8, 10, 12, 14], l: [50, 60, 70, 80] }, 'Porenbetondübel', ['OHNE'], { drill: 'packung', note: 'Ohne Schlag bohren; Bohr-Ø meist kleiner als der Dübel – laut Packung.' }),
+  T('d-gipskarton', 'Gipskartondübel (selbstbohrend)', 'duebel', {}, 'Gipskartondübel', ['OHNE'], { drill: 'selbst', note: 'Nur für leichte Teile; Größe laut Packung unten eintragen.' }),
+  T('d-hohlraum', 'Metall-Hohlraumdübel', 'liste', { t: ['M4', 'M5', 'M6', 'M8'] }, 'Hohlraumdübel', ['OHNE'], { drill: 'packung', note: 'Länge nach Plattendicke (Klemmbereich) laut Packung im zweiten Feld.' }),
+  T('d-kipp', 'Kippdübel', 'liste', { t: ['M4', 'M5', 'M6'] }, 'Kippdübel', ['OHNE'], { drill: 'packung', note: 'Hohlraum hinter der Platte muss tief genug sein.' }),
+  T('d-bolzen', 'Bolzenanker (Durchsteckanker)', 'metrisch', { d: [8, 10, 12, 16], l: [75, 90, 100, 115, 120, 140, 160] }, 'Bolzenanker', ['SW'], { drill: 'bolzen', note: 'Tragfähigkeit, Setztiefe und Randabstand nur laut Zulassung.' }),
+  T('d-einschlag', 'Einschlaganker', 'liste', { t: ['M6', 'M8', 'M10', 'M12', 'M16'] }, 'Einschlaganker', ['OHNE'], { drill: 'hersteller', note: 'Bohrtiefe exakt einhalten; mit Setzwerkzeug verspreizen.' }),
   // ── Muttern ──
   T('mutter', 'Sechskantmutter', 'mutter', { d: [3, 4, 5, 6, 8, 10, 12, 16, 20, 24] }, 'Mutter', ['SW'], { norm: 'ISO 4032', alt: 'DIN 934' }),
   T('mutter-niedrig', 'Sechskantmutter niedrig (Kontermutter)', 'mutter', { d: [3, 4, 5, 6, 8, 10, 12, 16, 20, 24] }, 'Mutter niedrig', ['SW'], { norm: 'ISO 4035', alt: 'DIN 439' }),
@@ -205,6 +221,17 @@ export const CATALOG_TYPES: CatalogType[] = [
   T('scheibe-zahn', 'Zahnscheibe', 'scheibe', { d: [3, 4, 5, 6, 8, 10, 12] }, 'Zahnscheibe', ['OHNE'], { norm: 'DIN 6798' }),
   T('scheibe-feder', 'Federring', 'scheibe', { d: [3, 4, 5, 6, 8, 10, 12, 16, 20] }, 'Federring', ['OHNE'], { norm: 'DIN 127', note: 'Norm zurückgezogen, im Handel weiter üblich.' }),
 ];
+
+/** Vorbohr-Regel der übrigen Arten */
+const DRILL_SET: Record<string, DrillRule> = {
+  'blech-linsen': 'hersteller', 'blech-senk': 'hersteller', 'blech-linsensenk': 'hersteller', 'blech-sechskant': 'hersteller',
+  'bohr-sechskant': 'selbst', 'bohr-linsen': 'selbst', 'bohr-senk': 'selbst', 'bohr-linsensenk': 'selbst',
+  'schnellbau-fein': 'selbst', 'schnellbau-grob': 'selbst', 'schnellbau-bohr': 'selbst', gipsfaser: 'selbst', 'dach-bohr': 'selbst',
+  fassade: 'hersteller', 'dach-holz': 'hersteller', spengler: 'hersteller', beton: 'hersteller', rahmen: 'hersteller', fensterbau: 'hersteller',
+  geruest: 'hersteller', confirmat: 'hersteller', euro: 'hersteller', stock: 'hersteller', 'stock-sanitaer': 'hersteller',
+  'mutter-einniet': 'hersteller', 'mutter-einschlag': 'hersteller',
+};
+for (const t of CATALOG_TYPES) if (DRILL_SET[t.id]) t.drill = DRILL_SET[t.id];
 
 /** Hauptarten so, wie sie im Handel und in der Werkstatt heißen – jede mit ihren Unterarten */
 export const FAMILIES: Family[] = [
@@ -242,12 +269,13 @@ export const FAMILIES: Family[] = [
   { id: 'sicherung', name: 'Sicherungsschrauben', area: 'Metall & Maschinenbau', types: ['sicherung', 'sperrzahn'] },
   { id: 'furchend', name: 'Gewindefurchende Schrauben', area: 'Metall & Maschinenbau', types: ['gewindefurchend'] },
   { id: 'schneidend', name: 'Gewindeschneidende Schrauben', area: 'Metall & Maschinenbau', types: ['gewindeschneidend'] },
-  { id: 'blech', name: 'Blechschrauben', area: 'Blech, Dach & Fassade', types: ['blech-linsen', 'blech-senk', 'blech-linsensenk', 'blech-sechskant'] },
-  { id: 'bohr', name: 'Bohrschrauben', area: 'Blech, Dach & Fassade', types: ['bohr-sechskant', 'bohr-linsen', 'bohr-senk', 'bohr-linsensenk'] },
-  { id: 'schnellbau', name: 'Schnellbauschrauben', area: 'Blech, Dach & Fassade', types: ['schnellbau-fein', 'schnellbau-grob', 'schnellbau-bohr'], also: 'Trockenbau Gipskarton' },
-  { id: 'fassade', name: 'Fassadenschrauben', area: 'Blech, Dach & Fassade', types: ['fassade'] },
-  { id: 'dach', name: 'Dachschrauben', area: 'Blech, Dach & Fassade', types: ['dach-bohr', 'dach-holz'] },
-  { id: 'spengler', name: 'Spenglerschrauben', area: 'Blech, Dach & Fassade', types: ['spengler'] },
+  { id: 'blech', name: 'Blechschrauben', area: 'Trockenbau, Blech & Dach', types: ['blech-linsen', 'blech-senk', 'blech-linsensenk', 'blech-sechskant'] },
+  { id: 'bohr', name: 'Bohrschrauben', area: 'Trockenbau, Blech & Dach', types: ['bohr-sechskant', 'bohr-linsen', 'bohr-senk', 'bohr-linsensenk'] },
+  { id: 'trockenbau', name: 'Trockenbauschrauben', area: 'Trockenbau, Blech & Dach', types: ['schnellbau-fein', 'schnellbau-grob', 'schnellbau-bohr', 'gipsfaser'], also: 'Gipskarton Rigips Schnellbau' },
+  { id: 'schnellbau', name: 'Schnellbauschrauben', area: 'Trockenbau, Blech & Dach', types: ['schnellbau-fein', 'schnellbau-grob', 'schnellbau-bohr'], also: 'Trockenbau Gipskarton' },
+  { id: 'fassade', name: 'Fassadenschrauben', area: 'Trockenbau, Blech & Dach', types: ['fassade'] },
+  { id: 'dach', name: 'Dachschrauben', area: 'Trockenbau, Blech & Dach', types: ['dach-bohr', 'dach-holz'] },
+  { id: 'spengler', name: 'Spenglerschrauben', area: 'Trockenbau, Blech & Dach', types: ['spengler'] },
   { id: 'beton', name: 'Betonschrauben', area: 'Beton & Mauerwerk', types: ['beton'] },
   { id: 'rahmen', name: 'Rahmenschrauben', area: 'Beton & Mauerwerk', types: ['rahmen'] },
   { id: 'fensterbau', name: 'Fensterbauschrauben', area: 'Beton & Mauerwerk', types: ['fensterbau'] },
@@ -280,6 +308,11 @@ export const FAMILIES: Family[] = [
   { id: 'schloss', name: 'Schlossschrauben', area: 'Sicherheits- & Sonderschrauben', types: ['schloss'] },
   { id: 'reparatur', name: 'Reparaturschrauben', area: 'Sicherheits- & Sonderschrauben', types: ['reparatur'] },
   { id: 'befestigung', name: 'Befestigungsschrauben', area: 'Sicherheits- & Sonderschrauben', types: ['befestigung', 'sechskant', 'zylinder', 'spanplatte'] },
+  { id: 'kunststoffduebel', name: 'Kunststoffdübel', area: 'Dübel & Anker', types: ['d-spreiz', 'd-universal', 'd-nagel'] },
+  { id: 'rahmenduebel', name: 'Rahmendübel', area: 'Dübel & Anker', types: ['d-rahmen'] },
+  { id: 'hohlraumduebel', name: 'Hohlraum- und Gipskartondübel', area: 'Dübel & Anker', types: ['d-gipskarton', 'd-hohlraum', 'd-kipp'] },
+  { id: 'porenbetonduebel', name: 'Porenbetondübel', area: 'Dübel & Anker', types: ['d-porenbeton'] },
+  { id: 'schwerlast', name: 'Schwerlastanker', area: 'Dübel & Anker', types: ['d-bolzen', 'd-einschlag', 'anker', 'beton'], also: 'Metallanker Injektion Verbundanker' },
   { id: 'muttern', name: 'Muttern', area: 'Muttern & Scheiben', types: ['mutter', 'mutter-niedrig', 'mutter-sicher-niedrig', 'mutter-sicher-hoch', 'mutter-flansch', 'mutter-hut', 'mutter-hut-niedrig', 'mutter-fluegel', 'mutter-raendel-hoch', 'mutter-raendel-flach', 'mutter-ring', 'mutter-vierkant', 'mutter-lang', 'mutter-kronen', 'mutter-schweiss', 'mutter-tnut', 'mutter-nut', 'mutter-einschlag', 'mutter-einniet', 'mutter-kaefig'] },
   { id: 'scheiben', name: 'Scheiben', area: 'Muttern & Scheiben', types: ['scheibe', 'scheibe-gross', 'scheibe-holz', 'scheibe-zahn', 'scheibe-feder'] },
 ];

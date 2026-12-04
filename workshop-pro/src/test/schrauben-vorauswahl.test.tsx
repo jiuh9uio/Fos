@@ -14,7 +14,8 @@ const P = (id: string) => SCREW_PRESETS.find((p) => p.id === id)!;
 
 describe('Schrauben-Vorauswahl', () => {
   it('Werte stammen aus dem Schrauben-Nachschlagewerk', () => {
-    expect(sizesOf(P('spanplatte'))).toEqual({ d: COMMON_WOOD_SCREW_D, l: COMMON_WOOD_SCREW_L });
+    expect(sizesOf(P('spanplatte')).d).toEqual(COMMON_WOOD_SCREW_D);
+    expect(sizesOf(P('spanplatte')).l).toEqual(expect.arrayContaining(COMMON_WOOD_SCREW_L));
     for (const d of sizesOf(P('zylinder')).d) expect(METRIC_ROWS.some((r) => r.d === d)).toBe(true);
     expect(screwFields('schraube', P('zylinder'), [{ d: 6, l: 20 }])).toEqual({ text: 'M6 × 20', zeile2: 'Zylinderkopfschraube ISO 4762', zeile3: 'Innensechskant SW 5' });
     expect(screwFields('schraube', P('sechskant'), [{ d: 10, l: 40 }]).zeile3).toBe('SW 16 (DIN: 17)');
@@ -36,10 +37,12 @@ describe('Schrauben-Vorauswahl', () => {
   });
   it('gefüllte Schrauben-Etiketten überschneiden sich nicht (alle Arten, größte Größe)', () => {
     const bad: string[] = [];
-    for (const t of LIBRARY.filter((x) => /^lib-(schraube|sortiment|sortiment-tabelle|schrauben-tabelle)-/.test(x.id))) {
+    for (const t of LIBRARY.filter((x) => /^lib-(schraube|schraube-qr|duebel|sortiment|sortiment-tabelle|schrauben-tabelle)-/.test(x.id))) {
       const design = t.id.replace(/^lib-/, '').replace(/-(band\d+|e\d+x\d+)$/, '');
       for (const p of SCREW_PRESETS) {
-        const rows = rowsOf(p), last = rows[rows.length - 1].sizes;
+        const rows = rowsOf(p);
+        if (!rows.length) continue;
+        const last = rows[rows.length - 1].sizes;
         const sel = design === 'schrauben-tabelle' ? rows.slice(0, 8).map((r) => r.sizes[r.sizes.length - 1]) : design === 'sortiment' ? last : [last[last.length - 1]];
         for (const x of problems(resolve(t.doc, screwFields(design, p, sel, p.heads?.[0] ?? '', p.drives[0] === 'TX' ? { id: 'TX', n: 40 } : undefined)))) bad.push(`${t.id} ${p.id}: ${x}`);
       }
@@ -94,7 +97,7 @@ describe('Schrauben-Vorauswahl', () => {
     fireEvent.click(ed().querySelector('[data-lib-format="lib-schraube-band18"]')!);
     expect(ed().getAttribute('data-lib')).toBe('lib-schraube-band18');
     expect((v.getByLabelText('Text') as HTMLInputElement).value).toBe('M8 × 30');
-    expect(ed().querySelector('[data-screw-type="sechskant"]')!.getAttribute('aria-pressed')).toBe('true');
+    expect(ed().querySelector('[data-screw-summary]')!.textContent).toContain('Sechskantschraube');
     expect(ed().querySelector('[data-label-preview]')!.textContent).toContain('Sechskantschraube ISO 4017');
   });
 });
