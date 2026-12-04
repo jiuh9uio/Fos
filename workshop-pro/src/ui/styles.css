@@ -2286,3 +2286,11 @@ button.led-choice:hover { border-color: var(--accent); }
 .screw-pick .choice-btn { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 0.1rem; text-align: left; }
 .screw-pick .choice-btn .small { font-weight: 400; }
 .lib-sizes { display: flex; flex-wrap: wrap; gap: 0.25rem 0.6rem; margin: 0.2rem 0 0.4rem; font-size: 0.8rem; }
+.screw-search { margin: 0.2rem 0 0.6rem; }
+.screw-area { margin-bottom: 0.55rem; }
+.screw-area-name { display: block; font-size: 0.74rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin-bottom: 0.25rem; }
+.screw-pick .choice-btn.small { flex: 0 1 auto; min-height: 38px; padding: 0.3rem 0.7rem; font-size: 0.85rem; font-weight: 500; border-radius: 10px; }
+.screw-hits { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0.4rem; margin-bottom: 0.6rem; }
+.screw-chosen-family { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0.2rem 0 0.4rem; padding: 0.5rem 0.7rem; background: var(--accent-bg); border-radius: 10px; }
+.screw-chosen-family .btn { margin-left: auto; }
+.screw-bits { margin: 0.3rem 0; }

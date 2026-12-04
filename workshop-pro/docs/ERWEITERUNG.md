@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.158.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.159.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1150,3 +1150,11 @@ Unter **Boden & Terrasse** gibt es den neuen Reiter **„Wand: Fliesen & Paneele
 - Bibliothek: eine Karte je Vorlage statt je Band-/Etikettengröße (60 statt 265 Karten). Auf der Karte stehen die verfügbaren Größen mit Punkt (grün/gelb/grau, Grund beim Darüberfahren); gewählt wird die Größe beim Beschriften unter „Wie groß? Band oder Etikett“. Eingetragenes bleibt beim Wechsel der Größe erhalten.
 - Schrauben-Vorlagen (Schrauben/Muttern/Scheiben, Sortimentskasten, Sortimentsfach-Tabelle, Schrauben-Tabelle): Auswahl jetzt direkt in der Bibliothek und beim Etikettdruck, in Schritten: Art (Holz-/Spanplattenschraube, Gewindeschraube metrisch, Gewindestange, Mutter, Unterlegscheibe) → bei Gewindeschrauben Kopf und Norm (Zylinderkopf ISO 4762, Sechskant ISO 4017, Senkkopf ISO 10642), bei Spanplattenschrauben die Kopfform → Größe. Holzschrauben zeigen Ø-Reihen in mm, Gewindeschrauben M-Reihen. Werte unverändert aus dem Schrauben-Nachschlagewerk (Längen metrisch: Richtwert).
 - Tests: src/test/hinweis-schliessen.test.tsx; erweitert in schrauben-vorauswahl und bibliothek-drucker.
+
+## 0.159.0 – Schraubenkatalog für Etiketten
+
+- Neuer Katalog src/data/screwCatalog.ts: 71 Hauptarten (Holz-, Spanplatten-, Holzbau-, Beton-, Blech-, Bohr-, Maschinen-, Rad-, Verschlussschrauben usw.) plus Muttern und Scheiben, zusammen über 110 Unterarten. Jede Unterart hat Kopf (fest oder zur Wahl), Antrieb(e) und Größenreihe.
+- Schrauben-Vorlagen der Bibliothek und des Etikettdrucks: Schraube suchen (Name, Norm, alte DIN-Nummer wie „DIN 912“, „Stoppmutter“) oder Hauptart antippen → Unterart → Kopf → Antrieb (z. B. Betonschraube: Sechskant oder Torx) → Bit bzw. Schlüsselweite → Größe. Die Bibliothekssuche findet die Schrauben-Vorlagen auch über die Schraubenart.
+- Datenherkunft: Normnummern nur bei gesicherter Zuordnung (Fachwissen, nicht gegen aktuelle Ausgaben geprüft); Größenreihen sind übliche Handelsgrößen (Richtwert) und in der Oberfläche so bezeichnet. Bit- und Schlüsselgrößen werden nicht geschätzt: automatisch nur aus der Maßtabelle (ISO 4762, ISO 4014/4017, ISO 4032), sonst wählt man selbst. Keine Angaben zu Tragfähigkeit, Anzugsmoment oder Bemessung; bei Ring-, Beton-, Konstruktions- und Gerüstschrauben steht der Hinweis auf Zulassung bzw. Herstellerangabe.
+- Fahrzeugteile (Rad-, Zylinderkopf-, Ölablassschrauben) sind fahrzeugabhängig und als solche gekennzeichnet.
+- Tests: src/test/schrauben-katalog.test.tsx (alle genannten Hauptarten vorhanden, Suche, Antrieb, Schreibweise, Oberfläche); Überschneidungstest der Schrauben-Etiketten läuft jetzt über alle Unterarten.

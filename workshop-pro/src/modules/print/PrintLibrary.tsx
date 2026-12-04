@@ -13,6 +13,7 @@ import { Card, Field, Notice, NumInput, useHiddenHint } from '../../ui/component
 import { LabelPreview } from './LabelPreview';
 import { ScrewPicker } from './ScrewPicker';
 import { SCREW_DESIGNS } from '../../print/screwPresets';
+import { searchCatalog } from '../../data/screwCatalog';
 
 interface WinPrinter { name: string; status?: number | null }
 const listWin = (): Promise<WinPrinter[]> | undefined => (window as unknown as { workshopDesktop?: { listPrinters?: () => Promise<WinPrinter[]> } }).workshopDesktop?.listPrinters?.();
@@ -99,7 +100,9 @@ export function PrintLibrary() {
 
   const needle = q.trim().toLowerCase();
   const rows = LIBRARY.map((t) => ({ base: t, v: view(t) }));
-  const list = rows.filter(({ base, v }) => (!forP || v.fits.some((x) => x.p.id === forP && x.fit !== 'nein')) && (!cat || base.group === cat) && (!only || !!v.best) && (!kind || (kind === 'band') === !!base.doc.continuous) && (!needle || `${base.name} ${base.group} ${needText(base.doc)}`.toLowerCase().includes(needle)));
+  /** Suche nach einer Schraubenart (z. B. „Betonschraube“, „DIN 912“) findet die Schrauben-Vorlagen */
+  const screwHit = !!needle && searchCatalog(needle).length > 0;
+  const list = rows.filter(({ base, v }) => (!forP || v.fits.some((x) => x.p.id === forP && x.fit !== 'nein')) && (!cat || base.group === cat) && (!only || !!v.best) && (!kind || (kind === 'band') === !!base.doc.continuous) && (!needle || `${base.name} ${base.group} ${needText(base.doc)}`.toLowerCase().includes(needle) || (screwHit && !!SCREW_DESIGNS[v.d])));
   /** Eine Karte je Gestaltung – die Größe (Band, Etikett) wird erst beim Beschriften gewählt. Gezeigt wird die geöffnete, sonst eine druckbare, sonst die erste Größe. */
   const groups = new Map<string, typeof list>();
   for (const r of list) groups.set(r.v.d, [...(groups.get(r.v.d) ?? []), r]);

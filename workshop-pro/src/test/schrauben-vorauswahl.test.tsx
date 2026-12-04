@@ -6,7 +6,7 @@ import PrintPage from '../modules/PrintPage';
 import { COMMON_WOOD_SCREW_D, COMMON_WOOD_SCREW_L, METRIC_ROWS } from '../data/screwData';
 import { LIBRARY } from '../print/library';
 import { resolve } from '../print/model';
-import { SCREW_PRESETS, screwFields, sizesOf, toggleSize } from '../print/screwPresets';
+import { SCREW_PRESETS, rowsOf, screwFields, sizesOf, toggleSize } from '../print/screwPresets';
 import { problems } from './labelOverlap';
 
 afterEach(cleanup);
@@ -34,14 +34,14 @@ describe('Schrauben-Vorauswahl', () => {
     const f = screwFields('schrauben-tabelle', P('zylinder'), t);
     expect([f.z1a, f.z1b, f.z1c]).toEqual(['M6 × 10', 'Zylinderkopf', 'Innen-SW 5']);
   });
-  it('gefüllte Schrauben-Etiketten überschneiden sich nicht', () => {
+  it('gefüllte Schrauben-Etiketten überschneiden sich nicht (alle Arten, größte Größe)', () => {
     const bad: string[] = [];
     for (const t of LIBRARY.filter((x) => /^lib-(schraube|sortiment|sortiment-tabelle|schrauben-tabelle)-/.test(x.id))) {
       const design = t.id.replace(/^lib-/, '').replace(/-(band\d+|e\d+x\d+)$/, '');
       for (const p of SCREW_PRESETS) {
-        const { d, l } = sizesOf(p);
-        const sel = design === 'schrauben-tabelle' ? d.slice(0, 8).map((x) => ({ d: x, l: l[l.length - 1] })) : design === 'sortiment' ? l.map((x) => ({ d: d[d.length - 1], l: x })) : [{ d: d[d.length - 1], l: l[l.length - 1] }];
-        for (const x of problems(resolve(t.doc, screwFields(design, p, sel)))) bad.push(`${t.id} ${p.id}: ${x}`);
+        const rows = rowsOf(p), last = rows[rows.length - 1].sizes;
+        const sel = design === 'schrauben-tabelle' ? rows.slice(0, 8).map((r) => r.sizes[r.sizes.length - 1]) : design === 'sortiment' ? last : [last[last.length - 1]];
+        for (const x of problems(resolve(t.doc, screwFields(design, p, sel, p.heads?.[0] ?? '', p.drives[0] === 'TX' ? { id: 'TX', n: 40 } : undefined)))) bad.push(`${t.id} ${p.id}: ${x}`);
       }
     }
     expect(bad).toEqual([]);
@@ -49,8 +49,8 @@ describe('Schrauben-Vorauswahl', () => {
   it('Oberfläche: Art antippen, Größe antippen – Etikett zeigt beides', () => {
     const v = render(<MemoryRouter initialEntries={['/drucken?vorlage=lib-schraube-e62x29']}><PrintPage /></MemoryRouter>);
     expect(v.container.querySelector('[data-screw-type]')).toBeNull(); // Kopf/Norm erst nach der Art
-    fireEvent.click(v.container.querySelector('[data-screw-group="metrisch"]')!);
-    expect([...v.container.querySelectorAll('[data-screw-type]')].map((b) => b.getAttribute('data-screw-type'))).toEqual(['zylinder', 'sechskant', 'senkkopf']);
+    fireEvent.click(v.container.querySelector('[data-screw-group="maschine"]')!);
+    expect([...v.container.querySelectorAll('[data-screw-type]')].map((b) => b.getAttribute('data-screw-type')).slice(0, 3)).toEqual(['zylinder', 'zylinder-niedrig', 'sechskant']);
     expect(v.container.querySelector('[data-screw-sizes]')).toBeNull();
     fireEvent.click(v.container.querySelector('[data-screw-type="zylinder"]')!);
     expect((v.container.querySelector('input[aria-label="Text"]') as HTMLInputElement).value).toBe('Zylinderkopfschraube');
@@ -68,7 +68,7 @@ describe('Schrauben-Vorauswahl', () => {
   });
   it('Tabellen-Vorlage: mehrere Größen werden Zeilen', () => {
     const v = render(<MemoryRouter initialEntries={['/drucken?vorlage=lib-schrauben-tabelle-e100x50']}><PrintPage /></MemoryRouter>);
-    fireEvent.click(v.container.querySelector('[data-screw-group="holz"]')!);
+    fireEvent.click(v.container.querySelector('[data-screw-group="spanplatte"]')!);
     expect(v.container.querySelector('[data-screw-type]')).toBeNull(); // nur eine Art – direkt weiter zum Kopf
     // Holzschrauben haben andere Größen als Gewindeschrauben
     expect(v.container.querySelector('[data-screw-sizes] th')!.textContent).toMatch(/^Ø /);
@@ -87,7 +87,7 @@ describe('Schrauben-Vorauswahl', () => {
     expect([...cards[0].querySelectorAll('[data-lib-size]')].map((x) => x.textContent)).toContain('Band 18 mm');
     fireEvent.click(cards[0].querySelector('[data-lib-edit]')!);
     const ed = () => v.container.querySelector('[data-lib-editor]')!;
-    fireEvent.click(ed().querySelector('[data-screw-group="metrisch"]')!);
+    fireEvent.click(ed().querySelector('[data-screw-group="maschine"]')!);
     fireEvent.click(ed().querySelector('[data-screw-type="sechskant"]')!);
     fireEvent.click(ed().querySelector('[data-screw-size="8x30"]')!);
     expect((v.getByLabelText('Text') as HTMLInputElement).value).toBe('M8 × 30');
