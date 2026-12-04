@@ -92,14 +92,9 @@ function createWindow() {
   // falls ein Gerät eine Kopplungsbestätigung verlangt: bestätigen (Bosch-Laser haben keinen PIN)
   // OBD2-Adapter am USB-Anschluss (serieller Port): bevorzugt den gewählten, sonst den einzigen, sonst einen bekannten USB-Seriell-Wandler.
   // Bei mehreren unbekannten Anschlüssen wählt der Nutzer in der App (Liste über 'serial-ports').
-  win.webContents.session.on('select-serial-port', (event, portList, _wc, callback) => {
-    event.preventDefault();
-    serialPorts = portList.map((p) => ({ id: String(p.portId), name: String(p.displayName || p.portName || 'Anschluss') + (p.portName && p.displayName ? ` (${p.portName})` : '') }));
-    const usb = new Set(['1027', '0403', '6790', '1a86', '4292', '10c4', '1659', '067b']);
-    if (serialWant === '?') { callback(''); return; } // nur auflisten – die App zeigt die Auswahl
-    const pick = portList.find((p) => p.portId === serialWant) || (portList.length === 1 ? portList[0] : portList.find((p) => usb.has(String(p.vendorId || '').toLowerCase())));
-    callback(pick ? pick.portId : '');
-  });
+  win.webContents.session.on('select-serial-port', (event, portList, _wc, callback) => { event.preventDefault(); serial.select(portList, callback); });
+  win.webContents.session.on('serial-port-added', (_e, port) => serial.added(port));
+  win.webContents.session.on('serial-selection-cancelled', () => serial.cancelled());
   win.webContents.session.setBluetoothPairingHandler?.((details, callback) => callback({ confirmed: details.pairingKind === 'confirm' }));
   win.webContents.on('will-navigate', (e, url) => {
     if (!url.startsWith('app://workshop/')) e.preventDefault();
@@ -461,9 +456,9 @@ app.on('before-quit', ftStop);
 let btChooseFn = () => {}, btLastPicked = '', btExcluded = [];
 const btFile = () => path.join(app.getPath('userData'), 'laser.json');
 const btPreferred = () => { try { const j = JSON.parse(fs.readFileSync(btFile(), 'utf8')); return { id: typeof j.id === 'string' ? j.id : '', name: typeof j.name === 'string' ? j.name : '' }; } catch { return { id: '', name: '' }; } };
-let serialPorts = [], serialWant = '';
-ipcMain.handle('serial-ports', () => serialPorts);
-ipcMain.handle('serial-want', (_e, id) => { serialWant = String(id || ''); return true; });
+const serial = require('./serial-pick.cjs').createSerialPicker();
+ipcMain.handle('serial-ports', () => serial.ports());
+ipcMain.handle('serial-want', (_e, id) => serial.setWant(id));
 let btMode = 'glm';
 const lineFile = () => path.join(app.getPath('userData'), 'linienlaser.json');
 const linePreferred = () => { try { const j = JSON.parse(fs.readFileSync(lineFile(), 'utf8')); return typeof j.id === 'string' ? j.id : ''; } catch { return ''; } };

@@ -5,6 +5,14 @@ import type { SerialExchange, SerialSend } from './queue';
 interface Desk { serialPorts?: () => Promise<{ id: string; name: string }[]>; serialWant?: (id: string) => Promise<boolean> }
 const desk = (): Desk | undefined => (window as unknown as { workshopDesktop?: Desk }).workshopDesktop;
 
+/** Fehlermeldung beim Öffnen verständlich machen („No port selected by the user“ heißt: Windows hat den Anschluss nicht bereitgestellt). */
+export function openError(e: unknown): string {
+  const m = e instanceof Error ? e.message : String(e);
+  if (/no port selected/i.test(m)) return 'Windows hat den Anschluss nicht bereitgestellt (nach 6 Sekunden Warten nicht gefunden). Drucker einschalten und Bluetooth am Drucker an? Gerät in Windows gekoppelt? P-touch Editor oder andere Programme schließen, die den Anschluss belegen könnten. Dann „Anschlüsse suchen“ und erneut prüfen.';
+  if (/failed to open|access denied|in use|already open/i.test(m)) return `Anschluss belegt oder gesperrt – ein anderes Programm (z. B. P-touch Editor) schließen und erneut versuchen (${m}).`;
+  return `Anschluss lässt sich nicht öffnen (${m}).`;
+}
+
 export const serialSend: SerialSend = async (portName, baud, data) => {
   const api = serialApi(), d = desk();
   if (!api) return { state: 'nicht-verbunden', error: 'Serielle Anschlüsse gibt es nur im Windows-Programm.' };
@@ -19,7 +27,7 @@ export const serialSend: SerialSend = async (portName, baud, data) => {
     }
     port = await api.requestPort();
     await port.open({ baudRate: baud });
-  } catch (e) { return { state: 'nicht-verbunden', error: `Anschluss lässt sich nicht öffnen (${e instanceof Error ? e.message : e}).` }; }
+  } catch (e) { return { state: 'nicht-verbunden', error: openError(e) }; }
   const w = port.writable!.getWriter();
   try { await w.write(new TextEncoder().encode(data)); await w.close(); return { state: 'gesendet' }; }
   catch (e) { return { state: 'unklar', error: `Verbindung während des Sendens abgebrochen (${e instanceof Error ? e.message : e}).` }; }
@@ -44,7 +52,7 @@ export const serialExchange: SerialExchange = async (portName, baud, data, readL
     }
     port = await api.requestPort();
     await port.open({ baudRate: baud });
-  } catch (e) { return { state: 'nicht-verbunden', error: `Anschluss lässt sich nicht öffnen (${e instanceof Error ? e.message : e}).` }; }
+  } catch (e) { return { state: 'nicht-verbunden', error: openError(e) }; }
   const w = port.writable!.getWriter();
   let written = false;
   try {

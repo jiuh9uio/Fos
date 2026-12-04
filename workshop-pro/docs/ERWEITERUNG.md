@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.163.0 (Regale und Fächer mit QR-Etikett). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.164.0 (Bluetooth-Anschluss des Etikettendruckers). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1198,3 +1198,11 @@ Unter **Boden & Terrasse** gibt es den neuen Reiter **„Wand: Fliesen & Paneele
 - Daten: lokal (wp.regale), in Sicherungen enthalten; keine Synchronisierung zwischen Geräten.
 - Druckprüfung: Bei sehr langem Inhalt wird der QR-Code dichter; auf 24-mm-Band kann die Prüfung dann vor zu kleinen Modulen warnen (Richtwert). Fehler treten im Test auch mit langem Inhalt nicht auf. Nicht mit echtem Drucker oder Scanner getestet.
 - Tests: src/test/regale.test.tsx (Fachbezeichnungen, Größe ändern, QR-Text einzeilig/gekürzt/Kennung am Ende, Scan mit aktuellem Inhalt und Artikeln, Druck-Datensätze und Vorlagen, Bedienablauf, Nachfrage beim Verkleinern, Druckprüfung mit langem Inhalt).
+
+## 0.164.0 – Bluetooth-Anschluss des Etikettendruckers (Fehler „No port selected by the user“)
+
+- Problem (gemeldet mit Foto): Beim P-touch über Bluetooth erschien der Anschluss in der Liste, „Verbindung prüfen“ endete aber mit „Failed to execute 'requestPort' on 'Serial': No port selected by the user“. Ursache: Das Windows-Programm nahm den Anschluss nur, wenn er in der Liste der zweiten Abfrage sofort mit derselben Kennung stand. Bluetooth-Anschlüsse meldet Windows aber teils erst einen Moment später (Electron-Ereignis 'serial-port-added'), und die Kennung kann sich zwischen zwei Abfragen ändern. Die genaue Ursache auf dem gemeldeten Gerät ist nicht nachgewiesen; behoben sind beide möglichen Fälle.
+- Neu: electron/serial-pick.cjs – wartet bis zu 6 Sekunden auf den gewünschten Anschluss, findet ihn auch über den Namen, und nimmt nie stattdessen einen anderen Anschluss (sonst gingen Druckdaten an ein fremdes Gerät, z. B. den OBD-Adapter). „Automatisch“ (OBD) wählt wie bisher den einzigen oder einen bekannten USB-Seriell-Wandler.
+- Verständliche Meldung statt des englischen Fehlertexts, mit den nächsten Schritten (Drucker an, gekoppelt, P-touch Editor schließen).
+- Betrifft das Windows-Programm: neue EXE nötig (das Update-Paket enthält nur die Web-Teile).
+- Nicht mit dem echten Drucker getestet. Tests: src/test/serial-auswahl.test.ts (Auflisten und Wählen, geänderte Kennung, spät gemeldeter Anschluss, kein fremder Anschluss, Automatik wie bisher, Meldung).
