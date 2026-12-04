@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.168.0 (Bluetooth-Hilfe für den P-touch). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.169.0 (P-touch über den Brother-Treiber, auch per Bluetooth). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1240,3 +1240,10 @@ Offen für die nächsten Etappen (noch nicht umgesetzt): Grundriss-Editor (Räum
 - FacilityOS installiert keine Treiber und kann die Windows-Meldung nicht selbst beheben. Neu ist eine Hilfe im Einrichtungsassistenten (Weg „Bluetooth“): „Jetzt prüfen“ wertet aus, was Windows meldet (Anschlüsse, Druckerliste; `src/print/btDiagnose.ts`) – es wird nichts geöffnet, gesendet oder geändert. Dazu Reparatur-Schritte (entfernen, neu koppeln, ausgehenden COM-Anschluss anlegen) und Wechsel auf USB.
 - Windows-Programm: IPC `open-settings` öffnet ausschließlich `ms-settings:bluetooth` und `ms-settings:printers` (feste Liste). Die Knöpfe erscheinen nur, wenn die EXE das kann (ab 0.168.0).
 - Tests: src/test/bt-hilfe.test.tsx. Nicht an echter Hardware und nicht unter Windows geprüft.
+
+## 0.169.0 – P-touch über den Brother-Treiber, auch per Bluetooth
+
+- Rückmeldung des Nutzers: Der P-touch Editor druckt per Bluetooth, „Bluetooth direkt“ in FacilityOS scheitert weiter mit „Windows hat den Anschluss nicht bereitgestellt“ (Ursache nicht geklärt, kein Gerät zum Testen).
+- Der Weg `ptouch-win` (Rohdaten an den Windows-Drucker, Spooler) hängt nicht am Kabel: Er nutzt die Verbindung, die der Brother-Treiber in Windows eingerichtet hat – auch Bluetooth. Im Assistenten heißt er jetzt „Über den Brother-Treiber (Bluetooth oder Kabel)“ und sucht den Windows-Drucker beim Anwählen von selbst; der serielle Weg heißt „Bluetooth direkt“. Die Bluetooth-Hilfe verweist darauf.
+- Nicht erprobt: ob der Brother-Treiber des PT-E560BT Rohdaten über seinen Bluetooth-Anschluss unverändert durchreicht.
+- Tests: src/test/bt-hilfe.test.tsx, src/test/schrauben-tabelle-ptouch.test.tsx.

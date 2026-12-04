@@ -79,7 +79,7 @@ describe('P-touch-Einrichtungsassistent', () => {
     const rawWin = vi.fn(async () => ({ state: 'uebergeben' }));
     (window as unknown as Desk).workshopDesktop = { print: { rawWin }, listPrinters: async () => [{ name: 'HP LaserJet' }, { name: 'Brother PT-E560BT', driver: 'Brother PT-E560BT' }] };
     const v = render(<MemoryRouter initialEntries={['/drucken?reiter=drucker']}><PrintPage /></MemoryRouter>);
-    fireEvent.click(await v.findByRole('button', { name: /USB-Kabel/ }, { timeout: 5000 }));
+    fireEvent.click(await waitFor(() => { const b = v.container.querySelector('[data-way="usb"]'); expect(b).toBeTruthy(); return b!; }, { timeout: 5000 }));
     expect(v.container.querySelector('[data-ptouch-test]')!.hasAttribute('disabled')).toBe(true);
     fireEvent.click(v.container.querySelector('[data-find-usb]')!);
     await waitFor(() => expect(v.container.textContent).toContain('Gefunden: „Brother PT-E560BT“'));
@@ -99,14 +99,14 @@ describe('P-touch-Einrichtungsassistent', () => {
   it('„Nein“ beim Testetikett: keine Bestätigung, Hilfe wird gezeigt', async () => {
     (window as unknown as Desk).workshopDesktop = { print: { rawWin: async () => ({ state: 'uebergeben' }) }, listPrinters: async () => [{ name: 'Brother PT-E560BT' }] };
     const v = render(<MemoryRouter initialEntries={['/drucken?reiter=drucker']}><PrintPage /></MemoryRouter>);
-    fireEvent.click(await v.findByRole('button', { name: /USB-Kabel/ }, { timeout: 5000 }));
+    fireEvent.click(await waitFor(() => { const b = v.container.querySelector('[data-way="usb"]'); expect(b).toBeTruthy(); return b!; }, { timeout: 5000 }));
     fireEvent.click(v.container.querySelector('[data-find-usb]')!);
     await waitFor(() => expect(v.container.querySelector('[data-ptouch-test]')!.hasAttribute('disabled')).toBe(false));
     fireEvent.click(v.container.querySelector('[data-ptouch-test]')!);
     await waitFor(() => expect(v.container.querySelector('[data-ptouch-no]')).toBeTruthy());
     fireEvent.click(v.container.querySelector('[data-ptouch-no]')!);
     expect(printerStore.get().profiles[0].confirmedAt).toBeUndefined();
-    expect(v.container.querySelector('[data-ptouch-help]')!.textContent).toMatch(/Brother-Treiber/);
+    expect(v.container.querySelector('[data-ptouch-help]')!.textContent).toMatch(/P-touch Editor/);
   });
 
   it('Bestätigung verfällt, wenn Anschluss oder Band im Profil geändert werden', async () => {
@@ -124,7 +124,7 @@ describe('P-touch-Einrichtungsassistent', () => {
   it('ohne Windows-Programm: Ablauf sichtbar, Testdruck gesperrt', async () => {
     const v = render(<MemoryRouter initialEntries={['/drucken?reiter=drucker']}><PrintPage /></MemoryRouter>);
     expect((await v.findAllByText(/Drucker anschließen geht nur im Windows-Programm/, {}, { timeout: 5000 })).length).toBe(1);
-    fireEvent.click(v.getByRole('button', { name: /USB-Kabel/ }));
+    fireEvent.click(v.container.querySelector('[data-way="usb"]')!);
     expect(v.container.querySelector('[data-ptouch-test]')!.hasAttribute('disabled')).toBe(true);
   });
 });

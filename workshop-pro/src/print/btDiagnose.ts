@@ -26,8 +26,8 @@ export function btDiagnose(model: string, ports: DiagPort[] | null, printers: Di
     lines.push({ level: 'info', text: `Windows meldet Bluetooth-Anschlüsse, aber keinen mit dem Namen ${model}: ${bt.map((p) => `„${p.name}“`).join(', ')}. Einer davon kann der Drucker sein – nacheinander wählen und „Verbindung prüfen“.` });
   } else lines.push({ level: 'warn', text: `Windows meldet keinen Bluetooth-Anschluss für ${model}. Dann hat das Koppeln den seriellen Anschluss nicht angelegt – unten „So reparierst du die Kopplung“.` });
   if (printers !== null) {
-    if (win.length) lines.push({ level: 'ok', text: `Der Brother-Druckertreiber ist da (Windows-Drucker „${win[0].displayName || win[0].name}“). Damit geht auch der Weg „USB-Kabel“.` });
-    else lines.push({ level: 'info', text: `In der Windows-Druckerliste steht kein ${model}. Der Brother-Druckertreiber ist also nicht (vollständig) installiert. Für Bluetooth braucht FacilityOS ihn nicht, für „USB-Kabel“ schon.` });
+    if (win.length) lines.push({ level: 'ok', text: `Der Brother-Druckertreiber ist da (Windows-Drucker „${win[0].displayName || win[0].name}“). Nimm den Weg „Über den Brother-Treiber“ – der druckt über diesen Windows-Drucker, auch per Bluetooth ohne Kabel.` });
+    else lines.push({ level: 'info', text: `In der Windows-Druckerliste steht kein ${model}. Der Brother-Druckertreiber ist also nicht (vollständig) installiert. Dann bleibt nur „Bluetooth direkt“.` });
   }
   return { lines, port, hasPort: mine.length > 0, hasWinPrinter: win.length > 0 };
 }

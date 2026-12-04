@@ -54,3 +54,15 @@ describe('Hilfe im Einrichtungsassistenten', () => {
     expect(v.container.querySelector('[data-open-printers]')).toBeNull();
   });
 });
+
+describe('Weg „Über den Brother-Treiber“ (Bluetooth oder Kabel)', () => {
+  it('sucht den Windows-Drucker von selbst und wählt den P-touch', async () => {
+    desk({ listPrinters: async () => [{ name: 'Microsoft Print to PDF' }, { name: 'Brother PT-E560BT' }] });
+    const v = render(<PtouchSetup />);
+    const b = v.container.querySelector('[data-way="usb"]')!;
+    expect(b.textContent).toContain('Bluetooth oder Kabel');
+    fireEvent.click(b);
+    await waitFor(() => expect((v.getByLabelText('Drucker in Windows') as HTMLSelectElement).value).toBe('Brother PT-E560BT'));
+    expect(v.container.querySelector('[data-ptouch-test]')!.hasAttribute('disabled')).toBe(false);
+  });
+});

@@ -4,7 +4,7 @@
  * Anschluss) und behauptet keinen Erfolg: Ob das Etikett sauber herauskommt, bestätigt der Nutzer selbst.
  */
 import { useEffect, useState, type ReactNode } from 'react';
-import { Bluetooth, CheckCircle2, Printer, RefreshCw, Usb } from 'lucide-react';
+import { Bluetooth, CheckCircle2, Printer, RefreshCw } from 'lucide-react';
 import { emptyProfile, saveProfile, setDefault, testDoc, usePrinters, type PrinterProfile } from '../../print/printers';
 import { enqueue, STATUS_LABEL, useJobs } from '../../print/queue';
 import { parsePtStatus, PT_MODELS, ptStatusRequest, ptTape, tapesFor } from '../../print/ptouch';
@@ -44,8 +44,8 @@ function BtHelp({ model, onPort, onUsb }: { model: string; onPort: (port: string
         <li>Zeigt Windows danach weiter keinen Anschluss: in den Bluetooth-Einstellungen <strong>Weitere Bluetooth-Einstellungen › COM-Anschlüsse › Hinzufügen › Ausgehend</strong>, den {model} wählen.</li>
         <li>Hier „Jetzt prüfen“ und danach oben „Verbindung prüfen“.</li>
       </ol>
-      <p className="small">Bleibt es dabei, nimm das USB-Kabel – dafür muss der Brother-Druckertreiber installiert sein und der Drucker in der Windows-Druckerliste stehen.</p>
-      <p className="row-actions"><button type="button" className="btn small" data-bt-to-usb onClick={onUsb}><Usb size={15} /> Auf USB-Kabel wechseln</button>{canOpenSettings() && <button type="button" className="btn small" data-open-printers onClick={() => void go('drucker')}>Windows-Drucker öffnen</button>}</p>
+      <p className="small">Kann der P-touch Editor drucken? Dann gibt es den Drucker schon in Windows – nimm den Weg „Über den Brother-Treiber“. Der geht auch per Bluetooth, ganz ohne Kabel.</p>
+      <p className="row-actions"><button type="button" className="btn small" data-bt-to-usb onClick={onUsb}><Printer size={15} /> Über den Brother-Treiber drucken</button>{canOpenSettings() && <button type="button" className="btn small" data-open-printers onClick={() => void go('drucker')}>Windows-Drucker öffnen</button>}</p>
       {note && <Notice kind="warn">{note}</Notice>}
     </details>
   );
@@ -98,7 +98,7 @@ export function PtouchSetup() {
     setWin(list);
     const hit = list.find((w) => isPtouch(w, model));
     if (hit) { setDevice(hit.name); setMsg({ kind: 'ok', text: `Gefunden: „${hit.displayName || hit.name}“.` }); }
-    else setMsg({ kind: 'warn', text: list.length ? `Windows meldet ${list.length} Drucker, aber keinen ${model}. Treiber installiert und Drucker eingeschaltet? Sonst unten von Hand wählen.` : 'Windows meldet keinen Drucker. Erst den Brother-Treiber installieren, dann den Drucker per USB anschließen und einschalten.' });
+    else setMsg({ kind: 'warn', text: list.length ? `Windows meldet ${list.length} Drucker, aber keinen ${model}. Treiber installiert und Drucker eingeschaltet? Sonst unten von Hand wählen.` : 'Windows meldet keinen Drucker. Erst den Brother-Treiber installieren und den Drucker einschalten.' });
     setBusy(false);
   };
   const searchPorts = async () => {
@@ -136,7 +136,8 @@ export function PtouchSetup() {
     const p = db.profiles.find((x) => x.id === profileId);
     if (ok && p) { saveProfile({ ...p, confirmedAt: new Date().toISOString() }); setDefault('etikett', p.id); }
   };
-  useEffect(() => { setDevice(''); setSerial(''); setMsg(null); setWin(null); setPorts(null); }, [way]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { setDevice(''); setSerial(''); setMsg(null); setWin(null); setPorts(null); if (way === 'usb' && desktop) void searchWin(); }, [way]);
 
   if (!open) return (
     <Card title="Brother P-touch">
@@ -147,7 +148,7 @@ export function PtouchSetup() {
   const tapes = tapesFor(model).filter((t) => t.kind === 'tze');
   return (
     <Card title="Brother P-touch einrichten – Schritt für Schritt" className="ptouch-setup">
-      <p className="small">Für das orange Beschriftungsgerät. Du brauchst: das Gerät, eine eingelegte TZe-Kassette, geladenen Akku oder Netzteil – und je nach Weg das USB-Kabel.</p>
+      <p className="small">Für das orange Beschriftungsgerät. Du brauchst: das Gerät, eine eingelegte TZe-Kassette, geladenen Akku oder Netzteil. Ein Kabel brauchst du nicht, wenn der Drucker per Bluetooth verbunden ist.</p>
       {!desktop && <Notice kind="warn">Drucker anschließen geht nur im Windows-Programm (FacilityOS.exe). Hier im Browser lässt sich der Ablauf ansehen, aber nicht ausführen.</Notice>}
 
       <Step nr={1} title="Welches Gerät?" done={!!way}>
@@ -156,13 +157,13 @@ export function PtouchSetup() {
 
       <Step nr={2} title="Wie verbindest du ihn?" done={ready}>
         <div className="choice-row">
-          <button type="button" className={`choice ${way === 'usb' ? 'active' : ''}`} data-way="usb" aria-pressed={way === 'usb'} onClick={() => setWay('usb')}><Usb size={22} aria-hidden /><span><strong>USB-Kabel</strong><span className="small muted">Empfohlen für den Anfang. Braucht den Brother-Treiber.</span></span></button>
-          <button type="button" className={`choice ${way === 'bt' ? 'active' : ''}`} data-way="bt" aria-pressed={way === 'bt'} onClick={() => setWay('bt')}><Bluetooth size={22} aria-hidden /><span><strong>Bluetooth</strong><span className="small muted">Ohne Kabel. FacilityOS liest dabei das eingelegte Band.</span></span></button>
+          <button type="button" className={`choice ${way === 'usb' ? 'active' : ''}`} data-way="usb" aria-pressed={way === 'usb'} onClick={() => setWay('usb')}><Printer size={22} aria-hidden /><span><strong>Über den Brother-Treiber</strong><span className="small muted">Bluetooth oder Kabel. Nimm das, wenn der P-touch Editor schon drucken kann.</span></span></button>
+          <button type="button" className={`choice ${way === 'bt' ? 'active' : ''}`} data-way="bt" aria-pressed={way === 'bt'} onClick={() => setWay('bt')}><Bluetooth size={22} aria-hidden /><span><strong>Bluetooth direkt</strong><span className="small muted">Ohne Brother-Treiber. FacilityOS liest dabei das eingelegte Band.</span></span></button>
         </div>
         {way === 'usb' && (
           <ol className="setup-list">
-            <li>Auf der Brother-Supportseite (support.brother.com) für <strong>{model}</strong> und dein Windows den <strong>Druckertreiber</strong> herunterladen und installieren.</li>
-            <li>Drucker einschalten und mit dem USB-Kabel an den Rechner anschließen.</li>
+            <li>Der Drucker muss in Windows als Drucker eingerichtet sein – das erledigt die Brother-Installation (Druckertreiber für <strong>{model}</strong>). Kann der P-touch Editor drucken, ist das schon so.</li>
+            <li>Drucker einschalten. Per Bluetooth verbunden oder per Kabel angeschlossen – beides geht, FacilityOS übergibt das Etikett an Windows.</li>
             <li><button type="button" className="btn small" data-find-usb disabled={!desktop || busy} onClick={() => void searchWin()}><RefreshCw size={15} /> Drucker suchen</button></li>
             {win && win.length > 0 && <li><label className="field"><span className="field-label">Drucker in Windows</span><select aria-label="Drucker in Windows" value={device} onChange={(e) => setDevice(e.target.value)}><option value="">– bitte wählen –</option>{win.map((w) => <option key={w.name} value={w.name}>{w.displayName || w.name}{isPtouch(w, model) ? ' ✓' : ''}</option>)}</select></label></li>}
           </ol>
@@ -205,7 +206,7 @@ export function PtouchSetup() {
             <strong>Daran kann es liegen:</strong>
             <ul>
               {way === 'usb' ? <>
-                <li>Kein Etikett: Ist der richtige Drucker gewählt und steht er in Windows nicht auf „Offline“? Der Brother-Treiber muss installiert sein.</li>
+                <li>Kein Etikett: Ist der richtige Drucker gewählt und steht er in Windows nicht auf „Offline“? Bei Bluetooth: Drucker an und in Reichweite? Druckt der P-touch Editor auf denselben Drucker?</li>
                 <li>Leeres oder abgeschnittenes Etikett: Stimmt die Bandbreite in Schritt 3 mit der Kassette überein?</li>
               </> : <>
                 <li>Keine Verbindung: Gerät noch an und gekoppelt? Den <strong>ausgehenden</strong> COM-Anschluss wählen und „Verbindung prüfen“.</li>
