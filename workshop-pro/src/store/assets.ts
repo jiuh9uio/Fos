@@ -13,7 +13,7 @@ export const KIND_LABEL: Record<AssetKind, string> = { anlage: 'Anlage / Gerät'
 export const KIND_PREFIX: Record<AssetKind, string> = { anlage: 'A', werkzeug: 'W', messgeraet: 'M' };
 
 export const ASSET_CATEGORIES: Record<AssetKind, string[]> = {
-  anlage: ['Heizung', 'Lüftung', 'Klima / Kälte', 'Elektroverteilung', 'Wasserinstallation', 'Pumpe', 'Brandschutz', 'Beleuchtung', 'Tür / Tor', 'Aufzug', 'Küchengerät', 'Maschine', 'Sonstiges'],
+  anlage: ['Heizung', 'Lüftung', 'Klima / Kälte', 'Elektroverteilung', 'Wasserinstallation', 'Pumpe', 'Brandschutz', 'Beleuchtung', 'Tür / Tor', 'Aufzug', 'Küchengerät', 'Sonstiges'],
   werkzeug: ['Elektrowerkzeug', 'Handwerkzeug', 'Maschine', 'Akku', 'Ladegerät', 'Leiter / Gerüst', 'Sonstiges'],
   messgeraet: ['Multimeter', 'Stromzange', 'Installationstester', 'Isolationsmessgerät', 'Laser-Entfernungsmesser', 'Feuchtemessgerät', 'Temperaturmessgerät', 'Drehmomentschlüssel', 'Messschieber / Mikrometer', 'Wasserwaage', 'Druckmessgerät', 'Sonstiges'],
 };
@@ -88,6 +88,9 @@ function normalize(raw: unknown): AssetDb {
     sites: Array.isArray(r.sites) ? r.sites.filter((s) => s && typeof s.id === 'string') : [],
     assets: assets.map((a) => {
       const { roomId, power, batterySystem, voltage, capacityAh, inventoryNo, warrantyNo, ...rest } = a;
+      // Maschinen gehören seit 0.157 nur noch zu „Werkzeuge & Maschinen“ (vorher auch unter Anlagen). Die Kennung (z. B. A-0003)
+      // bleibt unverändert, damit gedruckte Etiketten weiter stimmen.
+      if (rest.kind === 'anlage' && rest.category === 'Maschine') rest.kind = 'werkzeug';
       const base: Asset = { ...rest, tasks: Array.isArray(a.tasks) ? a.tasks : [], log: Array.isArray(a.log) ? a.log : [] };
       if (typeof inventoryNo === 'string' && inventoryNo.trim()) base.inventoryNo = inventoryNo;
       if (typeof warrantyNo === 'string' && warrantyNo.trim()) base.warrantyNo = warrantyNo;

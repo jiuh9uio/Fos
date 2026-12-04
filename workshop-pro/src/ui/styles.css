@@ -2186,3 +2186,95 @@ details.lib-media > summary { cursor: pointer; padding: .2rem 0; }
 .screw-sizes { display: flex; flex-wrap: wrap; gap: 0.3rem; }
 .screw-size { min-width: 2.8rem; min-height: 2.4rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
 .screw-size.sel { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, var(--surface)); font-weight: 700; }
+
+/* ── Vorlagen-Editor (eigene Etiketten) ── */
+.led-start { max-width: 760px; margin: 0 auto; padding: 1.2rem 0; }
+.led-start-head { display: flex; gap: 0.9rem; align-items: flex-start; margin-bottom: 1.2rem; color: var(--accent); }
+.led-start-head h2 { margin: 0 0 0.25rem; color: var(--text); font-size: 1.25rem; }
+.led-start-head p { margin: 0; }
+.led-start-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.led-choice { display: flex; flex-direction: column; align-items: flex-start; gap: 0.35rem; padding: 1.1rem 1.2rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); color: var(--text); text-align: left; font: inherit; }
+button.led-choice { cursor: pointer; }
+button.led-choice:hover { border-color: var(--accent); }
+.led-choice > svg { color: var(--accent); margin-bottom: 0.2rem; }
+.led-choice strong { font-size: 1.02rem; }
+.led-choice select { width: 100%; margin-top: 0.5rem; }
+.led-choice .btn { margin-top: 0.4rem; }
+
+.led { display: grid; grid-template-columns: 196px minmax(0, 1fr) 272px; gap: 1rem; align-items: start; }
+.led-side, .led-props { display: flex; flex-direction: column; gap: 0.8rem; position: sticky; top: 0.75rem; }
+.led-side { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.75rem; }
+.led-side-head, .led-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.led-side-head h3, .led-panel-head h3 { margin: 0; font-size: 0.95rem; display: inline-flex; align-items: center; gap: 0.4rem; }
+.led-tpls { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; max-height: 52vh; overflow: auto; }
+.led-tpl { width: 100%; display: flex; flex-direction: column; align-items: stretch; gap: 0.35rem; padding: 0.5rem; border: 1px solid transparent; border-radius: 10px; background: none; color: var(--text); text-align: left; font: inherit; cursor: pointer; }
+.led-tpl:hover { background: var(--surface-2); }
+.led-tpl.on { background: var(--accent-bg); border-color: var(--accent); }
+.led-thumb { display: flex; align-items: center; justify-content: center; height: 54px; background: var(--surface-2); border-radius: 7px; overflow: hidden; pointer-events: none; }
+.led-thumb .label-preview { box-shadow: 0 0 0 1px rgb(0 0 0 / 0.12); }
+.led-tpl-txt { display: flex; flex-direction: column; min-width: 0; }
+.led-tpl-txt strong { font-size: 0.86rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.led-from { display: flex; flex-direction: column; gap: 0.4rem; padding-top: 0.7rem; border-top: 1px solid var(--border); }
+.led-from select { width: 100%; font-size: 0.85rem; }
+
+.led-main { min-width: 0; display: flex; flex-direction: column; gap: 0.6rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.75rem; }
+.led-head { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.led-name { flex: 1 1 8rem; min-width: 0; font-size: 1.05rem; font-weight: 600; border-color: transparent; background: var(--surface-2); }
+.led-name:hover, .led-name:focus { border-color: var(--border); }
+.led-state { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.8rem; color: var(--ok); white-space: nowrap; }
+.led-state.dirty { color: var(--warn); }
+.led-insert { display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: stretch; padding: 0.4rem; background: var(--surface-2); border-radius: 10px; }
+.led-ins { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.15rem; min-width: 58px; min-height: 52px; padding: 0.3rem 0.4rem; border: 1px solid transparent; border-radius: 8px; background: none; color: var(--text); font: inherit; font-size: 0.74rem; cursor: pointer; }
+.led-ins:hover { background: var(--surface); border-color: var(--border); }
+.led-ins > svg { color: var(--accent); }
+.led-ins-sep { width: 1px; background: var(--border); margin: 0.3rem 0.2rem; }
+.led-ins-select { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0 0.3rem; color: var(--accent); }
+.led-ins-select select { min-height: 36px; max-width: 9.5rem; font-size: 0.85rem; }
+.led-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.led-group { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--border); border-radius: 10px; }
+.led-group .btn { border-color: transparent; box-shadow: none; background: none; }
+.led-group .btn:not(:disabled):hover { background: var(--surface-2); }
+.led-zoom { align-items: center; }
+.led-zoom [data-zoom] { min-width: 3.2rem; text-align: center; }
+.led-count { color: var(--accent); font-weight: 600; }
+.led .editor-stage { min-height: 220px; align-items: center; padding: 24px; }
+.led-view { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1rem; font-size: 0.85rem; }
+.led-view select { width: auto; min-height: 34px; font-size: 0.85rem; }
+.led-dim { font-weight: 600; margin-right: auto; }
+.led-hint { margin: 0; }
+
+.led-panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.75rem; display: flex; flex-direction: column; gap: 0.55rem; }
+.led-panel .field { margin: 0; }
+.led-panel input:not([type='checkbox']):not([type='radio']), .led-panel select { width: 100%; }
+.led-panel .check { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; }
+.led-panel .plain-fieldset { display: flex; flex-direction: column; gap: 0.55rem; }
+.led-sec { display: flex; flex-direction: column; gap: 0.55rem; }
+.led-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; align-items: end; }
+.led-sub { margin: 0.35rem 0 0; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); border-top: 1px solid var(--border); padding-top: 0.6rem; }
+.led-panel .editor-table input { width: 100%; min-width: 0; }
+.led-panel .editor-table-row { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px; margin-bottom: 3px; }
+.led-layers { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; max-height: 32vh; overflow: auto; }
+.led-layers li { display: flex; align-items: center; gap: 0.2rem; border-radius: 8px; }
+.led-layers li.sel { background: var(--accent-bg); }
+.led-layer { flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.45rem; padding: 0.4rem 0.5rem; background: none; border: 0; color: var(--text); font: inherit; font-size: 0.85rem; text-align: left; cursor: pointer; }
+.led-layer span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.led-layer svg { color: var(--muted); flex: none; }
+.led-layer-act { display: inline-flex; }
+.led-layer-act .btn { width: 28px; min-height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+.led-layer-act .btn svg { width: 14px; height: 14px; flex: none; }
+.led-head .btn.icon { width: 40px; min-height: 40px; }
+
+@media (max-width: 1180px) {
+  .led { grid-template-columns: minmax(0, 1fr) 280px; }
+  .led-side { grid-column: 1 / -1; position: static; flex-direction: row; flex-wrap: wrap; align-items: flex-start; }
+  .led-tpls { flex-direction: row; overflow-x: auto; max-height: none; flex: 1 1 100%; order: 2; }
+  .led-tpl { width: 150px; flex: none; }
+  .led-from { order: 3; flex-direction: row; flex-wrap: wrap; align-items: center; border-top: 0; padding-top: 0; }
+  .led-from select { width: auto; max-width: 18rem; }
+}
+@media (max-width: 860px) {
+  .led { grid-template-columns: minmax(0, 1fr); }
+  .led-props { position: static; }
+  .led-start-choices { grid-template-columns: 1fr; }
+}
+.led-note { margin: -0.2rem 0 0; }

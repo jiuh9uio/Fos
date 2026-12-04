@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.156.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.157.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1134,3 +1134,12 @@ Unter **Boden & Terrasse** gibt es den neuen Reiter **„Wand: Fliesen & Paneele
 - Hausmeister-Plan ist die Stelle für alle Hausmeister-Aufgaben: Unter „Heute“ stehen zusätzlich überfällige und bald fällige Wartungen und Prüfungen der Geräte (aus Werkstatt & Lager), jeweils mit Sprung zum Gerät, wo „Erledigt“ eingetragen wird. Die Daten bleiben beim Gerät, nichts wird doppelt gespeichert.
 - Gespeicherte Daten sind unverändert; nur Menüpunkte und Adressen ändern sich.
 - Tests: src/test/module-zusammengelegt.test.tsx, ergänzt in raum-qr, obd-seite, scannen.
+
+## 0.157.0 – Vorlagen-Editor aufgeräumt, Maschinen zusammengelegt
+
+- Drucken → Vorlagen gestalten ist neu geordnet: ohne eigene Vorlage eine Startseite mit zwei Wegen („Leeres Etikett“ oder „Von fertiger Vorlage ausgehen“). Danach drei Spalten: links „Meine Vorlagen“ mit kleiner Vorschau je Vorlage, in der Mitte Name, Speichern, Einfügen-Leiste (Symbole mit Beschriftung), Bearbeiten-Leiste und die Arbeitsfläche, rechts die Eigenschaften des gewählten Elements bzw. die Etikett-Einstellungen und die Ebenen. Unter 1180 px wandert die Vorlagenliste nach oben, unter 860 px steht alles untereinander.
+- Datenfelder erscheinen im Editor mit lesbaren Namen in eckigen Klammern, z. B. [Seriennummer] statt {{seriennummer}} (src/print/fieldNames.ts). Gespeichert wird unverändert im bisherigen Format; unbekannte Klammern bleiben Text.
+- Codes: Inhalt wird aus einer Liste der Datenfelder gewählt, „Eigener Inhalt …“ erlaubt freie Eingabe.
+- Beispieldaten: Seriennummer ohne doppeltes „SN“.
+- Kategorie „Maschine“ gibt es nur noch bei „Werkzeuge & Maschinen“. Vorhandene Anlagen mit Kategorie Maschine werden beim Laden dorthin verschoben; die Kennung (z. B. A-0003) bleibt, gedruckte Etiketten stimmen weiter.
+- Tests: src/test/maschine-zusammengelegt.test.ts, src/print/fieldNames.test.ts; Editor-Tests (druck-editor, druck-oberflaeche) unverändert grün. Bedienung am Tablet und Ausdruck nicht am Gerät getestet.

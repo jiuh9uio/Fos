@@ -14,7 +14,7 @@ export const hintExample = (hint: string): string => { const i = hint.indexOf('z
 const FIELD_EXAMPLE: Record<string, string> = {
   text: 'Beispieltext', zeile2: 'zweite Zeile', zeile3: 'dritte Zeile',
   inventarnr: '017', kaufdatum: '18.09.2025', garantie: '17.09.2028',
-  code: 'G-0001', name: 'Akkuschrauber', art: 'Werkzeug', kategorie: 'Elektrowerkzeug', hersteller: 'Hersteller', modell: 'Modell', seriennummer: 'SN 123456', standort: 'Werkstatt, Regal 2', raum: 'Werkstatt', kennung: 'FOS:inv:as_miz3k9q1_2k7',
+  code: 'G-0001', name: 'Akkuschrauber', art: 'Werkzeug', kategorie: 'Elektrowerkzeug', hersteller: 'Hersteller', modell: 'Modell', seriennummer: '24A-0815', standort: 'Werkstatt, Regal 2', raum: 'Werkstatt', kennung: 'FOS:inv:as_miz3k9q1_2k7',
   pruefart: 'PRÜFUNG', pruefdatum: '01.12.2026', pruefer: 'Name', ergebnis: 'bestanden', naechste: '01.12.2027', notiz: 'Fliesen und Elektro',
   aufgabe: 'Filter wechseln', intervall: 'alle 6 Monate', zuletzt: '01.06.2026', faellig: '01.12.2026',
   nummer: 'ART-0001', lagerplatz: 'Regal A · Fach 3', einheit: 'Stk.',

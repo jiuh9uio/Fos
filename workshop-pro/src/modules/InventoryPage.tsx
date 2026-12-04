@@ -142,7 +142,7 @@ function AssetDetail({ asset, onBack }: { asset: Asset; onBack: () => void }) {
         </div>
         <div className="form-grid">
           <Field label="Bezeichnung"><input type="text" value={asset.name} onChange={(e) => set({ name: e.target.value })} /></Field>
-          <Field label="Kategorie"><select value={asset.category} onChange={(e) => set({ category: e.target.value })}>{ASSET_CATEGORIES[asset.kind].map((c) => <option key={c}>{c}</option>)}</select></Field>
+          <Field label="Kategorie"><select value={asset.category} onChange={(e) => set({ category: e.target.value })}>{[...new Set([...ASSET_CATEGORIES[asset.kind], asset.category])].map((c) => <option key={c}>{c}</option>)}</select></Field>
           <Field label="Objekt"><select value={asset.siteId ?? ''} onChange={(e) => set({ siteId: e.target.value || null })}><option value="">– ohne –</option>{db.sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Field>
           <Field label="Raum (aus Räume & Mängel)" help={rooms.length === 0 ? 'Noch keine Räume angelegt – unter „Räume & Mängel“ anlegen.' : 'Offene Störungen erscheinen dann auch bei den Mängeln dieses Raums.'}>
             <select value={rooms.some((r) => r.id === asset.roomId) ? asset.roomId : ''} aria-label="Raum" onChange={(e) => setAssetRoom(asset.id, e.target.value || null)}>
@@ -287,7 +287,7 @@ export default function InventoryPage() {
   return (
     <>
       <PageHeader moduleId="inventar" title="Werkstatt & Lager" subtitle="Werkstattverwaltung: Werkzeuge, Maschinen, Messgeräte und Anlagen mit Wartungsfristen und QR-Codes – dazu Material und Lagerbestand" />
-      <Tabs<Tab> value={tab} onChange={setTab} tabs={[{ id: 'faellig', label: `Wartung fällig (${urgent.length})` }, { id: 'anlage', label: `Anlagen (${db.assets.filter((a) => a.kind === 'anlage').length})` }, { id: 'werkzeug', label: `Werkzeuge (${db.assets.filter((a) => a.kind === 'werkzeug').length})` }, { id: 'messgeraet', label: `Messgeräte (${db.assets.filter((a) => a.kind === 'messgeraet').length})` }, { id: 'maschinen', label: `Maschinen für Zuschnitt (${machineCount})` }, { id: 'lager', label: `Material & Lager (${articleCount})` }, { id: 'objekte', label: `Objekte (${db.sites.length})` }]} />
+      <Tabs<Tab> value={tab} onChange={setTab} tabs={[{ id: 'faellig', label: `Wartung fällig (${urgent.length})` }, { id: 'anlage', label: `Anlagen (${db.assets.filter((a) => a.kind === 'anlage').length})` }, { id: 'werkzeug', label: `Werkzeuge & Maschinen (${db.assets.filter((a) => a.kind === 'werkzeug').length})` }, { id: 'messgeraet', label: `Messgeräte (${db.assets.filter((a) => a.kind === 'messgeraet').length})` }, { id: 'maschinen', label: `Maschinen für Zuschnitt (${machineCount})` }, { id: 'lager', label: `Material & Lager (${articleCount})` }, { id: 'objekte', label: `Objekte (${db.sites.length})` }]} />
       {tab === 'lager' && <StockPage />}
       {tab === 'maschinen' && <MachinesTab />}
       {tab === 'faellig' && (
