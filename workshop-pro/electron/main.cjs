@@ -460,6 +460,13 @@ const serial = require('./serial-pick.cjs').createSerialPicker();
 ipcMain.handle('serial-ports', () => serial.ports());
 ipcMain.handle('serial-want', (_e, id) => serial.setWant(id));
 ipcMain.handle('serial-debug', () => serial.debug());
+// Windows-Einstellungen öffnen: nur diese festen, von Microsoft dokumentierten ms-settings-Adressen.
+const SETTINGS_PAGES = { bluetooth: 'ms-settings:bluetooth', drucker: 'ms-settings:printers' };
+ipcMain.handle('open-settings', async (event, page) => {
+  const url = SETTINGS_PAGES[String(page || '')];
+  if (!fromApp(event) || !url || process.platform !== 'win32') return false;
+  try { await shell.openExternal(url); return true; } catch { return false; }
+});
 let btMode = 'glm';
 const lineFile = () => path.join(app.getPath('userData'), 'linienlaser.json');
 const linePreferred = () => { try { const j = JSON.parse(fs.readFileSync(lineFile(), 'utf8')); return typeof j.id === 'string' ? j.id : ''; } catch { return ''; } };

@@ -9,10 +9,48 @@ import { emptyProfile, saveProfile, setDefault, testDoc, usePrinters, type Print
 import { enqueue, STATUS_LABEL, useJobs } from '../../print/queue';
 import { parsePtStatus, PT_MODELS, ptStatusRequest, ptTape, tapesFor } from '../../print/ptouch';
 import { listSerialPorts, serialExchange } from '../../print/serialSend';
+import { btDiagnose, type BtDiagnosis } from '../../print/btDiagnose';
 import { Card, Notice } from '../../ui/components';
 
 interface WinPrinter { name: string; displayName?: string; driver?: string }
 const listWin = (): Promise<WinPrinter[]> | undefined => (window as unknown as { workshopDesktop?: { listPrinters?: () => Promise<WinPrinter[]> } }).workshopDesktop?.listPrinters?.();
+const openSettings = (page: 'bluetooth' | 'drucker'): Promise<boolean> | undefined => (window as unknown as { workshopDesktop?: { openSettings?: (p: string) => Promise<boolean> } }).workshopDesktop?.openSettings?.(page);
+const canOpenSettings = () => !!(window as unknown as { workshopDesktop?: { openSettings?: unknown } }).workshopDesktop?.openSettings;
+
+/** Hilfe, wenn Windows beim gekoppelten Drucker „Treiber nicht verfügbar“ zeigt oder der Anschluss fehlt */
+function BtHelp({ model, onPort, onUsb }: { model: string; onPort: (port: string, ports: { id: string; name: string }[]) => void; onUsb: () => void }) {
+  const [diag, setDiag] = useState<BtDiagnosis | null>(null), [busy, setBusy] = useState(false), [note, setNote] = useState('');
+  const run = async () => {
+    setBusy(true); setNote('');
+    const ports = await listSerialPorts().catch(() => null);
+    const printers = (await listWin()?.catch(() => null)) ?? null;
+    const d = btDiagnose(model, ports, printers);
+    setDiag(d); if (d.port && ports) onPort(d.port, ports);
+    setBusy(false);
+  };
+  const go = async (page: 'bluetooth' | 'drucker') => { const ok = await openSettings(page); if (!ok) setNote('Die Windows-Einstellungen ließen sich nicht öffnen – bitte von Hand über das Startmenü öffnen.'); };
+  return (
+    <details className="advanced" data-bt-help>
+      <summary>Windows zeigt „Treiber nicht verfügbar“ oder der Anschluss fehlt?</summary>
+      <p className="small">Die Meldung kommt von Windows, nicht von FacilityOS. FacilityOS kann keinen Treiber installieren. Für Bluetooth braucht es aber auch keinen Brother-Treiber: Es spricht den Drucker direkt über den seriellen Bluetooth-Anschluss an. Die Prüfung zeigt, was Windows gerade meldet – dabei wird nichts gedruckt und nichts geändert.</p>
+      <p className="row-actions"><button type="button" className="btn small" data-bt-diag disabled={busy} onClick={() => void run()}><RefreshCw size={15} /> Jetzt prüfen</button></p>
+      {diag && <div data-bt-diag-result>{diag.lines.map((l) => <Notice key={l.text} kind={l.level}>{l.text}</Notice>)}</div>}
+      <p className="small"><strong>So reparierst du die Kopplung:</strong></p>
+      <ol className="setup-list">
+        <li>P-touch Editor und andere Brother-Programme schließen.</li>
+        <li>In den Windows-Bluetooth-Einstellungen den <strong>{model}</strong> anklicken und <strong>„Gerät entfernen“</strong>.{canOpenSettings() && <> <button type="button" className="btn small" data-open-bt onClick={() => void go('bluetooth')}>Bluetooth-Einstellungen öffnen</button></>}</li>
+        <li>Drucker aus- und wieder einschalten, Bluetooth am Drucker einschalten.</li>
+        <li><strong>Gerät hinzufügen › Bluetooth</strong> und den {model} neu koppeln.</li>
+        <li>Zeigt Windows danach weiter keinen Anschluss: in den Bluetooth-Einstellungen <strong>Weitere Bluetooth-Einstellungen › COM-Anschlüsse › Hinzufügen › Ausgehend</strong>, den {model} wählen.</li>
+        <li>Hier „Jetzt prüfen“ und danach oben „Verbindung prüfen“.</li>
+      </ol>
+      <p className="small">Bleibt es dabei, nimm das USB-Kabel – dafür muss der Brother-Druckertreiber installiert sein und der Drucker in der Windows-Druckerliste stehen.</p>
+      <p className="row-actions"><button type="button" className="btn small" data-bt-to-usb onClick={onUsb}><Usb size={15} /> Auf USB-Kabel wechseln</button>{canOpenSettings() && <button type="button" className="btn small" data-open-printers onClick={() => void go('drucker')}>Windows-Drucker öffnen</button>}</p>
+      {note && <Notice kind="warn">{note}</Notice>}
+    </details>
+  );
+}
+
 const isPtouch = (w: WinPrinter, model: string) => new RegExp(model.replace('PT-', 'PT-?'), 'i').test(`${w.name} ${w.displayName ?? ''} ${w.driver ?? ''}`);
 
 type Way = 'usb' | 'bt';
@@ -142,6 +180,7 @@ export function PtouchSetup() {
           </ol>
         )}
         {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
+        {way === 'bt' && <BtHelp model={model} onPort={(p, list) => { setPorts(list); if (!serial.trim()) setSerial(p); }} onUsb={() => setWay('usb')} />}
       </Step>
 
       <Step nr={3} title="Welches Band ist eingelegt?" done={ready && !!ptTape(tape)}>

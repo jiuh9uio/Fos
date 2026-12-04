@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.167.0 (Druckzentrum: Kurzname, gleicher Assistent, keine doppelten Drucker). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.168.0 (Bluetooth-Hilfe für den P-touch). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1234,3 +1234,9 @@ Offen für die nächsten Etappen (noch nicht umgesetzt): Grundriss-Editor (Räum
 - Drucker: `saveProfile` aktualisiert einen vorhandenen Eintrag desselben Geräts statt einen neuen anzulegen (`deviceKey`); vorhandene Doppelte werden beim Laden zusammengelegt (`dedupeProfiles`, Standarddrucker bleibt). „Material & Geräte“ öffnet einen schon eingerichteten Drucker, statt ihn erneut anzulegen.
 - Tests: src/test/drucker-doppelt.test.ts, src/test/geraete-etikett.test.tsx, src/test/werkzeug-etikett.test.tsx. Nicht an echter Hardware geprüft.
 - Offen: „Schnell drucken“ in 5 Schritten, Bibliothek nach Zweck, Reiter aufräumen, gleicher Assistent auch für Anlage/Messgerät.
+
+## 0.168.0 – Bluetooth-Hilfe für den P-touch („Treiber nicht verfügbar“)
+
+- FacilityOS installiert keine Treiber und kann die Windows-Meldung nicht selbst beheben. Neu ist eine Hilfe im Einrichtungsassistenten (Weg „Bluetooth“): „Jetzt prüfen“ wertet aus, was Windows meldet (Anschlüsse, Druckerliste; `src/print/btDiagnose.ts`) – es wird nichts geöffnet, gesendet oder geändert. Dazu Reparatur-Schritte (entfernen, neu koppeln, ausgehenden COM-Anschluss anlegen) und Wechsel auf USB.
+- Windows-Programm: IPC `open-settings` öffnet ausschließlich `ms-settings:bluetooth` und `ms-settings:printers` (feste Liste). Die Knöpfe erscheinen nur, wenn die EXE das kann (ab 0.168.0).
+- Tests: src/test/bt-hilfe.test.tsx. Nicht an echter Hardware und nicht unter Windows geprüft.

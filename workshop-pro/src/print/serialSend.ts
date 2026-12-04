@@ -15,7 +15,7 @@ export function openError(e: unknown, dbg?: SerialDebug | null | 'alt'): string 
   if (/no port selected/i.test(m)) {
     if (dbg === 'alt') return 'Windows hat den Anschluss nicht bereitgestellt. Das Windows-Programm auf diesem Rechner ist noch älter als 0.165.0 – bitte die neue EXE starten (das Update-Paket allein ändert die Anschlusswahl nicht) und erneut prüfen.';
     const seen = dbg ? ` Gesucht: „${dbg.want}“. Windows meldete: ${dbg.listed.length ? dbg.listed.map((n) => `„${n}“`).join(', ') : 'keinen Anschluss'}. Ergebnis: ${dbg.result}${dbg.waitedMs ? ` nach ${Math.round(dbg.waitedMs / 1000)} s` : ''}.` : '';
-    return `Windows hat den Anschluss nicht bereitgestellt.${seen} Drucker eingeschaltet und Bluetooth am Drucker an? In Windows gekoppelt? P-touch Editor oder andere Programme schließen, die den Anschluss belegen könnten. Dann „Anschlüsse suchen“ und erneut prüfen.`;
+    return `Windows hat den Anschluss nicht bereitgestellt.${seen} Drucker eingeschaltet und Bluetooth am Drucker an? In Windows gekoppelt? P-touch Editor oder andere Programme schließen, die den Anschluss belegen könnten. Dann „Anschlüsse suchen“ und erneut prüfen. Zeigt Windows beim Drucker „Treiber nicht verfügbar“: die Hilfe darunter aufklappen.`;
   }
   if (/failed to open|access denied|in use|already open/i.test(m)) return `Anschluss belegt oder gesperrt – ein anderes Programm (z. B. P-touch Editor) schließen und erneut versuchen (${m}).`;
   return `Anschluss lässt sich nicht öffnen (${m}).`;
