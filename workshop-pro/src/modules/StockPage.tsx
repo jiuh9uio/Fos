@@ -6,6 +6,9 @@ import { addArticle, book, orderList, removeArticle, STOCK_CATEGORIES, stockValu
 import { Card, Field, Notice, NumInput, Stat, Tabs } from '../ui/components';
 import { fmtDate } from '../core/date';
 import { quickLabelPath } from '../print/quickLabel';
+import { binPath } from '../calc/shelves';
+import { allBins, useShelves } from '../store/shelves';
+import ShelvesTab from './ShelvesTab';
 
 
 function ArticleRow({ a, focus = false }: { a: Article; focus?: boolean }) {
@@ -44,6 +47,7 @@ function ArticleRow({ a, focus = false }: { a: Article; focus?: boolean }) {
               <Field label="Bezeichnung"><input type="text" value={a.name} onChange={(e) => updateArticle(a.id, { name: e.target.value })} /></Field>
               <Field label="Artikelnummer"><input type="text" value={a.number} onChange={(e) => updateArticle(a.id, { number: e.target.value })} /></Field>
               <Field label="Kategorie"><select value={a.category} onChange={(e) => updateArticle(a.id, { category: e.target.value })}>{STOCK_CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select></Field>
+              <BinSelect a={a} />
               <Field label="Lagerort"><input type="text" value={a.location} placeholder="z. B. Regal 2, Kasten B4" onChange={(e) => updateArticle(a.id, { location: e.target.value })} /></Field>
               <Field label="Einheit"><input type="text" value={a.unit} onChange={(e) => updateArticle(a.id, { unit: e.target.value })} /></Field>
               <Field label="Mindestbestand"><NumInput value={a.minQty} onChange={(v) => updateArticle(a.id, { minQty: Number.isFinite(v) && v >= 0 ? v : 0 })} ariaLabel="Mindestbestand" /></Field>
@@ -64,11 +68,28 @@ function ArticleRow({ a, focus = false }: { a: Article; focus?: boolean }) {
   );
 }
 
+/** Lagerartikel einem Regalfach zuordnen (Reiter „Regale & Fächer“) */
+function BinSelect({ a }: { a: Article }) {
+  const db = useShelves();
+  const bins = allBins(db);
+  if (!bins.length && !a.binId) return null;
+  const known = bins.some((x) => x.bin.id === a.binId);
+  return (
+    <Field label="Fach im Regal" help="Setzt auch den Lagerort. Regale legst du im Reiter „Regale & Fächer“ an.">
+      <select value={a.binId ?? ''} aria-label="Fach im Regal" onChange={(e) => { const f = bins.find((x) => x.bin.id === e.target.value); updateArticle(a.id, f ? { binId: f.bin.id, location: binPath(f.depot, f.shelf, f.bin) } : { binId: undefined }); }}>
+        <option value="">– kein Fach –</option>
+        {a.binId && !known && <option value={a.binId}>(Fach gelöscht)</option>}
+        {bins.map((x) => <option key={x.bin.id} value={x.bin.id}>{binPath(x.depot, x.shelf, x.bin)}</option>)}
+      </select>
+    </Field>
+  );
+}
+
 /** Material & Lager – Reiter im Modul „Werkstatt & Lager“ (früher eigener Menüpunkt /lager). */
 export default function StockPage() {
   const db = useStock();
   const [params] = useSearchParams();
-  const [tab, setTab] = useState<'bestand' | 'bestellen' | 'buchungen'>(() => (params.get('tab') === 'bestellen' ? 'bestellen' : params.get('tab') === 'buchungen' ? 'buchungen' : 'bestand'));
+  const [tab, setTab] = useState<'bestand' | 'bestellen' | 'buchungen' | 'regale'>(() => { const t = params.get('tab'); return t === 'bestellen' || t === 'buchungen' || t === 'regale' ? t : 'bestand'; });
   const [name, setName] = useState('');
   const [justAdded, setJustAdded] = useState('');
   const focusId = params.get('artikel') ?? justAdded;
@@ -85,7 +106,8 @@ export default function StockPage() {
         <Stat label="Unter Mindestbestand" value={orders.length} />
         <Stat label="Lagerwert netto" value={money(stockValue(db.articles))} sub="Bestand × Einkaufspreis" />
       </div>
-      <Tabs value={tab} onChange={setTab} tabs={[{ id: 'bestand', label: 'Bestand' }, { id: 'bestellen', label: `Bestellliste (${orders.length})` }, { id: 'buchungen', label: 'Buchungen' }]} />
+      <Tabs value={tab} onChange={setTab} tabs={[{ id: 'bestand', label: 'Bestand' }, { id: 'bestellen', label: `Bestellliste (${orders.length})` }, { id: 'buchungen', label: 'Buchungen' }, { id: 'regale', label: 'Regale & Fächer' }]} />
+      {tab === 'regale' && <ShelvesTab focusBin={params.get('fach') ?? ''} />}
       {tab === 'bestand' && (
         <Card>
           <form className="savebar" onSubmit={(e) => { e.preventDefault(); const a = addArticle(name); setName(''); setQ(''); setCat('Alle'); setJustAdded(a.id); }}>

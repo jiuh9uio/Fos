@@ -8,7 +8,7 @@ export const FIELD_NAMES: Record<string, string> = {
   seriennummer: 'Seriennummer', standort: 'Standort', raum: 'Raum', kaufdatum: 'Kaufdatum', garantie: 'Garantie bis', garantienr: 'Garantie-Nr.', kennung: 'QR-Kennung',
   pruefart: 'Prüfart', pruefdatum: 'Prüfdatum', pruefer: 'Prüfer', ergebnis: 'Ergebnis', naechste: 'Nächste Prüfung',
   aufgabe: 'Aufgabe', intervall: 'Intervall', zuletzt: 'Zuletzt erledigt', faellig: 'Fällig am',
-  nummer: 'Artikel-Nr.', lagerplatz: 'Lagerplatz', einheit: 'Einheit',
+  nummer: 'Artikel-Nr.', lagerplatz: 'Lagerplatz', einheit: 'Einheit', inhalt: 'Inhalt',
   bereich: 'Bereich', adresse: 'Internetadresse', notiz: 'Notiz',
   schutz: 'Schutzorgan', rcd: 'FI/RCD', querschnitt: 'Querschnitt', anlage: 'Anlage', protokoll: 'Protokoll',
   datum: 'Heutiges Datum',

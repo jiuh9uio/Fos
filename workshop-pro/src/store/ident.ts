@@ -9,9 +9,11 @@ import { assetStore } from './assets';
 import { projectStore } from './projects';
 import { ROOM_STATUS, roomStore } from './rooms';
 import { stockStore } from './stock';
+import { findBin } from './shelves';
+import { binName, contentLines } from '../calc/shelves';
 
-export type IdentKind = 'art' | 'inv' | 'raum' | 'proj' | 'platz';
-const KINDS: IdentKind[] = ['art', 'inv', 'raum', 'proj', 'platz'];
+export type IdentKind = 'art' | 'inv' | 'raum' | 'proj' | 'platz' | 'fach';
+const KINDS: IdentKind[] = ['art', 'inv', 'raum', 'proj', 'platz', 'fach'];
 /** Adresse, die der QR-Code eines Geräts öffnet – nur, wenn die App über eine Web-Adresse läuft (im Windows-Programm leer). */
 export function assetUrl(id: string, appUrl = ''): string { return pageUrl(`/inventar?id=${id}`, appUrl); }
 /** Adresse, die der QR-Code eines Raums öffnet (Raum mit Mängelliste) – nur in der Browser-Version. */
@@ -27,6 +29,9 @@ export function parseIdent(raw: string): { kind: IdentKind; value: string; legac
   const s = raw.trim().replace(/[\r\n]+/g, '');
   const m = /^FOS:([a-z]+):(.+)$/i.exec(s);
   if (m && KINDS.includes(m[1].toLowerCase() as IdentKind)) { const kind = m[1].toLowerCase() as IdentKind; return { kind, value: kind === 'platz' ? safeDecode(m[2]) : m[2], legacy: false }; }
+  // Regalfach: lesbarer Text vorne (Ort und Inhalt), Kennung am Ende – „… · FOS:fach:<id>“
+  const f = /(?:^|\s)FOS:fach:([A-Za-z0-9_-]+)\s*$/.exec(s);
+  if (f) return { kind: 'fach', value: f[1], legacy: false };
   const l = /^(inv|art|raum|platz):(.+)$/.exec(s);
   return l ? { kind: l[1] as IdentKind, value: l[2], legacy: true } : null;
 }
@@ -81,6 +86,20 @@ export function resolveScan(raw: string): ScanHit | { error: string } {
     case 'proj': {
       const pr = projectStore.get().find((x) => x.id === p.value);
       return pr ? { kind: 'proj', id: pr.id, title: pr.name, sub: 'Projekt', path: `/projekte?id=${encodeURIComponent(pr.id)}` } : { error: 'Dieses Projekt gibt es auf diesem Gerät nicht.' };
+    }
+    case 'fach': {
+      const hit = findBin(p.value);
+      if (!hit) return { error: 'Dieses Fach gibt es auf diesem Gerät nicht (gelöscht oder Daten nicht übertragen). Der Text im QR-Code zeigt den Inhalt vom Druckzeitpunkt.' };
+      const { depot, shelf, bin } = hit;
+      const items = contentLines(bin);
+      const arts = stockStore.get().articles.filter((a) => a.binId === bin.id);
+      const details: [string, string][] = ([
+        ['Lager', depot.name], ['Regal', shelf.name],
+        ...(items.length ? items.map((t, i): [string, string] => [i === 0 ? 'Gehört hinein' : '', t]) : [['Gehört hinein', 'noch nicht festgelegt'] as [string, string]]),
+        ...arts.map((a, i): [string, string] => [i === 0 ? 'Artikel hier' : '', `${a.name} – ${String(a.qty).replace('.', ',')} ${a.unit}`]),
+        ['Hinweis', bin.note],
+      ] as [string, string][]).filter(([, v]) => v.trim());
+      return { kind: 'fach', id: bin.id, title: `${shelf.name} · ${binName(bin)}`, sub: depot.name, path: `/inventar?reiter=lager&tab=regale&fach=${encodeURIComponent(bin.id)}`, details };
     }
     case 'platz': {
       const arts = stockStore.get().articles.filter((x) => x.location.trim() === p.value);

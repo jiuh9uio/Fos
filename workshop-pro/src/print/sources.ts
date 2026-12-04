@@ -11,6 +11,8 @@ import { settingsStore } from '../store/settings';
 import { projectStore } from '../store/projects';
 import { roomStore } from '../store/rooms';
 import { stockStore } from '../store/stock';
+import { allBins } from '../store/shelves';
+import { binName, binQrText, binShortContents } from '../calc/shelves';
 import type { Data, SourceId } from './model';
 
 export interface Rec { id: string; title: string; sub: string; data: Data }
@@ -18,14 +20,14 @@ const de = (iso: string) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || '
 /** Felder eines Geräts für Etiketten (auch für den Etikettendruck beim Anlegen). */
 export const assetData = (a: Asset, room = ''): Data => ({ inventarnr: a.inventoryNo?.trim() || a.code, kaufdatum: de(a.purchaseDate), garantie: de(a.warrantyUntil), garantienr: a.warrantyNo ?? '', code: a.code, name: a.name, art: KIND_LABEL[a.kind], kategorie: a.category, hersteller: a.manufacturer, modell: a.model, seriennummer: a.serial, standort: a.location, raum: room, kennung: identOf('inv', a.id) });
 
-export const SOURCE_LABEL: Record<SourceId, string> = { frei: 'Freie Eingabe', inventar: 'Inventar: Geräte, Maschinen, Werkzeuge', pruefung: 'Dokumentierte Prüfungen', wartung: 'Wartungsaufgaben', lager: 'Lager: Artikel und Lagerplätze', raum: 'Räume', projekt: 'Projekte', stromkreis: 'Stromkreise aus Verteilern und Messprotokollen' };
+export const SOURCE_LABEL: Record<SourceId, string> = { frei: 'Freie Eingabe', inventar: 'Inventar: Geräte, Maschinen, Werkzeuge', pruefung: 'Dokumentierte Prüfungen', wartung: 'Wartungsaufgaben', lager: 'Lager: Artikel, Lagerplätze und Regalfächer', raum: 'Räume', projekt: 'Projekte', stromkreis: 'Stromkreise aus Verteilern und Messprotokollen' };
 /** Felder, die eine Quelle liefert (für den Editor: „Feld einfügen“). */
 export const SOURCE_FIELDS: Record<SourceId, string[]> = {
   frei: ['text', 'zeile2', 'zeile3'],
   inventar: ['inventarnr', 'code', 'name', 'art', 'kategorie', 'hersteller', 'modell', 'seriennummer', 'standort', 'raum', 'kaufdatum', 'garantie', 'garantienr', 'kennung'],
   pruefung: ['code', 'name', 'seriennummer', 'pruefart', 'pruefdatum', 'pruefer', 'ergebnis', 'naechste', 'kennung'],
   wartung: ['code', 'name', 'aufgabe', 'intervall', 'zuletzt', 'faellig', 'kennung'],
-  lager: ['nummer', 'name', 'lagerplatz', 'kategorie', 'einheit', 'kennung'],
+  lager: ['nummer', 'name', 'lagerplatz', 'kategorie', 'einheit', 'inhalt', 'kennung'],
   raum: ['name', 'bereich', 'art', 'kennung', 'adresse'],
   projekt: ['name', 'notiz', 'kennung'],
   stromkreis: ['name', 'schutz', 'rcd', 'querschnitt', 'anlage', 'protokoll'],
@@ -48,8 +50,9 @@ export function records(source: SourceId, todayIso = new Date().toISOString().sl
     case 'lager': {
       const arts = stockStore.get().articles;
       const places = [...new Set(arts.map((a) => a.location.trim()).filter(Boolean))].sort();
-      return [...arts.map((a) => ({ id: a.id, title: `${a.number} · ${a.name}`, sub: [a.category, a.location].filter(Boolean).join(' · '), data: { nummer: a.number, name: a.name, lagerplatz: a.location, kategorie: a.category, einheit: a.unit, kennung: identOf('art', a.id) } })),
-        ...places.map((p) => ({ id: `platz:${p}`, title: `Lagerplatz ${p}`, sub: `${arts.filter((a) => a.location.trim() === p).length} Artikel`, data: { nummer: '', name: `Lagerplatz ${p}`, lagerplatz: p, kategorie: '', einheit: '', kennung: identOf('platz', p) } }))];
+      return [...arts.map((a) => ({ id: a.id, title: `${a.number} · ${a.name}`, sub: [a.category, a.location].filter(Boolean).join(' · '), data: { nummer: a.number, name: a.name, lagerplatz: a.location, kategorie: a.category, einheit: a.unit, inhalt: '', kennung: identOf('art', a.id) } })),
+        ...places.map((p) => ({ id: `platz:${p}`, title: `Lagerplatz ${p}`, sub: `${arts.filter((a) => a.location.trim() === p).length} Artikel`, data: { nummer: '', name: `Lagerplatz ${p}`, lagerplatz: p, kategorie: '', einheit: '', inhalt: '', kennung: identOf('platz', p) } })),
+        ...allBins().map(({ depot, shelf, bin }) => ({ id: `fach:${bin.id}`, title: `${shelf.name} · ${binName(bin)}`, sub: [depot.name, binShortContents(bin, 60) || 'Inhalt noch nicht festgelegt'].join(' · '), data: { nummer: '', name: binName(bin), lagerplatz: [depot.name, shelf.name].filter((x) => x.trim()).join(' › '), kategorie: depot.name, einheit: '', inhalt: binShortContents(bin), kennung: binQrText(depot, shelf, bin, identOf('fach', bin.id)) } }))];
     }
     case 'raum': return rooms.map((r) => ({ id: r.id, title: r.name, sub: [r.area, r.kind].filter(Boolean).join(' · '), data: { name: r.name, bereich: r.area, art: r.kind, kennung: identOf('raum', r.id), adresse: roomUrl(r.id, settingsStore.get().appUrl) } }));
     case 'projekt': return projectStore.get().map((p) => ({ id: p.id, title: p.name, sub: `angelegt ${de(p.createdAt)}`, data: { name: p.name, notiz: p.notes.split('\n')[0]?.slice(0, 60) ?? '', kennung: identOf('proj', p.id) } }));

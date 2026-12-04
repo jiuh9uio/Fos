@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.162.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.163.0 (Regale und Fächer mit QR-Etikett). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1186,3 +1186,15 @@ Unter **Boden & Terrasse** gibt es den neuen Reiter **„Wand: Fliesen & Paneele
 - Ohne Rechner: Hinweis auf die Box-eigene Oberfläche http://fritz.box (System → Sicherung → Neustart, je nach FRITZ!OS etwas anders benannt).
 - Grenzen: Rechner muss laufen und FacilityOS geöffnet sein; TR-064 nur gegen nachgebaute Box getestet, nicht an einer echten FRITZ!Box.
 - Tests: src/test/fritzbox-fernbedienung.test.tsx (Hausnetz/Code-Prüfung, Status mit gespeicherten Werten, POST-Regeln und Sperre, Speichern von Box-Angaben und Code, Link-Prüfung, Oberfläche iPad und Rechner).
+
+## 0.163.0 – Regale und Fächer mit QR-Etikett
+
+- Neu: Werkstatt & Lager → Material & Lager → Reiter „Regale & Fächer“. Ablauf: Lager anlegen (z. B. „Werkstatt“) → Regal einrichten (Name, Ebenen, Fächer je Ebene) → Fach antippen und eintragen, was hineingehört (eine Sache pro Zeile) → Etikett drucken (einzeln oder „Alle Etiketten“ des Regals).
+- Fachbezeichnung: eine Ebene 1 … N; mehrere Ebenen A1 … (A = oberste Ebene, von links gezählt). Höchstens 26 Ebenen × 40 Fächer.
+- Regal vergrößern/verkleinern: Fächer mit gleicher Bezeichnung behalten Inhalt und Kennung (gedruckte Etiketten bleiben gültig); fallen Fächer mit Inhalt weg, wird vorher nachgefragt.
+- Etikett: Bibliotheks-Vorlage „Regalfach mit QR-Code“ (Band 24 mm, 50 × 25, 62 × 29, 100 × 50 mm) mit Fach, Lager › Regal und Inhalt. Der QR-Code enthält Ort und Inhalt als lesbaren Text in einer Zeile (jede Handy-Kamera zeigt ihn an, Stand beim Drucken, Inhalt auf 100 Zeichen gekürzt) und am Ende die Kennung FOS:fach:… .
+- „Scannen“ in FacilityOS erkennt den ganzen QR-Text, zeigt Lager, Regal, was hineingehört (aktueller Stand), die zugeordneten Lagerartikel mit Bestand und den Hinweis; „Öffnen“ springt direkt ins Fach.
+- Lagerartikel: neues Feld „Fach im Regal“ (setzt auch den Lagerort).
+- Daten: lokal (wp.regale), in Sicherungen enthalten; keine Synchronisierung zwischen Geräten.
+- Druckprüfung: Bei sehr langem Inhalt wird der QR-Code dichter; auf 24-mm-Band kann die Prüfung dann vor zu kleinen Modulen warnen (Richtwert). Fehler treten im Test auch mit langem Inhalt nicht auf. Nicht mit echtem Drucker oder Scanner getestet.
+- Tests: src/test/regale.test.tsx (Fachbezeichnungen, Größe ändern, QR-Text einzeilig/gekürzt/Kennung am Ende, Scan mit aktuellem Inhalt und Artikeln, Druck-Datensätze und Vorlagen, Bedienablauf, Nachfrage beim Verkleinern, Druckprüfung mit langem Inhalt).

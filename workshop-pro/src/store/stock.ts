@@ -15,6 +15,8 @@ export interface Article {
   price: number | null;
   supplier: string;
   notes: string;
+  /** Regalfach (Lager → Regal → Fach), falls zugeordnet */
+  binId?: string;
 }
 export interface Movement { id: string; articleId: string; date: string; delta: number; reason: string; ref: string; balance: number; /** Stand zum Buchungszeitpunkt – damit Projektkosten und Verlauf auch nach Preisänderung oder Löschen stimmen */ price?: number | null; name?: string }
 export interface StockDb { articles: Article[]; movements: Movement[]; counter: number }

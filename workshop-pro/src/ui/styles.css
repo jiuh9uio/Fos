@@ -2334,3 +2334,19 @@ button.led-choice:hover { border-color: var(--accent); }
 .remote-url { display: flex; gap: 0.9rem; align-items: center; flex-wrap: wrap; margin: 0.5rem 0; }
 .remote-url .qr { width: 140px; height: 140px; flex: none; }
 .remote-url code { word-break: break-all; }
+
+/* Regale & Fächer */
+.shelf { border: 1px solid var(--border); border-radius: 12px; padding: 0.75rem; margin-bottom: 0.9rem; background: var(--surface-2); }
+.shelf-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3rem 0.75rem; margin-bottom: 0.6rem; }
+.shelf-head h3 { margin: 0; font-size: 1.05rem; }
+.shelf-actions { margin-left: auto; display: flex; gap: 0.4rem; flex-wrap: wrap; }
+.bins { display: grid; gap: 0.4rem; }
+.bin { display: flex; flex-direction: column; align-items: flex-start; gap: 0.15rem; min-height: 4.2rem; padding: 0.45rem 0.55rem; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; overflow: hidden; }
+.bin strong { font-size: 1rem; }
+.bin span { font-size: 0.82rem; line-height: 1.25; overflow-wrap: anywhere; }
+.bin small { font-size: 0.75rem; color: var(--muted); }
+.bin.empty span { color: var(--muted); font-style: italic; }
+.bin:hover { border-color: var(--accent); }
+.bin.on { border-color: var(--accent); background: var(--accent-bg); box-shadow: 0 0 0 1px var(--accent) inset; }
+.bin-editor { margin-top: 0.7rem; }
+@media (max-width: 560px) { .bins { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } .shelf-actions { margin-left: 0; } }
