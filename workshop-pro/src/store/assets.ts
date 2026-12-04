@@ -61,6 +61,8 @@ export interface Asset {
   /** Links zu Anleitung, Datenblatt, Fotos (URLs) – eine je Zeile */
   links: string;
   notes: string;
+  /** Kurzer Name fürs Etikett (z. B. „Kantenfräse“). Leer: wird aus der Bezeichnung ohne Hersteller und Modell gebildet. */
+  labelName?: string;
   /** Eigene Inventarnummer (z. B. „017“), zusätzlich zur fortlaufenden Kennung `code` */
   inventoryNo?: string;
   /** Garantie- oder Registriernummer des Herstellers */
@@ -219,3 +221,19 @@ export function nextInventoryNo(assets: Asset[], start?: string): string {
 }
 /** Gerät mit dieser Inventarnummer (Groß-/Kleinschreibung und Leerzeichen egal). */
 export const assetByInventoryNo = (assets: Asset[], no: string, exceptId?: string) => { const k = no.trim().toLowerCase(); return k ? assets.find((a) => a.id !== exceptId && (a.inventoryNo ?? '').trim().toLowerCase() === k) : undefined; };
+
+/**
+ * Kurzer Name fürs Etikett: der eigene Kurzname, sonst die Bezeichnung ohne Hersteller und Modell
+ * („Bosch Professional Kantenfräse GKF 18V-8“ → „Kantenfräse“). Bleibt dabei nichts übrig, die ganze Bezeichnung.
+ */
+export function labelName(a: Pick<Asset, 'name' | 'manufacturer' | 'model'> & { labelName?: string }): string {
+  const own = a.labelName?.trim();
+  if (own) return own;
+  let n = a.name;
+  for (const part of [a.manufacturer, a.model]) {
+    const t = (part ?? '').trim();
+    if (t.length >= 2) n = n.split(new RegExp(t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i')).join(' ');
+  }
+  n = n.replace(/\s+/g, ' ').replace(/^[\s,;:–-]+|[\s,;:–-]+$/g, '');
+  return n || a.name;
+}

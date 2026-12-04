@@ -88,8 +88,7 @@ export function PtouchSetup() {
   const ready = way === 'usb' ? !!device : way === 'bt' ? !!serial.trim() : false;
   const testPrint = () => {
     if (!way || !ready) return;
-    const p = ptouchProfile({ model, way, deviceName: device, serial: serial.trim(), tape, id: profileId || undefined });
-    saveProfile(p);
+    const p = saveProfile(ptouchProfile({ model, way, deviceName: device, serial: serial.trim(), tape, id: profileId || undefined }));
     if (!db.defaults.etikett) setDefault('etikett', p.id);
     setProfileId(p.id); setAnswer('');
     setJobId(enqueue({ title: `Testetikett ${p.name}`, profile: p, docs: [testDoc(p)] }));

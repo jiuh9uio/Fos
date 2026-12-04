@@ -187,7 +187,7 @@ export function defaultDevFormat(db: PrinterDb = printerStore.get()): FormatId {
 /** Gemerkte Auswahl: welche Angaben, welches Format, was im QR-Code steht. */
 export type QrMode = 'kennung' | 'adresse';
 export interface DevPrefs { fields: DevField[]; format: FormatId | ''; qr: boolean; qrMode: QrMode }
-const PREF0: DevPrefs = { fields: PRESETS[1].fields, format: '', qr: true, qrMode: 'kennung' };
+const PREF0: DevPrefs = { fields: PRESETS[0].fields, format: '', qr: true, qrMode: 'kennung' };
 export function normalizePrefs(raw: unknown): DevPrefs {
   const r = (raw ?? {}) as Partial<DevPrefs>;
   const ids = DEV_FIELDS.map((f) => f.id);

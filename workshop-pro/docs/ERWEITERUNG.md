@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.166.0 (Gebäudeansicht). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.167.0 (Druckzentrum: Kurzname, gleicher Assistent, keine doppelten Drucker). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1226,3 +1226,11 @@ Auftrag: Gesamtüberarbeitung zu einer durchgängigen Facility-Management-Softwa
 - Tests: src/calc/building.test.ts, src/test/gebaeudeansicht.test.tsx.
 
 Offen für die nächsten Etappen (noch nicht umgesetzt): Grundriss-Editor (Räume verschieben, Rechteck-Schnellanlage, Türen/Fenster, Geräte-Symbole, Hintergrundbild/PDF, Rückgängig), Druckzentrum neu gliedern („Schnell drucken“ in 5 Schritten, Bibliothek nach Einsatzzweck), Dokumentendruck für Raumakte/Gebäudeübersicht/Listen, weitere Automatik zwischen Modulen, Code-Durchsicht aller Module.
+
+## 0.167.0 – Druckzentrum: Kurzname, gleicher Assistent, keine doppelten Drucker
+
+- Etikett: groß steht nur noch der Kurzname (z. B. „Kantenfräse“) statt Hersteller + Modell. Eigener Kurzname je Gerät (`Asset.labelName`, Feld „Kurzname fürs Etikett“); leer = Bezeichnung ohne Hersteller und Modell (`labelName()` in store/assets.ts). Der volle Name bleibt als `vollname` für Vorlagen verfügbar. Voreinstellung der Angaben: „Kurz“ (Bezeichnung + Inventarnummer + QR).
+- Werkzeug hinzufügen sieht überall gleich aus: „Drucken → Geräte-Etikett → Neues Gerät → Werkzeug“ zeigt denselben Assistenten wie „Werkstatt & Lager“ (ToolWizard `embedded`). „Etikett drucken“ im Inventar und im Assistenten führt für ein einzelnes Gerät zu `/drucken?geraet=<id>` (gleiche Ansicht).
+- Drucker: `saveProfile` aktualisiert einen vorhandenen Eintrag desselben Geräts statt einen neuen anzulegen (`deviceKey`); vorhandene Doppelte werden beim Laden zusammengelegt (`dedupeProfiles`, Standarddrucker bleibt). „Material & Geräte“ öffnet einen schon eingerichteten Drucker, statt ihn erneut anzulegen.
+- Tests: src/test/drucker-doppelt.test.ts, src/test/geraete-etikett.test.tsx, src/test/werkzeug-etikett.test.tsx. Nicht an echter Hardware geprüft.
+- Offen: „Schnell drucken“ in 5 Schritten, Bibliothek nach Zweck, Reiter aufräumen, gleicher Assistent auch für Anlage/Messgerät.

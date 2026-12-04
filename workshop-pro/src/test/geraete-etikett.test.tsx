@@ -8,7 +8,7 @@ import { defaultDevFormat, DEV_EXAMPLE, devPrefStore, deviceLayout, linesFor, MI
 import { resolve, type LabelDoc } from '../print/model';
 import { emptyProfile, printerStore, saveProfile } from '../print/printers';
 import { jobStore } from '../print/queue';
-import { addAsset, assetStore } from '../store/assets';
+import { addAsset, assetStore, labelName } from '../store/assets';
 import { assetUrl, identOf, resolveScan } from '../store/ident';
 
 type Desk = Record<string, unknown>;
@@ -114,12 +114,13 @@ describe('Geräte-Etikett: Oberfläche im Druckmodul', () => {
     const { container } = show();
     // leer: Beispiel, Drucken gesperrt
     expect(q(container, '[data-print-example]')).toBeTruthy();
+    fireEvent.click(q(container, '[data-dl-kind="messgeraet"]'));
     expect((q(container, '[data-print-go]') as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.click(q(container, '[data-dl-kind="werkzeug"]'));
+    fireEvent.click(q(container, '[data-dl-preset="normal"]'));
     fireEvent.change(inp('Bezeichnung'), { target: { value: 'Akku-Bohrschrauber' } });
     const preview = () => q(container, '[data-label-preview]').innerHTML;
     expect(preview()).toContain('Akku-Bohrschrauber');
-    expect(preview()).toContain('Nr. W-0001'); // noch keine eigene Nummer: Kennung
+    expect(preview()).toContain('Nr. M-0001'); // noch keine eigene Nummer: Kennung
     fireEvent.click(q(container, '[data-dl-next-no]'));
     fireEvent.change(inp('Hersteller'), { target: { value: 'Makita' } });
     fireEvent.change(inp('Modell'), { target: { value: 'DDF484' } });
@@ -139,7 +140,7 @@ describe('Geräte-Etikett: Oberfläche im Druckmodul', () => {
     await waitFor(() => expect(container.querySelector('[data-print-status="uebergeben"]')).toBeTruthy());
     const saved = assetStore.get().assets;
     expect(saved).toHaveLength(1);
-    expect(saved[0]).toMatchObject({ kind: 'werkzeug', name: 'Akku-Bohrschrauber', inventoryNo: '001', manufacturer: 'Makita', model: 'DDF484', serial: 'SN-778', purchaseDate: '2025-09-18', warrantyUntil: '2028-09-18' });
+    expect(saved[0]).toMatchObject({ kind: 'messgeraet', name: 'Akku-Bohrschrauber', inventoryNo: '001', manufacturer: 'Makita', model: 'DDF484', serial: 'SN-778', purchaseDate: '2025-09-18', warrantyUntil: '2028-09-18' });
     expect(html).toHaveBeenCalledTimes(1);
     // gedruckt wird der QR-Code mit der echten Kennung des gespeicherten Geräts
     const doc = jobStore.get()[0].docs[0];
@@ -165,6 +166,7 @@ describe('Geräte-Etikett: Oberfläche im Druckmodul', () => {
   it('ohne Bezeichnung oder mit vergebener Nummer wird nicht gespeichert', () => {
     addAsset('werkzeug', 'Alt', null, { inventoryNo: '017' });
     const { container } = show();
+    fireEvent.click(q(container, '[data-dl-kind="anlage"]'));
     fireEvent.change(inp('Hersteller'), { target: { value: 'Bosch' } });
     fireEvent.click(q(container, '[data-dl-save]'));
     expect(q(container, '[data-dl-error]').textContent).toContain('Bezeichnung');
@@ -177,6 +179,31 @@ describe('Geräte-Etikett: Oberfläche im Druckmodul', () => {
     fireEvent.click(q(container, '[data-dl-save]'));
     expect(assetStore.get().assets).toHaveLength(2);
     expect(q(container, '[data-dl-saved]')).toBeTruthy();
+  });
+
+  it('Werkzeug: derselbe Assistent wie in „Werkstatt & Lager“; danach Etikett mit Kurzname statt Hersteller und Modell', () => {
+    const { container } = show();
+    const wiz = q(container, '[data-tool-wizard]');
+    expect(wiz).toBeTruthy();
+    expect(container.querySelector('[data-dl-save]')).toBeNull();
+    fireEvent.change(wiz.querySelector('input[placeholder="z. B. Makita"]')!, { target: { value: 'Bosch Professional' } });
+    fireEvent.change(wiz.querySelector('input[placeholder="z. B. Akku-Bohrschrauber"]')!, { target: { value: 'Kantenfräse' } });
+    fireEvent.change(wiz.querySelector('input[placeholder="z. B. DDF485"]')!, { target: { value: 'GKF 18V-8' } });
+    fireEvent.click(wiz.querySelector('[data-power="akku"]')!);
+    fireEvent.click(wiz.querySelector('[data-entry-save]')!);
+    const made = assetStore.get().assets;
+    expect(made).toHaveLength(1);
+    expect(made[0].name).toContain('GKF 18V-8');
+    expect(labelName(made[0])).toBe('Kantenfräse');
+    expect(q(container, '[data-dl-saved]')).toBeTruthy();
+    const html = q(container, '[data-label-preview]').innerHTML;
+    expect(html).toContain('Kantenfräse');
+    expect(html).not.toContain('GKF');
+    expect(html).not.toContain('Bosch');
+    // eigener Kurzname
+    fireEvent.change(inp('Kurzname fürs Etikett'), { target: { value: 'Fräse klein' } });
+    expect(q(container, '[data-label-preview]').innerHTML).toContain('Fräse klein');
+    expect(assetStore.get().assets[0].labelName).toBe('Fräse klein');
   });
 
   it('vorhandenes Gerät wählen und mit eigenen Angaben drucken', () => {

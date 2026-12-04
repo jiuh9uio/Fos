@@ -6,7 +6,7 @@ import { ArrowLeft, Check, FileUp, Plus, Printer, Trash2 } from 'lucide-react';
 import { DUE_LABEL, dueInfo, dueList, INTERVAL_PRESETS, today, type DueStatus } from '../calc/maintenance';
 import { fmt, money } from '../core/num';
 import {
-  addAsset, addLog, addSite, addTask, ASSET_CATEGORIES, assetCost, KIND_LABEL, LOG_LABEL, openIssues, POWER_LABEL, removeAsset, removeLog, removeSite, removeTask,
+  addAsset, addLog, labelName, addSite, addTask, ASSET_CATEGORIES, assetCost, KIND_LABEL, LOG_LABEL, openIssues, POWER_LABEL, removeAsset, removeLog, removeSite, removeTask,
   assetByInventoryNo, setAssetRoom, updateAsset, updateLog, updateSite, updateTask, useAssetDb, type Asset, type AssetKind, type LogType, type PowerSource,
 } from '../store/assets';
 import { systemSuggestions } from '../calc/toolBatteries';
@@ -23,7 +23,6 @@ import { Card, Field, Notice, NumInput, PageHeader, Stat, Tabs } from '../ui/com
 import { QrCode } from '../ui/QrCode';
 import { labelSize, setPrintMode, LABEL_DEFAULTS, LABEL_MODULE } from './LabelsTab';
 import { identOf } from '../store/ident';
-import { quickLabelPath } from '../print/quickLabel';
 import { fmtDate } from '../core/date';
 
 type Tab = 'faellig' | AssetKind | 'maschinen' | 'lager' | 'objekte';
@@ -142,6 +141,7 @@ function AssetDetail({ asset, onBack }: { asset: Asset; onBack: () => void }) {
         </div>
         <div className="form-grid">
           <Field label="Bezeichnung"><input type="text" value={asset.name} onChange={(e) => set({ name: e.target.value })} /></Field>
+          <Field label="Kurzname fürs Etikett" help={`Leer: auf dem Etikett steht „${labelName({ ...asset, labelName: '' })}“ (Bezeichnung ohne Hersteller und Modell).`}><input type="text" aria-label="Kurzname fürs Etikett" value={asset.labelName ?? ''} placeholder={labelName({ ...asset, labelName: '' })} onChange={(e) => set({ labelName: e.target.value || undefined })} /></Field>
           <Field label="Kategorie"><select value={asset.category} onChange={(e) => set({ category: e.target.value })}>{[...new Set([...ASSET_CATEGORIES[asset.kind], asset.category])].map((c) => <option key={c}>{c}</option>)}</select></Field>
           <Field label="Objekt"><select value={asset.siteId ?? ''} onChange={(e) => set({ siteId: e.target.value || null })}><option value="">– ohne –</option>{db.sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Field>
           <Field label="Raum (aus Räume & Mängel)" help={rooms.length === 0 ? 'Noch keine Räume angelegt – unter „Räume & Mängel“ anlegen.' : 'Offene Störungen erscheinen dann auch bei den Mängeln dieses Raums.'}>
@@ -240,7 +240,7 @@ function AssetDetail({ asset, onBack }: { asset: Asset; onBack: () => void }) {
               <p className="small">Mit „Scannen“ in FacilityOS (Handscanner oder Kamera) öffnet der Code diese Geräteseite.</p>
               <p className="small muted" style={{ overflowWrap: 'anywhere' }}>{qrText}</p>
               <button className="btn no-print" onClick={() => { setPrintMode(true, w, h); setTimeout(() => window.print(), 50); }}><Printer size={16} /> Etikett drucken ({w} × {h} mm)</button>
-              <p className="row-actions no-print"><Link className="btn small primary" data-print-quick to={quickLabelPath('inv', [asset.id])}>Etikett mit QR-Code und Inventarnummer</Link><Link className="btn small" to={`/drucken?vorlage=std-betriebsmittel&satz=${asset.id}`}>Geräteetikett im Druckmodul</Link>{asset.tasks[0] ? <Link className="btn small" data-print-maint to={`/drucken?vorlage=std-wartung&satz=${encodeURIComponent(`${asset.id}:${asset.tasks[0].id}`)}`}>Wartungsetikett</Link> : <span className="small muted">Wartungsetikett: erst eine Wartungsaufgabe anlegen</span>}{lastCheck ? <Link className="btn small" data-print-check-label to={`/drucken?vorlage=std-pruefung&satz=${encodeURIComponent(`${asset.id}:${lastCheck.id}`)}`}>Prüfkennzeichnung</Link> : <span className="small muted">Prüfkennzeichnung: erst eine Prüfung in der Historie eintragen</span>}</p>
+              <p className="row-actions no-print"><Link className="btn small primary" data-print-quick to={`/drucken?geraet=${encodeURIComponent(asset.id)}`}>Etikett mit QR-Code und Inventarnummer</Link><Link className="btn small" to={`/drucken?vorlage=std-betriebsmittel&satz=${asset.id}`}>Geräteetikett im Druckmodul</Link>{asset.tasks[0] ? <Link className="btn small" data-print-maint to={`/drucken?vorlage=std-wartung&satz=${encodeURIComponent(`${asset.id}:${asset.tasks[0].id}`)}`}>Wartungsetikett</Link> : <span className="small muted">Wartungsetikett: erst eine Wartungsaufgabe anlegen</span>}{lastCheck ? <Link className="btn small" data-print-check-label to={`/drucken?vorlage=std-pruefung&satz=${encodeURIComponent(`${asset.id}:${lastCheck.id}`)}`}>Prüfkennzeichnung</Link> : <span className="small muted">Prüfkennzeichnung: erst eine Prüfung in der Historie eintragen</span>}</p>
             </div>
           </div>
         )}

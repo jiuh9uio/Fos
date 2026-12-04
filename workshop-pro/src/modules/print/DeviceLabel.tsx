@@ -6,10 +6,11 @@ import { FORMATS } from '../../print/library';
 import { resolve, type Data, type LabelDoc } from '../../print/model';
 import { usePrinters } from '../../print/printers';
 import { assetData } from '../../print/sources';
-import { addAsset, ASSET_CATEGORIES, assetByInventoryNo, assetStore, KIND_LABEL, KIND_PREFIX, nextInventoryNo, updateAsset, useAssetDb, type Asset, type AssetKind } from '../../store/assets';
+import { addAsset, labelName, ASSET_CATEGORIES, assetByInventoryNo, assetStore, KIND_LABEL, KIND_PREFIX, nextInventoryNo, updateAsset, useAssetDb, type Asset, type AssetKind } from '../../store/assets';
 import { assetUrl, identOf } from '../../store/ident';
 import { useSettings } from '../../store/settings';
 import { Card, Field, Notice } from '../../ui/components';
+import { ToolWizard } from '../inventory/ToolWizard';
 import { LabelPreview } from './LabelPreview';
 import { PrinterPanel } from './PrinterPanel';
 
@@ -51,11 +52,13 @@ export function DeviceLabel({ start }: { start: 'neu' | 'vorhanden' | string }) 
   const qrMode = prefs.qrMode === 'adresse' && urlOk ? 'adresse' : 'kennung';
   const qrOf = (id: string) => (qrMode === 'adresse' ? assetUrl(id, settings.appUrl) : identOf('inv', id));
   const nextCode = `${KIND_PREFIX[values.kind]}-${String((db.counters[values.kind] ?? 0) + 1).padStart(4, '0')}`;
-  const example = !asset && !filled(draft);
+  /** Werkzeug, Akku, Ladegerät: derselbe geführte Assistent wie im Inventar */
+  const wiz = mode === 'neu' && !asset && draft.kind === 'werkzeug';
+  const example = !asset && (wiz || !filled(draft));
   const data: Data = useMemo(() => {
     if (example) return DEV_EXAMPLE;
     if (asset) return { ...assetData(asset), qr: qrOf(asset.id) };
-    return { name: draft.name, inventarnr: draft.inventoryNo.trim() || nextCode, code: nextCode, hersteller: draft.manufacturer, modell: draft.model, seriennummer: draft.serial, kategorie: draft.category, standort: draft.location, kaufdatum: de(draft.purchaseDate), garantie: de(draft.warrantyUntil), garantienr: draft.warrantyNo, qr: qrOf('ger_00000000_000') };
+    return { name: labelName({ name: draft.name, manufacturer: draft.manufacturer, model: draft.model }), inventarnr: draft.inventoryNo.trim() || nextCode, code: nextCode, hersteller: draft.manufacturer, modell: draft.model, seriennummer: draft.serial, kategorie: draft.category, standort: draft.location, kaufdatum: de(draft.purchaseDate), garantie: de(draft.warrantyUntil), garantienr: draft.warrantyNo, qr: qrOf('ger_00000000_000') };
   }, [example, asset, draft, nextCode, qrMode, settings.appUrl]); // eslint-disable-line react-hooks/exhaustive-deps
   const lay = deviceLayout(prefs.fields, data, format, prefs.qr);
   const doc = resolve(lay.template.doc, data);
@@ -114,8 +117,10 @@ export function DeviceLabel({ start }: { start: 'neu' | 'vorhanden' | string }) 
               ) : (
                 <div className="choice-row" role="group" aria-label="Art">{KINDS.map((k) => <button key={k} type="button" className={`choice-btn ${draft.kind === k ? 'on' : ''}`} aria-pressed={draft.kind === k} data-dl-kind={k} onClick={() => setDraft((d) => ({ ...d, kind: k, category: ASSET_CATEGORIES[k].includes(d.category) ? d.category : ASSET_CATEGORIES[k][0] }))}>{KIND_LABEL[k]}</button>)}</div>
               )}
+              {wiz ? <ToolWizard embedded onAdded={(made) => { if (made[0]) setSavedId(made[0].id); }} /> : <>
               <div className="form-grid">
                 <Field label="Bezeichnung *"><input type="text" aria-label="Bezeichnung" placeholder="z. B. Akku-Bohrschrauber" value={values.name} onChange={(e) => set({ name: e.target.value })} /></Field>
+                {asset && <Field label="Kurzname fürs Etikett" help="Was groß auf dem Etikett steht. Leer: Bezeichnung ohne Hersteller und Modell."><input type="text" aria-label="Kurzname fürs Etikett" placeholder={labelName({ ...asset, labelName: '' })} value={asset.labelName ?? ''} onChange={(e) => updateAsset(asset.id, { labelName: e.target.value || undefined })} /></Field>}
                 <Field label="Kategorie"><select aria-label="Kategorie" value={values.category} onChange={(e) => set({ category: e.target.value })}>{[...new Set([...ASSET_CATEGORIES[values.kind], values.category])].map((c) => <option key={c}>{c}</option>)}</select></Field>
                 <Field label="Hersteller"><input type="text" aria-label="Hersteller" placeholder="z. B. Makita" value={values.manufacturer} onChange={(e) => set({ manufacturer: e.target.value })} /></Field>
                 <Field label="Modell / Typ"><input type="text" aria-label="Modell" placeholder="z. B. DDF484" value={values.model} onChange={(e) => set({ model: e.target.value })} /></Field>
@@ -134,6 +139,8 @@ export function DeviceLabel({ start }: { start: 'neu' | 'vorhanden' | string }) 
               </div>
               <p className="small muted">Die Laufzeit der Garantie steht in den Unterlagen des Herstellers – die Knöpfe zählen nur ab Kaufdatum hoch. Akkus mit Akku-System und Spannung: <Link to="/inventar?neu=werkzeug">Werkzeug-Assistent im Inventar</Link>.</p>
 
+              </>}
+              {!wiz && <>
               <h3 className="sub-h">2. Was soll auf das Etikett?</h3>
               <div className="choice-row" role="group" aria-label="Vorschläge">{PRESETS.map((p) => <button key={p.id} type="button" className={`choice-btn ${p.fields.length === prefs.fields.length && p.fields.every((f) => prefs.fields.includes(f)) ? 'on' : ''}`} data-dl-preset={p.id} onClick={() => setDevPrefs({ fields: p.fields })}>{p.label}</button>)}</div>
               <div className="dl-fields" data-dl-fields>{DEV_FIELDS.map((f) => {
@@ -156,6 +163,7 @@ export function DeviceLabel({ start }: { start: 'neu' | 'vorhanden' | string }) 
                 </div>
               )}
               <Field label="Etikett / Band"><select aria-label="Etikettformat" value={format} onChange={(e) => setDevPrefs({ format: e.target.value as typeof format })}>{DEV_FORMATS.map((f) => <option key={f} value={f}>{FORMATS[f].name}{f === defaultDevFormat(printers) ? ' (passt zum Drucker)' : ''}</option>)}</select></Field>
+              </>}
             </>}
           </div>
 
@@ -163,18 +171,20 @@ export function DeviceLabel({ start }: { start: 'neu' | 'vorhanden' | string }) 
             <>
             <div className="dl-preview" data-dl-preview>
               <div className="label-stage"><LabelPreview doc={doc} zoom={Math.min(3, 70 / doc.w)} /></div>
-              {example ? <p className="lib-example" data-print-example>Beispiel – trag die Angaben ein, dann siehst du hier dein Etikett.</p> : <p className="small muted" data-dl-live>So sieht es aus. Gedruckt wird {FORMATS[format].band ? `${String(doc.w).replace('.', ',')} mm lang auf ${FORMATS[format].h} mm Band` : `${doc.w} × ${doc.h} mm`}.</p>}
+              {example ? <p className="lib-example" data-print-example>{wiz ? 'Beispiel – erst links das Werkzeug hinzufügen, dann erscheint hier sein Etikett zum Drucken.' : 'Beispiel – trag die Angaben ein, dann siehst du hier dein Etikett.'}</p> : <p className="small muted" data-dl-live>So sieht es aus. Gedruckt wird {FORMATS[format].band ? `${String(doc.w).replace('.', ',')} mm lang auf ${FORMATS[format].h} mm Band` : `${doc.w} × ${doc.h} mm`}.</p>}
               {!example && lay.dropped.length > 0 && <Notice kind="warn"><span data-dl-dropped>Passt nicht mehr drauf: {lay.dropped.map((f) => DEV_LABEL[f]).join(', ')}.</span> Größeres Etikett wählen oder weniger antippen.</Notice>}
               {!example && lay.merged && <p className="small muted" data-dl-merged>Kurze Angaben stehen zusammen in einer Zeile.</p>}
               {lay.qrWanted && !lay.qrShown && <Notice kind="warn"><span data-dl-noqr>Auf diesem Band ist kein Platz für einen lesbaren QR-Code.</span> Ab 18 mm Band oder auf einem Etikett geht es.</Notice>}
               {!example && lay.squeeze > 1.25 && <Notice kind="warn">Text wird deutlich schmaler gesetzt – größeres Etikett oder weniger Angaben wählen.</Notice>}
             </div>
+            {!wiz && <>
             <div className="print-side dl-print">
               {err && <Notice kind="error"><span data-dl-error>{err}</span></Notice>}
               {!asset && <button type="button" className="btn" data-dl-save onClick={() => save()}><Save size={18} /> Nur ins Inventar speichern</button>}
               <PrinterPanel docs={[doc]} title={`Geräte-Etikett ${values.name || ''}`.trim()} prepare={prepare} goLabel={asset ? 'Etikett drucken' : 'Speichern und Etikett drucken'} waitText={example ? 'Erst eintragen, was es ist' : undefined} />
               {asset && mode === 'neu' && <p className="small"><Check size={14} aria-hidden /> Steht im Inventar mit allen Angaben.</p>}
             </div>
+            </>}
             </>
           )}
         </div>

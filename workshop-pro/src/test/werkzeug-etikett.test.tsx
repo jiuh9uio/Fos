@@ -114,7 +114,7 @@ describe('Inventarnummer, Garantie und QR-Etikett: Oberfläche', () => {
     // nächste Nummer steht schon drin
     expect((a.getByLabelText('Inventarnummer') as HTMLInputElement).value).toBe('018');
     fireEvent.click(await a.findByText('Etikett mit QR-Code drucken'));
-    await waitFor(() => expect(window.location.hash).toBe(`#/drucken?vorlage=lib-werkzeug-qr-e62x29&satz=${made.id}`));
+    await waitFor(() => expect(window.location.hash).toBe(`#/drucken?geraet=${made.id}`));
     await waitFor(() => expect(a.container.textContent).toContain('Nr. 017'), { timeout: 5000 });
     expect(a.container.textContent).not.toMatch(/\{\{/);
   });

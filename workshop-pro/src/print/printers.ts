@@ -45,15 +45,53 @@ export const langOf = (a: AdapterId): 'zpl' | 'tspl' | null => (a.startsWith('zp
 export interface PrinterDb { profiles: PrinterProfile[]; defaults: Partial<Record<DocKind, string>> }
 const MEDIA: Media = { w: 62, h: 29, continuous: false, gap: 2, material: '', ribbon: '' };
 export const emptyProfile = (p: Partial<PrinterProfile> = {}): PrinterProfile => ({ id: uid('dr'), name: '', adapter: 'windows', vendor: '', deviceName: '', host: '', port: 9100, serial: '', baud: 9600, hasDrive: '', model: '', qlLabel: '', redTape: false, ptTape: 12, dpi: 203, ...p, media: { ...MEDIA, ...(p.media ?? {}) } });
+/**
+ * Woran man erkennt, dass zwei Profile denselben Drucker meinen: P-touch über das Modell (USB und Bluetooth sind derselbe Drucker),
+ * sonst Anschlussart + Windows-Name bzw. Adresse bzw. COM-Anschluss. Ohne Anschlussangabe: Modell + Name.
+ */
+export function deviceKey(p: PrinterProfile): string {
+  if (p.adapter === 'ptouch-win' || p.adapter === 'ptouch-serial') return `ptouch|${(p.model || p.name).trim().toLowerCase()}`;
+  if (p.adapter === 'pdf' || p.adapter === 'png') return p.adapter;
+  const target = p.deviceName.trim() || (p.host.trim() ? `${p.host.trim()}:${p.port}` : '') || p.serial.trim() || `${p.model}|${p.name}`.trim();
+  return `${p.adapter}|${target.toLowerCase()}`;
+}
+/** Doppelt angelegte Drucker zusammenführen: Es bleibt der Standarddrucker, sonst der bestätigte, sonst der zuletzt angelegte. */
+export function dedupeProfiles(db: PrinterDb): PrinterDb {
+  const groups = new Map<string, PrinterProfile[]>();
+  for (const p of db.profiles) { const k = deviceKey(p); groups.set(k, [...(groups.get(k) ?? []), p]); }
+  if (groups.size === db.profiles.length) return db;
+  const isDefault = (p: PrinterProfile) => Object.values(db.defaults).includes(p.id);
+  const map = new Map<string, string>(), keep: PrinterProfile[] = [];
+  for (const g of groups.values()) {
+    const win = g.find(isDefault) ?? [...g].reverse().find((p) => p.confirmedAt) ?? g[g.length - 1];
+    keep.push(win);
+    for (const p of g) map.set(p.id, win.id);
+  }
+  return { profiles: keep, defaults: Object.fromEntries(Object.entries(db.defaults).map(([k, id]) => [k, map.get(id as string) ?? id])) as PrinterDb['defaults'] };
+}
 export const printerStore = createStore<PrinterDb>('wp.printers', { profiles: [], defaults: {} }, (raw) => {
   const r = (raw ?? {}) as Partial<PrinterDb>;
   const profiles = Array.isArray(r.profiles) ? r.profiles.filter((p) => p && typeof p.id === 'string').map((p) => emptyProfile(p)) : [];
   const d = (r.defaults ?? {}) as PrinterDb['defaults'];
   // Standardzuweisungen auf gelöschte Profile verfallen
-  return { profiles, defaults: Object.fromEntries(Object.entries(d).filter(([, id]) => profiles.some((p) => p.id === id))) as PrinterDb['defaults'] };
+  return dedupeProfiles({ profiles, defaults: Object.fromEntries(Object.entries(d).filter(([, id]) => profiles.some((p) => p.id === id))) as PrinterDb['defaults'] });
 });
 export const usePrinters = () => useStore(printerStore);
-export const saveProfile = (p: PrinterProfile) => printerStore.set((s) => ({ ...s, profiles: s.profiles.some((x) => x.id === p.id) ? s.profiles.map((x) => (x.id === p.id ? p : x)) : [...s.profiles, p] }));
+/**
+ * Drucker speichern. Gibt es denselben Drucker schon (siehe deviceKey), wird der vorhandene Eintrag aktualisiert statt ein
+ * zweiter angelegt – zurück kommt das gespeicherte Profil mit der gültigen Kennung.
+ */
+export function saveProfile(p: PrinterProfile): PrinterProfile {
+  let saved = p;
+  printerStore.set((s) => {
+    if (s.profiles.some((x) => x.id === p.id)) return { ...s, profiles: s.profiles.map((x) => (x.id === p.id ? p : x)) };
+    const twin = s.profiles.find((x) => deviceKey(x) === deviceKey(p));
+    if (!twin) return { ...s, profiles: [...s.profiles, p] };
+    saved = { ...p, id: twin.id, name: p.name.trim() || twin.name };
+    return { ...s, profiles: s.profiles.map((x) => (x.id === twin.id ? saved : x)) };
+  });
+  return saved;
+}
 export const removeProfile = (id: string) => printerStore.set((s) => ({ profiles: s.profiles.filter((p) => p.id !== id), defaults: Object.fromEntries(Object.entries(s.defaults).filter(([, v]) => v !== id)) as PrinterDb['defaults'] }));
 export const setDefault = (kind: DocKind, id: string) => printerStore.set((s) => ({ ...s, defaults: { ...s.defaults, [kind]: id } }));
 /** Drucker für eine Dokumentart: Standardzuweisung, sonst der erste passende. */

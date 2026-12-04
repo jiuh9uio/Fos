@@ -23,7 +23,11 @@ const POWER_CHOICES: { id: PowerSource; label: string; text: string; icon: typeo
 ];
 
 /** Geführtes Hinzufügen von Werkzeug, Akku oder Ladegerät: Marke, was es ist, Akku-System. */
-export function ToolWizard({ onOpen, onClose }: { onOpen: (id: string) => void; onClose: () => void }) {
+function Shell({ embedded, onClose, children }: { embedded?: boolean; onClose?: () => void; children: React.ReactNode }) {
+  return embedded ? <div className="tool-wizard-embedded">{children}</div> : <Card title="Werkzeug, Akku oder Ladegerät hinzufügen" actions={<button className="btn ghost" onClick={onClose}>Schließen</button>}>{children}</Card>;
+}
+/** `embedded`: im Etikettendruck eingebettet – ohne eigene Karte; nach dem Hinzufügen übernimmt `onAdded` (dort erscheint gleich das Etikett). */
+export function ToolWizard({ onOpen, onClose, embedded, onAdded }: { onOpen?: (id: string) => void; onClose?: () => void; embedded?: boolean; onAdded?: (made: Asset[]) => void }) {
   const db = useAssetDb();
   const [e, setE] = useState<ToolEntry>(EMPTY_ENTRY);
   const [err, setErr] = useState<string | null>(null);
@@ -40,6 +44,7 @@ export function ToolWizard({ onOpen, onClose }: { onOpen: (id: string) => void; 
     const made = entryAssets(e, db.assets).map((x) => addAsset('werkzeug', x.name, null, x.extra));
     setAdded([...made, ...added]);
     setBatch(made);
+    onAdded?.(made);
     // Für das nächste Teil bleiben Marke, Akku-System und Kaufdaten stehen; die Inventarnummer zählt weiter
     const lastNo = made.at(-1)?.inventoryNo;
     setE({ ...EMPTY_ENTRY, kind: e.kind, brand: e.brand, system: e.system, power: e.power, voltage: e.kind === 'akku' ? e.voltage : null, purchaseDate: e.purchaseDate, warrantyUntil: e.warrantyUntil,
@@ -47,7 +52,7 @@ export function ToolWizard({ onOpen, onClose }: { onOpen: (id: string) => void; 
   };
 
   return (
-    <Card title="Werkzeug, Akku oder Ladegerät hinzufügen" actions={<button className="btn ghost" onClick={onClose}>Schließen</button>}>
+    <Shell embedded={embedded} onClose={onClose}>
       <div data-tool-wizard>
         <p className="field-label">1. Was möchtest du hinzufügen?</p>
         <div className="choice-row">
@@ -128,13 +133,13 @@ export function ToolWizard({ onOpen, onClose }: { onOpen: (id: string) => void; 
         <p className="small" data-entry-preview>Wird angelegt als: <strong>{entryName(e)}</strong>{e.kind !== 'werkzeug' && e.count > 1 ? ` – ${e.count} Stück, jedes mit eigener Kennung` : ''}</p>
         {err && <Notice kind="error">{err}</Notice>}
         <div className="row-actions"><button className="btn primary" data-entry-save onClick={save}><Plus size={16} /> Hinzufügen</button></div>
-        {added.length > 0 && (
+        {added.length > 0 && !embedded && (
           <Notice kind="ok">
-            <span data-entry-added>Hinzugefügt: {added.slice(0, 6).map((a, i) => <span key={a.id}>{i > 0 && ', '}<button className="linklike" onClick={() => onOpen(a.id)}>{a.code} {a.name}</button></span>)}{added.length > 6 ? ` und ${added.length - 6} weitere` : ''}.</span>{' '}
+            <span data-entry-added>Hinzugefügt: {added.slice(0, 6).map((a, i) => <span key={a.id}>{i > 0 && ', '}<button className="linklike" onClick={() => onOpen?.(a.id)}>{a.code} {a.name}</button></span>)}{added.length > 6 ? ` und ${added.length - 6} weitere` : ''}.</span>{' '}
             Marke, Akku-System und Kaufdaten bleiben stehen – einfach das nächste Teil eintragen.
             {batch.length > 0 && (
               <span className="row-actions" style={{ marginTop: '.5rem' }}>
-                <button type="button" className="btn primary small" data-entry-print onClick={() => navigate(quickLabelPath('inv', batch.map((a) => a.id)))}><Tag size={14} /> {batch.length === 1 ? 'Etikett mit QR-Code drucken' : `${batch.length} Etiketten mit QR-Code drucken`}</button>
+                <button type="button" className="btn primary small" data-entry-print onClick={() => navigate(batch.length === 1 ? `/drucken?geraet=${encodeURIComponent(batch[0].id)}` : quickLabelPath('inv', batch.map((a) => a.id)))}><Tag size={14} /> {batch.length === 1 ? 'Etikett mit QR-Code drucken' : `${batch.length} Etiketten mit QR-Code drucken`}</button>
                 {added.length > batch.length && <button type="button" className="btn small" data-entry-print-all onClick={() => navigate(quickLabelPath('inv', added.map((a) => a.id)))}>Alle {added.length} drucken</button>}
               </span>
             )}
@@ -144,7 +149,7 @@ export function ToolWizard({ onOpen, onClose }: { onOpen: (id: string) => void; 
       <datalist id="tool-brands">{TOOL_BRANDS.map((b) => <option key={b} value={b} />)}</datalist>
       <datalist id="tool-types">{TOOL_TYPES.map((t) => <option key={t} value={t} />)}</datalist>
       <datalist id="tool-systems">{systems.map((s) => <option key={s} value={s} />)}</datalist>
-    </Card>
+    </Shell>
   );
 }
 

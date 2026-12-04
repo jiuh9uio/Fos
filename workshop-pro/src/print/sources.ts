@@ -3,7 +3,7 @@
  * Prüfkennzeichnungen gibt es nur für Geräte mit dokumentierter Prüfung oder Kalibrierung (Eintrag in der Gerätehistorie).
  */
 import { dueInfo } from '../calc/maintenance';
-import { assetStore, KIND_LABEL, type Asset } from '../store/assets';
+import { assetStore, KIND_LABEL, labelName, type Asset } from '../store/assets';
 import { distributionStore } from '../store/distribution';
 import { inspectionStore } from '../store/inspections';
 import { identOf, roomUrl } from '../store/ident';
@@ -18,7 +18,7 @@ import type { Data, SourceId } from './model';
 export interface Rec { id: string; title: string; sub: string; data: Data }
 const de = (iso: string) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ''); return m ? `${m[3]}.${m[2]}.${m[1]}` : ''; };
 /** Felder eines Geräts für Etiketten (auch für den Etikettendruck beim Anlegen). */
-export const assetData = (a: Asset, room = ''): Data => ({ inventarnr: a.inventoryNo?.trim() || a.code, kaufdatum: de(a.purchaseDate), garantie: de(a.warrantyUntil), garantienr: a.warrantyNo ?? '', code: a.code, name: a.name, art: KIND_LABEL[a.kind], kategorie: a.category, hersteller: a.manufacturer, modell: a.model, seriennummer: a.serial, standort: a.location, raum: room, kennung: identOf('inv', a.id) });
+export const assetData = (a: Asset, room = ''): Data => ({ inventarnr: a.inventoryNo?.trim() || a.code, kaufdatum: de(a.purchaseDate), garantie: de(a.warrantyUntil), garantienr: a.warrantyNo ?? '', code: a.code, name: labelName(a), vollname: a.name, art: KIND_LABEL[a.kind], kategorie: a.category, hersteller: a.manufacturer, modell: a.model, seriennummer: a.serial, standort: a.location, raum: room, kennung: identOf('inv', a.id) });
 
 export const SOURCE_LABEL: Record<SourceId, string> = { frei: 'Freie Eingabe', inventar: 'Inventar: Geräte, Maschinen, Werkzeuge', pruefung: 'Dokumentierte Prüfungen', wartung: 'Wartungsaufgaben', lager: 'Lager: Artikel, Lagerplätze und Regalfächer', raum: 'Räume', projekt: 'Projekte', stromkreis: 'Stromkreise aus Verteilern und Messprotokollen' };
 /** Felder, die eine Quelle liefert (für den Editor: „Feld einfügen“). */

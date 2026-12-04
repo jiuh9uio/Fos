@@ -36,7 +36,7 @@ function DeviceCard({ d }: { d: DeviceProfile }) {
       </ul>
       <details className="small"><summary>Belege</summary><ul className="plain-list">{d.facts.map((f) => <li key={f.text}>{f.text}<br /><span className="muted">Quelle: {f.source}</span></li>)}</ul></details>
       <p className="small muted">Noch nicht am Gerät erprobt: {d.untested}</p>
-      <p className="row-actions"><button type="button" className="btn small" data-setup-device={d.id} onClick={() => { const s = SETUP[d.id]; saveProfile(emptyProfile({ name: s.name, adapter: s.adapter, device: d.id, dpi: d.dpi, vendor: d.maker, ...(d.id === 'pt-e560bt' ? { model: 'PT-E560BT' } : {}) })); navigate('/drucken?reiter=drucker'); }}><Plus size={15} /> {has ? 'Weiteres Profil einrichten' : 'Als Drucker einrichten'}</button></p>
+      <p className="row-actions"><button type="button" className="btn small" data-setup-device={d.id} onClick={() => { if (has) { navigate('/drucken?reiter=drucker'); return; } const s = SETUP[d.id]; saveProfile(emptyProfile({ name: s.name, adapter: s.adapter, device: d.id, dpi: d.dpi, vendor: d.maker, ...(d.id === 'pt-e560bt' ? { model: 'PT-E560BT' } : {}) })); navigate('/drucken?reiter=drucker'); }}><Plus size={15} /> {has ? 'Schon eingerichtet – Drucker öffnen' : 'Als Drucker einrichten'}</button></p>
     </article>
   );
 }
