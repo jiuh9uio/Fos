@@ -79,3 +79,11 @@ export function groupByFloor(rooms: HotelRoom[], floors: Floor[]): FloorGroup[] 
   for (const a of areas) groups.push({ floor: null, area: a, rooms: rest.filter((r) => r.area.trim() === a).sort(byName) });
   return groups;
 }
+
+/** Gewählte Darstellung der Raumübersicht (bleibt je Gerät gemerkt). */
+export type RoomsView = 'gebaeude' | 'karten' | 'liste';
+export const roomsViewStore = createStore<{ view: RoomsView; floorId: string }>('wp.roomsView', { view: 'gebaeude', floorId: '' }, (raw) => {
+  const r = (raw ?? {}) as { view?: unknown; floorId?: unknown };
+  return { view: r.view === 'karten' || r.view === 'liste' ? r.view : 'gebaeude', floorId: typeof r.floorId === 'string' ? r.floorId : '' };
+});
+export const useRoomsView = () => useStore(roomsViewStore);

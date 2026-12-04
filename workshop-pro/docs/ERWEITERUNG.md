@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.165.0 (Bluetooth-Drucker: längeres Warten und Diagnose). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.166.0 (Gebäudeansicht). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1213,3 +1213,16 @@ Unter **Boden & Terrasse** gibt es den neuen Reiter **„Wand: Fliesen & Paneele
 - Wartezeit auf den gewählten Anschluss von 6 auf 20 Sekunden erhöht (die Bluetooth-Suche von Windows kann so lange dauern); Hinweis im Assistenten.
 - Diagnose: Schlägt die Auswahl fehl, nennt die Meldung, welcher Anschluss gesucht wurde, welche Anschlüsse Windows meldete und was geschah (gewählt / nicht erschienen nach … s / abgebrochen). Läuft noch ein Windows-Programm vor 0.165.0 (nur Update-Paket eingespielt), sagt die Meldung das ausdrücklich.
 - Neue EXE nötig. Nicht mit dem echten Drucker getestet.
+
+## 0.166.0 – Gebäudeansicht (Etappe 1 der Gesamtüberarbeitung)
+
+Auftrag: Gesamtüberarbeitung zu einer durchgängigen Facility-Management-Software. Umsetzung in Etappen, jede getestet und veröffentlicht; nichts wird neu gebaut, was es schon gibt.
+
+- Neu: „Räume & Mängel“ → Karte „Gebäude & Räume“ mit Umschalter Gebäude / Karten / Liste (Wahl bleibt gemerkt, wp.roomsView).
+- Gebäude: Geschosse übereinander (oberstes oben, mit Dach), je Geschoss Ampel und Kennzahlen: Räume, offene Aufgaben (rot bei dringenden), Störungen an Geräten, fällige Wartungen/Prüfungen (Inventar + Hausmeister-Plan), gesperrte Räume. Alles aus vorhandenen Daten berechnet (calc/building.ts) – keine doppelte Pflege.
+- Gewähltes Geschoss: schematischer Grundriss aus dem Grundriss-Zeichner, Räume nach Zustand eingefärbt, mit Fläche, Geräten und offenen Punkten; Antippen öffnet die Raumakte. Noch nicht gezeichnete Räume stehen als Karten darunter. Schnellaktionen: Grundriss bearbeiten/zeichnen, Rundgang, Drucken.
+- Liste: Tabelle mit Suche und Zustandsfilter (Raum, Etage, Art, Zustand, Offen, Geräte).
+- Bestehende Etagen, Räume und Grundrisse bleiben unverändert (keine Migration nötig).
+- Tests: src/calc/building.test.ts, src/test/gebaeudeansicht.test.tsx.
+
+Offen für die nächsten Etappen (noch nicht umgesetzt): Grundriss-Editor (Räume verschieben, Rechteck-Schnellanlage, Türen/Fenster, Geräte-Symbole, Hintergrundbild/PDF, Rückgängig), Druckzentrum neu gliedern („Schnell drucken“ in 5 Schritten, Bibliothek nach Einsatzzweck), Dokumentendruck für Raumakte/Gebäudeübersicht/Listen, weitere Automatik zwischen Modulen, Code-Durchsicht aller Module.

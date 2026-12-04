@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowDown, ArrowLeft, ArrowUp, BookOpen, QrCode as QrIcon, FolderPlus, Footprints, Layers, Map as MapIcon, Plus, Trash2, Wrench } from 'lucide-react';
-import { addFloor, groupByFloor, moveFloor, removeFloor, renameFloor, setFloorUse, useFloors, type Floor } from '../store/floors';
+import { addFloor, groupByFloor, moveFloor, removeFloor, renameFloor, roomsViewStore, setFloorUse, useFloors, useRoomsView, type Floor } from '../store/floors';
+import BuildingView from './BuildingView';
 import { listTotal } from '../calc/shopping';
 import { allOpenIssues, assetsInRoom, openIssues, setAssetRoom, useAssetDb, type Asset, type AssetIssue } from '../store/assets';
 import { removePhotosOf } from '../store/files';
@@ -288,13 +289,17 @@ export default function RoomsPage() {
   const areas = useMemo(() => [...new Set(rooms.map((r) => r.area).filter(Boolean))].sort(), [rooms]);
   const defects = openDefects(rooms);
   // Störungen an Geräten: mit Raum direkt in der Mängelliste, ohne Raum als Hinweis aufs Inventar
-  const deviceIssues = allOpenIssues(useAssetDb().assets);
+  const assetDb = useAssetDb();
+  const deviceIssues = allOpenIssues(assetDb.assets);
   const roomOf = (i: AssetIssue) => rooms.find((r) => r.id === i.asset.roomId);
   const inRooms = deviceIssues.filter((i) => roomOf(i));
   const noRoom = deviceIssues.filter((i) => !roomOf(i));
   const total = defects.length + inRooms.length;
   const navigate = useNavigate();
-  const shown = rooms.filter((r) => (filter === 'alle' || r.status === filter) && (areaFilter === 'alle' || r.area === areaFilter));
+  const { view } = useRoomsView();
+  const [q, setQ] = useState('');
+  const needle = view === 'liste' ? q.trim().toLowerCase() : '';
+  const shown = rooms.filter((r) => (filter === 'alle' || r.status === filter) && (areaFilter === 'alle' || r.area === areaFilter) && (!needle || [r.name, r.area, r.kind].join(' ').toLowerCase().includes(needle)));
   const count = (s: RoomStatus) => rooms.filter((r) => r.status === s).length;
   const safe = (fn: () => string) => { try { setMsg({ kind: 'ok', text: fn() }); } catch (e) { setMsg({ kind: 'error', text: (e as Error).message }); } };
   return (
@@ -341,13 +346,22 @@ export default function RoomsPage() {
             </Card>
           )}
           {(rooms.length > 0 || floors.length > 0) && (
-            <Card title="Übersicht nach Etagen" actions={shown.length > 0 ? <Link className="btn small no-print" to={quickLabelPath('raum', shown.map((r) => r.id))} data-rooms-qr-all><QrIcon size={14} /> QR-Etiketten für {shown.length === 1 ? 'diesen Raum' : `diese ${shown.length} Räume`}</Link> : undefined}>
+            <Card title="Gebäude & Räume" actions={shown.length > 0 ? <Link className="btn small no-print" to={quickLabelPath('raum', shown.map((r) => r.id))} data-rooms-qr-all><QrIcon size={14} /> QR-Etiketten für {shown.length === 1 ? 'diesen Raum' : `diese ${shown.length} Räume`}</Link> : undefined}>
+              <div className="variants no-print" role="tablist" aria-label="Darstellung">
+                {([['gebaeude', 'Gebäude'], ['karten', 'Karten'], ['liste', 'Liste']] as const).map(([id, label]) => <button key={id} role="tab" aria-selected={view === id} className={`btn small ${view === id ? 'active' : ''}`} data-rooms-view={id} onClick={() => roomsViewStore.set((v) => ({ ...v, view: id }))}>{label}</button>)}
+              </div>
+              {view === 'gebaeude' && <BuildingView />}
+              {view !== 'gebaeude' && <>
               <div className="variants no-print">
+                {view === 'liste' && <input type="search" value={q} placeholder="Raum suchen …" aria-label="Raum suchen" onChange={(e) => setQ(e.target.value)} />}
                 <button className={`btn small ${filter === 'alle' ? 'active' : ''}`} onClick={() => setFilter('alle')}>Alle</button>
                 {(Object.keys(ROOM_STATUS) as RoomStatus[]).map((k) => <button key={k} className={`btn small ${filter === k ? 'active' : ''}`} onClick={() => setFilter(k)}>{ROOM_STATUS[k]} ({count(k)})</button>)}
                 {areas.length > 1 && <select value={areaFilter} aria-label="Etage / Bereich filtern" onChange={(e) => setAreaFilter(e.target.value)}><option value="alle">Alle Bereiche</option>{areas.map((a) => <option key={a} value={a}>{a}</option>)}</select>}
               </div>
-              {shown.length === 0 && filter !== 'alle' ? <p className="muted">Kein Raum mit diesem Filter.</p> : (
+              {shown.length === 0 && (filter !== 'alle' || q.trim()) ? <p className="muted">Kein Raum mit diesem Filter.</p> : view === 'liste' ? (
+                <div className="table-wrap"><table className="list room-table" data-room-table><thead><tr><th>Raum</th><th>Etage</th><th>Art</th><th>Zustand</th><th>Offen</th><th>Geräte</th></tr></thead>
+                  <tbody>{shown.map((r) => <tr key={r.id}><td><Link to={`/raeume?id=${r.id}`}>{r.name}</Link></td><td>{r.area || '–'}</td><td>{r.kind}</td><td><span className={`badge ${STATUS_BADGE[r.status]}`}>{ROOM_STATUS[r.status]}</span></td><td>{openTasks(r).length || '–'}</td><td>{assetsInRoom(assetDb.assets, r.id).length || '–'}</td></tr>)}</tbody></table></div>
+              ) : (
                 <div className="floor-groups">
                   {groupByFloor(shown, filter === 'alle' && areaFilter === 'alle' ? floors : floors.filter((f) => shown.some((r) => r.area === f.name))).map((g) => (
                     <section key={g.floor?.id ?? `x-${g.area}`} className="floor-group" data-floor={g.area || 'ohne'}>
@@ -372,6 +386,7 @@ export default function RoomsPage() {
                   ))}
                 </div>
               )}
+              </>}
             </Card>
           )}
           <Card title="Raum anlegen" className="no-print">

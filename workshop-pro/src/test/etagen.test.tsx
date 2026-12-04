@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { act, cleanup, render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { addFloor, DEFAULT_FLOORS, floorStore, groupByFloor, moveFloor, removeFloor, renameFloor } from '../store/floors';
+import { addFloor, roomsViewStore, DEFAULT_FLOORS, floorStore, groupByFloor, moveFloor, removeFloor, renameFloor } from '../store/floors';
 import { addRoom, roomStore } from '../store/rooms';
 import RoomsPage from '../modules/RoomsPage';
 
-afterEach(() => { cleanup(); localStorage.clear(); floorStore.set(DEFAULT_FLOORS.map((f) => ({ ...f }))); roomStore.set([]); });
+afterEach(() => { cleanup(); localStorage.clear(); floorStore.set(DEFAULT_FLOORS.map((f) => ({ ...f }))); roomStore.set([]); roomsViewStore.set({ view: 'gebaeude', floorId: '' }); });
 
 describe('Etagen', () => {
   it('Vorschlag: Keller bis 4. OG mit Nutzung', () => {
@@ -32,6 +32,7 @@ describe('Etagen', () => {
   it('Raumseite zeigt Etagen mit Nutzung und Link zum Grundriss', () => {
     addRoom('Zimmer 201', '2. OG');
     const { container } = render(<MemoryRouter><RoomsPage /></MemoryRouter>);
+    act(() => { (container.querySelector('[data-rooms-view="karten"]') as HTMLButtonElement).click(); }); // Kartenansicht (Standard ist die Gebäudeansicht)
     const og2 = container.querySelector('[data-floor="2. OG"]')!;
     expect(og2.textContent).toContain('Zimmer 201');
     expect(og2.textContent).toContain('Hotelzimmer');

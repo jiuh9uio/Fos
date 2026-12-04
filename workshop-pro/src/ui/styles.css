@@ -2350,3 +2350,37 @@ button.led-choice:hover { border-color: var(--accent); }
 .bin.on { border-color: var(--accent); background: var(--accent-bg); box-shadow: 0 0 0 1px var(--accent) inset; }
 .bin-editor { margin-top: 0.7rem; }
 @media (max-width: 560px) { .bins { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } .shelf-actions { margin-left: 0; } }
+
+/* Gebäudeansicht */
+.bv { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1100px) { .bv { grid-template-columns: minmax(300px, 0.8fr) minmax(0, 1.4fr); align-items: start; } }
+.bv-house { display: flex; flex-direction: column; }
+.bv-roof { height: 26px; margin: 0 8%; background: color-mix(in srgb, var(--accent) 55%, var(--surface-2)); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.bv-ground { height: 6px; border-radius: 0 0 6px 6px; background: var(--border); margin: 0 -6px; }
+.bv-floor { position: relative; display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; min-height: 64px; padding: 0.6rem 0.8rem 0.6rem 1rem; border: 1px solid var(--border); border-bottom-width: 0; background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.bv-floor:last-of-type { border-bottom-width: 1px; }
+.bv-floor:hover { background: var(--surface-2); }
+.bv-floor.on { background: var(--accent-bg); box-shadow: 0 0 0 2px var(--accent) inset; z-index: 1; }
+.bv-lamp { position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--border); }
+.bv-floor.gut .bv-lamp { background: var(--ok); } .bv-floor.achtung .bv-lamp { background: var(--warn); } .bv-floor.schlecht .bv-lamp { background: var(--danger); }
+.bv-title { display: flex; flex-direction: column; min-width: 7.5rem; }
+.bv-chips { display: flex; flex-wrap: wrap; gap: 0.3rem; flex: 1; }
+.bv-chip { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.15rem 0.5rem; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); font-size: 0.8rem; white-space: nowrap; }
+.bv-chip.bad { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, var(--border)); }
+.bv-chip.warn { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, var(--border)); }
+.bv-go { color: var(--muted); flex: none; }
+.bv-panel { border: 1px solid var(--border); border-radius: 14px; padding: 0.9rem; background: var(--surface); }
+.bv-panel-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.6rem; }
+.bv-panel-head h3 { margin: 0; }
+.bv-map { width: 100%; max-height: 60vh; background: var(--surface-2); border-radius: 10px; border: 1px solid var(--border); }
+.bv-room polygon { fill: color-mix(in srgb, var(--muted) 14%, var(--surface)); stroke: var(--text); stroke-width: 1.2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.bv-room.gut polygon { fill: color-mix(in srgb, var(--ok) 20%, var(--surface)); }
+.bv-room.achtung polygon { fill: color-mix(in srgb, var(--warn) 28%, var(--surface)); }
+.bv-room.schlecht polygon { fill: color-mix(in srgb, var(--danger) 28%, var(--surface)); }
+.bv-room.link { cursor: pointer; } .bv-room.link:hover polygon, .bv-room.link:focus-visible polygon { stroke: var(--accent); stroke-width: 3; }
+.bv-room:focus { outline: none; }
+.bv-name { fill: var(--text); font-weight: 700; pointer-events: none; } .bv-sub { fill: var(--muted); pointer-events: none; }
+.bv-legend .dot { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 3px; margin: 0 0.25rem 0 0.6rem; vertical-align: -1px; border: 1px solid var(--border); background: color-mix(in srgb, var(--muted) 14%, var(--surface)); }
+.bv-legend .dot.gut { background: color-mix(in srgb, var(--ok) 40%, var(--surface)); } .bv-legend .dot.achtung { background: color-mix(in srgb, var(--warn) 50%, var(--surface)); } .bv-legend .dot.schlecht { background: color-mix(in srgb, var(--danger) 50%, var(--surface)); }
+.room-table td:first-child { font-weight: 600; }
+@media print { .bv { grid-template-columns: 1fr; } .bv-floor { break-inside: avoid; } }
