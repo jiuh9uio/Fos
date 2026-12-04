@@ -46,6 +46,9 @@ contextBridge.exposeInMainWorld('workshopDesktop', {
     fritzLine: () => ipcRenderer.invoke('net-fritz-line'),
     fritzBlock: (ip, block) => ipcRenderer.invoke('net-fritz-block', { ip: String(ip || ''), block: !!block }),
     fritzAction: (a) => ipcRenderer.invoke('net-fritz-action', a === 'reboot' ? 'reboot' : 'reconnect'),
+    fritzLast: () => ipcRenderer.invoke('net-fritz-last'),
+    remoteGet: () => ipcRenderer.invoke('net-remote-get'),
+    remoteSave: (v) => ipcRenderer.invoke('net-remote-save', { enabled: !!(v && v.enabled), port: Number(v && v.port) || undefined, newToken: !!(v && v.newToken) }),
   },
   print: {
     html: (o) => ipcRenderer.invoke('print-html', { html: String(o.html || ''), deviceName: String(o.deviceName || ''), widthMm: Number(o.widthMm), heightMm: Number(o.heightMm), copies: Number(o.copies) || 1, landscape: !!o.landscape }),

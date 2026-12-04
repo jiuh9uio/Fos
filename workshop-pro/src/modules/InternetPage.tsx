@@ -4,7 +4,7 @@ import { Copy, Printer, RefreshCw, Router, Search, Wifi, WifiOff } from 'lucide-
 import { DEVICE_KINDS, guessDevice, stripLocalDomain, type DeviceKind } from '../calc/net/devicekind';
 import { EVENT_KIND, dbText, kbitText, lineSummary, providerText } from '../calc/net/line';
 import { mbit, outageDuration, uptimeText, wifiProblem, wifiQrText } from '../calc/net/wifi';
-import { browserOnline, nameDevice, netApi, setRules, setWifi, useNet, type FritzInfo, type FritzSettings, type BoxEvent, type BoxEventKind, type LineData, type NetOutage, type NetScan, type NetStatus, type NetUsage, type NetDevice } from '../store/net';
+import { browserOnline, fritzLinkStore, nameDevice, netApi, type FritzLast, type RemoteView, setRules, setWifi, useNet, type FritzInfo, type FritzSettings, type BoxEvent, type BoxEventKind, type LineData, type NetOutage, type NetScan, type NetStatus, type NetUsage, type NetDevice } from '../store/net';
 import { useRooms } from '../store/rooms';
 import { Card, Field, Notice, PageHeader, Stat, Tabs } from '../ui/components';
 import { QrCode } from '../ui/QrCode';
@@ -12,6 +12,8 @@ import { reward } from '../ui/reward';
 import { Spark } from '../ui/Spark';
 import { RestartTimerCard } from '../ui/RestartTimer';
 import { startRestart } from '../store/netRestart';
+import { useStore } from '../store/storage';
+import { parseRemoteLink, remoteHost } from '../calc/net/remote';
 
 export const INTERNET_MODULE = 'internet';
 type Tab = 'verbindung' | 'box' | 'geraete' | 'wlan';
@@ -53,7 +55,7 @@ function Connection() {
           </table></div>
         )}
       </Card>
-      {api ? <FritzCard /> : <Card title="FRITZ!Box"><DesktopOnly what="Die Steuerung der FRITZ!Box" /></Card>}
+      {api ? <><FritzCard /><RemoteCard /></> : <FritzViaPc />}
     </>
   );
 }
@@ -61,8 +63,10 @@ function Connection() {
 function FritzCard() {
   const api = netApi()!;
   const [s, setS] = useState<FritzSettings | null>(null), [pw, setPw] = useState(''), [msg, setMsg] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
-  const [info, setInfo] = useState<FritzInfo | null>(null), [usage, setUsage] = useState<NetUsage | null>(null), [busy, setBusy] = useState('');
-  useEffect(() => { void api.fritzGet().then((r) => r.value && setS(r.value)); }, [api]);
+  const [info, setInfoRaw] = useState<FritzInfo | null>(null), [usage, setUsage] = useState<NetUsage | null>(null), [busy, setBusy] = useState('');
+  const [last, setLast] = useState<FritzLast | null>(null);
+  useEffect(() => { void api.fritzGet().then((r) => r.value && setS(r.value)); void api.fritzLast?.().then((r) => r.value && setLast(r.value)); }, [api]);
+  const setInfo = (v: FritzInfo) => { setInfoRaw(v); setLast({ model: v.model, version: v.version, uptimeSec: v.uptimeSec, connection: v.connection, readAt: new Date().toISOString() }); };
   if (!s) return null;
   const run = async <T,>(label: string, fn: () => Promise<{ value?: T; error?: string }>, ok?: (v: T) => void) => {
     setBusy(label); setMsg(null);
@@ -87,9 +91,62 @@ function FritzCard() {
         </>}
       </div>
       {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
+      {!info && last && <div className="stats" data-fritz-last><Stat label="FRITZ!Box" value={last.model || '–'} sub={`zuletzt gelesen ${fmt(last.readAt)}`} />{last.version && <Stat label="FRITZ!OS" value={last.version} />}</div>}
       {info && <div className="stats"><Stat primary label="Modell" value={info.model || '–'} sub={info.version ? `FRITZ!OS ${info.version}` : undefined} /><Stat label="Internet" value={info.connection === 'Connected' ? 'verbunden' : info.connection || '–'} sub={info.externalIp ? `öffentliche Adresse ${info.externalIp}` : undefined} />{info.uptimeSec !== null && <Stat label="Läuft seit" value={uptimeText(info.uptimeSec)} />}</div>}
       {usage && <div className="stats"><Stat primary label="Empfangen" value={mbit(usage.downBps)} sub={usage.maxDownBps ? `von höchstens ${mbit(usage.maxDownBps)}` : undefined} /><Stat label="Senden" value={mbit(usage.upBps)} sub={usage.maxUpBps ? `von höchstens ${mbit(usage.maxUpBps)}` : undefined} /></div>}
       <p className="muted small">Steuerung über die TR-064-Schnittstelle der FRITZ!Box (an der Box unter Heimnetz → Netzwerk → Netzwerkeinstellungen „Zugriff für Anwendungen zulassen“). Nach AVMs Beschreibung umgesetzt und nur gegen eine nachgebaute Box getestet – ob dein Modell alle Aktionen annimmt, zeigt erst der Versuch.</p>
+    </Card>
+  );
+}
+
+/** Am Rechner: Fernbedienung im Hausnetz ein-/ausschalten, Link und QR-Code fürs iPad */
+function RemoteCard() {
+  const api = netApi()!;
+  const [v, setV] = useState<RemoteView | null>(null), [busy, setBusy] = useState(false), [err, setErr] = useState('');
+  useEffect(() => { void api.remoteGet?.().then((r) => r.value && setV(r.value)); }, [api]);
+  if (!api.remoteGet || !api.remoteSave || !v) return null;
+  const save = async (o: { enabled: boolean; newToken?: boolean }) => {
+    setBusy(true); setErr('');
+    try { const r = await api.remoteSave!({ ...o, port: v.port }); if (r.error) setErr(r.error); else if (r.value) setV(r.value); } finally { setBusy(false); }
+  };
+  return (
+    <Card title="FRITZ!Box vom iPad oder Handy" actions={<Router size={20} aria-hidden />}>
+      <p>So startest du die FRITZ!Box auch dann vom iPad neu, wenn das Internet weg ist: Das iPad fragt <strong>diesen Rechner</strong> im Hausnetz, und der Rechner spricht mit der FRITZ!Box – dafür braucht es kein Internet.</p>
+      <label className="check"><input type="checkbox" data-remote-toggle checked={v.enabled} disabled={busy} onChange={(e) => void save({ enabled: e.target.checked })} /> Fernbedienung im Hausnetz einschalten</label>
+      {err && <Notice kind="error">{err}</Notice>}
+      {v.error && <Notice kind="error">{v.error}</Notice>}
+      {v.enabled && v.running && v.urls.length > 0 && <div data-remote-urls>
+        <p className="small">Mit der Kamera des iPads den Code scannen oder den Link dort in FacilityOS unter Internet → Verbindung einfügen. Danach in Safari „Teilen → Zum Home-Bildschirm“.</p>
+        {v.urls.map((u) => <div key={u} className="remote-url"><QrCode text={u} className="qr" /><div><code className="small">{u}</code><p className="row-actions"><button type="button" className="btn small" onClick={() => void navigator.clipboard?.writeText(u)}><Copy size={14} /> Link kopieren</button></p></div></div>)}
+      </div>}
+      {v.enabled && v.running && v.urls.length === 0 && <Notice kind="warn">Dieser Rechner hat gerade keine Adresse im Hausnetz – ist er mit LAN oder WLAN verbunden?</Notice>}
+      {v.enabled && <p className="row-actions"><button type="button" className="btn small ghost" disabled={busy} data-remote-newtoken onClick={() => { if (confirm('Neuen Zugangscode erzeugen? Der alte Link auf iPad und Handy funktioniert danach nicht mehr.')) void save({ enabled: true, newToken: true }); }}>Neuen Zugangscode (alter Link wird ungültig)</button></p>}
+      <p className="muted small">Erreichbar nur aus dem Hausnetz und nur mit dem geheimen Code im Link; das FRITZ!Box-Kennwort bleibt auf diesem Rechner. Höchstens eine Aktion pro Minute. Fragt Windows beim ersten Einschalten nach dem Netzwerkzugriff, „Private Netzwerke“ erlauben. Der Rechner muss laufen und FacilityOS geöffnet sein. Anschluss {v.port}.</p>
+    </Card>
+  );
+}
+
+/** Auf dem iPad/Handy: gespeicherter Link zur Fernbedienung des Rechners (bleibt auch ohne Internet erhalten) */
+function FritzViaPc() {
+  const { url } = useStore(fritzLinkStore);
+  const [draft, setDraft] = useState(''), [err, setErr] = useState('');
+  const take = () => { const ok = parseRemoteLink(draft); if (!ok) { setErr('Das ist kein Fernbedienungs-Link aus dem Hausnetz. Er sieht so aus: http://192.168.178.20:47780/f/… – am Rechner unter Internet → Verbindung kopieren.'); return; } fritzLinkStore.set({ url: ok }); setDraft(''); setErr(''); };
+  return (
+    <Card title="FRITZ!Box" actions={<Router size={20} aria-hidden />}>
+      {url ? <>
+        <p>Neustart und Verbindung laufen über den Rechner <strong>{remoteHost(url)}</strong> im Hausnetz – das geht auch, wenn das Internet weg ist.</p>
+        <p className="row-actions"><a className="btn primary" href={url} target="_blank" rel="noreferrer noopener" data-fritz-remote>FRITZ!Box über den Rechner steuern</a></p>
+        <p className="small muted">Funktioniert, solange der Rechner läuft, FacilityOS dort offen ist und dieses Gerät im selben WLAN ist. Der Link bleibt hier gespeichert.</p>
+        <p className="row-actions"><button type="button" className="btn small ghost" onClick={() => { if (confirm('Gespeicherten Link entfernen?')) fritzLinkStore.set({ url: '' }); }}>Link entfernen</button></p>
+      </> : <>
+        <p>Ein Tablet darf die FRITZ!Box nicht selbst ansprechen – der Rechner im Haus aber schon. Am Rechner unter <strong>Internet → Verbindung</strong> „Fernbedienung im Hausnetz“ einschalten, dann den QR-Code mit der Kamera scannen oder den Link hier einfügen:</p>
+        <div className="row-actions"><input type="url" aria-label="Link vom Rechner" placeholder="http://192.168.178.20:47780/f/…" value={draft} onChange={(e) => setDraft(e.target.value)} /><button type="button" className="btn primary" data-fritz-link-save onClick={take}>Speichern</button></div>
+        {err && <Notice kind="error">{err}</Notice>}
+      </>}
+      <details className="advanced">
+        <summary>Ohne Rechner: direkt an der FRITZ!Box</summary>
+        <p className="small">Im selben WLAN geht auch die Oberfläche der FRITZ!Box selbst (ohne Internet): <a href="http://fritz.box" target="_blank" rel="noreferrer noopener">http://fritz.box</a> öffnen, mit dem FRITZ!Box-Kennwort anmelden, dann unter System → Sicherung → Neustart (je nach FRITZ!OS-Version etwas anders benannt).</p>
+      </details>
     </Card>
   );
 }

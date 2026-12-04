@@ -2331,3 +2331,6 @@ button.led-choice:hover { border-color: var(--accent); }
 .screw-facts-row { display: flex; gap: 0.9rem; align-items: flex-start; }
 .screw-facts-row > div { flex: 1; min-width: 0; }
 .screw-fam-btn > span, .screw-area-btn > span { min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
+.remote-url { display: flex; gap: 0.9rem; align-items: center; flex-wrap: wrap; margin: 0.5rem 0; }
+.remote-url .qr { width: 140px; height: 140px; flex: none; }
+.remote-url code { word-break: break-all; }

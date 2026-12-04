@@ -48,7 +48,15 @@ export interface NetApi {
   fritzBlock?: (ip: string, block: boolean) => Promise<Res<{ ip: string; blocked: boolean; access: string }>>;
   /** fresh = jetzt an der Box lesen; sonst gespeichertes Protokoll */
   fritzLog: (fresh?: boolean) => Promise<Res<BoxLog>>; fritzLine: () => Promise<Res<LineData>>;
+  /** zuletzt gelesene Box-Angaben (bleiben gespeichert) */
+  fritzLast?: () => Promise<Res<FritzLast | null>>;
+  /** Fernbedienung im Hausnetz für iPad/Handy */
+  remoteGet?: () => Promise<Res<RemoteView>>; remoteSave?: (v: { enabled: boolean; port?: number; newToken?: boolean }) => Promise<Res<RemoteView>>;
 }
+export interface FritzLast { model: string; version: string; uptimeSec: number | null; connection: string; readAt: string }
+export interface RemoteView { enabled: boolean; port: number; running: boolean; error: string; urls: string[] }
+/** Auf dem iPad/Handy: Link zur Fernbedienung des Rechners – bleibt gespeichert, auch ohne Internet */
+export const fritzLinkStore = createStore<{ url: string }>('wp.fritzFern', { url: '' }, (raw) => ({ url: typeof (raw as { url?: unknown })?.url === 'string' ? (raw as { url: string }).url : '' }));
 export const netApi = (): NetApi | undefined => (window as unknown as { workshopDesktop?: { net?: NetApi } }).workshopDesktop?.net;
 
 /** Ohne Windows-Programm (Tablet, Browser): grobe Prüfung, ob das Internet erreichbar ist. */

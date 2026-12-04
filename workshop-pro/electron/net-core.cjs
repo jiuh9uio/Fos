@@ -185,6 +185,7 @@ const eventKey = (e) => `${e.stamp}|${eventText(e.text)}`;
 
 /* ---------- Dienst ---------- */
 const CHECK_URLS = ['https://api.github.com/zen', 'https://www.cloudflare.com/cdn-cgi/trace'];
+const REMOTE_PORT = 47780;
 const FRITZ0 = { enabled: false, host: '', port: 49000, user: '', passEnc: '', auto: false, autoAfterMin: 5 };
 const MAX_AUTO_REBOOTS = 2;
 const clock = (d) => d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
@@ -201,6 +202,7 @@ function createNet({ file, fetchFn = fetch, crypt, now = () => new Date() }) {
     if (!isPrivateIp(s.host) || !isPort(Number(s.port))) throw new Tr064Error('Die gespeicherte FRITZ!Box-Adresse liegt nicht im Hausnetz. Bitte unter Internet → Verbindung neu eintragen.');
     return { host: s.host, port: s.port, user: s.user, password: store.dec(s.passEnc) };
   };
+  const remoteGet = () => { const r = store.get().remote || {}; return { enabled: !!r.enabled, port: isPort(Number(r.port)) ? Number(r.port) : REMOTE_PORT, token: typeof r.token === 'string' && /^[0-9a-f]{32}$/.test(r.token) ? r.token : '' }; };
   let current = null; // laufender Ausfall
   let firstFail = null;
 
@@ -440,7 +442,22 @@ function createNet({ file, fetchFn = fetch, crypt, now = () => new Date() }) {
       for (const w of WAN) {
         try { const i = await tr064(fetchFn, c, w.path, w.service, 'GetInfo'); if (i.NewConnectionStatus) { connection = i.NewConnectionStatus; externalIp = i.NewExternalIPAddress || ''; if (connection === 'Connected') break; } } catch { /* Anschlussart nicht vorhanden */ }
       }
-      return { model: d.NewModelName || '', version: d.NewSoftwareVersion || '', uptimeSec: d.NewUpTime ? Number(d.NewUpTime) : null, externalIp, connection };
+      const info = { model: d.NewModelName || '', version: d.NewSoftwareVersion || '', uptimeSec: d.NewUpTime ? Number(d.NewUpTime) : null, externalIp, connection };
+      store.patch({ fritzLast: { model: info.model, version: info.version, uptimeSec: info.uptimeSec, connection: info.connection, readAt: now().toISOString() } });
+      return info;
+    },
+    /** zuletzt gelesene Angaben der Box – bleiben gespeichert, auch wenn Box oder Internet gerade weg sind */
+    fritzLast() { const v = store.get().fritzLast; return v && typeof v === 'object' ? v : null; },
+    /** Fernbedienung im Hausnetz (iPad/Handy über diesen Rechner): aus, bis man sie einschaltet */
+    remoteGet,
+    remoteSave(v) {
+      const cur = remoteGet();
+      const port = v.port === undefined || v.port === null || v.port === '' ? cur.port : Number(v.port);
+      if (!isPort(port) || port < 1024) throw new Error('Der Anschluss (Port) muss eine ganze Zahl von 1024 bis 65535 sein.');
+      const token = v.newToken || !cur.token ? randomBytes(16).toString('hex') : cur.token;
+      const next = { enabled: !!v.enabled, port, token };
+      store.patch({ remote: next });
+      return next;
     },
     fritzAction,
     fritzBlock,

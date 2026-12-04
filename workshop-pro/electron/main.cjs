@@ -9,6 +9,7 @@ const shellUp = require('./shell-update.cjs');
 const btPick = require('./bt-pick.cjs');
 const festool = require('./festool.cjs');
 const { createNet } = require('./net-core.cjs');
+const { createRemote, PRIVATE: privateAddr } = require('./remote-core.cjs');
 const printCore = require('./print-core.cjs');
 const makeid = require('./makeid-core.cjs');
 
@@ -601,8 +602,30 @@ netHandle('net-fritz-line', () => netApi().fritzLine(true));
 netHandle('net-fritz-block', (v) => netApi().fritzBlock(String((v && v.ip) || ''), !!(v && v.block)));
 netHandle('net-fritz-action', (a) => netApi().fritzAction(a === 'reboot' ? 'reboot' : 'reconnect'));
 
+// Fernbedienung im Hausnetz: iPad/Handy öffnen eine kleine Seite dieses Rechners und starten darüber die FRITZ!Box neu –
+// auch ohne Internet. Aus, bis man es einschaltet (Internet → Verbindung).
+let remoteSrv = null, remoteErr = '';
+const lanAddresses = () => Object.values(require('node:os').networkInterfaces()).flat().filter((i) => i && i.family === 'IPv4' && !i.internal && privateAddr(i.address)).map((i) => i.address);
+function remoteStop() { if (remoteSrv) { try { remoteSrv.close(); } catch { /* schon zu */ } remoteSrv = null; } }
+function remoteStart() {
+  remoteStop(); remoteErr = '';
+  const cfg = netApi().remoteGet();
+  if (!cfg.enabled || !cfg.token) return Promise.resolve();
+  const api = netApi();
+  const srv = createRemote({ net: { fritzGet: () => api.fritzGet(), fritzInfo: () => api.fritzInfo(), fritzLast: () => api.fritzLast(), fritzAction: (a) => api.fritzAction(a === 'reboot' ? 'reboot' : 'reconnect').then((r) => { try { BrowserWindow.getAllWindows()[0]?.webContents.send('net-remote-action', a); } catch { /* Fenster zu */ } return r; }), alert: () => api.alert() }, token: cfg.token }).server();
+  return new Promise((resolve) => {
+    srv.once('error', (e) => { remoteErr = e && e.code === 'EADDRINUSE' ? `Der Anschluss ${cfg.port} ist schon belegt – bitte einen anderen eintragen.` : `Die Fernbedienung ließ sich nicht starten (${(e && e.code) || 'Fehler'}).`; remoteSrv = null; resolve(); });
+    srv.listen(cfg.port, '0.0.0.0', () => { remoteSrv = srv; resolve(); });
+  });
+}
+const remoteView = () => { const c = netApi().remoteGet(); return { enabled: c.enabled, port: c.port, running: !!remoteSrv, error: remoteErr, urls: c.enabled && c.token ? lanAddresses().map((ip) => `http://${ip}:${c.port}/f/${c.token}`) : [] }; };
+netHandle('net-remote-get', () => remoteView());
+netHandle('net-fritz-last', () => netApi().fritzLast());
+netHandle('net-remote-save', async (v) => { const o = v && typeof v === 'object' ? v : {}; netApi().remoteSave({ enabled: !!o.enabled, port: o.port, newToken: !!o.newToken }); await remoteStart(); return remoteView(); });
+app.on('before-quit', remoteStop);
+
 app.whenReady().then(() => {
-  if (!process.env.WORKSHOP_PRO_SELFTEST) { netApi().init(); setInterval(() => void netApi().tick().catch(() => {}).then(() => netApi().boxTick()).catch(() => {}), 60_000).unref?.(); }
+  if (!process.env.WORKSHOP_PRO_SELFTEST) { void remoteStart(); netApi().init(); setInterval(() => void netApi().tick().catch(() => {}).then(() => netApi().boxTick()).catch(() => {}), 60_000).unref?.(); }
   protocol.handle('app', serveDist);
   createWindow();
 });

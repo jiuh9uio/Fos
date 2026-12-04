@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.161.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.162.0 (überarbeitetes Erscheinungsbild, Schemaskizzen, 1:1-Anreißschablonen für Zinken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1175,3 +1175,14 @@ Unter **Boden & Terrasse** gibt es den neuen Reiter **„Wand: Fliesen & Paneele
 - Schemaskizzen für alle Unterarten (Schrauben, Dübel, Anker, Muttern, Scheiben): Seitenansicht mit Kopfform, Schaft, Voll-/Teilgewinde und Spitze (spitz, Bohrspitze, Kegel, Zapfen, Ringschneide), dazu der Antrieb von oben (Torx, TR, PH, PZ, Schlitz, Innensechskant, Sechskant, Zweiloch, Einweg). Der gewählte Kopf ändert die Skizze. Beschriftet „Schemaskizze, nicht maßstäblich“ – keine Maße aus der Zeichnung ablesen.
 - Zuordnung getrennt und getestet: src/print/screwSketch.ts (Kopfform aus dem Kopfnamen, Schaft/Spitze je Art), Zeichnung src/ui/ScrewSketch.tsx.
 - Tests: src/test/schrauben-skizzen.test.tsx (jede Unterart hat eine Skizze ohne Rechenfehler, jeder wählbare Kopf eine Kopfform, Antriebe von oben, Fenster öffnet nur die Arten der Kategorie und schließt bei Wahl/Esc).
+
+## 0.162.0 – FRITZ!Box vom iPad über den Rechner (auch ohne Internet)
+
+- Problem: Auf dem iPad gab es keine FRITZ!Box-Steuerung (ein Browser darf die Box nicht selbst per TR-064 ansprechen), und ohne Internet half auch kein Umweg.
+- Neu im Windows-Programm (Internet → Verbindung): „Fernbedienung im Hausnetz einschalten“. Der Rechner stellt dann im Hausnetz eine kleine Seite bereit (electron/remote-core.cjs, Anschluss 47780): Internet-Status, FRITZ!Box-Modell, „Internetverbindung neu aufbauen“, „FRITZ!Box neu starten“. Der Rechner spricht wie bisher per TR-064 mit der Box – iPad → Rechner → Box, ganz ohne Internet.
+- Link und QR-Code am Rechner; auf dem iPad den Code scannen oder den Link in FacilityOS unter Internet → Verbindung speichern (bleibt lokal gespeichert, wp.fritzFern) und die Seite in Safari zum Home-Bildschirm legen.
+- Schutz: standardmäßig aus; nur Anfragen aus privaten Adressbereichen; geheimer 128-Bit-Zugangscode im Link (zeitkonstant verglichen, erneuerbar); Aktionen nur per POST mit eigenem Kopf; keine CORS-Freigabe; strenge CSP; höchstens eine Aktion pro Minute; FRITZ!Box-Kennwort bleibt auf dem Rechner. Windows fragt beim ersten Einschalten nach dem Netzwerkzugriff („Private Netzwerke“ erlauben).
+- Die zuletzt gelesenen Box-Angaben (Modell, FRITZ!OS, Zeitpunkt) werden in net.json gespeichert und angezeigt, auch wenn Box oder Internet gerade nicht antworten.
+- Ohne Rechner: Hinweis auf die Box-eigene Oberfläche http://fritz.box (System → Sicherung → Neustart, je nach FRITZ!OS etwas anders benannt).
+- Grenzen: Rechner muss laufen und FacilityOS geöffnet sein; TR-064 nur gegen nachgebaute Box getestet, nicht an einer echten FRITZ!Box.
+- Tests: src/test/fritzbox-fernbedienung.test.tsx (Hausnetz/Code-Prüfung, Status mit gespeicherten Werten, POST-Regeln und Sperre, Speichern von Box-Angaben und Code, Link-Prüfung, Oberfläche iPad und Rechner).
