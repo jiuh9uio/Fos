@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Pin, Plus, Printer, Trash2 } from 'lucide-react';
 import { balance, circuitCurrent, fixAssignment, rcdGroups, type DbCircuit, type Phase } from '../calc/distribution';
 import { addBoard, newCircuit, removeBoard, updateBoard, useDistribution } from '../store/distribution';
 import { Card, Field, Notice, NumInput, Stat } from '../ui/components';
 import { PrintDialog, pageApi } from '../ui/PrintDialog';
+import { BoardPlanCard, BoardSupply, BoardWizard, ExtraCell, UseCell } from './ElektroBoardPlan';
 
 const RATED = [6, 10, 13, 16, 20, 25, 32, 40, 50, 63];
 const AREAS = [1.5, 2.5, 4, 6, 10, 16, 25];
@@ -37,12 +38,13 @@ export function ElektroBoard() {
           <button type="button" className="btn small" onClick={() => { if (confirm(`Verteiler „${board.name}“ mit allen Stromkreisen löschen?`)) { removeBoard(board.id); setSel(''); } }}><Trash2 size={15} /> Verteiler löschen</button>
         </p>
       </Card>
+      <BoardWizard key={board.id} board={board} />
       <Card title={`Stromkreise (${board.circuits.length})`} actions={<span className="row-actions no-print">{autoCount > 0 && <button type="button" className="btn small" data-fix-phases title="Die automatisch berechnete Verteilung fest eintragen" onClick={() => updateBoard(board.id, (x) => ({ ...x, circuits: fixAssignment(x.circuits) }))}><Pin size={15} /> Verteilung festschreiben</button>}<button type="button" className="btn small" data-add-circuit onClick={() => updateBoard(board.id, (x) => ({ ...x, circuits: [...x.circuits, newCircuit(x.circuits.length + 1)] }))}><Plus size={15} /> Stromkreis</button></span>}>
         <div className="table-wrap">
           <table className="grid board-table" data-board-table>
             <thead><tr><th>Nr.</th><th>Versorgt</th><th>Art</th><th>Außenleiter</th><th>Leistung</th><th>Schutz</th><th>RCD</th><th>Querschnitt</th><th>Strom</th><th /></tr></thead>
             <tbody>{board.circuits.map((c) => { const i = circuitCurrent(c), over = Number.isFinite(i) && Number.isFinite(c.rated) && i > c.rated + 1e-9; return (
-              <tr key={c.id} data-circuit={c.id}>
+              <Fragment key={c.id}><tr data-circuit={c.id}>
                 <td><input type="text" aria-label="Nummer" className="short" value={c.nr} onChange={(e) => setC(c.id, { nr: e.target.value })} /></td>
                 <td><input type="text" aria-label="Versorgt" placeholder="z. B. Küche Steckdosen" value={c.name} onChange={(e) => setC(c.id, { name: e.target.value })} /></td>
                 <td><select aria-label="Art" value={c.kind} onChange={(e) => setC(c.id, { kind: e.target.value as DbCircuit['kind'] })}><option value="1">1-phasig</option><option value="3">3-phasig</option></select></td>
@@ -53,11 +55,17 @@ export function ElektroBoard() {
                 <td><select aria-label="Querschnitt" value={Number.isFinite(c.area) ? c.area : ''} onChange={(e) => setC(c.id, { area: Number(e.target.value) })}>{AREAS.map((a) => <option key={a} value={a}>{String(a).replace('.', ',')} mm²</option>)}</select></td>
                 <td className={over ? 'bad' : ''}>{Number.isFinite(i) ? `${de(i)} A` : '–'}</td>
                 <td className="no-print nowrap"><Link className="btn small icon" aria-label={`Etikett für Stromkreis ${c.nr || c.name}`} title="Sicherung beschriften" data-circuit-label to={`/drucken?vorlage=std-sicherung&satz=${encodeURIComponent(`vt:${board.id}:${c.id}`)}`}><Printer size={15} /></Link><button type="button" className="btn small icon" aria-label={`Stromkreis ${c.nr || c.name} entfernen`} onClick={() => updateBoard(board.id, (x) => ({ ...x, circuits: x.circuits.filter((y) => y.id !== c.id) }))}><Trash2 size={15} /></button></td>
-              </tr>); })}</tbody>
+              </tr>
+              <tr className="board-sub" data-circuit-sub={c.id}><td colSpan={10}><span className="board-sub-row">
+                <label className="bs-item"><span className="bs-label">Was hängt dran</span><UseCell c={c} set={(x) => setC(c.id, x)} /></label>
+                <label className="bs-item"><span className="bs-label">Leitungslänge</span><NumInput ariaLabel="Länge" unit="m" allowEmpty value={c.length ?? NaN} onChange={(v) => setC(c.id, { length: Number.isFinite(v) && v > 0 ? v : undefined })} /></label>
+                <ExtraCell c={c} set={(x) => setC(c.id, x)} />
+              </span></td></tr></Fragment>); })}</tbody>
           </table>
         </div>
         <p className="small muted">Strom aus der Leistung mit cos φ = 1 (1-phasig ÷ 230 V, Drehstrom ÷ (1,732 · 400 V) je Außenleiter). Motoren und Geräte mit Netzteil ziehen mehr – dann die Scheinleistung (VA) eintragen.</p>
       </Card>
+      <BoardSupply board={board} />
       <Card title="Lastverteilung">
         <div className="phase-bars" data-phase-bars>{b.phases.map((p) => (
           <div key={p.phase} className="phase-bar"><span className="pb-label">{p.phase}</span><span className="pb-track"><span className="pb-fill" style={{ width: `${(p.current / maxI) * 100}%` }} /></span><span className="pb-val">{de(p.current)} A · {de(p.power / 1000, 2)} kW · {p.count} Kreis(e)</span></div>
@@ -81,10 +89,11 @@ export function ElektroBoard() {
         <Notice>Zusätzlicher Schutz durch RCD mit höchstens 30 mA ist nach DIN VDE 0100-410 unter anderem für Steckdosen bis 32 A, für Endstromkreise im Außenbereich bis 32 A und in Wohnungen auch für Beleuchtungsstromkreise gefordert; in Räumen mit Badewanne oder Dusche grundsätzlich für alle Stromkreise (Ausnahmen regelt DIN VDE 0100-701). Im Einzelfall die geltende Norm heranziehen.</Notice>
         <p className="small muted">Ein RCD schützt nur, wenn N und L aller seiner Stromkreise durch ihn laufen – Neutralleiter verschiedener RCDs nie zusammenklemmen.</p>
       </Card>
+      <BoardPlanCard board={board} />
       <p className="row-actions no-print">
         <Link className="btn" to="/drucken?vorlage=std-sicherung"><Printer size={16} /> Sicherungen beschriften</Link>
         <Link className="btn" to="/drucken?vorlage=std-stromkreis"><Printer size={16} /> Stromkreis-Etiketten</Link>
-        <button type="button" className="btn" data-print-board onClick={() => (pageApi()?.page ? setPrinting(true) : window.print())}><Printer size={16} /> Stromkreisliste drucken</button>
+        <button type="button" className="btn" data-print-board onClick={() => (pageApi()?.page ? setPrinting(true) : window.print())}><Printer size={16} /> Plan und Stromkreisliste drucken</button>
       </p>
       {printing && <PrintDialog title={`Stromkreisliste ${board.name}`} onClose={() => setPrinting(false)} />}
     </>

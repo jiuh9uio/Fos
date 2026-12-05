@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.179.0 (Daten aufräumen, Kategorie beim Listen-Import). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.180.0 (Verlegeplan für Unterverteilungen). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1323,3 +1323,22 @@ Offen für die nächsten Etappen (noch nicht umgesetzt): Grundriss-Editor (Räum
 - Inventar öffnet mit `?reiter=werkzeug|messgeraet|anlage` den Reiter direkt (`&import=1` den Import).
 - Gerätelisten des Nutzers werden nicht ins Repository gelegt (Seriennummern), sondern als Datei übergeben.
 - Tests: src/test/daten-aufraeumen.test.tsx.
+
+## 0.180.0 – Verlegeplan für Unterverteilungen
+
+Elektro › Verteiler planen wurde erweitert (kein neues Modul):
+
+- **Stromkreise vorschlagen lassen**: Anzahl Steckdosen-, Licht-, Geräte-, Bad- und Außenkreise, Herd, Schlafräume, RCD ja/nein und Anzahl, Verlegeart. Daraus entstehen fertige Stromkreise (Nummer, Name, Sicherung, RCD reihum, Querschnitt).
+- Je Stromkreis zusätzlich: „Was hängt dran“, Leitungslänge, AFDD eingeplant, Schlafraum.
+- **Zuleitung, Verlegeart, Anzugsmomente**: Leitung, Querschnitt, Vorsicherung, Länge der Zuleitung; Gebäude aus brennbaren Baustoffen; drei Felder für Anzugsmomente.
+- **Verlegeplan**: Tabelle (Schutz, RCD, Außenleiter, Leitung, Länge, Strom, Spannungsfall), Liste „Bitte prüfen“ mit Übernehmen-Knöpfen, Materialliste (Schutzgeräte, Leitungsmeter, Platzbedarf in Teilungseinheiten). Wird mit „Plan und Stromkreisliste drucken“ ausgegeben.
+- Automatische Außenleiter-Zuordnung: bei gleicher Last (z. B. noch keine Leistung eingetragen) reihum statt alles auf L1.
+
+Grenzen und Herkunft der Werte (`src/calc/boardPlan.ts`):
+
+- Querschnitt aus der vorhandenen Strombelastbarkeitstabelle (Kupfer/PVC, 30 °C, ohne Häufung) für die gewählte Verlegeart.
+- Sicherungsgrößen des Assistenten (Steckdosen/Geräte B16, Licht B10, Herd 3 × B16) sind übliche Praxis, **Richtwert**, keine Normvorgabe.
+- Spannungsfall wird mit 3 % als **Richtwert** verglichen.
+- AFDD: nur Hinweis „prüfen“ mit Verweis auf DIN VDE 0100-420; **nicht gegen die aktuelle Ausgabe geprüft**, keine Aussage „Pflicht“.
+- **Anzugsmomente liefert das Programm nicht.** Sie sind je Fabrikat verschieden; der Nutzer trägt sie vom Geräteaufdruck ein, sonst steht im Plan „laut Aufdruck auf dem Gerät“.
+- Keine Gleichzeitigkeitsfaktoren, keine Selektivitäts- oder Kurzschlussberechnung. Der Plan ersetzt nicht die Elektrofachkraft und nicht die Prüfung nach DIN VDE 0100-600.

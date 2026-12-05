@@ -1,5 +1,7 @@
 /** Verteiler mit ihren Stromkreislisten (unabhängig vom Projekt, wie Inventar und Messprotokolle). */
-import { PHASES, type Board, type DbCircuit } from '../calc/distribution';
+import { PHASES, type Board, type BoardPlan, type DbCircuit } from '../calc/distribution';
+import { USES } from '../calc/boardPlan';
+import { LAYING_METHODS } from '../data/cableData';
 import { uid } from '../core/num';
 import { createStore, useStore } from './storage';
 
@@ -8,10 +10,26 @@ const str = (v: unknown, max = 120) => (typeof v === 'string' ? v.slice(0, max) 
 export function cleanCircuit(raw: unknown): DbCircuit | null {
   const r = (raw ?? {}) as Partial<DbCircuit>;
   if (typeof r.id !== 'string') return null;
+  const more: Partial<DbCircuit> = {};
+  if (USES.some((u) => u.id === r.use)) more.use = r.use;
+  if (typeof r.length === 'number' && Number.isFinite(r.length) && r.length > 0) more.length = r.length;
+  if (r.afdd === true) more.afdd = true;
+  if (r.sleep === true) more.sleep = true;
   return {
+    ...more,
     id: r.id, nr: str(r.nr, 20), name: str(r.name), kind: r.kind === '3' ? '3' : '1',
     phase: r.phase === 'auto' || PHASES.includes(r.phase as never) ? (r.phase as DbCircuit['phase']) : 'auto',
     power: num(r.power), characteristic: r.characteristic === 'C' || r.characteristic === 'D' ? r.characteristic : 'B', rated: num(r.rated), rcd: str(r.rcd, 40), area: num(r.area),
+  };
+}
+export const EMPTY_PLAN: BoardPlan = { method: 'C', supplyCable: '', supplyArea: NaN, supplyFuse: NaN, supplyLength: NaN, wood: false, torqueLs: '', torqueRcd: '', torqueClamp: '' };
+export function cleanPlan(raw: unknown): BoardPlan | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const r = raw as Partial<BoardPlan>;
+  return {
+    method: LAYING_METHODS.some((m) => m.id === r.method) ? r.method! : 'C',
+    supplyCable: str(r.supplyCable, 60), supplyArea: num(r.supplyArea), supplyFuse: num(r.supplyFuse), supplyLength: num(r.supplyLength), wood: r.wood === true,
+    torqueLs: str(r.torqueLs, 30), torqueRcd: str(r.torqueRcd, 30), torqueClamp: str(r.torqueClamp, 30),
   };
 }
 export const distributionStore = createStore<{ boards: Board[] }>('wp.verteiler', { boards: [] }, (raw) => {
@@ -19,7 +37,8 @@ export const distributionStore = createStore<{ boards: Board[] }>('wp.verteiler'
   const boards = Array.isArray(r.boards) ? r.boards.flatMap((b) => {
     const x = (b ?? {}) as Partial<Board>;
     if (typeof x.id !== 'string') return [];
-    return [{ id: x.id, name: str(x.name, 60) || 'Verteiler', circuits: Array.isArray(x.circuits) ? x.circuits.map(cleanCircuit).filter((c): c is DbCircuit => !!c) : [] }];
+    const plan = cleanPlan(x.plan);
+    return [{ id: x.id, name: str(x.name, 60) || 'Verteiler', circuits: Array.isArray(x.circuits) ? x.circuits.map(cleanCircuit).filter((c): c is DbCircuit => !!c) : [], ...(plan ? { plan } : {}) }];
   }) : [];
   return { boards };
 });

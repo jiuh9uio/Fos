@@ -17,7 +17,7 @@ describe('Elektro: Verteiler planen', () => {
     fireEvent.click(container.querySelector('[data-add-board]')!);
     const add = () => fireEvent.click(container.querySelector('[data-add-circuit]')!);
     add(); add();
-    const rows = () => [...container.querySelectorAll('[data-board-table] tbody tr')] as HTMLElement[];
+    const rows = () => [...container.querySelectorAll('[data-board-table] tbody tr[data-circuit]')] as HTMLElement[];
     expect(rows()).toHaveLength(3);
     const setRow = (k: number, name: string, w: string) => { fireEvent.change(within(rows()[k]).getByLabelText('Versorgt'), { target: { value: name } }); fireEvent.change(within(rows()[k]).getByLabelText('Leistung'), { target: { value: w } }); };
     setRow(0, 'Küche', '3000'); setRow(1, 'Bad', '2000'); setRow(2, 'Flur Licht', '500');

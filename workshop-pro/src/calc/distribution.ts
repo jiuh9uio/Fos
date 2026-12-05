@@ -7,7 +7,7 @@
  * Außenleiter zugeteilt (fest zugeordnete und Drehstrom-Kreise zählen vorher mit).
  * Keine Gleichzeitigkeitsfaktoren: Die Summen sind Anschlusswerte (alles gleichzeitig an), nicht der tatsächliche Bedarf.
  */
-import { AMPACITY, CROSS_SECTIONS } from '../data/cableData';
+import { AMPACITY, CROSS_SECTIONS, type LayingMethod } from '../data/cableData';
 export type Phase = 'L1' | 'L2' | 'L3';
 export const PHASES: Phase[] = ['L1', 'L2', 'L3'];
 export interface DbCircuit {
@@ -21,8 +21,20 @@ export interface DbCircuit {
   /** Nennstrom der Schutzeinrichtung in A */ rated: number;
   /** RCD-Zuordnung als Text, z. B. „FI 1 – 30 mA“; leer = ohne RCD */ rcd: string;
   /** Leiterquerschnitt in mm² */ area: number;
+  /** was dranhängt (für Vorschläge zu RCD, AFDD und Querschnitt) */ use?: CircuitUse;
+  /** einfache Leitungslänge in m */ length?: number;
+  /** Fehlerlichtbogen-Schutzeinrichtung eingeplant */ afdd?: boolean;
+  /** versorgt Schlafräume (Hotelzimmer, Schlafzimmer, Heim) – für den AFDD-Hinweis */ sleep?: boolean;
 }
-export interface Board { id: string; name: string; circuits: DbCircuit[] }
+export type CircuitUse = 'steckdosen' | 'licht' | 'herd' | 'geraet' | 'bad' | 'aussen' | 'sonstiges';
+/** Angaben zum ganzen Verteiler für den Verlegeplan. Anzugsmomente trägt der Nutzer vom Aufdruck der Geräte ein – das Programm gibt keine vor. */
+export interface BoardPlan {
+  /** Verlegeart der abgehenden Leitungen (Tabelle data/cableData) */ method: LayingMethod;
+  /** Zuleitung: Leitung als Text (z. B. „NYM-J 5 × 10“), Querschnitt in mm², Vorsicherung in A, Länge in m */ supplyCable: string; supplyArea: number; supplyFuse: number; supplyLength: number;
+  /** Gebäude überwiegend aus brennbaren Baustoffen (Holzbau) – für den AFDD-Hinweis */ wood: boolean;
+  torqueLs: string; torqueRcd: string; torqueClamp: string;
+}
+export interface Board { id: string; name: string; circuits: DbCircuit[]; plan?: BoardPlan }
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 /** Strom je belastetem Außenleiter. */
@@ -50,12 +62,14 @@ export function balance(circuits: DbCircuit[]): Balance {
     if (c.kind === '3') { for (const p of PHASES) add(p, isNum(i) ? i : 0, w / 3); continue; }
     if (c.phase !== 'auto') { assigned[c.id] = c.phase; add(c.phase, isNum(i) ? i : 0, w); }
   }
-  // automatisch: größte zuerst, dann jeweils auf den am wenigsten belasteten Außenleiter (bei Gleichstand L1 vor L2 vor L3)
+  // automatisch: größte zuerst, dann jeweils auf den am wenigsten belasteten Außenleiter (bei Gleichstand der mit den wenigsten 1-phasigen Stromkreisen, dann L1 vor L2 vor L3)
   const auto = circuits.filter((c) => c.kind === '1' && c.phase === 'auto').map((c, k) => ({ c, k, i: circuitCurrent(c) }));
   auto.sort((a, b) => (isNum(b.i) ? b.i : 0) - (isNum(a.i) ? a.i : 0) || a.k - b.k);
+  const single: Record<Phase, number> = { L1: 0, L2: 0, L3: 0 };
+  for (const q of Object.values(assigned)) single[q] += 1;
   for (const { c, i } of auto) {
-    const p = PHASES.reduce((best, q) => (load[q].current < load[best].current - 1e-9 ? q : best), 'L1' as Phase);
-    assigned[c.id] = p; add(p, isNum(i) ? i : 0, isNum(c.power) && c.power > 0 ? c.power : 0);
+    const p = PHASES.reduce((best, q) => (load[q].current < load[best].current - 1e-9 || (Math.abs(load[q].current - load[best].current) <= 1e-9 && single[q] < single[best]) ? q : best), 'L1' as Phase);
+    assigned[c.id] = p; single[p] += 1; add(p, isNum(i) ? i : 0, isNum(c.power) && c.power > 0 ? c.power : 0);
   }
   for (const c of circuits) {
     const i = circuitCurrent(c), label = c.nr || c.name || 'Stromkreis';
