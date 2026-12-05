@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.172.0 (Bandwechsel beim Drucken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.173.0 (Symbole in Etikettentexten). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1268,3 +1268,11 @@ Offen für die nächsten Etappen (noch nicht umgesetzt): Grundriss-Editor (Räum
 - Geräte-Etikett: Beim P-touch gibt das eingelegte Band das Format vor; die Formatwahl stellt umgekehrt das Band um – eine Einstellung statt zwei.
 - Nicht umgesetzt: Bandprüfung durch den Drucker selbst (Kennzeichen in der Druckinformation) – am Gerät nicht erprobt, deshalb nicht in den Datenstrom aufgenommen.
 - Tests: src/test/formate-drucker.test.tsx.
+
+## 0.173.0 – Symbole in Etikettentexten
+
+- Knopf „Ω Symbol“ an den Textfeldern freier Vorlagen (Bibliothek und Schnelldruck): fügt Zeichen an der Schreibmarke ein – Elektro (Blitz, Erde, Sicherung, Gleich-/Wechselstrom, Ein/Aus, Ω, µ, Achtung), Elektro-Kürzel (L1 … PE, 230 V, 400 V, 3~, FI, LS, UV, HV), Pfeile, Zeichen & Maße. `src/print/symbols.ts`, `src/ui/SymbolInput.tsx`.
+- Das sind allgemeine Unicode-Zeichen, gezeichnet mit den Schriften des Rechners – nicht die Symbolbilder aus Brothers P-touch Editor (die gehören Brother und sind nicht enthalten). Blitz und Achtung mit U+FE0E (einfarbige Textform). Zebra/TSC-Rohdruck kennt diese Zeichen nicht; P-touch, Windows-Druck, PDF und Bild drucken die Vorschau.
+- Nicht geprüft: ob jede Windows-Installation alle Zeichen darstellt (die Vorschau zeigt es; Hinweis im Auswahlfeld).
+- Noch nicht umgesetzt: gezeichnete Schaltzeichen (Steckdose, Schalter, Leuchte …) als eigene Bildelemente.
+- Tests: src/test/symbole.test.tsx.

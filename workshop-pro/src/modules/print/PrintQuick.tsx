@@ -1,3 +1,4 @@
+import { SymbolInput } from '../../ui/SymbolInput';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Library, Plus, Tag } from 'lucide-react';
@@ -61,7 +62,7 @@ export function PrintQuick({ initialTemplate, initialRecord, initialRecords, ini
           <div>
             {isFree ? (
               <div className="form-grid">
-                {fieldsOf(t.doc).map((f) => { const h = t.hints?.[f]; return <Field key={f} label={h ? hintLabel(h) : f === 'text' ? 'Text' : f === 'zeile2' ? 'Zweite Zeile' : f === 'zeile3' ? 'Dritte Zeile' : f}><input type="text" aria-label={f === 'text' ? 'Text' : f} placeholder={h ? hintExample(h) : ''} value={free[f] ?? ''} onChange={(e) => setFree({ ...free, [f]: e.target.value })} /></Field>; })}
+                {fieldsOf(t.doc).map((f) => { const h = t.hints?.[f]; return <Field key={f} label={h ? hintLabel(h) : f === 'text' ? 'Text' : f === 'zeile2' ? 'Zweite Zeile' : f === 'zeile3' ? 'Dritte Zeile' : f}><SymbolInput ariaLabel={f === 'text' ? 'Text' : f} placeholder={h ? hintExample(h) : ''} value={free[f] ?? ''} onChange={(x) => setFree({ ...free, [f]: x })} /></Field>; })}
                 {usesSerial && <><Field label="Anzahl Etiketten"><NumInput ariaLabel="Anzahl Etiketten" value={count} onChange={setCount} /></Field><Field label="Erste Nummer"><NumInput ariaLabel="Erste Nummer" value={start} onChange={setStart} /></Field></>}
               </div>
             ) : recs.length === 0 ? <Notice kind="warn">{t.source === 'pruefung' ? 'Es gibt noch kein Gerät mit dokumentierter Prüfung oder Kalibrierung. Prüfkennzeichnungen entstehen nur aus einem Eintrag „Prüfung“ in der Gerätehistorie (Werkstatt & Lager).' : t.source === 'inventar' ? <>Im Inventar ist noch kein Gerät. <Link to="/drucken?geraet=neu" data-device-label-new>Gerät gleich hier anlegen</Link> – mit Vorschau des Etiketts.</> : `Für „${SOURCE_LABEL[t.source]}“ sind noch keine Datensätze angelegt.`}</Notice> : (

@@ -1,3 +1,4 @@
+import { SymbolInput } from '../../ui/SymbolInput';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Pencil, PencilLine, Printer, RefreshCw, Ruler, Search, X } from 'lucide-react';
@@ -148,7 +149,7 @@ export function PrintLibrary() {
           {SCREW_DESIGNS[v.d] && <p className="small strong lib-own">Steht dann auf dem Etikett – hier lässt sich alles ändern oder selbst eintragen:</p>}
           {base.source === 'frei' && tableOf(base) && <TableInputs t={base} vals={v.vals} onChange={(k, x) => set('vals', v.d, { ...v.vals, [k]: x })} />}
           {base.source === 'frei' ? <div className="lib-inputs">{fieldsOf(base.doc).filter((k) => !tableFields(base).has(k)).map((k) => { const h = base.hints?.[k]; return (
-            <Field key={k} label={h ? hintLabel(h) : FIELD_LABEL[k] ?? k}><input type="text" className="big" aria-label={FIELD_LABEL[k] ?? k} placeholder={h ? hintExample(h) : ''} value={v.vals[k] ?? ''} onChange={(e) => set('vals', v.d, { ...v.vals, [k]: e.target.value })} /></Field>); })}</div>
+            <Field key={k} label={h ? hintLabel(h) : FIELD_LABEL[k] ?? k}><SymbolInput className="big" ariaLabel={FIELD_LABEL[k] ?? k} placeholder={h ? hintExample(h) : ''} value={v.vals[k] ?? ''} onChange={(x) => set('vals', v.d, { ...v.vals, [k]: x })} /></Field>); })}</div>
             : recs.length === 0 ? <Notice kind="warn">{base.source === 'pruefung' ? 'Es gibt noch kein Gerät mit eingetragener Prüfung. Prüfetiketten entstehen nur aus einer Prüfung in der Gerätehistorie (Werkstatt & Lager).' : base.source === 'inventar' ? <>Im Inventar ist noch kein Gerät. <Link to="/drucken?geraet=neu" data-device-label-new>Gerät im Etikettendruck anlegen</Link>.</> : `Hier gibt es noch nichts zum Auswählen (${SOURCE_LABEL[base.source]}).`}</Notice>
             : <select className="big" aria-label="Datensatz" value={v.rec?.id ?? ''} onChange={(e) => set('recs', v.d, e.target.value || undefined)}><option value="">– bitte wählen –</option>{recs.map((r) => <option key={r.id} value={r.id}>{r.title}</option>)}</select>}
         </section>
