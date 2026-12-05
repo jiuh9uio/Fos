@@ -36,8 +36,12 @@ export function BoardBuilder({ board }: { board: Board }) {
   const H = peBarY + 22;
   const lines: React.ReactNode[] = [], dots: React.ReactNode[] = [];
   let n = 0;
-  const L = (pts: [number, number][], color: string, extra: React.SVGProps<SVGPolylineElement> = {}) => lines.push(<polyline key={`l${n++}`} points={pts.map((p) => p.join(',')).join(' ')} fill="none" stroke={color} strokeWidth={1.6} strokeLinejoin="round" {...extra} />);
-  const dot = (x: number, y: number, color: string) => dots.push(<circle key={`d${n++}`} cx={x} cy={y} r={2.1} fill={color} />);
+  const L = (pts: [number, number][], color: string, extra: React.SVGProps<SVGPolylineElement> = {}) => {
+    const d = pts.map((p) => p.join(',')).join(' ');
+    if (!extra.strokeDasharray || color !== '#f2d21b') lines.push(<polyline key={`h${n++}`} points={d} fill="none" stroke="#fbfcfd" strokeWidth={4.2} strokeLinejoin="round" strokeLinecap="round" />);
+    lines.push(<polyline key={`l${n++}`} points={d} fill="none" stroke={color} strokeWidth={1.9} strokeLinejoin="round" strokeLinecap="round" {...extra} />);
+  };
+  const dot = (x: number, y: number, color: string) => dots.push(<circle key={`d${n++}`} cx={x} cy={y} r={2.6} fill={color} stroke="#fbfcfd" strokeWidth={0.8} />);
   let endL = Y0, endN = Y0;
   for (let r = 0; r < lay.rows; r++) {
     const rcdsHere = lay.devices.filter((d) => d.kind === 'rcd' && d.row === r);
@@ -68,31 +72,40 @@ export function BoardBuilder({ board }: { board: Board }) {
   });
   lay.devices.filter((d) => d.kind === 'ls').forEach((d) => d.phases.forEach((p, i) => { const k = PH.indexOf(p), x = px(d.col + i), y = barY(d.row) + 6 * k; L([[x, devY(d.row) + DEVH], [x, y]], COL[p]); dot(x, y, COL[p]); }));
   if (hasNone) { L([[tx(3), noneBarY + 5], [X0, noneBarY + 5]], COL.N); dot(tx(3), noneBarY + 5, COL.N); endN = Math.max(endN, noneBarY + 5); }
+  const trunkFrom = lines.length; // Stammleitungen zuunterst zeichnen, damit die Abzweige darüber liegen
   for (let k = 0; k < 3; k++) L([[tx(k), Y0 - 8], [tx(k), endL]], COL[PH[k]]);
   L([[tx(3), Y0 - 8], [tx(3), endN]], COL.N);
   L([[XPE, Y0 - 8], [XPE, peBarY + 5], [X0, peBarY + 5]], COL.PE);
-  L([[XPE, Y0 - 8], [XPE, peBarY + 5], [X0, peBarY + 5]], '#f2d21b', { strokeDasharray: '4 4' });
+  L([[XPE, Y0 - 8], [XPE, peBarY + 5], [X0, peBarY + 5]], '#f2d21b', { strokeDasharray: '4 4', strokeLinecap: 'butt' });
+  lines.unshift(...lines.splice(trunkFrom));
 
   const face = (d: LayDev) => {
     const x = X0 + d.col * TE, y = devY(d.row), w = d.te * TE, on = sel === d.key, c = d.circuit;
     const title = d.kind === 'rcd' ? `${d.rcd} – RCD (FI-Schutzschalter)` : `${c!.nr} ${c!.name} – ${c!.characteristic}${c!.rated}${d.afdd ? ' mit AFDD' : ''}, ${d.phases.join(' ')}${d.rcd ? `, hinter ${d.rcd}` : ', ohne RCD'}`;
     return (
-      <g key={d.key} data-dev={d.kind} data-dev-key={d.key} role="button" tabIndex={0} aria-label={title} aria-pressed={on} style={{ cursor: 'pointer', outline: 'none' }} onClick={() => { setSel(on ? '' : d.key); if (d.kind === 'rcd') setTarget(d.rcd); }} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSel(on ? '' : d.key); } }}>
+      <g key={d.key} className="bb-dev" data-dev={d.kind} data-dev-key={d.key} role="button" tabIndex={0} aria-label={title} aria-pressed={on} style={{ cursor: 'pointer', outline: 'none' }} onClick={() => { setSel(on ? '' : d.key); if (d.kind === 'rcd') setTarget(d.rcd); }} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSel(on ? '' : d.key); } }}>
         <title>{title}</title>
-        <rect x={x + 1} y={y} width={w - 2} height={DEVH} rx={3} fill={d.kind === 'rcd' ? '#eef3fb' : '#ffffff'} stroke={on ? '#1f7a3d' : '#6b7280'} strokeWidth={on ? 2.4 : 1} />
+        <rect x={x + 1} y={y} width={w - 2} height={DEVH} rx={3.5} fill={d.kind === 'rcd' ? 'url(#bb-rcd)' : 'url(#bb-ls)'} stroke={on ? '#1f7a3d' : '#7b8494'} strokeWidth={on ? 2.4 : 0.9} filter="url(#bb-shadow)" />
+        {on && <rect x={x - 1.5} y={y - 2.5} width={w + 3} height={DEVH + 5} rx={5} fill="none" stroke="#1f7a3d" strokeOpacity={0.3} strokeWidth={3} />}
+        {Array.from({ length: d.kind === 'rcd' ? 4 : d.phases.length }, (_, i) => <g key={i}>
+          <circle cx={px(d.col + i)} cy={y + 3.6} r={1.9} fill="#c9ced8" stroke="#7b8494" strokeWidth={0.5} /><path d={`M${px(d.col + i) - 1.2} ${y + 3.6} h2.4`} stroke="#5b6472" strokeWidth={0.5} />
+          <circle cx={px(d.col + i)} cy={y + DEVH - 13.5} r={1.9} fill="#c9ced8" stroke="#7b8494" strokeWidth={0.5} /><path d={`M${px(d.col + i) - 1.2} ${y + DEVH - 13.5} h2.4`} stroke="#5b6472" strokeWidth={0.5} />
+        </g>)}
         {d.kind === 'rcd' ? <>
-          <text x={x + w / 2} y={y + 15} textAnchor="middle" fontSize={10} fontWeight={700} fill="#16181d">{d.rcd.slice(0, 12)}</text>
-          <text x={x + w / 2} y={y + 27} textAnchor="middle" fontSize={7} fill="#4b5563">RCD 30 mA</text>
-          <rect x={x + w / 2 - 14} y={y + 33} width={28} height={14} rx={2} fill="#cfd6e2" stroke="#6b7280" strokeWidth={0.6} />
-          <circle cx={x + w - 12} cy={y + 40} r={4} fill="#f4c542" stroke="#6b7280" strokeWidth={0.6} /><text x={x + w - 12} y={y + 42.3} textAnchor="middle" fontSize={5.5} fill="#16181d">T</text>
-          {['L1', 'L2', 'L3', 'N'].map((t, k) => <text key={t} x={px(d.col + k)} y={y + DEVH - 4} textAnchor="middle" fontSize={6} fill={k < 3 ? COL[PH[k]] : COL.N}>{t}</text>)}
+          <text x={x + w / 2} y={y + 18} textAnchor="middle" fontSize={10} fontWeight={700} fill="#16181d">{d.rcd.slice(0, 12)}</text>
+          <text x={x + w / 2} y={y + 27} textAnchor="middle" fontSize={6.5} fill="#4b5563">RCD · 30 mA</text>
+          <rect x={x + w / 2 - 17} y={y + 31} width={34} height={15} rx={2.5} fill="#2b313c" />
+          <rect x={x + w / 2 - 14} y={y + 32.5} width={28} height={7} rx={1.8} fill="#3f7fdd" /><rect x={x + w / 2 - 14} y={y + 32.5} width={28} height={2.4} rx={1.2} fill="#7fb0f2" />
+          <circle cx={x + w - 11} cy={y + 38.5} r={4.2} fill="#f4c542" stroke="#a37b12" strokeWidth={0.6} /><text x={x + w - 11} y={y + 40.6} textAnchor="middle" fontSize={5.5} fontWeight={700} fill="#16181d">T</text>
+          {['L1', 'L2', 'L3', 'N'].map((t, k) => <text key={t} x={px(d.col + k)} y={y + DEVH - 3.5} textAnchor="middle" fontSize={6} fontWeight={600} fill={k < 3 ? COL[PH[k]] : COL.N}>{t}</text>)}
         </> : <>
-          <path d={`M${x + w / 2 - 3} ${y - 2} L${x + w / 2} ${y - 8} L${x + w / 2 + 3} ${y - 2} Z`} fill="#4b5563" />
-          <text x={x + w / 2} y={y + 12} textAnchor="middle" fontSize={7.5} fontWeight={700} fill="#16181d">{c!.nr.slice(0, 5)}</text>
-          <text x={x + w / 2} y={y + 22} textAnchor="middle" fontSize={7} fill="#16181d">{c!.characteristic}{Number.isFinite(c!.rated) ? c!.rated : '?'}</text>
-          <rect x={x + w / 2 - Math.min(w / 2 - 5, 16)} y={y + 28} width={Math.min(w - 10, 32)} height={13} rx={2} fill="#3b4250" />
-          {d.afdd && <text x={x + w / 2} y={y + 50} textAnchor="middle" fontSize={6.5} fontWeight={700} fill="#b45309">AFDD</text>}
-          {d.phases.map((p, i) => <text key={p} x={px(d.col + i)} y={y + DEVH - 4} textAnchor="middle" fontSize={6} fill={COL[p]}>{p}</text>)}
+          <path d={`M${x + w / 2 - 3.2} ${y - 2.5} L${x + w / 2} ${y - 8.5} L${x + w / 2 + 3.2} ${y - 2.5} Z`} fill="#5b6472" />
+          <text x={x + w / 2} y={y + 15.5} textAnchor="middle" fontSize={7.5} fontWeight={700} fill="#16181d">{c!.nr.slice(0, 5)}</text>
+          <text x={x + w / 2} y={y + 24} textAnchor="middle" fontSize={6.8} fill="#374151">{c!.characteristic}{Number.isFinite(c!.rated) ? c!.rated : '?'}</text>
+          <rect x={x + w / 2 - Math.min(w / 2 - 5, 15)} y={y + 28} width={Math.min(w - 10, 30)} height={15} rx={2.5} fill="#2b313c" />
+          <rect x={x + w / 2 - Math.min(w / 2 - 7, 12)} y={y + 29.5} width={Math.min(w - 14, 24)} height={7} rx={1.8} fill={d.afdd ? '#e08a1e' : '#e5e8ee'} /><rect x={x + w / 2 - Math.min(w / 2 - 7, 12)} y={y + 29.5} width={Math.min(w - 14, 24)} height={2.4} rx={1.2} fill={d.afdd ? '#f3b562' : '#ffffff'} />
+          {d.afdd && <text x={x + w / 2} y={y + 49.5} textAnchor="middle" fontSize={5.8} fontWeight={700} fill="#b45309">AFDD</text>}
+          {d.phases.map((p, i) => <text key={p} x={px(d.col + i)} y={y + DEVH - 3.5} textAnchor="middle" fontSize={6} fontWeight={600} fill={COL[p]}>{p}</text>)}
         </>}
       </g>
     );
@@ -112,16 +125,28 @@ export function BoardBuilder({ board }: { board: Board }) {
       </div>
       <div className="bb-stage">
         <svg viewBox={`0 0 ${W} ${H}`} role="group" aria-label={`Bild des Verteilers ${board.name}`} data-build-svg style={{ width: '100%', maxWidth: Math.round(W * 2.1), height: 'auto' }}>
-          <rect x={0.5} y={0.5} width={W - 1} height={H - 1} rx={6} fill="#f4f5f7" stroke="#c5cad3" />
-          {['L1', 'L2', 'L3', 'N'].map((t, k) => <text key={t} x={tx(k)} y={Y0 - 12 - (k % 2 ? 6 : 0)} textAnchor="middle" fontSize={5.5} fill={k < 3 ? COL[PH[k]] : COL.N}>{t}</text>)}
-          <text x={XPE} y={Y0 - 12} textAnchor="middle" fontSize={5.5} fill={COL.PE}>PE</text>
-          <text x={X0} y={Y0 - 12} fontSize={7} fill="#4b5563">Einspeisung (Zuleitung) von links · Abgänge oben ▲</text>
-          {Array.from({ length: lay.rows }, (_, r) => <rect key={r} x={X0 - 2} y={devY(r) + DEVH / 2 - 7} width={lay.perRow * TE + 4} height={14} fill="#d5d9e0" stroke="#aab0bb" strokeWidth={0.5} />)}
+          <defs>
+            <linearGradient id="bb-ls" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffffff" /><stop offset="1" stopColor="#eceff4" /></linearGradient>
+            <linearGradient id="bb-rcd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#f6f9ff" /><stop offset="1" stopColor="#dfe8f7" /></linearGradient>
+            <linearGradient id="bb-rail" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#eef0f4" /><stop offset="0.5" stopColor="#c3c9d3" /><stop offset="1" stopColor="#e3e6ec" /></linearGradient>
+            <linearGradient id="bb-case" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fdfdfe" /><stop offset="1" stopColor="#f1f3f6" /></linearGradient>
+            <filter id="bb-shadow" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="1" stdDeviation="1" floodColor="#1f2937" floodOpacity="0.22" /></filter>
+          </defs>
+          <rect x={0.5} y={0.5} width={W - 1} height={H - 1} rx={9} fill="#d9dde4" stroke="#aeb5c1" />
+          <rect x={3} y={3} width={W - 6} height={H - 6} rx={7} fill="url(#bb-case)" stroke="#c9ced8" strokeWidth={0.6} />
+          {['L1', 'L2', 'L3', 'N'].map((t, k) => <text key={t} x={tx(k)} y={Y0 - 12 - (k % 2 ? 6 : 0)} textAnchor="middle" fontSize={5.5} fontWeight={600} fill={k < 3 ? COL[PH[k]] : COL.N}>{t}</text>)}
+          <text x={XPE} y={Y0 - 12} textAnchor="middle" fontSize={5.5} fontWeight={600} fill={COL.PE}>PE</text>
+          <text x={X0} y={Y0 - 13} fontSize={6.8} fill="#4b5563">Einspeisung von links · Abgänge oben ▲</text>
+          {Array.from({ length: lay.rows }, (_, r) => <g key={r}>
+            <rect x={X0 - 4} y={devY(r) - 3} width={lay.perRow * TE + 8} height={DEVH + 6} rx={5} fill="#e7eaef" stroke="#cdd2da" strokeWidth={0.6} />
+            <rect x={X0 - 2} y={devY(r) + DEVH / 2 - 8} width={lay.perRow * TE + 4} height={16} rx={1.5} fill="url(#bb-rail)" stroke="#aab0bb" strokeWidth={0.5} />
+            {Array.from({ length: lay.perRow }, (_, c) => (lay.devices.some((d) => d.row === r && c >= d.col && c < d.col + d.te) ? null : <rect key={c} x={X0 + c * TE + 2} y={devY(r) + 2} width={TE - 4} height={DEVH - 4} rx={3} fill="none" stroke="#b9c0cb" strokeWidth={0.6} strokeDasharray="2 2.5" />))}
+          </g>)}
           {lines}{dots}
           {lay.devices.map(face)}
-          {lay.rcds.map((r, i) => <g key={r} data-n-bar={r}><rect x={X0} y={nBarY(i)} width={XR - 12 - X0} height={10} rx={2} fill="#dbe7fd" stroke={COL.N} /><text x={X0 + 5} y={nBarY(i) + 7.4} fontSize={6.5} fill="#1e3a8a">N-Schiene {r} – {nCount(r)} Neutralleiter (nur von {r})</text></g>)}
-          {hasNone && <g data-n-bar=""><rect x={X0} y={noneBarY} width={XR - 12 - X0} height={10} rx={2} fill="#dbe7fd" stroke={COL.N} /><text x={X0 + 5} y={noneBarY + 7.4} fontSize={6.5} fill="#1e3a8a">N-Schiene ohne FI – {nCount('')} Neutralleiter</text></g>}
-          <g data-pe-bar><rect x={X0} y={peBarY} width={XR - 12 - X0} height={10} rx={2} fill="#dff3e2" stroke={COL.PE} /><text x={X0 + 5} y={peBarY + 7.4} fontSize={6.5} fill="#14532d">PE-Schiene – alle Schutzleiter ({board.circuits.length})</text></g>
+          {lay.rcds.map((r, i) => <g key={r} data-n-bar={r}><rect x={X0} y={nBarY(i)} width={XR - 12 - X0} height={10} rx={2.5} fill="#dbe7fd" stroke={COL.N} filter="url(#bb-shadow)" /><text x={X0 + 5} y={nBarY(i) + 7.4} fontSize={6.5} fill="#1e3a8a">N-Schiene {r} – {nCount(r)} Neutralleiter (nur von {r})</text></g>)}
+          {hasNone && <g data-n-bar=""><rect x={X0} y={noneBarY} width={XR - 12 - X0} height={10} rx={2.5} fill="#dbe7fd" stroke={COL.N} filter="url(#bb-shadow)" /><text x={X0 + 5} y={noneBarY + 7.4} fontSize={6.5} fill="#1e3a8a">N-Schiene ohne FI – {nCount('')} Neutralleiter</text></g>}
+          <g data-pe-bar><rect x={X0} y={peBarY} width={XR - 12 - X0} height={10} rx={2.5} fill="#dff3e2" stroke={COL.PE} filter="url(#bb-shadow)" /><text x={X0 + 5} y={peBarY + 7.4} fontSize={6.5} fill="#14532d">PE-Schiene – alle Schutzleiter ({board.circuits.length})</text></g>
         </svg>
       </div>
       {lay.devices.length === 0 && <Notice>Noch leer. Tippe oben auf „FI (RCD)“ und danach auf die Sicherungen, die du brauchst.</Notice>}

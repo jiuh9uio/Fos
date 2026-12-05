@@ -2434,3 +2434,10 @@ button.led-choice:hover { border-color: var(--accent); }
 .bb-legend i.bb-bridge { background: repeating-linear-gradient(90deg, #555b66 0 5px, transparent 5px 8px); }
 .bb-list { list-style: none; margin: 0 0 0.5rem; padding: 0; display: flex; flex-wrap: wrap; gap: 0.35rem 0.5rem; }
 .bb-list li { padding: 0.25rem 0.6rem; border: 1px solid var(--border); border-radius: 999px; font-size: 0.9rem; }
+.bb-dev { transform-box: fill-box; transform-origin: 50% 50%; animation: bb-pop 0.28s cubic-bezier(0.2, 1.4, 0.4, 1); }
+.bb-dev:hover > rect:first-of-type { stroke: #1f7a3d; }
+@keyframes bb-pop { from { opacity: 0; transform: translateY(-10px) scale(0.92); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .bb-dev { animation: none; } }
+.bb-stage { padding: 0.2rem; }
+.bb-part { border-radius: 12px; }
+.icon-group { margin-top: 0.35rem; }

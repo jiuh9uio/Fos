@@ -31,7 +31,7 @@ describe('Unterkategorien der Etiketten', () => {
   it('„Kabel beschriften“: Knöpfe führen zur Vorlage; „Alle anzeigen“ öffnet die Bibliothek in der Unterkategorie', () => {
     saveProfile(ptouchProfile({ model: 'PT-E560BT', way: 'usb', deviceName: 'Brother PT-E560BT', tape: 12 }));
     const v = render(<MemoryRouter initialEntries={['/elektro']}><Routes><Route path="/elektro" element={<LabelShortcuts cat="Elektro" sub="kabel" />} /><Route path="*" element={<Where />} /></Routes></MemoryRouter>);
-    expect([...v.container.querySelectorAll('[data-label-shortcut]')].map((a) => a.getAttribute('data-label-shortcut'))).toEqual(['leitung', 'kabelfahne', 'klemme', 'netzwerk']);
+    expect([...v.container.querySelectorAll('[data-label-shortcut]')].map((a) => a.getAttribute('data-label-shortcut'))).toEqual(['leitung', 'kabelfahne', 'klemme']);
     fireEvent.click(v.container.querySelector('[data-label-shortcut="kabelfahne"]')!);
     expect(v.container.querySelector('[data-where]')!.textContent).toBe('/drucken?vorlage=lib-kabelfahne-band12');
   });

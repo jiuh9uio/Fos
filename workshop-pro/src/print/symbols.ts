@@ -13,6 +13,7 @@ export const SYMBOL_GROUPS: SymGroup[] = [
     { ch: 'Ω', name: 'Ohm' }, { ch: 'µ', name: 'Mikro' }, { ch: `⚠${T}`, name: 'Achtung' },
   ] },
   { id: 'kurz', title: 'Elektro-Kürzel', text: true, items: ['L1', 'L2', 'L3', 'N', 'PE', '230 V', '400 V', '3~', 'FI', 'LS', 'UV', 'HV'].map((x) => ({ ch: x, name: x })) },
+  { id: 'netz', title: 'Netzwerk-Kürzel', text: true, items: ['LAN', 'WAN', 'WLAN', 'VLAN', 'PoE', 'IP', 'DHCP', 'DNS', 'Port', 'Uplink', 'USV', 'Cat. 6', 'Cat. 7', '1 Gbit/s', '10 Gbit/s'].map((x) => ({ ch: x, name: x })) },
   { id: 'pfeile', title: 'Pfeile', items: [
     { ch: '←', name: 'links' }, { ch: '→', name: 'rechts' }, { ch: '↑', name: 'oben' }, { ch: '↓', name: 'unten' }, { ch: '↔', name: 'links und rechts' }, { ch: '↕', name: 'oben und unten' }, { ch: '⇒', name: 'Doppelpfeil' },
   ] },

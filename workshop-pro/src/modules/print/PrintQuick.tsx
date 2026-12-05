@@ -6,7 +6,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Library, Plus, Tag } from 'lucide-react';
 import { exampleData, hintExample, hintLabel, withExamples } from '../../print/examples';
-import { LIBRARY, libraryTemplate, type LibOptions } from '../../print/library';
+import { LIBRARY, designOf, libraryTemplate, type LibOptions } from '../../print/library';
 import { fieldsOf, resolve, type Data, type LabelTemplate } from '../../print/model';
 import { records, SOURCE_LABEL } from '../../print/sources';
 import { allTemplates, useOwnTemplates } from '../../print/templates';
@@ -30,7 +30,7 @@ export function PrintQuick({ initialTemplate, initialRecord, initialRecords, ini
   const found = known.find((x) => x.id === tid);
   /** Bibliotheks-Vorlage mit eigener Überschrift bzw. Bandlänge aus der Bibliothek */
   const head = libOptions?.head, bandLen = libOptions?.bandLen;
-  const [icon, setIcon] = useState(libOptions?.icon ?? '');
+  const [icon, setIcon] = useState(() => { const v = libOptions?.icon ?? (initialTemplate ? designOf(initialTemplate)?.design.icon : undefined) ?? ''; return v === 'ohne' ? '' : v; });
   const t0: LabelTemplate | undefined = useMemo(() => (found && tid === initialTemplate && tid.startsWith('lib-') && (head !== undefined || bandLen !== undefined) ? libraryTemplate(tid, { head, bandLen }) ?? found : found), [found, tid, initialTemplate, head, bandLen]);
   const rule = symbolRule(t0?.group);
   const t = useMemo(() => (t0 && icon && symbolRule(t0.group).icon ? { ...t0, doc: withIcon(t0.doc, icon) } : t0), [t0, icon]);
@@ -69,7 +69,7 @@ export function PrintQuick({ initialTemplate, initialRecord, initialRecords, ini
             {isFree ? (
               <div className="form-grid">
                 {fieldsOf(t.doc).map((f) => { const h = t.hints?.[f]; return <Field key={f} label={h ? hintLabel(h) : f === 'text' ? 'Text' : f === 'zeile2' ? 'Zweite Zeile' : f === 'zeile3' ? 'Dritte Zeile' : f}><SymbolInput groups={rule.groups} ariaLabel={f === 'text' ? 'Text' : f} placeholder={h ? hintExample(h) : ''} value={free[f] ?? ''} onChange={(x) => setFree({ ...free, [f]: x })} /></Field>; })}
-                {rule.icon && <IconPicker value={icon} onChange={setIcon} />}
+                {rule.icon && <IconPicker groups={rule.icons} value={icon} onChange={setIcon} />}
                 {usesSerial && <><Field label="Anzahl Etiketten"><NumInput ariaLabel="Anzahl Etiketten" value={count} onChange={setCount} /></Field><Field label="Erste Nummer"><NumInput ariaLabel="Erste Nummer" value={start} onChange={setStart} /></Field></>}
               </div>
             ) : recs.length === 0 ? <Notice kind="warn">{t.source === 'pruefung' ? 'Es gibt noch kein Gerät mit dokumentierter Prüfung oder Kalibrierung. Prüfkennzeichnungen entstehen nur aus einem Eintrag „Prüfung“ in der Gerätehistorie (Werkstatt & Lager).' : t.source === 'inventar' ? <>Im Inventar ist noch kein Gerät. <Link to="/drucken?geraet=neu" data-device-label-new>Gerät gleich hier anlegen</Link> – mit Vorschau des Etiketts.</> : `Für „${SOURCE_LABEL[t.source]}“ sind noch keine Datensätze angelegt.`}</Notice> : (

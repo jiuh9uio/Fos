@@ -14,7 +14,7 @@ const lib = (id: string) => LIBRARY.find((t) => t.id === id)!.doc;
 
 describe('Schaltzeichen auf dem Etikett', () => {
   it('Steckdose, Schalter, Leuchte: gültiges SVG ohne Fremdinhalte', () => {
-    expect(ICONS.map((i) => i.id)).toEqual(['steckdose', 'schalter', 'leuchte']);
+    expect(ICONS.filter((i) => i.group === 'elektro').map((i) => i.id)).toEqual(['steckdose', 'schalter', 'leuchte']);
     for (const i of ICONS) { const d = new DOMParser().parseFromString(iconSvg(i), 'image/svg+xml'); expect(d.querySelector('parsererror'), i.id).toBeNull(); expect(iconSvg(i)).not.toMatch(/href|script|<image/); }
   });
   it('Band: Etikett wird länger, Inhalt rückt nach rechts, nichts ragt hinaus; ohne Zeichen unverändert', () => {

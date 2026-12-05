@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.182.0 (Verteiler-Baukasten). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.183.0 (Netzwerk & IT, Baukasten-Optik). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1366,3 +1366,17 @@ Elektro › Verteiler planen hat eine Karte „Baukasten: Verteiler zusammenstec
 - Der Baukasten arbeitet auf denselben Daten wie Stromkreisliste, Lastverteilung und Verlegeplan (`Board.rcds`, `Board.rowTe` neu, optional).
 
 Grenzen: Schema zum Planen, kein Stromlaufplan nach Norm. Außenleiter je Gerät kommt aus der Lastverteilung, nicht aus dem Platz auf einer Phasenschiene. Lage der N-Klemme am RCD je Hersteller verschieden. AFDD-Breite 2 TE ist eine **Annahme**. RCD immer 4-polig, 30 mA, ohne Bemessungsstrom und Typ.
+
+## 0.183.0 – Etiketten „Netzwerk & IT“, Baukasten-Optik
+
+**Neue Kategorie „Netzwerk & IT“** in der Etiketten-Bibliothek (`src/print/library.ts`), drei Unterkategorien:
+
+- Geräte & Schrank: Server, Switch, Router/Modem, WLAN-Zugangspunkt, Firewall, NAS, USV, Netzwerkgerät, Netzwerkschrank – Überschrift und Symbol sind vorgewählt, jedes Feld zeigt ein Beispiel.
+- Dosen, Ports & Kabel: Netzwerkdose/Patchfeld (aus „Elektro“ hierher verschoben), Switch-Port, Patchkabel-Fahne, Glasfaser.
+- Netze & Zugang: VLAN, WLAN-Zugang mit QR-Code (`WIFI:T:WPA;S:…;P:…;;`), Geräte-Adresse mit QR-Code.
+
+**17 Netzwerk-Symbole** (`src/print/icons.ts`, Gruppe `netz`): eigene, vereinfachte Zeichnungen – keine Hersteller-Symbole, nicht normgeprüft. Dazu Netzwerk-Kürzel (LAN, WLAN, VLAN, PoE …) im Knopf „Ω Symbol“. `symbolRules.ts`: Netzwerk-Symbole nur bei „Netzwerk & IT“ und bei den freien Etiketten; Schaltzeichen weiter nur bei Elektro und den freien Etiketten. `Design.icon` = vorgewähltes Symbol, abwählbar („ohne“).
+
+Nicht geprüft: Der WLAN-QR-Code wurde nicht mit einem Handy gescannt. Sonderzeichen ; , : \ " in Name oder Passwort werden nicht maskiert (Hinweis an der Vorlage).
+
+**Baukasten**: Gehäuse, Hutschiene, Schalthebel, Klemmschrauben, freie Plätze gestrichelt, Leitungen mit hellem Saum an Kreuzungen, neue Geräte erscheinen mit kurzer Bewegung (aus bei „Bewegung reduzieren“). Keine Änderung an der Logik.
