@@ -98,6 +98,10 @@ export function saveProfile(p: PrinterProfile): PrinterProfile {
   });
   return saved;
 }
+/** Eingelegtes Band eines P-touch umstellen (Profil und Materialmaß zusammen). */
+export function setTape(p: PrinterProfile, mm: number): PrinterProfile {
+  return saveProfile({ ...p, ptTape: mm, media: { ...p.media, h: mm } });
+}
 export const removeProfile = (id: string) => printerStore.set((s) => ({ profiles: s.profiles.filter((p) => p.id !== id), defaults: Object.fromEntries(Object.entries(s.defaults).filter(([, v]) => v !== id)) as PrinterDb['defaults'] }));
 export const setDefault = (kind: DocKind, id: string) => printerStore.set((s) => ({ ...s, defaults: { ...s.defaults, [kind]: id } }));
 /** Drucker für eine Dokumentart: Standardzuweisung, sonst der erste passende. */

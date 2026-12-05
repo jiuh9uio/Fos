@@ -4,7 +4,8 @@ import { Printer } from 'lucide-react';
 import { checkOnline, fitFor, type Online } from '../../print/compat';
 import { consumableOf } from '../../print/consumables';
 import type { LabelDoc } from '../../print/model';
-import { adapterOf, printerFor, usePrinters, type PrinterProfile } from '../../print/printers';
+import { adapterOf, printerFor, setTape, usePrinters, type PrinterProfile } from '../../print/printers';
+import { PT_MODELS, ptPlan, ptTape, tapesFor } from '../../print/ptouch';
 import { enqueue, printApi, STATUS_LABEL, useJobs } from '../../print/queue';
 import { validateJob } from '../../print/validate';
 import { Field, Notice, NumInput, useHiddenHint } from '../../ui/components';
@@ -36,6 +37,11 @@ export function PrinterPanel({ docs, title, waitText, blockText, initialPrinter,
   const fit = printer && first ? fitFor(first, printer) : undefined;
   const issues = printer && docs.length && !waitText ? validateJob(docs, printer, consumableOf(printer.consumable)) : [];
   const blocked = issues.some((i) => i.level === 'fehler') || online === 'nein';
+  // P-touch: eingelegtes Band direkt hier umstellen. Auslesen kann FacilityOS es nur über „Bluetooth direkt“, nicht über den Brother-Treiber.
+  const isPt = !!printer && (printer.adapter === 'ptouch-win' || printer.adapter === 'ptouch-serial');
+  const ptTapes = isPt ? tapesFor(PT_MODELS.includes(printer.model as never) ? printer.model : PT_MODELS[0]).filter((t) => (first?.tube ? t.kind === 'hse' : t.kind === 'tze')) : [];
+  const needTape = isPt && first && fit?.fit === 'material' ? ptTapes.find((t) => !('error' in ptPlan(first, t))) : undefined;
+  const curTape = isPt ? ptTape(printer.ptTape) : undefined;
   const print = () => {
     if (!printer) return;
     setErr('');
@@ -49,6 +55,14 @@ export function PrinterPanel({ docs, title, waitText, blockText, initialPrinter,
   return (
     <>
       <Field label="Drucker"><select aria-label="Drucker" value={printer?.id ?? ''} onChange={(e) => setPrinterId(e.target.value)}>{db.profiles.map((p) => <option key={p.id} value={p.id}>{p.name} – {adapterOf(p.adapter).label}</option>)}</select></Field>
+      {isPt && printer && (
+        <div className="field" data-tape-row>
+          <span className="field-label">Eingelegtes Band</span>
+          <div className="variants">{ptTapes.map((t) => <button key={t.mm} type="button" className={`btn small ${printer.ptTape === t.mm ? 'active' : ''}`} aria-pressed={printer.ptTape === t.mm} data-tape={t.mm} onClick={() => setTape(printer, t.mm)}>{t.name}</button>)}</div>
+          {needTape && <Notice kind="warn"><span data-tape-need>Diese Vorlage ist für {needTape.kind === 'hse' ? needTape.name : `Band ${needTape.name}`}, eingestellt ist {curTape ? curTape.name : '–'}. </span><button type="button" className="btn small" data-tape-switch onClick={() => setTape(printer, needTape.mm)}>{needTape.name} ist eingelegt – umstellen</button></Notice>}
+          <span className="field-help small muted">{printer.adapter === 'ptouch-win' ? 'Über den Brother-Treiber kann FacilityOS das Band nicht selbst auslesen – nach einem Bandwechsel hier antippen.' : '„Verbindung prüfen“ in der Einrichtung liest das Band aus; sonst hier antippen.'}</span>
+        </div>
+      )}
       <div className="print-check" data-print-check {...(fit && fit.fit !== 'passt' ? { 'data-print-fit': fit.fit } : {})}>
         {online === 'nein' && offClosed !== printer?.id && <Notice kind="error" onClose={() => setOffClosed(printer?.id ?? '')}>{printer?.name} ist nicht erreichbar – einschalten, verbinden und erneut wählen.</Notice>}
         {issues.map((i) => <Notice key={i.text} kind={i.level === 'fehler' ? 'error' : i.level === 'warnung' ? 'warn' : 'info'}>{i.text}</Notice>)}

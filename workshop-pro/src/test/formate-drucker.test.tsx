@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, fireEvent, render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { canPrint } from '../print/compat';
 import { defaultDevFormat, devFormats } from '../print/deviceLabel';
@@ -42,5 +42,30 @@ describe('Nur Formate, die ein eingerichteter Drucker drucken kann', () => {
     const sel = v.getByLabelText('Etikettformat') as HTMLSelectElement;
     expect([...sel.options].map((o) => o.value)).toEqual(['band9', 'band12', 'band18', 'band24']);
     expect(sel.value).toBe('band24');
+  });
+});
+
+describe('Bandwechsel direkt beim Drucken', () => {
+  it('Geräte-Etikett: Band antippen stellt Drucker und Format gemeinsam um; die Formatwahl stellt das Band um', () => {
+    pt();
+    const a = addAsset('werkzeug', 'Kantenfräse', null, {});
+    const v = render(<MemoryRouter initialEntries={[`/drucken?geraet=${a.id}`]}><PrintPage /></MemoryRouter>);
+    const sel = () => v.getByLabelText('Etikettformat') as HTMLSelectElement;
+    expect(sel().value).toBe('band24');
+    expect(v.container.querySelector('[data-tape-row]')!.textContent).toContain('nicht selbst auslesen');
+    fireEvent.click(v.container.querySelector('[data-tape="12"]')!);
+    expect(printerStore.get().profiles[0]).toMatchObject({ ptTape: 12, media: { h: 12 } });
+    expect(sel().value).toBe('band12');
+    expect(v.container.querySelector('[data-tape-need]')).toBeNull();
+    fireEvent.change(sel(), { target: { value: 'band18' } });
+    expect(printerStore.get().profiles[0].ptTape).toBe(18);
+  });
+  it('Vorlage für ein anderes Band: ein Knopf stellt um, danach ist der Druck frei', () => {
+    pt();
+    const v = render(<MemoryRouter initialEntries={['/drucken?vorlage=lib-fach-band12&feld.text=M8']}><PrintPage /></MemoryRouter>);
+    expect(v.container.querySelector('[data-tape-need]')!.textContent).toContain('Band 12 mm');
+    fireEvent.click(v.container.querySelector('[data-tape-switch]')!);
+    expect(printerStore.get().profiles[0].ptTape).toBe(12);
+    expect(v.container.querySelector('[data-tape-need]')).toBeNull();
   });
 });

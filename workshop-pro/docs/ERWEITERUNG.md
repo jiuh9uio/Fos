@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.171.0 (nur druckbare Formate). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.172.0 (Bandwechsel beim Drucken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1259,4 +1259,12 @@ Offen für die nächsten Etappen (noch nicht umgesetzt): Grundriss-Editor (Räum
 - `canPrint(doc, profiles)` in print/compat.ts: druckbar, wenn kein echter Drucker eingerichtet ist oder irgendein eingerichteter Drucker das Format grundsätzlich kann (auch mit anderem Band / anderer Rolle). „Als PDF/Bild speichern“ zählt nicht als Drucker.
 - Bibliothek: nicht druckbare Größen sind ausgeblendet (Karten und Größenauswahl); Häkchen „auch Größen zeigen, die meine Drucker nicht drucken können“. Geräte-Etikett: Formatliste und Vorgabe nur aus druckbaren Formaten (`devFormats`), ein gemerktes nicht druckbares Format wird ersetzt. Schnelldruck (`quickTemplate`): beim P-touch nächstliegendes Band statt 62 × 29 mm.
 - Mit nur dem PT-E560BT bleiben also Bänder (und Schrumpfschlauch) übrig; 50 × 25, 62 × 29, 100 × 50 … verschwinden.
+- Tests: src/test/formate-drucker.test.tsx.
+
+## 0.172.0 – Bandwechsel direkt beim Drucken
+
+- Über den Brother-Treiber (`ptouch-win`) gibt es keinen Rückkanal: FacilityOS kann das eingelegte Band dort nicht auslesen (nur über „Bluetooth direkt“). Das steht jetzt am Druckknopf.
+- Druckfeld (PrinterPanel): Zeile „Eingelegtes Band“ mit einem Knopf je Bandbreite (`setTape` stellt Profil und Materialmaß zusammen um). Passt die Vorlage zu einem anderen Band, bietet ein Hinweis „X mm ist eingelegt – umstellen“ an.
+- Geräte-Etikett: Beim P-touch gibt das eingelegte Band das Format vor; die Formatwahl stellt umgekehrt das Band um – eine Einstellung statt zwei.
+- Nicht umgesetzt: Bandprüfung durch den Drucker selbst (Kennzeichen in der Druckinformation) – am Gerät nicht erprobt, deshalb nicht in den Datenstrom aufgenommen.
 - Tests: src/test/formate-drucker.test.tsx.
