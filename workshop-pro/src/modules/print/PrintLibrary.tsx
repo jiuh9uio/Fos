@@ -6,7 +6,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Pencil, PencilLine, Printer, RefreshCw, Ruler, Search, X } from 'lucide-react';
 import { canPrint, checkOnline, fitFor, needText, printable, realPrinters, type Fit, type Online } from '../../print/compat';
 import { exampleData, hintExample, hintLabel, withExamples } from '../../print/examples';
-import { BAND_MIN, CATEGORIES, designOf, editableHead, fitBandLength, LIBRARY, libraryFormat, libraryTemplate, maxLenOf, MEDIA_OVERVIEW, squeezeOf } from '../../print/library';
+import { BAND_MIN, CATEGORIES, SUBCATS, designOf, editableHead, fitBandLength, LIBRARY, libraryFormat, libraryTemplate, maxLenOf, MEDIA_OVERVIEW, squeezeOf } from '../../print/library';
 import { fieldsOf, resolve, type Data, type LabelTemplate } from '../../print/model';
 import { usePrinters, type PrinterProfile } from '../../print/printers';
 import { printApi } from '../../print/queue';
@@ -56,9 +56,10 @@ function TableInputs({ t, vals, onChange }: { t: LabelTemplate; vals: Data; onCh
 interface Custom { vals: Record<string, Data>; heads: Record<string, string>; lens: Record<string, number>; recs: Record<string, string>; icons: Record<string, string> }
 
 /** Bibliothek: fertige Etiketten zum Beschriften – mit Beispiel, benötigtem Material und welchem Drucker sie gerade druckbar sind. */
-export function PrintLibrary() {
+export function PrintLibrary({ initialCat = '', initialSub = '' }: { initialCat?: string; initialSub?: string } = {}) {
   const db = usePrinters(), navigate = useNavigate();
-  const [cat, setCat] = useState<string>(''), [q, setQ] = useState(''), [only, setOnly] = useState(false), [shown, setShown] = useState(PAGE), [kind, setKind] = useState<'' | 'band' | 'etikett'>('');
+  const [sub, setSub] = useState(initialSub);
+  const [cat, setCat] = useState<string>((CATEGORIES as readonly string[]).includes(initialCat) ? initialCat : ''), [q, setQ] = useState(''), [only, setOnly] = useState(false), [shown, setShown] = useState(PAGE), [kind, setKind] = useState<'' | 'band' | 'etikett'>('');
   /** auch Formate zeigen, die kein eingerichteter Drucker drucken kann */
   const [all, setAll] = useState(false);
   const [online, setOnline] = useState<Record<string, Online>>({}), [checking, setChecking] = useState(false);
@@ -112,7 +113,8 @@ export function PrintLibrary() {
   const screwHit = !!needle && searchCatalog(needle).length > 0;
   const can = (t: LabelTemplate) => all || t.id === open || canPrint(t.doc, db.profiles);
   const hiddenCount = all ? 0 : new Set(LIBRARY.filter((t) => !canPrint(t.doc, db.profiles)).map((t) => t.id)).size;
-  const list = rows.filter(({ base, v }) => can(base) && (!forP || v.fits.some((x) => x.p.id === forP && x.fit !== 'nein')) && (!cat || base.group === cat) && (!only || !!v.best) && (!kind || (kind === 'band') === !!base.doc.continuous) && (!needle || `${base.name} ${base.group} ${needText(base.doc)}`.toLowerCase().includes(needle) || (screwHit && !!SCREW_DESIGNS[v.d])));
+  const subs = SUBCATS[cat as keyof typeof SUBCATS] ?? [], subNow = subs.find((x) => x.id === sub);
+  const list = rows.filter(({ base, v }) => can(base) && (!subNow || subNow.designs.includes(v.d)) && (!forP || v.fits.some((x) => x.p.id === forP && x.fit !== 'nein')) && (!cat || base.group === cat) && (!only || !!v.best) && (!kind || (kind === 'band') === !!base.doc.continuous) && (!needle || `${base.name} ${base.group} ${needText(base.doc)}`.toLowerCase().includes(needle) || (screwHit && !!SCREW_DESIGNS[v.d])));
   /** Eine Karte je Gestaltung – die Größe (Band, Etikett) wird erst beim Beschriften gewählt. Gezeigt wird die geöffnete, sonst eine druckbare, sonst die erste Größe. */
   const groups = new Map<string, typeof list>();
   for (const r of list) groups.set(r.v.d, [...(groups.get(r.v.d) ?? []), r]);
@@ -202,9 +204,13 @@ export function PrintLibrary() {
         )}
         <label className="search"><Search size={18} aria-hidden /><input type="search" aria-label="Bibliothek durchsuchen" placeholder="Suchen, z. B. Schraube, Stromkreis, 12 mm …" value={q} onChange={(e) => { setQ(e.target.value); setShown(PAGE); }} /></label>
         <div className="variants" data-lib-cats>
-          <button type="button" className={`btn small ${cat === '' ? 'active' : ''}`} onClick={() => { setCat(''); setShown(PAGE); }}>Alle</button>
-          {CATEGORIES.map((x) => <button key={x} type="button" className={`btn small ${cat === x ? 'active' : ''}`} onClick={() => { setCat(x); setShown(PAGE); }}>{x}</button>)}
+          <button type="button" className={`btn small ${cat === '' ? 'active' : ''}`} onClick={() => { setCat(''); setSub(''); setShown(PAGE); }}>Alle</button>
+          {CATEGORIES.map((x) => <button key={x} type="button" className={`btn small ${cat === x ? 'active' : ''}`} onClick={() => { setCat(x); setSub(''); setShown(PAGE); }}>{x}</button>)}
         </div>
+        {subs.length > 0 && <div className="variants" data-lib-subs>
+          <button type="button" className={`btn small ${!subNow ? 'active' : ''}`} onClick={() => { setSub(''); setShown(PAGE); }}>alles in {cat}</button>
+          {subs.map((x) => <button key={x.id} type="button" className={`btn small ${sub === x.id ? 'active' : ''}`} data-lib-sub={x.id} onClick={() => { setSub(x.id); setShown(PAGE); }}>{x.name}</button>)}
+        </div>}
         <p className="row-actions">
           {db.profiles.length > 0 && <select aria-label="Für Drucker" data-lib-for value={forP} onChange={(e) => { setForP(e.target.value); setShown(PAGE); }}><option value="">für alle Drucker</option>{db.profiles.map((p) => <option key={p.id} value={p.id}>nur für {p.name}</option>)}</select>}
           <select aria-label="Art" value={kind} onChange={(e) => { setKind(e.target.value as typeof kind); setShown(PAGE); }}><option value="">Band und Etiketten</option><option value="band">nur Band und Schlauch (P-touch)</option><option value="etikett">nur Etiketten</option></select>

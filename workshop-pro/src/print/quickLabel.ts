@@ -3,14 +3,19 @@
  * im Format des Standard-Etikettendruckers (P-touch: eingelegte Bandbreite, sonst 62 × 29 mm).
  * Der QR-Code enthält nur die dauerhafte Kennung (FOS:inv:… bzw. FOS:art:…) – „Scannen“ öffnet damit die Seite.
  */
-import { LIBRARY } from './library';
+import { canPrint } from './compat';
+import { designOf, LIBRARY } from './library';
 import { printerFor, printerStore, type PrinterDb } from './printers';
 
 const DESIGN = { inv: 'werkzeug-qr', art: 'artikel-qr', raum: 'raum-qr', 'raum-web': 'raum-qr-web', fach: 'fach-qr' } as const;
 
 /** Vorlagen-Kennung im Format des Standarddruckers, z. B. „lib-werkzeug-qr-band24“. */
 export function quickTemplate(kind: keyof typeof DESIGN, db: PrinterDb = printerStore.get()): string {
-  const d = DESIGN[kind];
+  return designTemplate(DESIGN[kind], db) ?? `lib-${DESIGN[kind]}-e62x29`;
+}
+
+/** Vorlagen-Kennung einer beliebigen Bibliotheks-Gestaltung im Format des Standarddruckers; undefined, wenn es die Gestaltung nicht gibt. */
+export function designTemplate(d: string, db: PrinterDb = printerStore.get()): string | undefined {
   const has = (f: string) => LIBRARY.some((t) => t.id === `lib-${d}-${f}`);
   const p = printerFor('etikett', db);
   if (p && (p.adapter === 'ptouch-win' || p.adapter === 'ptouch-serial')) {
@@ -20,7 +25,9 @@ export function quickTemplate(kind: keyof typeof DESIGN, db: PrinterDb = printer
     const near = [6, 9, 12, 18, 24].filter((mm) => has(`band${mm}`)).sort((x, y) => Math.abs(x - p.ptTape) - Math.abs(y - p.ptTape) || y - x)[0];
     if (near) return `lib-${d}-band${near}`;
   }
-  return `lib-${d}-e62x29`;
+  if (has('e62x29') && (!p || canPrint(LIBRARY.find((t) => t.id === `lib-${d}-e62x29`)!.doc, db.profiles))) return `lib-${d}-e62x29`;
+  const all = LIBRARY.filter((t) => t.id.startsWith(`lib-${d}-`) && designOf(t.id)?.design.id === d);
+  return (all.find((t) => canPrint(t.doc, db.profiles)) ?? all[0])?.id;
 }
 
 /** Adresse des Druckmoduls mit Vorlage und den gewählten Datensätzen (mehrere auf einmal; Kennungen von Geräten und Artikeln enthalten kein Komma). */

@@ -25,6 +25,19 @@ export const FORMATS: Record<FormatId, LibFormat> = {
 };
 export const CATEGORIES = ['Schrauben & Befestigung', 'Elektro', 'Geräte & Maschinen', 'Prüfung & Wartung', 'Sicherheit & Hinweise', 'Lager & Ordnung', 'Räume & Gebäude', 'Sanitär, Heizung & Kühlung', 'Versand & Allgemein'] as const;
 export type Category = (typeof CATEGORIES)[number];
+/** Unterkategorien je Kategorie – passend zu den Arbeitsbereichen im Programm (z. B. Elektro › Leitung, Elektro › Verteiler). */
+export interface SubCat { id: string; name: string; designs: string[] }
+export const SUBCATS: Partial<Record<Category, SubCat[]>> = {
+  Elektro: [
+    { id: 'kabel', name: 'Kabel & Leitungen', designs: ['leitung', 'kabelfahne', 'klemme', 'netzwerk'] },
+    { id: 'verteiler', name: 'Verteiler & Stromkreise', designs: ['stromkreis', 'sicherung', 'verteiler', 'schaltanlage'] },
+    { id: 'dosen', name: 'Schalter, Steckdosen & Hinweise', designs: ['steckdose', 'hinweis'] },
+  ],
+  'Sanitär, Heizung & Kühlung': [
+    { id: 'rohre', name: 'Rohre & Leitungen', designs: ['rohr', 'wasser'] },
+    { id: 'armaturen', name: 'Armaturen & Geräte', designs: ['ventil', 'kuehl'] },
+  ],
+};
 
 interface Line { t: string; w?: number; bold?: boolean }
 export interface Design {

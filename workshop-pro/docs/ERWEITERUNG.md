@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.174.0 (Schaltzeichen Steckdose, Schalter, Leuchte). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.175.0 (Etiketten nach Arbeitsbereich). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1284,3 +1284,10 @@ Offen für die nächsten Etappen (noch nicht umgesetzt): Grundriss-Editor (Räum
 - Vereinfachte eigene Zeichnungen nach Art der üblichen Installationsplan-Zeichen – nicht gegen eine Norm geprüft, keine Brother-Bilder. Zebra/TSC-Rohdruck druckt keine Bilder (bestehender Hinweis).
 - Geprüft im Browser: Das eingebettete Zeichen kommt beim Umsetzen in das Druckbild mit. Nicht am Drucker geprüft.
 - Tests: src/test/schaltzeichen.test.tsx.
+
+## 0.175.0 – Etiketten nach Arbeitsbereich (Unterkategorien, „Kabel beschriften“)
+
+- `SUBCATS` in print/library.ts: Unterkategorien je Kategorie. Elektro: Kabel & Leitungen · Verteiler & Stromkreise · Schalter, Steckdosen & Hinweise. Sanitär, Heizung & Kühlung: Rohre & Leitungen · Armaturen & Geräte. Bibliothek zeigt sie als zweite Zeile; Adresse `?reiter=bibliothek&kat=…&unter=…`.
+- `LabelShortcuts`: Karte „Etiketten dazu“ im Arbeitsbereich mit Sprung direkt zur Vorlage im Format des Druckers (`designTemplate`, beim P-touch das eingelegte bzw. nächstliegende Band). Eingebaut in Elektro: Reiter Leitung („Kabel beschriften“), Verteiler, Licht und Verbinden.
+- Noch nicht: dieselbe Karte in Sanitär/Heizung und den übrigen Bereichen; Unterkategorien für die anderen Kategorien.
+- Tests: src/test/etiketten-kategorien.test.tsx.

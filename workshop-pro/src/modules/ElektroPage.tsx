@@ -1,3 +1,4 @@
+import { LabelShortcuts } from './print/LabelShortcuts';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ClipboardList, Stethoscope } from 'lucide-react';
 import { useCalcParam } from '../ui/useCalcParam';
@@ -44,6 +45,9 @@ export default function ElektroPage() {
       {tab === 'licht' && <ElektroLight />}
       {tab === 'nachschlagen' && <ElektroLookup />}
       {tab === 'verbinden' && <ConnectorAdvisor />}
+      {tab === 'leitung' && <LabelShortcuts cat="Elektro" sub="kabel" title="Kabel beschriften" />}
+      {tab === 'verteiler' && <LabelShortcuts cat="Elektro" sub="verteiler" title="Verteiler und Stromkreise beschriften" />}
+      {(tab === 'licht' || tab === 'verbinden') && <LabelShortcuts cat="Elektro" sub="dosen" title="Schalter und Steckdosen beschriften" />}
       {(tab === 'rechner' || tab === 'leitung') && <ElectroInfo />}
       <p className="row-actions no-print">
         {tab !== 'pruefung' && <Link className="btn small" to="/elektro?reiter=pruefung"><ClipboardList size={15} /> Messprotokoll zum Drucken</Link>}
