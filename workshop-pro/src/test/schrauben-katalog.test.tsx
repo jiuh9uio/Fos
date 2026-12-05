@@ -11,6 +11,14 @@ afterEach(cleanup);
 /** Die Hauptarten aus der Liste des Nutzers – jede muss auffindbar sein */
 const ASKED = ['Trockenbauschrauben', 'Holzschrauben', 'Spanplattenschrauben', 'Holzbauschrauben', 'Konstruktionsschrauben', 'Schlüsselschrauben', 'Maschinenschrauben', 'Blechschrauben', 'Bohrschrauben', 'Schnellbauschrauben', 'Betonschrauben', 'Rahmenschrauben', 'Fensterbauschrauben', 'Stockschrauben', 'Schlossschrauben', 'Madenschrauben', 'Justierschrauben', 'Distanzschrauben', 'Ringschrauben', 'Hakenschrauben', 'Terrassenschrauben', 'Dielenschrauben', 'Fassadenschrauben', 'Dachschrauben', 'Spenglerschrauben', 'Möbelschrauben', 'Confirmatschrauben', 'Euroschrauben', 'Rückwandschrauben', 'Beschlagschrauben', 'Sockelleistenschrauben', 'Dübelschrauben', 'Gewindefurchende Schrauben', 'Gewindeschneidende Schrauben', 'Kunststoff-Direktverschraubungsschrauben', 'Passschrauben', 'Schulterschrauben', 'Dehnschrauben', 'Flanschschrauben', 'Bundschrauben', 'Verschlussschrauben', 'Hohlschrauben', 'Entlüftungsschrauben', 'Ölablassschrauben', 'Erdungsschrauben', 'Klemmschrauben', 'Abreißschrauben', 'Sicherungsschrauben', 'Rändelschrauben', 'Flügelschrauben', 'Hammerkopfschrauben', 'T-Nutenschrauben', 'Augenschrauben', 'Ankerschrauben', 'Fundamentschrauben', 'Stehbolzen', 'Stellschrauben', 'Spannschrauben', 'Druckschrauben', 'Zugschrauben', 'Anschlagschrauben', 'Befestigungsschrauben', 'Reparaturschrauben', 'Sicherheitsschrauben', 'Gerüstschrauben', 'Sanitärbefestigungsschrauben', 'Heizkörperschrauben', 'Geräteschrauben', 'Elektrodosenschrauben', 'Leiterplattenschrauben', 'Radschrauben', 'Zylinderkopfbefestigungsschrauben'];
 
+/** Größe wählen wie am Bildschirm: Durchmesser antippen, dann die Länge aus der Liste */
+function pickSize(root: Element, size: string) {
+  const d = size.split('x')[0].replace('.', ',');
+  const dia = [...root.querySelectorAll('[data-screw-dia]')].find((b) => [`Ø ${d}`, `M${d}`, `ST ${d}`].includes(b.getAttribute('data-screw-dia')!) && b.getAttribute('aria-pressed') !== 'true');
+  if (dia) fireEvent.click(dia);
+  fireEvent.click(root.querySelector(`[data-screw-size="${size}"]`)!);
+}
+
 describe('Schraubenkatalog', () => {
   it('jede genannte Hauptart gibt es genau einmal, mit mindestens einer Unterart', () => {
     for (const name of ASKED) expect(FAMILIES.filter((f) => f.name === name), name).toHaveLength(1);
@@ -56,7 +64,7 @@ describe('Schraubenkatalog', () => {
     fireEvent.click(v.container.querySelector('[data-screw-head="Senkkopf"]')!);
     fireEvent.click(v.container.querySelector('[data-screw-drive="TX"]')!);
     fireEvent.click(v.container.querySelector('[data-screw-bit="40"]')!);
-    fireEvent.click(v.container.querySelector('[data-screw-size="7.5x80"]')!);
+    pickSize(v.container, '7.5x80');
     const val = (l: string) => (v.container.querySelector(`input[aria-label="${l}"]`) as HTMLInputElement).value;
     expect([val('Text'), val('zeile2'), val('zeile3')]).toEqual(['7,5 × 80', 'Betonschraube Senkkopf', 'TX40']);
     expect(v.container.querySelector('[data-screw-note]')!.textContent).toContain('Richtwert');
@@ -103,7 +111,7 @@ describe('Schraubenkatalog', () => {
     expect(v.container.querySelector('[data-screw-group="beton"]')).toBeNull(); // nur Dübel zur Auswahl
     fireEvent.click(v.container.querySelector('[data-screw-group="kunststoffduebel"]')!);
     fireEvent.click(v.container.querySelector('[data-screw-type="d-universal"]')!);
-    fireEvent.click(v.container.querySelector('[data-screw-size="10x50"]')!);
+    pickSize(v.container, '10x50');
     expect((v.container.querySelector('input[aria-label="Text"]') as HTMLInputElement).value).toBe('10 × 50');
     expect(v.container.querySelector('[data-screw-drill]')!.textContent).toContain('Bohrer Ø 10');
   });
@@ -116,7 +124,7 @@ describe('Schraubenkatalog', () => {
     expect(v.container.querySelector('[data-screw-step="kopf"]')!.textContent).toContain('Senkkopf');
     fireEvent.click(v.container.querySelector('[data-screw-drive="TX"]')!);
     fireEvent.click(v.container.querySelector('[data-screw-bit="20"]')!);
-    fireEvent.click(v.container.querySelector('[data-screw-size="4x40"]')!);
+    pickSize(v.container, '4x40');
     expect(v.container.querySelector('[data-screw-summary]')!.textContent).toBe('SpanplattenschraubenSenkkopfTX204 × 40');
     const prev = v.container.querySelector('[data-label-preview]')!.innerHTML;
     expect(prev).toContain('4 × 40'); expect(prev).toContain('TX20');

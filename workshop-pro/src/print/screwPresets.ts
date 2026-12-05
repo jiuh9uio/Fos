@@ -68,13 +68,28 @@ export function toggleSize(mode: PickMode, sel: Size[], s: Size): Size[] {
   return sel.length >= TABLE_ROWS ? sel : [...sel, s].sort((a, b) => a.d - b.d || (a.l ?? 0) - (b.l ?? 0));
 }
 
-/** Gewählter Antrieb; ohne Größe nimmt die Maßtabelle (nur wo vorhanden) die Schlüsselweite */
-export interface DrivePick { id: DriveId; n?: number }
-export function toolText(p: ScrewPreset, s: Size | undefined, drive?: DrivePick, short = false): string {
+/** Gewählter Antrieb; ohne Größe nimmt die Maßtabelle (nur wo vorhanden) die Schlüsselweite. `also`: zweiter Antrieb am selben Kopf (Sechskant mit Torx). */
+export interface DrivePick { id: DriveId; n?: number; also?: { id: DriveId; n?: number } }
+/** Welcher zweite Antrieb zu `d` wählbar ist: nur Außensechskant + Torx, und nur wenn die Schraubenart beide führt (z. B. Betonschraube) */
+export const comboDrive = (p: ScrewPreset, d: DriveId): DriveId | undefined => (d === 'SW' && p.drives.includes('TX') ? 'TX' : d === 'TX' && p.drives.includes('SW') ? 'SW' : undefined);
+function oneTool(p: ScrewPreset, s: Size | undefined, drive?: { id: DriveId; n?: number }, short = false): string {
   if (drive && drive.n !== undefined) return DRIVES[drive.id].text(drive.n);
   if (p.tool && s && !s.t && (!drive || drive.id === p.drives[0])) return p.tool(s.d, short);
   if (drive && !DRIVES[drive.id].sizes.length) return DRIVES[drive.id].text();
   return '';
+}
+export function toolText(p: ScrewPreset, s: Size | undefined, drive?: DrivePick, short = false): string {
+  const first = oneTool(p, s, drive, short);
+  if (!drive?.also) return first;
+  return [first || DRIVES[drive.id].text(), oneTool(p, s, drive.also, short) || DRIVES[drive.also.id].text()].join(' + ');
+}
+/**
+ * Gemessene Länge auf die nächste übliche Länge der Reihe runden (Messfehler ausgleichen): 65,5 → 70 bei Reihe … 60, 70, 80 …
+ * Genau in der Mitte wird aufgerundet. Leere Reihe oder keine Zahl → undefined.
+ */
+export function snapLength(lengths: number[], mm: number | undefined): number | undefined {
+  if (mm === undefined || !Number.isFinite(mm) || mm <= 0 || !lengths.length) return undefined;
+  return [...lengths].sort((a, b) => a - b).reduce((best, l) => (Math.abs(l - mm) < Math.abs(best - mm) || (Math.abs(l - mm) === Math.abs(best - mm) && l > best) ? l : best));
 }
 /** Ob nach dem Antrieb noch eine Bit- bzw. Schlüsselgröße zu wählen ist (nicht, wenn die Maßtabelle sie liefert) */
 export const needsDriveSize = (p: ScrewPreset, d: DriveId) => DRIVES[d].sizes.length > 0 && !(p.tool && d === p.drives[0]);

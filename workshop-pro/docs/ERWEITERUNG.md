@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.177.0 (schnellerer Windows-Rohdruck). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.178.0 (Schrauben: Länge eintippen, Sechskant + Torx). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1307,3 +1307,10 @@ Offen für die nächsten Etappen (noch nicht umgesetzt): Grundriss-Editor (Räum
 - Sicherheitsnetz: Startet der Hilfsprozess nicht, läuft der Auftrag auf dem bisherigen Einzelweg (für den Rest der Sitzung). Wurde ein Auftrag gesendet und bleibt die Antwort aus, wird NICHT wiederholt (kein Doppeldruck) – Meldung „Windows hat nicht rechtzeitig geantwortet“.
 - Nicht verifiziert: Das PowerShell-Skript wurde unter Windows nicht ausgeführt, die Zeitersparnis ist nicht gemessen. Getestet ist die Verwaltung mit einem nachgebauten Prozess (src/test/druck-kern.test.ts).
 - Änderung liegt im Electron-Teil: wirkt nur mit der neuen EXE, nicht über das Update-Paket.
+
+## 0.178.0 – Schrauben-Etikett: Länge eintippen, zweiter Antrieb (Sechskant + Torx)
+
+- Größe: Durchmesser bleibt als feste Auswahl; die Länge wird in ein leeres Feld getippt (Zahlenfeld `ui/NumPad.tsx`, Einheit mm oder cm, wird gemerkt). `snapLength` rundet auf die nächste übliche Länge der Reihe (Mitte rundet auf); „genau … nehmen“ übernimmt den getippten Wert. Die bisherige Liste steht unter „Übliche Längen als Liste zeigen“. Arten ohne Länge (Muttern, Scheiben) behalten die Liste.
+- Die Längenreihen bleiben Richtwerte (übliche Handelsgrößen), keine Normwerte.
+- Antrieb: `DrivePick.also` – zweiter Antrieb am selben Kopf. `comboDrive` erlaubt nur Außensechskant + Torx und nur bei Arten, die beide führen (z. B. Betonschraube). Etikett: „SW 13 + TX30“.
+- Tests: src/test/schrauben-laenge.test.tsx.

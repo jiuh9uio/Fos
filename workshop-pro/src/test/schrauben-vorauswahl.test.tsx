@@ -12,6 +12,14 @@ import { problems } from './labelOverlap';
 afterEach(cleanup);
 const P = (id: string) => SCREW_PRESETS.find((p) => p.id === id)!;
 
+/** Größe wählen wie am Bildschirm: Durchmesser antippen, dann die Länge aus der Liste */
+function pickSize(root: Element, size: string) {
+  const d = size.split('x')[0].replace('.', ',');
+  const dia = [...root.querySelectorAll('[data-screw-dia]')].find((b) => [`Ø ${d}`, `M${d}`, `ST ${d}`].includes(b.getAttribute('data-screw-dia')!) && b.getAttribute('aria-pressed') !== 'true');
+  if (dia) fireEvent.click(dia);
+  fireEvent.click(root.querySelector(`[data-screw-size="${size}"]`)!);
+}
+
 describe('Schrauben-Vorauswahl', () => {
   it('Werte stammen aus dem Schrauben-Nachschlagewerk', () => {
     expect(sizesOf(P('spanplatte')).d).toEqual(COMMON_WOOD_SCREW_D);
@@ -58,7 +66,7 @@ describe('Schrauben-Vorauswahl', () => {
     expect(v.container.querySelector('[data-screw-sizes]')).toBeNull();
     fireEvent.click(v.container.querySelector('[data-screw-type="zylinder"]')!);
     expect((v.container.querySelector('input[aria-label="Text"]') as HTMLInputElement).value).toBe('Zylinderkopfschraube');
-    fireEvent.click(v.container.querySelector('[data-screw-size="6x20"]')!);
+    pickSize(v.container, '6x20');
     expect((v.container.querySelector('input[aria-label="Text"]') as HTMLInputElement).value).toBe('M6 × 20');
     expect((v.container.querySelector('input[aria-label="zeile2"]') as HTMLInputElement).value).toBe('Zylinderkopfschraube ISO 4762');
     const prev = v.container.querySelector('[data-label-preview]')!.innerHTML;
@@ -66,7 +74,7 @@ describe('Schrauben-Vorauswahl', () => {
     expect(v.container.querySelector('[data-print-example]')).toBeNull();
     // selbst Eingetipptes bleibt stehen, auch beim Wechsel der Größe
     fireEvent.change(v.container.querySelector('input[aria-label="zeile3"]')!, { target: { value: '8.8 verzinkt' } });
-    fireEvent.click(v.container.querySelector('[data-screw-size="8x30"]')!);
+    pickSize(v.container, '8x30');
     expect((v.container.querySelector('input[aria-label="Text"]') as HTMLInputElement).value).toBe('M8 × 30');
     expect((v.container.querySelector('input[aria-label="zeile3"]') as HTMLInputElement).value).toBe('8.8 verzinkt');
   });
@@ -76,11 +84,11 @@ describe('Schrauben-Vorauswahl', () => {
     fireEvent.click(document.body.querySelector('[data-screw-dialog] [data-screw-group="spanplatte"]')!);
     expect(v.container.querySelector('[data-screw-type]')).toBeNull(); // nur eine Art – direkt weiter zum Kopf
     // Holzschrauben haben andere Größen als Gewindeschrauben
-    expect(v.container.querySelector('[data-screw-sizes] th')!.textContent).toMatch(/^Ø /);
+    expect(v.container.querySelector('[data-screw-dia]')!.textContent).toMatch(/^Ø /);
     fireEvent.click(v.container.querySelector('[data-screw-head="Senkkopf"]')!);
-    fireEvent.click(v.container.querySelector('[data-screw-size="4x40"]')!);
-    fireEvent.click(v.container.querySelector('[data-screw-size="5x60"]')!);
-    expect(v.container.querySelector('[data-screw-chosen]')!.textContent).toBe('Gewählt: 4 × 40 · 5 × 60');
+    pickSize(v.container, '4x40');
+    pickSize(v.container, '5x60');
+    expect([...v.container.querySelectorAll('[data-screw-chip]')].map((c) => c.getAttribute('data-screw-chip'))).toEqual(['4 × 40', '5 × 60']);
     const prev = v.container.querySelector('[data-label-preview]')!.innerHTML;
     expect(prev).toContain('4 × 40'); expect(prev).toContain('5 × 60'); expect(prev).toContain('Senkkopf');
   });
@@ -95,7 +103,7 @@ describe('Schrauben-Vorauswahl', () => {
     fireEvent.click(ed().querySelector('[data-screw-area="Metall & Maschinenbau"]')!);
     fireEvent.click(document.body.querySelector('[data-screw-dialog] [data-screw-group="maschine"]')!);
     fireEvent.click(ed().querySelector('[data-screw-type="sechskant"]')!);
-    fireEvent.click(ed().querySelector('[data-screw-size="8x30"]')!);
+    pickSize(ed(), '8x30');
     expect((v.getByLabelText('Text') as HTMLInputElement).value).toBe('M8 × 30');
     fireEvent.click(ed().querySelector('[data-lib-format="lib-schraube-band18"]')!);
     expect(ed().getAttribute('data-lib')).toBe('lib-schraube-band18');

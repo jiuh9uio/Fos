@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { Pencil, Search, X } from 'lucide-react';
+import { Pencil, Plus, Search, X } from 'lucide-react';
 import { AREAS, DRIVES, FAMILIES, searchCatalog, type DriveId } from '../../data/screwCatalog';
 import { designOf } from '../../print/library';
 import { sketchById } from '../../print/screwSketch';
 import { ScrewSketch } from '../../ui/ScrewSketch';
 import type { Data } from '../../print/model';
-import { ANCHOR_DESIGNS, SCREW_DESIGNS, SCREW_PRESETS, TABLE_ROWS, de, drillText, needsDriveSize, rowsOf, screwFields, sizeText, toggleSize, type DrivePick, type Size } from '../../print/screwPresets';
+import { NumPad, padNumber } from '../../ui/NumPad';
+import { ANCHOR_DESIGNS, SCREW_DESIGNS, SCREW_PRESETS, TABLE_ROWS, comboDrive, de, drillText, needsDriveSize, rowsOf, screwFields, sizeText, snapLength, toggleSize, type DrivePick, type Size } from '../../print/screwPresets';
 
 const ANCHOR_AREA = 'Dübel & Anker';
 /** Bild je Oberkategorie: eine typische Unterart */
@@ -28,6 +29,8 @@ export function ScrewPicker({ templateId, values, onFill, inStep = false }: { te
   const [q, setQ] = useState(''), [gid, setGid] = useState(''), [pid, setPid] = useState(''), [sel, setSel] = useState<Size[]>([]), [head, setHead] = useState(''), [drive, setDrive] = useState<DrivePick | undefined>();
   const [edit, setEdit] = useState<StepId | ''>('');
   const [area, setArea] = useState('');
+  /** Größe: gewählte Durchmesser-Zeile, eingetippte Länge, Einheit der Eingabe, Zahlenfeld offen */
+  const [dia, setDia] = useState(''), [len, setLen] = useState(''), [unit, setUnit] = useState<'mm' | 'cm'>(() => { try { return localStorage.getItem('wp.schraube.einheit') === 'cm' ? 'cm' : 'mm'; } catch { return 'mm'; } }), [pad, setPad] = useState(false);
   useEffect(() => { if (!area) return; const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setArea(''); }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [area]);
   if (!mode) return null;
   const families = FAMILIES.filter((f) => (f.area === ANCHOR_AREA) === anchors);
@@ -43,7 +46,7 @@ export function ScrewPicker({ templateId, values, onFill, inStep = false }: { te
   const pick = (id: string) => {
     const np = SCREW_PRESETS.find((x) => x.id === id)!;
     const nd: DrivePick | undefined = np.drives.length === 1 && !needsDriveSize(np, np.drives[0]) ? { id: np.drives[0] } : undefined;
-    setPid(id); setSel([]); setHead(''); setDrive(nd); setEdit(''); fill(screwFields(design, np, [], '', nd));
+    setPid(id); setSel([]); setHead(''); setDrive(nd); setEdit(''); setDia(''); setLen(''); setPad(false); fill(screwFields(design, np, [], '', nd));
   };
   const pickGroup = (id: string, type?: string) => {
     const ng = FAMILIES.find((x) => x.id === id)!;
@@ -54,20 +57,35 @@ export function ScrewPicker({ templateId, values, onFill, inStep = false }: { te
   const on = (s: Size) => sel.some((x) => x.d === s.d && x.l === s.l && x.t === s.t);
   const ask = mode === 'eine' ? 'Welche Größe?' : mode === 'laengen' ? 'Welcher Durchmesser, welche Längen? (alle antippen, die im Fach liegen)' : `Welche Größen? (bis zu ${TABLE_ROWS}, jede wird eine Tabellenzeile)`;
   const hits = q.trim() ? searchCatalog(q).filter((x) => (x.family.area === ANCHOR_AREA) === anchors) : [];
+  const rows = p ? rowsOf(p) : [];
+  /** Größen mit Länge: Durchmesser antippen, Länge eintippen (wird auf die übliche Länge gerundet) */
+  const withLen = rows.some((r) => r.sizes.some((x) => x.l !== undefined));
+  const diaRow = rows.find((r) => r.label === dia);
+  const lenText = (l: number) => (p?.kind === 'stange' ? `${de(l / 1000)} m` : `${de(l)} mm`);
+  const typedRaw = padNumber(len);
+  const typed = typedRaw === undefined || typedRaw <= 0 ? undefined : Math.round(typedRaw * (unit === 'cm' ? 10 : 1) * 10) / 10;
+  const snapped = diaRow ? snapLength(diaRow.sizes.map((x) => x.l).filter((x): x is number => x !== undefined), typed) : undefined;
+  const exact = typed !== undefined && typed === snapped;
+  const takeLen = (l: number) => { if (!diaRow) return; const s: Size = { ...diaRow.sizes[0], l }; if (!on(s)) tap(s); setLen(''); if (mode === 'eine') setPad(false); };
+  const sizeBtn = (s: Size) => <button key={`${s.d}-${s.l ?? ''}`} type="button" className={`screw-size${on(s) ? ' sel' : ''}`} aria-pressed={on(s)} data-screw-size={s.t ? `${s.t}${s.l ? `x${s.l}` : ''}` : s.l !== undefined ? `${s.d}x${s.l}` : `${s.d}`} onClick={() => tap(s)}>{s.l !== undefined ? (p!.kind === 'stange' ? `${s.l / 1000} m` : de(s.l)) : sizeText(p!, s)}</button>;
   let n = 1;
   const title = (t: string) => (inStep ? t : `${n++}. ${t}`);
   /** Schritt: offen mit Auswahl, oder erledigt als eine Zeile mit „ändern“ */
-  const step = (id: StepId, t: string, done: string, body: ReactNode) => (done && edit !== id ? (
-    <div className="screw-step done" data-screw-step={id}><span className="screw-step-t">{title(t)}</span><strong>{done}</strong>
+  const step = (id: StepId, t: string, done: string, body: ReactNode, extra?: ReactNode) => (done && edit !== id ? (
+    <div className="screw-step done" data-screw-step={id}><span className="screw-step-t">{title(t)}</span><strong>{done}</strong>{extra}
       <button type="button" className="btn small ghost" data-screw-edit={id} onClick={() => setEdit(id)}><Pencil size={13} /> ändern</button></div>
   ) : <div className="screw-step" data-screw-step={id}><h3 className="sub-h">{title(t)}</h3>{body}</div>);
   const driveChoices: DriveId[] = p ? p.drives : [];
   const showDrive = !!p && (driveChoices.length > 1 || needsDriveSize(p, driveChoices[0]));
-  const driveDone = drive && (!needsDriveSize(p!, drive.id) || drive.n !== undefined) ? `${DRIVES[drive.id].name}${drive.n !== undefined ? ` · ${DRIVES[drive.id].text(drive.n)}` : ''}` : '';
-  const rows = p ? rowsOf(p) : [];
+  const part = (d: { id: DriveId; n?: number }) => `${DRIVES[d.id].name}${d.n !== undefined ? ` · ${DRIVES[d.id].text(d.n)}` : ''}`;
+  const full = (d: { id: DriveId; n?: number }) => !needsDriveSize(p!, d.id) || d.n !== undefined;
+  const driveDone = drive && full(drive) && (!drive.also || full(drive.also)) ? [part(drive), drive.also ? part(drive.also) : ''].filter(Boolean).join(' + ') : '';
+  /** zweiter Antrieb am selben Kopf: nur Sechskant + Torx (z. B. Betonschraube) */
+  const combo = p && drive ? comboDrive(p, drive.id) : undefined;
+  const setAlso = (also: DrivePick['also']) => { if (!drive) return; const nd: DrivePick = { id: drive.id, n: drive.n, ...(also ? { also } : {}) }; setDrive(nd); refill({ drive: nd }); return nd; };
   const drill = p ? drillText(p, sel[0]) : '';
   const sk = p ? sketchById(p.id, head) : undefined;
-  const summary = [g?.name, p && g && g.types.length > 1 ? p.name : '', head, drive ? DRIVES[drive.id].text(drive.n) || '' : '', sel.length && p ? sel.map((s) => sizeText(p, s)).join(', ') : ''].filter(Boolean);
+  const summary = [g?.name, p && g && g.types.length > 1 ? p.name : '', head, drive ? [DRIVES[drive.id].text(drive.n), drive.also ? DRIVES[drive.also.id].text(drive.also.n) : ''].filter(Boolean).join(' + ') : '', sel.length && p ? sel.map((s) => sizeText(p, s)).join(', ') : ''].filter(Boolean);
   return (
     <div className="screw-pick" data-screw-picker>
       {summary.length > 1 && <p className="screw-summary" data-screw-summary>{summary.map((x, i) => <span key={i}>{x}</span>)}</p>}
@@ -93,20 +111,49 @@ export function ScrewPicker({ templateId, values, onFill, inStep = false }: { te
       {p && showDrive && step('antrieb', 'Welcher Antrieb?', driveDone, <>
         <div className="choice-row compact">{driveChoices.map((d) => <button key={d} type="button" className={`choice-btn${drive?.id === d ? ' on' : ''}`} aria-pressed={drive?.id === d} data-screw-drive={d} onClick={() => { const nd = drive?.id === d ? undefined : { id: d }; setDrive(nd); if (nd && !needsDriveSize(p, d)) setEdit(''); refill({ drive: nd }); }}>{DRIVES[d].name}</button>)}</div>
         {drive && needsDriveSize(p, drive.id) && <>
-          <div className="screw-sizes screw-bits" data-screw-bits>{DRIVES[drive.id].sizes.map((x) => <button key={x} type="button" className={`screw-size${drive.n === x ? ' sel' : ''}`} aria-pressed={drive.n === x} data-screw-bit={x} onClick={() => { const nd = { id: drive.id, n: drive.n === x ? undefined : x }; setDrive(nd); if (nd.n !== undefined) setEdit(''); refill({ drive: nd }); }}>{DRIVES[drive.id].text(x)}</button>)}</div>
+          <div className="screw-sizes screw-bits" data-screw-bits>{DRIVES[drive.id].sizes.map((x) => <button key={x} type="button" className={`screw-size${drive.n === x ? ' sel' : ''}`} aria-pressed={drive.n === x} data-screw-bit={x} onClick={() => { const nd: DrivePick = { id: drive.id, n: drive.n === x ? undefined : x, ...(drive.also ? { also: drive.also } : {}) }; setDrive(nd); if (nd.n !== undefined && (!nd.also || full(nd.also))) setEdit(''); refill({ drive: nd }); }}>{DRIVES[drive.id].text(x)}</button>)}</div>
           <p className="small muted">Bit bzw. Schlüsselweite selbst wählen – sie hängt vom Hersteller ab.</p>
         </>}
-      </>)}
+        {drive && combo && !drive.also && <p className="row-actions"><button type="button" className="btn small" data-screw-also-add={combo} onClick={() => setAlso({ id: combo })}><Plus size={14} /> {DRIVES[combo].name} dazu (Kopf hat beides)</button></p>}
+        {drive?.also && <div data-screw-also={drive.also.id}>
+          <h4 className="sub-h">Dazu: {DRIVES[drive.also.id].name} <button type="button" className="btn small ghost" data-screw-also-remove onClick={() => { const nd = setAlso(undefined); if (nd && full(nd)) setEdit(''); }}><X size={13} /> weglassen</button></h4>
+          {needsDriveSize(p, drive.also.id) && <div className="screw-sizes screw-bits" data-screw-bits-also>{DRIVES[drive.also.id].sizes.map((x) => { const a = drive.also!; return <button key={x} type="button" className={`screw-size${a.n === x ? ' sel' : ''}`} aria-pressed={a.n === x} data-screw-bit-also={x} onClick={() => { const nd = setAlso({ id: a.id, n: a.n === x ? undefined : x }); if (nd && full(nd) && nd.also && full(nd.also)) setEdit(''); }}>{DRIVES[a.id].text(x)}</button>; })}</div>}
+        </div>}
+      </>, drive && combo && !drive.also ? <button type="button" className="btn small" data-screw-also-add={combo} onClick={() => { setAlso({ id: combo }); setEdit('antrieb'); }}><Plus size={13} /> {DRIVES[combo].name} dazu</button> : undefined)}
       {p && rows.length > 0 && step('groesse', ask, '', <>
+        {withLen ? <>
+          <p className="small muted">Erst den Durchmesser antippen, dann die Länge eintippen – gemessen reicht, das Programm nimmt die nächste übliche Länge.</p>
+          <div className="screw-sizes" data-screw-dias>{rows.map((r) => <button key={r.label} type="button" className={`screw-size${r.label === dia ? ' sel' : ''}`} aria-pressed={r.label === dia} data-screw-dia={r.label} onClick={() => { setDia(r.label === dia ? '' : r.label); setLen(''); setPad(r.label !== dia); }}>{r.label}</button>)}</div>
+          {diaRow && <div className="len-entry" data-len-entry>
+            <div className="len-field">
+              <label htmlFor="screw-len"><strong>Länge</strong></label>
+              <input id="screw-len" type="text" inputMode="none" autoComplete="off" value={len} placeholder="" aria-label={`Länge in ${unit}`} data-len-input onFocus={() => setPad(true)} onClick={() => setPad(true)} onChange={(e) => setLen(e.target.value.replace(/[^\d,.]/g, '').replace('.', ',').slice(0, 6))} onKeyDown={(e) => { if (e.key === 'Enter' && snapped !== undefined) { e.preventDefault(); takeLen(snapped); } }} />
+              <span className="choice-row compact" role="group" aria-label="Einheit der Eingabe">{(['mm', 'cm'] as const).map((u) => <button key={u} type="button" className={`choice-btn${unit === u ? ' on' : ''}`} aria-pressed={unit === u} data-len-unit={u} onClick={() => { setUnit(u); try { localStorage.setItem('wp.schraube.einheit', u); } catch { /* egal */ } }}>{u}</button>)}</span>
+            </div>
+            {pad && <NumPad value={len} onChange={setLen} label="Länge eintippen" />}
+            {typed !== undefined && snapped !== undefined && <>
+              <p className="len-result" data-len-result>{exact ? <>Übliche Länge: <strong>{lenText(snapped)}</strong></> : <>Eingetippt {de(typed)} mm → nächste übliche Länge: <strong>{lenText(snapped)}</strong></>}</p>
+              <p className="row-actions">
+                <button type="button" className="btn primary" data-len-take onClick={() => takeLen(snapped)}>{lenText(snapped)} übernehmen</button>
+                {!exact && <button type="button" className="btn ghost" data-len-exact onClick={() => takeLen(typed)}>genau {de(typed)} mm nehmen</button>}
+              </p>
+            </>}
+            <details className="advanced"><summary>Übliche Längen als Liste zeigen</summary>
+              <div className="screw-sizes" data-screw-sizes>{diaRow.sizes.map(sizeBtn)}</div>
+            </details>
+          </div>}
+          {sel.length > 0 && <div className="len-chips" data-screw-chosen>{sel.map((s) => <button key={`${s.t ?? s.d}-${s.l ?? ''}`} type="button" className="screw-size sel" aria-label={`${sizeText(p, s)} entfernen`} data-screw-chip={sizeText(p, s)} onClick={() => tap(s)}>{sizeText(p, s)} <X size={13} aria-hidden /></button>)}</div>}
+        </> : <>
         <div className="screw-table-wrap">
           <table className="screw-table" data-screw-sizes>
             <tbody>{rows.map((r) => (
               <tr key={r.label}><th scope="row">{r.label}</th>
-                <td><div className="screw-sizes">{r.sizes.map((s) => <button key={`${s.d}-${s.l ?? ''}`} type="button" className={`screw-size${on(s) ? ' sel' : ''}`} aria-pressed={on(s)} data-screw-size={s.t ? `${s.t}${s.l ? `x${s.l}` : ''}` : s.l !== undefined ? `${s.d}x${s.l}` : `${s.d}`} onClick={() => tap(s)}>{s.l !== undefined ? (p.kind === 'stange' ? `${s.l / 1000} m` : de(s.l)) : sizeText(p, s)}</button>)}</div></td></tr>
+                <td><div className="screw-sizes">{r.sizes.map(sizeBtn)}</div></td></tr>
             ))}</tbody>
           </table>
         </div>
         {sel.length > 0 && mode !== 'eine' && <p className="small" data-screw-chosen>Gewählt: {sel.map((s) => sizeText(p, s)).join(' · ')}</p>}
+        </>}
       </>)}
       {p && rows.length === 0 && <p className="small muted">Größe laut Packung unten selbst eintragen.</p>}
       {p && <div className="screw-facts screw-facts-row" data-screw-facts>
