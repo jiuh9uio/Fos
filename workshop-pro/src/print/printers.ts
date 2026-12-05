@@ -49,8 +49,12 @@ export const emptyProfile = (p: Partial<PrinterProfile> = {}): PrinterProfile =>
  * Woran man erkennt, dass zwei Profile denselben Drucker meinen: P-touch über das Modell (USB und Bluetooth sind derselbe Drucker),
  * sonst Anschlussart + Windows-Name bzw. Adresse bzw. COM-Anschluss. Ohne Anschlussangabe: Modell + Name.
  */
+const isPt = (p: PrinterProfile) => p.adapter === 'ptouch-win' || p.adapter === 'ptouch-serial';
 export function deviceKey(p: PrinterProfile): string {
-  if (p.adapter === 'ptouch-win' || p.adapter === 'ptouch-serial') return `ptouch|${(p.model || p.name).trim().toLowerCase()}`;
+  // Ein älterer allgemeiner Windows-Eintrag für den P-touch ist derselbe Drucker (er druckte mit falschem Format quer und abgeschnitten)
+  const pt = isPt(p) || p.adapter === 'windows' ? /PT-?E(560|310)BT/i.exec(`${p.model} ${p.deviceName} ${p.name}`) : null;
+  if (pt) return `ptouch|pt-e${pt[1]}bt`;
+  if (isPt(p)) return `ptouch|${(p.model || p.name).trim().toLowerCase()}`;
   if (p.adapter === 'pdf' || p.adapter === 'png') return p.adapter;
   const target = p.deviceName.trim() || (p.host.trim() ? `${p.host.trim()}:${p.port}` : '') || p.serial.trim() || `${p.model}|${p.name}`.trim();
   return `${p.adapter}|${target.toLowerCase()}`;
@@ -63,7 +67,8 @@ export function dedupeProfiles(db: PrinterDb): PrinterDb {
   const isDefault = (p: PrinterProfile) => Object.values(db.defaults).includes(p.id);
   const map = new Map<string, string>(), keep: PrinterProfile[] = [];
   for (const g of groups.values()) {
-    const win = g.find(isDefault) ?? [...g].reverse().find((p) => p.confirmedAt) ?? g[g.length - 1];
+    const c = g.some(isPt) ? g.filter(isPt) : g; // der eingerichtete P-touch-Eintrag geht einem allgemeinen Windows-Eintrag vor
+    const win = c.find(isDefault) ?? [...c].reverse().find((p) => p.confirmedAt) ?? c[c.length - 1];
     keep.push(win);
     for (const p of g) map.set(p.id, win.id);
   }
@@ -87,6 +92,7 @@ export function saveProfile(p: PrinterProfile): PrinterProfile {
     if (s.profiles.some((x) => x.id === p.id)) return { ...s, profiles: s.profiles.map((x) => (x.id === p.id ? p : x)) };
     const twin = s.profiles.find((x) => deviceKey(x) === deviceKey(p));
     if (!twin) return { ...s, profiles: [...s.profiles, p] };
+    if (isPt(twin) && !isPt(p)) { saved = twin; return s; } // P-touch ist schon richtig eingerichtet – nicht durch einen allgemeinen Eintrag ersetzen
     saved = { ...p, id: twin.id, name: p.name.trim() || twin.name };
     return { ...s, profiles: s.profiles.map((x) => (x.id === twin.id ? saved : x)) };
   });

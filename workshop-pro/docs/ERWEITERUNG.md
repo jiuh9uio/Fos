@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.169.0 (P-touch über den Brother-Treiber, auch per Bluetooth). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.170.0 (P-touch: alter Windows-Eintrag wird ersetzt). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1247,3 +1247,9 @@ Offen für die nächsten Etappen (noch nicht umgesetzt): Grundriss-Editor (Räum
 - Der Weg `ptouch-win` (Rohdaten an den Windows-Drucker, Spooler) hängt nicht am Kabel: Er nutzt die Verbindung, die der Brother-Treiber in Windows eingerichtet hat – auch Bluetooth. Im Assistenten heißt er jetzt „Über den Brother-Treiber (Bluetooth oder Kabel)“ und sucht den Windows-Drucker beim Anwählen von selbst; der serielle Weg heißt „Bluetooth direkt“. Die Bluetooth-Hilfe verweist darauf.
 - Nicht erprobt: ob der Brother-Treiber des PT-E560BT Rohdaten über seinen Bluetooth-Anschluss unverändert durchreicht.
 - Tests: src/test/bt-hilfe.test.tsx, src/test/schrauben-tabelle-ptouch.test.tsx.
+
+## 0.170.0 – P-touch: alter allgemeiner Windows-Eintrag wird ersetzt
+
+- Befund (Foto des Nutzers): Testetikett quer und abgeschnitten, Aufdruck „62 × 29 mm“ – gedruckt über einen älteren allgemeinen Windows-Eintrag (Seitendruck im Etikettenformat 62 × 29) statt über den P-touch-Eintrag (Rasterdaten, 60 × Bandbreite). Der alte Eintrag war Standard für Etiketten geblieben.
+- `deviceKey`: Ein Eintrag mit Anschlussart „Windows“, dessen Name/Modell/Windows-Drucker PT-E560BT oder PT-E310BT nennt, gilt als derselbe Drucker wie der P-touch-Eintrag. Beim Zusammenlegen gewinnt der P-touch-Eintrag und übernimmt die Standardzuweisung; `saveProfile` ersetzt einen eingerichteten P-touch nicht mehr durch einen allgemeinen Eintrag.
+- Tests: src/test/drucker-doppelt.test.ts. Nicht am Gerät geprüft.
