@@ -9,6 +9,7 @@ import { removePhotosOf } from '../store/files';
 import { addRoom, addRoomRange, addRoomTask, openTasks, removeRoom, removeRoomTask, ROOM_KINDS, ROOM_STATUS, toggleRoomTask, updateRoom, useRooms, openDefects, type HotelRoom, type Priority, type RoomStatus } from '../store/rooms';
 import { useShopping } from '../store/shopping';
 import { Card, Notice, NumField, PageHeader, SelectField, Stat } from '../ui/components';
+import { LabelShortcuts } from './print/LabelShortcuts';
 import { Photos } from '../ui/Photos';
 import { guideForDefect } from '../data/defects';
 import { createProject, updateProject, useProjects } from '../store/projects';
@@ -408,6 +409,7 @@ export default function RoomsPage() {
             </details>
           </Card>
           <FloorsCard />
+          {rooms.length > 0 && <LabelShortcuts cat="Räume & Gebäude" sub="raeume" title="Räume und Türen beschriften" />}
           <p className="muted small">Geräte, Wartungen, Störungen an Geräten und Prüffristen stehen in <Link to="/inventar">Werkstatt & Lager</Link>.</p>
         </>
       )}

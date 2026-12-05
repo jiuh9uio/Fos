@@ -37,6 +37,26 @@ export const SUBCATS: Partial<Record<Category, SubCat[]>> = {
     { id: 'rohre', name: 'Rohre & Leitungen', designs: ['rohr', 'wasser'] },
     { id: 'armaturen', name: 'Armaturen & Geräte', designs: ['ventil', 'kuehl'] },
   ],
+  'Schrauben & Befestigung': [
+    { id: 'kaesten', name: 'Fächer & Sortimentskästen', designs: ['fach', 'sortiment', 'sortiment-tabelle', 'schrauben-tabelle'] },
+    { id: 'einzeln', name: 'Schrauben & Dübel', designs: ['schraube', 'schraube-qr', 'duebel'] },
+  ],
+  'Geräte & Maschinen': [
+    { id: 'werkzeug', name: 'Werkzeuge & Geräte', designs: ['werkzeug', 'werkzeug-qr', 'geraet', 'inventar', 'eigentum'] },
+    { id: 'maschinen', name: 'Maschinen & Teile', designs: ['maschinenakte', 'typenschild', 'seriennummer', 'schmierstelle', 'ersatzteil'] },
+  ],
+  'Prüfung & Wartung': [
+    { id: 'fristen', name: 'Prüfung & Wartung', designs: ['pruefung', 'wartung', 'naechste'] },
+    { id: 'zustand', name: 'Zustand', designs: ['gesperrt', 'reparatur', 'gereinigt'] },
+  ],
+  'Lager & Ordnung': [
+    { id: 'plaetze', name: 'Regale & Plätze', designs: ['regal', 'lagerplatz', 'fach-qr', 'kiste'] },
+    { id: 'artikel', name: 'Artikel & Material', designs: ['artikel', 'artikel-qr', 'material', 'mindestbestand'] },
+  ],
+  'Räume & Gebäude': [
+    { id: 'raeume', name: 'Räume & Türen', designs: ['raumnummer', 'tuer', 'raum-qr', 'raum-qr-web'] },
+    { id: 'sonstiges', name: 'Schlüssel & Projekte', designs: ['schluessel', 'projekt'] },
+  ],
 };
 
 interface Line { t: string; w?: number; bold?: boolean }

@@ -35,6 +35,16 @@ describe('Unterkategorien der Etiketten', () => {
     fireEvent.click(v.container.querySelector('[data-label-shortcut="kabelfahne"]')!);
     expect(v.container.querySelector('[data-where]')!.textContent).toBe('/drucken?vorlage=lib-kabelfahne-band12');
   });
+  it('„only“ zeigt nur die genannten Etiketten (Kühlgeräte ohne Ventil)', () => {
+    const v = render(<MemoryRouter><LabelShortcuts cat="Sanitär, Heizung & Kühlung" sub="armaturen" only={['kuehl']} /></MemoryRouter>);
+    expect([...v.container.querySelectorAll('[data-label-shortcut]')].map((a) => a.getAttribute('data-label-shortcut'))).toEqual(['kuehl']);
+  });
+  it('jede Unterkategorie hat für jede Gestaltung ein Sprungziel (ohne Drucker und mit P-touch)', () => {
+    const check = () => { for (const subs of Object.values(SUBCATS)) for (const s of subs!) for (const id of s.designs) expect(LIBRARY.some((t) => t.id === designTemplate(id)), id).toBe(true); };
+    check();
+    saveProfile(ptouchProfile({ model: 'PT-E560BT', way: 'usb', deviceName: 'Brother PT-E560BT', tape: 12 }));
+    check();
+  });
   it('Bibliothek: Adresse wählt Kategorie und Unterkategorie; es bleiben nur deren Vorlagen', () => {
     const v = render(<MemoryRouter initialEntries={['/drucken?reiter=bibliothek&kat=Elektro&unter=kabel']}><PrintPage /></MemoryRouter>);
     expect(v.container.querySelector('[data-lib-sub="kabel"]')!.className).toContain('active');

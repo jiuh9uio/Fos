@@ -8,6 +8,7 @@ import {
 import { addAction, addEntry, coolFile, deviceName, importCoolFile, removeUnit, saveUnit, setDeviceName, setStartPref, startPref, useCool, voidEntry } from '../store/coolLog';
 import { useSettings } from '../store/settings';
 import { Card, Field, Notice, PageHeader, SelectField, Tabs } from '../ui/components';
+import { LabelShortcuts } from './print/LabelShortcuts';
 import './coollog.css';
 
 export const COOL_MODULE = 'kuehlprotokoll';
@@ -36,6 +37,7 @@ export default function CoolLogPage() {
       <div className="no-print"><Tabs value={view} onChange={go} tabs={VIEWS} /></div>
       {view === 'heute' && <Today onSetup={() => go('geraete')} />}
       {view === 'geraete' && <Units onDone={() => go('heute')} />}
+      {view === 'geraete' && <LabelShortcuts cat="Sanitär, Heizung & Kühlung" sub="armaturen" only={['kuehl']} title="Kühlgeräte beschriften" />}
       {view === 'bogen' && <Sheet />}
       {view === 'uebertragen' && <Transfer />}
     </div>

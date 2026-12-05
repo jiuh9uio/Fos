@@ -4,6 +4,7 @@ import { Check, CircleHelp, ExternalLink, TriangleAlert } from 'lucide-react';
 import { classifyValve, fmtDia, nearestPitch, pitchFromTurns, type ValveMatch } from '../calc/thermostat';
 import { VALVE_TYPES, type Mount, type ValveType } from '../data/thermostatValves';
 import { Card, Field, Notice, PageHeader, Tabs } from '../ui/components';
+import { LabelShortcuts } from './print/LabelShortcuts';
 import './thermostat.css';
 
 export const THERMOSTAT_MODULE = 'thermostat';
@@ -149,6 +150,7 @@ export default function ThermostatPage() {
       <PageHeader moduleId={THERMOSTAT_MODULE} title="Thermostatventile" subtitle="Welcher Anschluss ist am Heizkörper? Welcher Thermostatkopf und welcher Adapter passt?" />
       <Tabs<View> value={view} onChange={(v) => setP(new URLSearchParams({ ansicht: v }))} tabs={[{ id: 'erkennen', label: 'Ventil erkennen' }, { id: 'alle', label: 'Alle Bauweisen' }]} />
       {view === 'erkennen' ? <Identify /> : <All />}
+      <LabelShortcuts cat="Sanitär, Heizung & Kühlung" sub="armaturen" only={['ventil']} title="Ventile beschriften" />
     </div>
   );
 }

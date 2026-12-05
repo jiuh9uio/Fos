@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.175.0 (Etiketten nach Arbeitsbereich). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.176.0 (Etiketten-Unterkategorien für alle Bereiche). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1291,3 +1291,10 @@ Offen für die nächsten Etappen (noch nicht umgesetzt): Grundriss-Editor (Räum
 - `LabelShortcuts`: Karte „Etiketten dazu“ im Arbeitsbereich mit Sprung direkt zur Vorlage im Format des Druckers (`designTemplate`, beim P-touch das eingelegte bzw. nächstliegende Band). Eingebaut in Elektro: Reiter Leitung („Kabel beschriften“), Verteiler, Licht und Verbinden.
 - Noch nicht: dieselbe Karte in Sanitär/Heizung und den übrigen Bereichen; Unterkategorien für die anderen Kategorien.
 - Tests: src/test/etiketten-kategorien.test.tsx.
+
+## 0.176.0 – Etiketten-Unterkategorien für alle Bereiche, „Etiketten dazu“ außerhalb von Elektro
+
+- `SUBCATS` ergänzt: Schrauben & Befestigung, Geräte & Maschinen, Prüfung & Wartung, Lager & Ordnung, Räume & Gebäude (je zwei Unterkategorien). Ohne Unterkategorien bleiben „Sicherheit & Hinweise“ und „Versand & Allgemein“ (zu wenige Vorlagen).
+- `LabelShortcuts` mit `only` (nur einzelne Etiketten einer Unterkategorie). Eingebaut in: Haustechnik (Sanitär: Rohre; Heizung: Rohre und Ventile), Thermostatventile, Kühlprotokoll › Geräte, Lager (Bestand: Artikel; Regale & Fächer: Regale und Plätze), Räume & Mängel.
+- Gewinde & Schrauben hat bereits den Reiter „Etiketten“ – dort bewusst keine zweite Karte.
+- Tests: src/test/etiketten-kategorien.test.tsx (jede Gestaltung hat ein Sprungziel, mit und ohne P-touch).

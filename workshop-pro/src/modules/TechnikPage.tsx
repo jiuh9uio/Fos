@@ -9,6 +9,7 @@ import { useCalcParam } from '../ui/useCalcParam';
 import { useModuleState } from '../store/useModuleState';
 import { CalcCollection, type CollectionState } from '../ui/CalcCollection';
 import { Card, Notice, PageHeader, Tabs } from '../ui/components';
+import { LabelShortcuts } from './print/LabelShortcuts';
 import { WebLookup } from '../ui/WebLookup';
 
 export const TECH_MODULE = 'haustechnik';
@@ -121,6 +122,8 @@ export default function TechnikPage() {
       {tab === 'lueftung' && <Notice kind="warn">Physikalische Rechner und Vorabschätzungen. Luftmengen für Aufenthaltsräume und gewerbliche Küchen ergeben sich aus den einschlägigen Regelwerken; für Küchenabluft gelten zusätzlich Brandschutz- und Hygieneanforderungen – die App legt hier keine Sollwerte fest.</Notice>}
       {tab === 'shk' && <Notice>Physikalische Rechner. Für Trinkwasser-, Gas- und Abwasserinstallationen gelten die technischen Regelwerke; Arbeiten an Gas- und Trinkwasseranlagen sind Fachbetrieben vorbehalten.</Notice>}
       <CalcCollection moduleId={TECH_MODULE} calcs={SETS[tab]} state={state} patch={patch} />
+      {tab === 'shk' && <LabelShortcuts cat="Sanitär, Heizung & Kühlung" sub="rohre" title="Rohre beschriften" />}
+      {tab === 'heizung' && <><LabelShortcuts cat="Sanitär, Heizung & Kühlung" sub="rohre" title="Rohre beschriften" /><LabelShortcuts cat="Sanitär, Heizung & Kühlung" sub="armaturen" only={['ventil']} title="Ventile beschriften" /></>}
       {tab === 'moment' && (
         <>
         <WebLookup

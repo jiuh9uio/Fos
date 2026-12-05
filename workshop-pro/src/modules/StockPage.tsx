@@ -4,6 +4,7 @@ import { Minus, Plus, Tag, Trash2 } from 'lucide-react';
 import { fmt, money } from '../core/num';
 import { addArticle, book, orderList, removeArticle, STOCK_CATEGORIES, stockValue, updateArticle, useStock, type Article } from '../store/stock';
 import { Card, Field, Notice, NumInput, Stat, Tabs } from '../ui/components';
+import { LabelShortcuts } from './print/LabelShortcuts';
 import { fmtDate } from '../core/date';
 import { quickLabelPath } from '../print/quickLabel';
 import { binPath } from '../calc/shelves';
@@ -108,6 +109,7 @@ export default function StockPage() {
       </div>
       <Tabs value={tab} onChange={setTab} tabs={[{ id: 'bestand', label: 'Bestand' }, { id: 'bestellen', label: `Bestellliste (${orders.length})` }, { id: 'buchungen', label: 'Buchungen' }, { id: 'regale', label: 'Regale & Fächer' }]} />
       {tab === 'regale' && <ShelvesTab focusBin={params.get('fach') ?? ''} />}
+      {tab === 'regale' && <LabelShortcuts cat="Lager & Ordnung" sub="plaetze" title="Regale und Plätze beschriften" />}
       {tab === 'bestand' && (
         <Card>
           <form className="savebar" onSubmit={(e) => { e.preventDefault(); const a = addArticle(name); setName(''); setQ(''); setCat('Alle'); setJustAdded(a.id); }}>
@@ -126,6 +128,7 @@ export default function StockPage() {
           <p className="muted small">Der Bestand ändert sich nur über Buchungen und kann nicht negativ werden. Ersatzteile lassen sich auch direkt aus einem Wartungseintrag im Inventar ausbuchen.</p>
         </Card>
       )}
+      {tab === 'bestand' && db.articles.length > 0 && <LabelShortcuts cat="Lager & Ordnung" sub="artikel" title="Artikel beschriften" />}
       {tab === 'bestellen' && (
         <Card title="Bestellvorschlag" actions={<button className="btn no-print" onClick={() => window.print()}>Drucken / PDF</button>}>
           {orders.length === 0 && <p className="muted">Kein Artikel liegt unter seinem Mindestbestand.</p>}
