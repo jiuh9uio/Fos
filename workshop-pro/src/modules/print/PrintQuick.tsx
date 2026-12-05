@@ -1,5 +1,6 @@
 import { IconPicker } from '../../ui/IconPicker';
 import { withIcon } from '../../print/icons';
+import { symbolRule } from '../../print/symbolRules';
 import { SymbolInput } from '../../ui/SymbolInput';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -31,7 +32,8 @@ export function PrintQuick({ initialTemplate, initialRecord, initialRecords, ini
   const head = libOptions?.head, bandLen = libOptions?.bandLen;
   const [icon, setIcon] = useState(libOptions?.icon ?? '');
   const t0: LabelTemplate | undefined = useMemo(() => (found && tid === initialTemplate && tid.startsWith('lib-') && (head !== undefined || bandLen !== undefined) ? libraryTemplate(tid, { head, bandLen }) ?? found : found), [found, tid, initialTemplate, head, bandLen]);
-  const t = useMemo(() => (t0 && icon ? { ...t0, doc: withIcon(t0.doc, icon) } : t0), [t0, icon]);
+  const rule = symbolRule(t0?.group);
+  const t = useMemo(() => (t0 && icon && symbolRule(t0.group).icon ? { ...t0, doc: withIcon(t0.doc, icon) } : t0), [t0, icon]);
   const recs = useMemo(() => (t ? records(t.source) : []), [t]);
   const groups = [...new Set(templates.map((x) => x.group))];
   if (!t) return (
@@ -66,8 +68,8 @@ export function PrintQuick({ initialTemplate, initialRecord, initialRecords, ini
           <div>
             {isFree ? (
               <div className="form-grid">
-                {fieldsOf(t.doc).map((f) => { const h = t.hints?.[f]; return <Field key={f} label={h ? hintLabel(h) : f === 'text' ? 'Text' : f === 'zeile2' ? 'Zweite Zeile' : f === 'zeile3' ? 'Dritte Zeile' : f}><SymbolInput ariaLabel={f === 'text' ? 'Text' : f} placeholder={h ? hintExample(h) : ''} value={free[f] ?? ''} onChange={(x) => setFree({ ...free, [f]: x })} /></Field>; })}
-                <IconPicker value={icon} onChange={setIcon} />
+                {fieldsOf(t.doc).map((f) => { const h = t.hints?.[f]; return <Field key={f} label={h ? hintLabel(h) : f === 'text' ? 'Text' : f === 'zeile2' ? 'Zweite Zeile' : f === 'zeile3' ? 'Dritte Zeile' : f}><SymbolInput groups={rule.groups} ariaLabel={f === 'text' ? 'Text' : f} placeholder={h ? hintExample(h) : ''} value={free[f] ?? ''} onChange={(x) => setFree({ ...free, [f]: x })} /></Field>; })}
+                {rule.icon && <IconPicker value={icon} onChange={setIcon} />}
                 {usesSerial && <><Field label="Anzahl Etiketten"><NumInput ariaLabel="Anzahl Etiketten" value={count} onChange={setCount} /></Field><Field label="Erste Nummer"><NumInput ariaLabel="Erste Nummer" value={start} onChange={setStart} /></Field></>}
               </div>
             ) : recs.length === 0 ? <Notice kind="warn">{t.source === 'pruefung' ? 'Es gibt noch kein Gerät mit dokumentierter Prüfung oder Kalibrierung. Prüfkennzeichnungen entstehen nur aus einem Eintrag „Prüfung“ in der Gerätehistorie (Werkstatt & Lager).' : t.source === 'inventar' ? <>Im Inventar ist noch kein Gerät. <Link to="/drucken?geraet=neu" data-device-label-new>Gerät gleich hier anlegen</Link> – mit Vorschau des Etiketts.</> : `Für „${SOURCE_LABEL[t.source]}“ sind noch keine Datensätze angelegt.`}</Notice> : (

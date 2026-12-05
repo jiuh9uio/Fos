@@ -1,6 +1,7 @@
 import { SymbolInput } from '../../ui/SymbolInput';
 import { IconPicker } from '../../ui/IconPicker';
 import { withIcon } from '../../print/icons';
+import { symbolRule } from '../../print/symbolRules';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Pencil, PencilLine, Printer, RefreshCw, Ruler, Search, X } from 'lucide-react';
@@ -90,7 +91,7 @@ export function PrintLibrary({ initialCat = '', initialSub = '' }: { initialCat?
     }
     const example = exampleData(base);
     const bandW = t.doc.w; // Länge ohne Schaltzeichen – das Zeichen kommt beim Drucken wieder dazu
-    if (c.icons[d]) t = { ...t, doc: withIcon(t.doc, c.icons[d]) };
+    if (c.icons[d] && symbolRule(base.group).icon) t = { ...t, doc: withIcon(t.doc, c.icons[d]) };
     // Tabellen: sobald etwas eingetragen ist, zeigt die Vorschau genau den Druck (leere Zeilen bleiben leer statt Beispiel)
     const exact = free && typed && !!tableOf(base);
     const isExample = free ? !exact && fields.some((f) => !has(vals[f])) : !rec;
@@ -100,7 +101,7 @@ export function PrintLibrary({ initialCat = '', initialSub = '' }: { initialCat?
     const params = new URLSearchParams({ vorlage: base.id });
     if (best) params.set('drucker', best.p.id);
     if (c.heads[d] !== undefined) params.set('kopf', c.heads[d]);
-    if (c.icons[d]) params.set('zeichen', c.icons[d]);
+    if (c.icons[d] && symbolRule(base.group).icon) params.set('zeichen', c.icons[d]);
     if (c.lens[base.id] !== undefined || auto) params.set('laenge', String(bandW));
     if (free) { for (const [k, v] of Object.entries(vals)) if (has(v)) params.set(`feld.${k}`, v); }
     else if (rec) params.set('satz', rec.id);
@@ -156,10 +157,10 @@ export function PrintLibrary({ initialCat = '', initialSub = '' }: { initialCat?
           {SCREW_DESIGNS[v.d] && <p className="small strong lib-own">Steht dann auf dem Etikett – hier lässt sich alles ändern oder selbst eintragen:</p>}
           {base.source === 'frei' && tableOf(base) && <TableInputs t={base} vals={v.vals} onChange={(k, x) => set('vals', v.d, { ...v.vals, [k]: x })} />}
           {base.source === 'frei' ? <div className="lib-inputs">{fieldsOf(base.doc).filter((k) => !tableFields(base).has(k)).map((k) => { const h = base.hints?.[k]; return (
-            <Field key={k} label={h ? hintLabel(h) : FIELD_LABEL[k] ?? k}><SymbolInput className="big" ariaLabel={FIELD_LABEL[k] ?? k} placeholder={h ? hintExample(h) : ''} value={v.vals[k] ?? ''} onChange={(x) => set('vals', v.d, { ...v.vals, [k]: x })} /></Field>); })}</div>
+            <Field key={k} label={h ? hintLabel(h) : FIELD_LABEL[k] ?? k}><SymbolInput className="big" groups={symbolRule(base.group).groups} ariaLabel={FIELD_LABEL[k] ?? k} placeholder={h ? hintExample(h) : ''} value={v.vals[k] ?? ''} onChange={(x) => set('vals', v.d, { ...v.vals, [k]: x })} /></Field>); })}</div>
             : recs.length === 0 ? <Notice kind="warn">{base.source === 'pruefung' ? 'Es gibt noch kein Gerät mit eingetragener Prüfung. Prüfetiketten entstehen nur aus einer Prüfung in der Gerätehistorie (Werkstatt & Lager).' : base.source === 'inventar' ? <>Im Inventar ist noch kein Gerät. <Link to="/drucken?geraet=neu" data-device-label-new>Gerät im Etikettendruck anlegen</Link>.</> : `Hier gibt es noch nichts zum Auswählen (${SOURCE_LABEL[base.source]}).`}</Notice>
             : <select className="big" aria-label="Datensatz" value={v.rec?.id ?? ''} onChange={(e) => set('recs', v.d, e.target.value || undefined)}><option value="">– bitte wählen –</option>{recs.map((r) => <option key={r.id} value={r.id}>{r.title}</option>)}</select>}
-          {!tableOf(base) && <IconPicker value={c.icons[v.d] ?? ''} onChange={(id) => set('icons', v.d, id || undefined)} />}
+          {!tableOf(base) && symbolRule(base.group).icon && <IconPicker value={c.icons[v.d] ?? ''} onChange={(id) => set('icons', v.d, id || undefined)} />}
         </section>
 
         <section className="lib-step"><h4><span className="lib-step-nr">2</span> Wie groß? Band oder Etikett</h4>

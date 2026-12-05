@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.180.0 (Verlegeplan für Unterverteilungen). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.181.0 (Symbole nur in passenden Kategorien). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1342,3 +1342,15 @@ Grenzen und Herkunft der Werte (`src/calc/boardPlan.ts`):
 - AFDD: nur Hinweis „prüfen“ mit Verweis auf DIN VDE 0100-420; **nicht gegen die aktuelle Ausgabe geprüft**, keine Aussage „Pflicht“.
 - **Anzugsmomente liefert das Programm nicht.** Sie sind je Fabrikat verschieden; der Nutzer trägt sie vom Geräteaufdruck ein, sonst steht im Plan „laut Aufdruck auf dem Gerät“.
 - Keine Gleichzeitigkeitsfaktoren, keine Selektivitäts- oder Kurzschlussberechnung. Der Plan ersetzt nicht die Elektrofachkraft und nicht die Prüfung nach DIN VDE 0100-600.
+
+## 0.181.0 – Symbole nur in passenden Kategorien
+
+`src/print/symbolRules.ts` legt je Etiketten-Kategorie fest, was angeboten wird (Bibliothek und „Etikett drucken“):
+
+| Kategorie | Schaltzeichen links | Elektro-Zeichen (⚡ ⏚ Ω) | Elektro-Kürzel (L1, PE, FI) | Pfeile, Maße |
+|---|---|---|---|---|
+| Elektro, Versand & Allgemein, Eigene Vorlagen | ja | ja | ja | ja |
+| Geräte & Maschinen, Prüfung & Wartung, Sicherheit & Hinweise | nein | ja | nein | ja |
+| Schrauben, Lager, Räume, Sanitär/Heizung/Kühlung | nein | nein | nein | ja |
+
+Ein früher gespeichertes Schaltzeichen wird in Kategorien ohne Schaltzeichen nicht mehr gedruckt.
