@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.178.0 (Schrauben: Länge eintippen, Sechskant + Torx). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.179.0 (Daten aufräumen, Kategorie beim Listen-Import). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1314,3 +1314,12 @@ Offen für die nächsten Etappen (noch nicht umgesetzt): Grundriss-Editor (Räum
 - Die Längenreihen bleiben Richtwerte (übliche Handelsgrößen), keine Normwerte.
 - Antrieb: `DrivePick.also` – zweiter Antrieb am selben Kopf. `comboDrive` erlaubt nur Außensechskant + Torx und nur bei Arten, die beide führen (z. B. Betonschraube). Etikett: „SW 13 + TX30“.
 - Tests: src/test/schrauben-laenge.test.tsx.
+
+## 0.179.0 – Daten aufräumen, Kategorie beim Listen-Import
+
+- Einstellungen › „Daten aufräumen“ (`ui/DataControl.tsx`, `store/dataAreas.ts`): einzelne Bereiche leeren – Werkzeuge/Maschinen/Akkus, Messgeräte, Anlagen, Einkaufszettel, Druckaufträge. Vor dem Löschen Rückfrage und Sicherungsstand; schlägt der fehl, zweite Rückfrage. Kennungen (W-0007 …) werden nicht neu vergeben.
+- Bewusst nicht dabei: Räume, Projekte, Lager-Artikel (hängen an Aufgaben, Fotos, Fächern).
+- Listen-Import (`calc/inventoryImport.ts`): Steht in der Spalte „Kategorie“ genau eine Kategorie des Programms, wird sie übernommen (alle Gerätearten) statt nur als Notiz.
+- Inventar öffnet mit `?reiter=werkzeug|messgeraet|anlage` den Reiter direkt (`&import=1` den Import).
+- Gerätelisten des Nutzers werden nicht ins Repository gelegt (Seriennummern), sondern als Datei übergeben.
+- Tests: src/test/daten-aufraeumen.test.tsx.

@@ -264,7 +264,7 @@ export default function InventoryPage() {
   const [params, setParams] = useSearchParams();
   const wantTool = params.get('neu') === 'werkzeug';
   const reiter = params.get('reiter');
-  const [tab, setTab] = useState<Tab>(wantTool ? 'werkzeug' : reiter === 'maschinen' ? 'maschinen' : reiter === 'lager' ? 'lager' : 'faellig');
+  const [tab, setTab] = useState<Tab>(wantTool ? 'werkzeug' : reiter === 'maschinen' ? 'maschinen' : reiter === 'lager' ? 'lager' : reiter === 'werkzeug' || reiter === 'messgeraet' || reiter === 'anlage' ? reiter : 'faellig');
   const [wizard, setWizard] = useState(wantTool);
   const [importing, setImporting] = useState(params.get('import') === '1');
   const [q, setQ] = useState('');

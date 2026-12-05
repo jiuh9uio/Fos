@@ -7,6 +7,7 @@ import { createBackup, restoreBackup } from '../store/backup';
 import { Card, Field, Notice, PageHeader, SelectField } from '../ui/components';
 import { UpdateCard } from '../ui/DesktopUpdate';
 import { ErrorLogCard, SnapshotCard } from '../ui/BackupCenter';
+import { DataControl } from '../ui/DataControl';
 import { safeSnapshot } from '../store/snapshots';
 import { applyPerformance, weakDevice, type Performance } from '../ui/renderMode';
 import { LaserDiagnose } from '../ui/LaserControl';
@@ -165,6 +166,7 @@ export default function SettingsPage() {
           Alle lokalen Daten löschen
         </button>
       </Card>
+      <DataControl />
       <Card title="Über">
         <p className="muted small">FacilityOS {__APP_VERSION__}. Rechenergebnisse ersetzen nicht die fachliche Prüfung. Richtwerte sind gekennzeichnet; Herstellerangaben, Maschinen- und Werkzeuggrenzen sowie gültige Normen haben Vorrang.</p>
       </Card>

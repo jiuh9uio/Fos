@@ -3,7 +3,7 @@
  * Das Format von PRO360 ist nicht öffentlich beschrieben; deshalb werden die Spalten anhand der Überschriften
  * nur vorgeschlagen und der Nutzer bestätigt die Zuordnung.
  */
-import type { Asset, AssetExtra } from '../store/assets';
+import { ASSET_CATEGORIES, type Asset, type AssetExtra } from '../store/assets';
 
 export type ImportField = 'name' | 'manufacturer' | 'model' | 'type' | 'serial' | 'inventoryNo' | 'location' | 'person' | 'purchaseDate' | 'price' | 'warrantyUntil' | 'warrantyNo' | 'category' | 'batterySystem' | 'notes';
 
@@ -138,11 +138,14 @@ export function buildImport(rows: string[][], headerRow: number, mapping: Mappin
     const wRaw = get(r, 'warrantyUntil'), w = parseDate(wRaw);
     if (w) extra.warrantyUntil = w; else if (wRaw) notes.push(`Garantie-Datum „${wRaw}“ nicht erkannt`);
     const text = [name, type, get(r, 'category')].join(' ');
+    // Steht in der Spalte „Kategorie“ genau eine Kategorie des Programms (z. B. „Elektrowerkzeug“, „Multimeter“), gilt sie.
+    const listed = ASSET_CATEGORIES[kind].find((c) => c.toLowerCase() === get(r, 'category').toLowerCase());
+    if (listed) extra.category = listed;
     if (kind === 'werkzeug') {
-      const cat = guessToolCategory(text);
+      const cat = listed === 'Akku' || listed === 'Ladegerät' ? listed : listed ? null : guessToolCategory(text);
       const cordless = !cat && /(^|\s)akku-/i.test(text);
       // Nicht erkannt → „Sonstiges“ statt zu raten (eine Wasserwaage ist kein Elektrowerkzeug)
-      extra.category = cat ?? (cordless ? 'Elektrowerkzeug' : 'Sonstiges');
+      extra.category = listed ?? cat ?? (cordless ? 'Elektrowerkzeug' : 'Sonstiges');
       if (cordless) extra.power = 'akku';
       if (cat === 'Akku') {
         const ah = numberBefore(text, 'Ah'), v = numberBefore(text, 'V');
@@ -160,7 +163,7 @@ export function buildImport(rows: string[][], headerRow: number, mapping: Mappin
     if (price !== null) extra.price = price; else if (priceRaw) notes.push(`Preis „${priceRaw}“ nicht erkannt`);
     const extraNotes = [
       get(r, 'person') && `Zugewiesen an: ${get(r, 'person')}`,
-      get(r, 'category') && `Kategorie laut Liste: ${get(r, 'category')}`,
+      get(r, 'category') && !listed && `Kategorie laut Liste: ${get(r, 'category')}`,
       get(r, 'notes'),
       ...notes.map((n) => `Import: ${n}`),
     ].filter(Boolean);
