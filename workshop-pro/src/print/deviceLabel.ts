@@ -5,6 +5,7 @@
  * Der QR-Code enthält die dauerhafte Kennung (FOS:inv:…) oder auf Wunsch die Web-Adresse des Geräts.
  */
 import { createStore, useStore } from '../store/storage';
+import { canPrint } from './compat';
 import { buildTemplate, FORMATS, squeezeOf, tapeOfFormat, type Design, type FormatId } from './library';
 import { textWidthMm, resolve, type Data, type LabelDoc, type LabelTemplate } from './model';
 import { codeModules } from './renderSvg';
@@ -174,6 +175,11 @@ export function quiet(doc: LabelDoc, qrData: string): LabelDoc {
   }) };
 }
 
+/** Formate fürs Geräte-Etikett, die ein eingerichteter Drucker drucken kann (ohne Drucker: alle). */
+export function devFormats(db: PrinterDb = printerStore.get()): FormatId[] {
+  const ok = DEV_FORMATS.filter((id) => { const f = FORMATS[id]; return canPrint({ w: f.w || 50, h: f.h, continuous: f.band, tube: f.tube, elements: [] }, db.profiles); });
+  return ok.length ? ok : DEV_FORMATS;
+}
 /** Format nach dem Standard-Etikettendrucker: P-touch mit eingelegtem Band, sonst 62 × 29 mm. */
 export function defaultDevFormat(db: PrinterDb = printerStore.get()): FormatId {
   const p = printerFor('etikett', db);
@@ -181,7 +187,8 @@ export function defaultDevFormat(db: PrinterDb = printerStore.get()): FormatId {
     const b = `band${p.ptTape}` as FormatId;
     if (DEV_FORMATS.includes(b)) return b;
   }
-  return 'e62x29';
+  const ok = devFormats(db);
+  return ok.includes('e62x29') ? 'e62x29' : ok[ok.length - 1];
 }
 
 /** Gemerkte Auswahl: welche Angaben, welches Format, was im QR-Code steht. */

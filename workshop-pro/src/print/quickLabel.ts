@@ -16,6 +16,9 @@ export function quickTemplate(kind: keyof typeof DESIGN, db: PrinterDb = printer
   if (p && (p.adapter === 'ptouch-win' || p.adapter === 'ptouch-serial')) {
     const band = `band${p.ptTape}`;
     if (has(band)) return `lib-${d}-${band}`;
+    // diese Vorlage gibt es nicht in der eingelegten Breite: nächstliegendes Band statt eines Etiketts, das der P-touch nicht drucken kann
+    const near = [6, 9, 12, 18, 24].filter((mm) => has(`band${mm}`)).sort((x, y) => Math.abs(x - p.ptTape) - Math.abs(y - p.ptTape) || y - x)[0];
+    if (near) return `lib-${d}-band${near}`;
   }
   return `lib-${d}-e62x29`;
 }

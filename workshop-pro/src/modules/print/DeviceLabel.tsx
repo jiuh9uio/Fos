@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Check, Plus, QrCode, Save } from 'lucide-react';
-import { DEV_EXAMPLE, DEV_FIELDS, DEV_FORMATS, DEV_LABEL, defaultDevFormat, deviceLayout, PRESETS, setDevPrefs, useDevPrefs, type DevField } from '../../print/deviceLabel';
+import { DEV_EXAMPLE, DEV_FIELDS, DEV_LABEL, defaultDevFormat, devFormats, deviceLayout, PRESETS, setDevPrefs, useDevPrefs, type DevField } from '../../print/deviceLabel';
 import { FORMATS } from '../../print/library';
 import { resolve, type Data, type LabelDoc } from '../../print/model';
 import { usePrinters } from '../../print/printers';
@@ -47,7 +47,8 @@ export function DeviceLabel({ start }: { start: 'neu' | 'vorhanden' | string }) 
     const { kind: _k, inventoryNo, warrantyNo, ...rest } = p;
     updateAsset(asset.id, { ...rest, ...(inventoryNo !== undefined ? { inventoryNo: inventoryNo || undefined } : {}), ...(warrantyNo !== undefined ? { warrantyNo: warrantyNo || undefined } : {}) });
   };
-  const format = prefs.format || defaultDevFormat(printers);
+  const formats = devFormats(printers);
+  const format = prefs.format && formats.includes(prefs.format) ? prefs.format : defaultDevFormat(printers);
   const urlOk = assetUrl('x', settings.appUrl) !== '';
   const qrMode = prefs.qrMode === 'adresse' && urlOk ? 'adresse' : 'kennung';
   const qrOf = (id: string) => (qrMode === 'adresse' ? assetUrl(id, settings.appUrl) : identOf('inv', id));
@@ -162,7 +163,7 @@ export function DeviceLabel({ start }: { start: 'neu' | 'vorhanden' | string }) 
                     {!urlOk && ' Internetadresse: nur möglich, wenn FacilityOS im Browser über eine Internetadresse läuft (im Windows-Programm nicht).'}</p>
                 </div>
               )}
-              <Field label="Etikett / Band"><select aria-label="Etikettformat" value={format} onChange={(e) => setDevPrefs({ format: e.target.value as typeof format })}>{DEV_FORMATS.map((f) => <option key={f} value={f}>{FORMATS[f].name}{f === defaultDevFormat(printers) ? ' (passt zum Drucker)' : ''}</option>)}</select></Field>
+              <Field label="Etikett / Band"><select aria-label="Etikettformat" value={format} onChange={(e) => setDevPrefs({ format: e.target.value as typeof format })}>{formats.map((f) => <option key={f} value={f}>{FORMATS[f].name}{f === defaultDevFormat(printers) ? ' (passt zum Drucker)' : ''}</option>)}</select></Field>
               </>}
             </>}
           </div>

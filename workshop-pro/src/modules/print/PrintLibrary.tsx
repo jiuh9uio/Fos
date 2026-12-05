@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Pencil, PencilLine, Printer, RefreshCw, Ruler, Search, X } from 'lucide-react';
-import { checkOnline, fitFor, needText, printable, type Fit, type Online } from '../../print/compat';
+import { canPrint, checkOnline, fitFor, needText, printable, realPrinters, type Fit, type Online } from '../../print/compat';
 import { exampleData, hintExample, hintLabel, withExamples } from '../../print/examples';
 import { BAND_MIN, CATEGORIES, designOf, editableHead, fitBandLength, LIBRARY, libraryFormat, libraryTemplate, maxLenOf, MEDIA_OVERVIEW, squeezeOf } from '../../print/library';
 import { fieldsOf, resolve, type Data, type LabelTemplate } from '../../print/model';
@@ -56,6 +56,8 @@ interface Custom { vals: Record<string, Data>; heads: Record<string, string>; le
 export function PrintLibrary() {
   const db = usePrinters(), navigate = useNavigate();
   const [cat, setCat] = useState<string>(''), [q, setQ] = useState(''), [only, setOnly] = useState(false), [shown, setShown] = useState(PAGE), [kind, setKind] = useState<'' | 'band' | 'etikett'>('');
+  /** auch Formate zeigen, die kein eingerichteter Drucker drucken kann */
+  const [all, setAll] = useState(false);
   const [online, setOnline] = useState<Record<string, Online>>({}), [checking, setChecking] = useState(false);
   const [forP, setForP] = useState(''), [open, setOpen] = useState(''), [c, setC] = useState<Custom>({ vals: {}, heads: {}, lens: {}, recs: {} });
   const [noPrinterHidden, hideNoPrinter] = useHiddenHint('keinDrucker');
@@ -102,7 +104,9 @@ export function PrintLibrary() {
   const rows = LIBRARY.map((t) => ({ base: t, v: view(t) }));
   /** Suche nach einer Schraubenart (z. B. „Betonschraube“, „DIN 912“) findet die Schrauben-Vorlagen */
   const screwHit = !!needle && searchCatalog(needle).length > 0;
-  const list = rows.filter(({ base, v }) => (!forP || v.fits.some((x) => x.p.id === forP && x.fit !== 'nein')) && (!cat || base.group === cat) && (!only || !!v.best) && (!kind || (kind === 'band') === !!base.doc.continuous) && (!needle || `${base.name} ${base.group} ${needText(base.doc)}`.toLowerCase().includes(needle) || (screwHit && !!SCREW_DESIGNS[v.d])));
+  const can = (t: LabelTemplate) => all || t.id === open || canPrint(t.doc, db.profiles);
+  const hiddenCount = all ? 0 : new Set(LIBRARY.filter((t) => !canPrint(t.doc, db.profiles)).map((t) => t.id)).size;
+  const list = rows.filter(({ base, v }) => can(base) && (!forP || v.fits.some((x) => x.p.id === forP && x.fit !== 'nein')) && (!cat || base.group === cat) && (!only || !!v.best) && (!kind || (kind === 'band') === !!base.doc.continuous) && (!needle || `${base.name} ${base.group} ${needText(base.doc)}`.toLowerCase().includes(needle) || (screwHit && !!SCREW_DESIGNS[v.d])));
   /** Eine Karte je Gestaltung – die Größe (Band, Etikett) wird erst beim Beschriften gewählt. Gezeigt wird die geöffnete, sonst eine druckbare, sonst die erste Größe. */
   const groups = new Map<string, typeof list>();
   for (const r of list) groups.set(r.v.d, [...(groups.get(r.v.d) ?? []), r]);
@@ -127,7 +131,7 @@ export function PrintLibrary() {
 
   const editor = (base: LabelTemplate) => {
     const v = view(base), ref = designOf(base.id)!, f = libraryFormat(base)!, head = editableHead(ref.design);
-    const siblings = LIBRARY.filter((x) => designOf(x.id)?.design.id === v.d);
+    const siblings = LIBRARY.filter((x) => designOf(x.id)?.design.id === v.d && (x.id === base.id || can(x)));
     const recs = recsOf(base), why = blocker(base, v);
     const squeezed = v.typed && squeezeOf(resolve(v.t.doc, v.data)) > 1.15;
     const headShown = head !== undefined && base.doc.elements.some((e) => e.type === 'text' && e.text === head);
@@ -198,6 +202,7 @@ export function PrintLibrary() {
           {db.profiles.length > 0 && <select aria-label="Für Drucker" data-lib-for value={forP} onChange={(e) => { setForP(e.target.value); setShown(PAGE); }}><option value="">für alle Drucker</option>{db.profiles.map((p) => <option key={p.id} value={p.id}>nur für {p.name}</option>)}</select>}
           <select aria-label="Art" value={kind} onChange={(e) => { setKind(e.target.value as typeof kind); setShown(PAGE); }}><option value="">Band und Etiketten</option><option value="band">nur Band und Schlauch (P-touch)</option><option value="etikett">nur Etiketten</option></select>
           <label className="check"><input type="checkbox" checked={only} onChange={(e) => { setOnly(e.target.checked); setShown(PAGE); }} /> nur, was ich gerade drucken kann</label>
+{(hiddenCount > 0 || all) && realPrinters(db.profiles).length > 0 && <label className="check" data-lib-all><input type="checkbox" checked={all} onChange={(e) => { setAll(e.target.checked); setShown(PAGE); }} /> auch Größen zeigen, die meine Drucker nicht drucken können{hiddenCount > 0 ? ` (${hiddenCount} ausgeblendet)` : ''}</label>}
           <span className="small muted">{cards.length} Treffer</span>
         </p>
         <p className="small muted"><span className="lib-dot ja"><i />grün</span> passt und Drucker ist bereit · <span className="lib-dot unbekannt"><i />gelb</span> passt, Verbindung zeigt sich beim Druck · <span className="lib-dot nein"><i />grau</span> anderes Material nötig oder Drucker aus</p>

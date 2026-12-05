@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.170.0 (P-touch: alter Windows-Eintrag wird ersetzt). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.171.0 (nur druckbare Formate). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1253,3 +1253,10 @@ Offen für die nächsten Etappen (noch nicht umgesetzt): Grundriss-Editor (Räum
 - Befund (Foto des Nutzers): Testetikett quer und abgeschnitten, Aufdruck „62 × 29 mm“ – gedruckt über einen älteren allgemeinen Windows-Eintrag (Seitendruck im Etikettenformat 62 × 29) statt über den P-touch-Eintrag (Rasterdaten, 60 × Bandbreite). Der alte Eintrag war Standard für Etiketten geblieben.
 - `deviceKey`: Ein Eintrag mit Anschlussart „Windows“, dessen Name/Modell/Windows-Drucker PT-E560BT oder PT-E310BT nennt, gilt als derselbe Drucker wie der P-touch-Eintrag. Beim Zusammenlegen gewinnt der P-touch-Eintrag und übernimmt die Standardzuweisung; `saveProfile` ersetzt einen eingerichteten P-touch nicht mehr durch einen allgemeinen Eintrag.
 - Tests: src/test/drucker-doppelt.test.ts. Nicht am Gerät geprüft.
+
+## 0.171.0 – Nur Formate, die ein eingerichteter Drucker drucken kann
+
+- `canPrint(doc, profiles)` in print/compat.ts: druckbar, wenn kein echter Drucker eingerichtet ist oder irgendein eingerichteter Drucker das Format grundsätzlich kann (auch mit anderem Band / anderer Rolle). „Als PDF/Bild speichern“ zählt nicht als Drucker.
+- Bibliothek: nicht druckbare Größen sind ausgeblendet (Karten und Größenauswahl); Häkchen „auch Größen zeigen, die meine Drucker nicht drucken können“. Geräte-Etikett: Formatliste und Vorgabe nur aus druckbaren Formaten (`devFormats`), ein gemerktes nicht druckbares Format wird ersetzt. Schnelldruck (`quickTemplate`): beim P-touch nächstliegendes Band statt 62 × 29 mm.
+- Mit nur dem PT-E560BT bleiben also Bänder (und Schrumpfschlauch) übrig; 50 × 25, 62 × 29, 100 × 50 … verschwinden.
+- Tests: src/test/formate-drucker.test.tsx.

@@ -92,3 +92,14 @@ export async function checkOnline(profiles: PrinterProfile[], win: WinPrinter[] 
   }
   return out;
 }
+
+/** Echte Drucker (ohne „als PDF/Bild speichern“). */
+export const realPrinters = (profiles: PrinterProfile[]) => profiles.filter((p) => p.adapter !== 'pdf' && p.adapter !== 'png');
+/**
+ * Kann irgendein eingerichteter Drucker dieses Format überhaupt drucken (notfalls mit anderem Band / anderer Rolle)?
+ * Ohne eingerichteten Drucker gilt alles als druckbar – dann gibt es nichts, wonach man aussortieren könnte.
+ */
+export function canPrint(doc: LabelDoc, profiles: PrinterProfile[]): boolean {
+  const real = realPrinters(profiles);
+  return real.length === 0 || real.some((p) => fitFor(doc, p).fit !== 'nein');
+}
