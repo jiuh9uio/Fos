@@ -34,7 +34,7 @@ export interface BoardPlan {
   /** Gebäude überwiegend aus brennbaren Baustoffen (Holzbau) – für den AFDD-Hinweis */ wood: boolean;
   torqueLs: string; torqueRcd: string; torqueClamp: string;
 }
-export interface Board { id: string; name: string; circuits: DbCircuit[]; plan?: BoardPlan }
+export interface Board { id: string; name: string; circuits: DbCircuit[]; plan?: BoardPlan; /** im Baukasten angelegte RCDs (auch noch ohne Stromkreis) */ rcds?: string[]; /** Teilungseinheiten je Reihe im Baukasten */ rowTe?: number }
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 /** Strom je belastetem Außenleiter. */

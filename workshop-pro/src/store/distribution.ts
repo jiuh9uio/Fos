@@ -32,16 +32,19 @@ export function cleanPlan(raw: unknown): BoardPlan | undefined {
     torqueLs: str(r.torqueLs, 30), torqueRcd: str(r.torqueRcd, 30), torqueClamp: str(r.torqueClamp, 30),
   };
 }
-export const distributionStore = createStore<{ boards: Board[] }>('wp.verteiler', { boards: [] }, (raw) => {
+export function cleanBoards(raw: unknown): { boards: Board[] } {
   const r = (raw ?? {}) as { boards?: unknown };
   const boards = Array.isArray(r.boards) ? r.boards.flatMap((b) => {
     const x = (b ?? {}) as Partial<Board>;
     if (typeof x.id !== 'string') return [];
     const plan = cleanPlan(x.plan);
-    return [{ id: x.id, name: str(x.name, 60) || 'Verteiler', circuits: Array.isArray(x.circuits) ? x.circuits.map(cleanCircuit).filter((c): c is DbCircuit => !!c) : [], ...(plan ? { plan } : {}) }];
+    const rcds = Array.isArray(x.rcds) ? [...new Set(x.rcds.map((v) => str(v, 40).trim()).filter(Boolean))].slice(0, 24) : [];
+    const rowTe = [12, 14, 18, 24].includes(x.rowTe as number) ? (x.rowTe as number) : undefined;
+    return [{ id: x.id, name: str(x.name, 60) || 'Verteiler', circuits: Array.isArray(x.circuits) ? x.circuits.map(cleanCircuit).filter((c): c is DbCircuit => !!c) : [], ...(plan ? { plan } : {}), ...(rcds.length ? { rcds } : {}), ...(rowTe ? { rowTe } : {}) }];
   }) : [];
   return { boards };
-});
+}
+export const distributionStore = createStore<{ boards: Board[] }>('wp.verteiler', { boards: [] }, cleanBoards);
 export const useDistribution = () => useStore(distributionStore);
 export const newCircuit = (n: number): DbCircuit => ({ id: uid('sk'), nr: `F${n}`, name: '', kind: '1', phase: 'auto', power: NaN, characteristic: 'B', rated: 16, rcd: '', area: 1.5 });
 export function addBoard(name = 'Unterverteilung'): string {

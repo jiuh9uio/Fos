@@ -127,7 +127,7 @@ export function boardMaterial(board: Board): { lines: MaterialLine[]; units: num
     if (c.afdd && afddApplies(c)) add(`AFDD mit Leitungsschutz ${c.characteristic}${c.rated}`, 1, 'Stück', 'Breite je nach Hersteller');
     else { add(`Leitungsschutzschalter ${c.characteristic}${c.rated}, ${poles}-polig`, 1, 'Stück'); units += poles; }
   }
-  const rcds = [...new Set(board.circuits.map((c) => c.rcd.trim()).filter(Boolean))];
+  const rcds = [...new Set([...(board.rcds ?? []), ...board.circuits.map((c) => c.rcd.trim())].filter(Boolean))];
   if (rcds.length) { add('RCD (FI-Schutzschalter) 30 mA', rcds.length, 'Stück', `${rcds.join(', ')} – Bemessungsstrom und Typ passend zur Vorsicherung und zu den Geräten wählen`); units += rcds.length * 4; }
   for (const c of board.circuits) {
     if (!isNum(c.area)) continue;

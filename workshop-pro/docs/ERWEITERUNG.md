@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.181.0 (Symbole nur in passenden Kategorien). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.182.0 (Verteiler-Baukasten). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1354,3 +1354,15 @@ Grenzen und Herkunft der Werte (`src/calc/boardPlan.ts`):
 | Schrauben, Lager, Räume, Sanitär/Heizung/Kühlung | nein | nein | nein | ja |
 
 Ein früher gespeichertes Schaltzeichen wird in Kategorien ohne Schaltzeichen nicht mehr gedruckt.
+
+## 0.182.0 – Verteiler-Baukasten
+
+Elektro › Verteiler planen hat eine Karte „Baukasten: Verteiler zusammenstecken“ (`src/modules/ElektroBoardBuilder.tsx`, Anordnung in `src/calc/boardLayout.ts`).
+
+- Knöpfe „FI (RCD)“, B10, B16, 3 × B16, C16, B16 3-polig, AFDD + B10/B16 setzen Geräte auf die Hutschiene. Neue Sicherungen kommen hinter den gewählten FI oder „ohne FI“.
+- Das Bild (SVG) zeichnet die Verdrahtung selbst: Einspeisung in jeden RCD, Phasenschiene zu den Sicherungen, Neutralleiter jedes RCD auf seine eigene N-Schiene, PE-Schiene, Brücke bei Gruppen über zwei Reihen.
+- Gerät antippen: Name, Zuordnung zu einem RCD, Entfernen. RCD entfernen lässt seine Stromkreise ohne RCD zurück.
+- „Im Verteiler“: Stückliste und belegte Teilungseinheiten; Reihenbreite 12/14/18/24 TE.
+- Der Baukasten arbeitet auf denselben Daten wie Stromkreisliste, Lastverteilung und Verlegeplan (`Board.rcds`, `Board.rowTe` neu, optional).
+
+Grenzen: Schema zum Planen, kein Stromlaufplan nach Norm. Außenleiter je Gerät kommt aus der Lastverteilung, nicht aus dem Platz auf einer Phasenschiene. Lage der N-Klemme am RCD je Hersteller verschieden. AFDD-Breite 2 TE ist eine **Annahme**. RCD immer 4-polig, 30 mA, ohne Bemessungsstrom und Typ.
