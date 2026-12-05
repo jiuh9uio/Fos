@@ -235,7 +235,7 @@ export function designOf(id: string): { design: Design; format: FormatId } | und
 }
 /** Überschrift, die man ändern darf: nur feste Texte, keine Datenfelder. */
 export const editableHead = (d: Design): string | undefined => (d.head && !d.head.includes('{{') ? d.head : undefined);
-export interface LibOptions { /** eigene Überschrift; leer = ohne Überschrift */ head?: string; /** Bandlänge in mm (nur Band) */ bandLen?: number }
+export interface LibOptions { /** eigene Überschrift; leer = ohne Überschrift */ head?: string; /** Bandlänge in mm (nur Band) */ bandLen?: number; /** Schaltzeichen (print/icons.ts) – setzt die Oberfläche mit withIcon */ icon?: string }
 export const BAND_MIN = 15, BAND_MAX = 1000;
 /** größte Länge eines Band-Formats (Schlauch 5,8/8,8 mm: 500 mm) */
 export const maxLenOf = (fid: FormatId): number => (FORMATS[fid].band ? tapeOfFormat(FORMATS[fid]).maxLen : 0);

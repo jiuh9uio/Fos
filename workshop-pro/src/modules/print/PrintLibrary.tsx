@@ -1,4 +1,6 @@
 import { SymbolInput } from '../../ui/SymbolInput';
+import { IconPicker } from '../../ui/IconPicker';
+import { withIcon } from '../../print/icons';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Pencil, PencilLine, Printer, RefreshCw, Ruler, Search, X } from 'lucide-react';
@@ -51,7 +53,7 @@ function TableInputs({ t, vals, onChange }: { t: LabelTemplate; vals: Data; onCh
 }
 
 /** Eigene Angaben je Gestaltung (gelten für alle Größen) bzw. je Vorlage (Bandlänge). */
-interface Custom { vals: Record<string, Data>; heads: Record<string, string>; lens: Record<string, number>; recs: Record<string, string> }
+interface Custom { vals: Record<string, Data>; heads: Record<string, string>; lens: Record<string, number>; recs: Record<string, string>; icons: Record<string, string> }
 
 /** Bibliothek: fertige Etiketten zum Beschriften – mit Beispiel, benötigtem Material und welchem Drucker sie gerade druckbar sind. */
 export function PrintLibrary() {
@@ -60,7 +62,7 @@ export function PrintLibrary() {
   /** auch Formate zeigen, die kein eingerichteter Drucker drucken kann */
   const [all, setAll] = useState(false);
   const [online, setOnline] = useState<Record<string, Online>>({}), [checking, setChecking] = useState(false);
-  const [forP, setForP] = useState(''), [open, setOpen] = useState(''), [c, setC] = useState<Custom>({ vals: {}, heads: {}, lens: {}, recs: {} });
+  const [forP, setForP] = useState(''), [open, setOpen] = useState(''), [c, setC] = useState<Custom>({ vals: {}, heads: {}, lens: {}, recs: {}, icons: {} });
   const [noPrinterHidden, hideNoPrinter] = useHiddenHint('keinDrucker');
   const check = useCallback(async () => {
     setChecking(true);
@@ -86,6 +88,8 @@ export function PrintLibrary() {
       if (n) { t = libraryTemplate(base.id, { head: c.heads[d], bandLen: n }) ?? t; auto = true; }
     }
     const example = exampleData(base);
+    const bandW = t.doc.w; // Länge ohne Schaltzeichen – das Zeichen kommt beim Drucken wieder dazu
+    if (c.icons[d]) t = { ...t, doc: withIcon(t.doc, c.icons[d]) };
     // Tabellen: sobald etwas eingetragen ist, zeigt die Vorschau genau den Druck (leere Zeilen bleiben leer statt Beispiel)
     const exact = free && typed && !!tableOf(base);
     const isExample = free ? !exact && fields.some((f) => !has(vals[f])) : !rec;
@@ -95,7 +99,8 @@ export function PrintLibrary() {
     const params = new URLSearchParams({ vorlage: base.id });
     if (best) params.set('drucker', best.p.id);
     if (c.heads[d] !== undefined) params.set('kopf', c.heads[d]);
-    if (c.lens[base.id] !== undefined || auto) params.set('laenge', String(t.doc.w));
+    if (c.icons[d]) params.set('zeichen', c.icons[d]);
+    if (c.lens[base.id] !== undefined || auto) params.set('laenge', String(bandW));
     if (free) { for (const [k, v] of Object.entries(vals)) if (has(v)) params.set(`feld.${k}`, v); }
     else if (rec) params.set('satz', rec.id);
     return { t, d, rec, vals, data, typed, auto, doc, isExample, fits, best, href: `/drucken?${params.toString()}` };
@@ -152,6 +157,7 @@ export function PrintLibrary() {
             <Field key={k} label={h ? hintLabel(h) : FIELD_LABEL[k] ?? k}><SymbolInput className="big" ariaLabel={FIELD_LABEL[k] ?? k} placeholder={h ? hintExample(h) : ''} value={v.vals[k] ?? ''} onChange={(x) => set('vals', v.d, { ...v.vals, [k]: x })} /></Field>); })}</div>
             : recs.length === 0 ? <Notice kind="warn">{base.source === 'pruefung' ? 'Es gibt noch kein Gerät mit eingetragener Prüfung. Prüfetiketten entstehen nur aus einer Prüfung in der Gerätehistorie (Werkstatt & Lager).' : base.source === 'inventar' ? <>Im Inventar ist noch kein Gerät. <Link to="/drucken?geraet=neu" data-device-label-new>Gerät im Etikettendruck anlegen</Link>.</> : `Hier gibt es noch nichts zum Auswählen (${SOURCE_LABEL[base.source]}).`}</Notice>
             : <select className="big" aria-label="Datensatz" value={v.rec?.id ?? ''} onChange={(e) => set('recs', v.d, e.target.value || undefined)}><option value="">– bitte wählen –</option>{recs.map((r) => <option key={r.id} value={r.id}>{r.title}</option>)}</select>}
+          {!tableOf(base) && <IconPicker value={c.icons[v.d] ?? ''} onChange={(id) => set('icons', v.d, id || undefined)} />}
         </section>
 
         <section className="lib-step"><h4><span className="lib-step-nr">2</span> Wie groß? Band oder Etikett</h4>

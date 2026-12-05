@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.173.0 (Symbole in Etikettentexten). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.174.0 (Schaltzeichen Steckdose, Schalter, Leuchte). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1276,3 +1276,11 @@ Offen für die nächsten Etappen (noch nicht umgesetzt): Grundriss-Editor (Räum
 - Nicht geprüft: ob jede Windows-Installation alle Zeichen darstellt (die Vorschau zeigt es; Hinweis im Auswahlfeld).
 - Noch nicht umgesetzt: gezeichnete Schaltzeichen (Steckdose, Schalter, Leuchte …) als eigene Bildelemente.
 - Tests: src/test/symbole.test.tsx.
+
+## 0.174.0 – Schaltzeichen Steckdose, Schalter, Leuchte
+
+- `src/print/icons.ts`: drei selbst gezeichnete Schaltzeichen (SVG) und `withIcon(doc, id)` – setzt das Zeichen links aufs Etikett. Band: Etikett wird um das Zeichen länger, Inhalt rückt nach rechts. Festes Etikett: Inhalt wird in der Breite zusammengeschoben.
+- Auswahl „Schaltzeichen links auf dem Etikett“ (`src/ui/IconPicker.tsx`) im Schnelldruck (alle Vorlagen) und in der Bibliothek (alle außer Tabellen); Adresse `zeichen=<id>`.
+- Vereinfachte eigene Zeichnungen nach Art der üblichen Installationsplan-Zeichen – nicht gegen eine Norm geprüft, keine Brother-Bilder. Zebra/TSC-Rohdruck druckt keine Bilder (bestehender Hinweis).
+- Geprüft im Browser: Das eingebettete Zeichen kommt beim Umsetzen in das Druckbild mit. Nicht am Drucker geprüft.
+- Tests: src/test/schaltzeichen.test.tsx.
