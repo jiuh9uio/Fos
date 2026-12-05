@@ -57,6 +57,7 @@ contextBridge.exposeInMainWorld('workshopDesktop', {
     htmlPdf: (o) => ipcRenderer.invoke('print-html-pdf', { html: String(o.html || ''), widthMm: Number(o.widthMm), heightMm: Number(o.heightMm), fileName: String(o.fileName || ''), landscape: !!o.landscape }),
     rawTcp: (o) => ipcRenderer.invoke('print-raw-tcp', { jobId: String(o.jobId || ''), host: String(o.host || ''), port: Number(o.port) || 9100, data: String(o.data || ''), ask: o.ask === 'zpl-status' ? 'zpl-status' : '', b64: !!o.b64, listenMs: Number(o.listenMs) || 0 }),
     rawWin: (o) => ipcRenderer.invoke('print-raw-win', { deviceName: String(o.deviceName || ''), data: String(o.data || ''), b64: !!o.b64 }),
+    rawWarm: () => ipcRenderer.invoke('print-raw-warm'),
     cancel: (id) => ipcRenderer.invoke('print-cancel', String(id || '')),
     scan: () => ipcRenderer.invoke('print-scan'),
     makeidSetup: (what) => ipcRenderer.invoke('makeid-setup', ['run', 'runtime', 'start'].includes(what) ? what : 'info'),

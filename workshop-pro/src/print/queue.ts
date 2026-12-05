@@ -30,6 +30,7 @@ export interface PrintApi {
   htmlPdf: (o: { html: string; widthMm: number; heightMm: number; fileName: string }) => Promise<Res>;
   rawTcp: (o: { jobId: string; host: string; port: number; data: string; ask?: string; b64?: boolean; listenMs?: number }) => Promise<Res>;
   rawWin: (o: { deviceName: string; data: string; b64?: boolean }) => Promise<Res>;
+  /** Hilfsprozess für den Windows-Rohdruck vorab starten (erst ab der EXE 0.177.0 vorhanden) */ rawWarm?: () => Promise<boolean>;
   cancel: (id: string) => Promise<boolean>;
   makeid?: (o: { what: 'list' | 'print' | 'preview'; jobId?: string; printer?: string; hasDrive?: string; copies?: number; labels?: { w: number; h: number; png: string }[] }) => Promise<Res & { printers?: { printer: string; dots: number; hasDrive: string; usbId: string }[]; image?: string; done?: number; total?: number }>;
   makeidSetup?: (what: 'info' | 'run' | 'runtime' | 'start') => Promise<{ bundled?: boolean; version?: string; windows?: boolean; runtimeOk?: boolean; runtimeBundled?: boolean; installed?: boolean; started?: boolean; restart?: boolean; error?: string }>;

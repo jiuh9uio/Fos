@@ -57,9 +57,7 @@ async function scan9100(prefixes = localPrefixes(), port = 9100, timeoutMs = 400
  * Rohdaten an einen Windows-Drucker: PowerShell ruft die dokumentierte Spooler-Schnittstelle (winspool.drv:
  * OpenPrinter, StartDocPrinter mit Datentyp „RAW“, WritePrinter). Druckername und Datei kommen als Parameter, nie im Skripttext.
  */
-const RAW_PS = `param([string]$Printer,[string]$File)
-$ErrorActionPreference='Stop'
-Add-Type -TypeDefinition @"
+const RAW_TYPE = `Add-Type -TypeDefinition @"
 using System;using System.Runtime.InteropServices;
 public class FacilityRaw{
 [StructLayout(LayoutKind.Sequential,CharSet=CharSet.Unicode)]public class DOCINFO{[MarshalAs(UnmanagedType.LPWStr)]public string n;[MarshalAs(UnmanagedType.LPWStr)]public string o;[MarshalAs(UnmanagedType.LPWStr)]public string t;}
@@ -73,10 +71,76 @@ public class FacilityRaw{
 public static int Send(string p,byte[] b){IntPtr h;if(!OpenPrinter(p,out h,IntPtr.Zero))return 1;var d=new DOCINFO();d.n="FacilityOS";d.t="RAW";
 if(StartDocPrinter(h,1,d)==0){ClosePrinter(h);return 2;}StartPagePrinter(h);int w;bool ok=WritePrinter(h,b,b.Length,out w);EndPagePrinter(h);EndDocPrinter(h);ClosePrinter(h);return (ok&&w==b.Length)?0:3;}}
 "@
-$r=[FacilityRaw]::Send($Printer,[IO.File]::ReadAllBytes($File))
+`;
+const RAW_PS = `param([string]$Printer,[string]$File)
+$ErrorActionPreference='Stop'
+${RAW_TYPE}$r=[FacilityRaw]::Send($Printer,[IO.File]::ReadAllBytes($File))
 if($r -ne 0){Write-Error ("RAW-Fehler "+$r);exit $r}
 Write-Output 'OK'
 `;
+/**
+ * Dasselbe als Dauerläufer: Der Hilfsprozess startet einmal, übersetzt die Spooler-Aufrufe einmal und nimmt dann
+ * Aufträge zeilenweise entgegen (Nummer, Druckername als Base64, Datei – durch Tabulator getrennt). Antwort je Auftrag: R, Nummer, Ergebnis.
+ * Spart je Etikett den Start von PowerShell und das Übersetzen. Unter Windows am Gerät noch nicht gemessen.
+ */
+const RAW_WORKER_PS = `$ErrorActionPreference='Stop'
+${RAW_TYPE}[Console]::Out.WriteLine('READY');[Console]::Out.Flush()
+while($true){
+$l=[Console]::In.ReadLine()
+if($l -eq $null){break}
+$a=$l.Split([char]9)
+if($a.Length -ne 3){continue}
+$r=9
+try{$r=[FacilityRaw]::Send([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($a[1])),[IO.File]::ReadAllBytes($a[2]))}catch{$r=9}
+[Console]::Out.WriteLine('R'+[char]9+$a[0]+[char]9+$r);[Console]::Out.Flush()
+}
+`;
+/**
+ * Verwaltung des Dauerläufers. `spawn()` liefert einen Prozess (stdin, stdout, Ereignisse error/exit).
+ * send() ergibt { code } (0 = übergeben), { unavailable: true } (Prozess nicht startklar – der Auftrag wurde NICHT gesendet,
+ * der Aufrufer darf den Einzelweg nehmen; nach einem gescheiterten Start gilt das für den Rest der Sitzung) oder { lost: true } (gesendet, aber keine Antwort – nicht wiederholen, sonst Doppeldruck).
+ */
+function createRawWorker({ spawn, readyMs = 25000, jobMs = 30000 }) {
+  let proc = null, ready = null, seq = 0, buf = '', broken = false;
+  const pending = new Map();
+  const drop = (how) => { proc = null; ready = null; buf = ''; for (const [, f] of pending) f(how); pending.clear(); };
+  const start = () => {
+    if (broken) return Promise.resolve(false); // einmal gescheitert: in dieser Sitzung nicht erneut versuchen (sonst wartet jeder Druck)
+    if (ready) return ready;
+    ready = new Promise((resolve) => {
+      let done = false, p;
+      const fin = (ok) => { if (done) return; done = true; clearTimeout(t); resolve(ok); if (!ok) { broken = true; try { p && p.kill(); } catch { /* egal */ } if (proc === p || !p) drop({ lost: true }); } };
+      const t = setTimeout(() => fin(false), readyMs);
+      try { p = spawn(); } catch { fin(false); return; }
+      proc = p;
+      p.stdout.on('data', (d) => {
+        buf += String(d);
+        let i;
+        while ((i = buf.indexOf('\n')) >= 0) {
+          const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+          if (line === 'READY') fin(true);
+          else if (line.startsWith('R\t')) { const [, id, code] = line.split('\t'); const f = pending.get(id); if (f) { pending.delete(id); f({ code: Number(code) }); } }
+        }
+      });
+      const gone = () => { if (!done) fin(false); else if (proc === p) drop({ lost: true }); };
+      p.on('error', gone); p.on('exit', gone);
+      if (p.stdin && p.stdin.on) p.stdin.on('error', () => undefined);
+    });
+    return ready;
+  };
+  const send = async (printer, file) => {
+    if (/[\t\r\n]/.test(String(file))) return { unavailable: true };
+    if (!(await start()) || !proc) return { unavailable: true };
+    const id = String(++seq), p = proc;
+    return new Promise((resolve) => {
+      const t = setTimeout(() => { pending.delete(id); resolve({ lost: true }); }, jobMs);
+      pending.set(id, (r) => { clearTimeout(t); resolve(r); });
+      try { p.stdin.write(`${id}\t${Buffer.from(String(printer), 'utf8').toString('base64')}\t${file}\n`); } catch { pending.delete(id); clearTimeout(t); resolve({ unavailable: true }); }
+    });
+  };
+  const stop = () => { const p = proc; drop({ lost: true }); try { p && p.stdin.end(); p && p.kill(); } catch { /* egal */ } };
+  return { warm: () => { start(); }, send, stop };
+}
 const rawError = (code) => ({ 1: 'Windows kennt diesen Drucker nicht (mehr) – in der Druckerverwaltung neu auswählen.', 2: 'Windows konnte den Druckauftrag nicht anlegen – Drucker angehalten oder offline?', 3: 'Die Daten wurden nicht vollständig an Windows übergeben.' }[code] || 'Windows hat den Rohdruck abgelehnt.');
 
 /** Hersteller und passende Ansteuerung aus dem Druckernamen vermuten (nur als Vorschlag in der Einrichtung). */
@@ -95,4 +159,4 @@ function guessVendor(name) {
   return { vendor: '', adapter: 'windows' };
 }
 
-module.exports = { isLocalHost, isPort, sendTcp, scan9100, localPrefixes, RAW_PS, rawError, guessVendor };
+module.exports = { isLocalHost, isPort, sendTcp, scan9100, localPrefixes, RAW_PS, RAW_WORKER_PS, createRawWorker, rawError, guessVendor };

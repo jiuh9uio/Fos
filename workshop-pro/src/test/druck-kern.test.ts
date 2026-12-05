@@ -4,7 +4,8 @@ import nodeNet from 'node:net';
 import { describe, expect, it } from 'vitest';
 
 type Core = {
-  isLocalHost: (h: unknown) => boolean; guessVendor: (n: string) => { vendor: string; adapter: string }; RAW_PS: string; rawError: (c: number) => string;
+  isLocalHost: (h: unknown) => boolean; guessVendor: (n: string) => { vendor: string; adapter: string }; RAW_PS: string; RAW_WORKER_PS: string; rawError: (c: number) => string;
+  createRawWorker: (o: { spawn: () => unknown; readyMs?: number; jobMs?: number }) => { warm: () => void; send: (printer: string, file: string) => Promise<{ code?: number; unavailable?: boolean; lost?: boolean }>; stop: () => void };
   sendTcp: (o: { host: string; port: number; data: string | Buffer; ask?: string; connectMs?: number; replyMs?: number; listenMs?: number; onSocket?: (abort: () => void) => void }) => Promise<{ state: string; reply?: string; error?: string }>;
   scan9100: (p: string[], port: number, t: number, probe: (h: string) => Promise<boolean>) => Promise<string[]>;
 };
@@ -70,5 +71,69 @@ describe('Druck-Kern: Binärdaten und Zuhören (Brother)', () => {
     expect(Buffer.concat(got).equals(bytes)).toBe(true);
     expect([...(r.reply ?? '')].map((c) => c.charCodeAt(0))).toEqual([0x80, 0x20, 0x42, 0xfe]);
     srv.close();
+  });
+});
+
+describe('Druck-Kern: Dauerläufer für den Windows-Rohdruck', () => {
+  /** nachgebauter Hilfsprozess: meldet READY und beantwortet jede Zeile – kein echtes PowerShell, kein echter Druck */
+  const fake = (o: { ready?: boolean; answer?: (id: string, printer: string, file: string) => string | null } = {}) => {
+    const out: ((d: string) => void)[] = [], ev: Record<string, (() => void)[]> = {}; const lines: string[] = []; let spawned = 0;
+    const proc = {
+      stdout: { on: (_: string, f: (d: string) => void) => { out.push(f); } },
+      stdin: { on: () => undefined, end: () => undefined, write: (l: string) => { lines.push(l); const [id, b64, file] = l.trim().split('\t'); const a = (o.answer ?? (() => '0'))(id, Buffer.from(b64, 'base64').toString('utf8'), file); if (a !== null) setTimeout(() => out.forEach((f) => f(`R\t${id}\t${a}\r\n`)), 1); } },
+      on: (e: string, f: () => void) => { (ev[e] ??= []).push(f); }, kill: () => undefined,
+    };
+    const spawn = () => { spawned++; if (o.ready !== false) setTimeout(() => out.forEach((f) => f('READY\r\n')), 1); return proc; };
+    return { spawn, lines, ev, count: () => spawned };
+  };
+  it('Skript: einmal übersetzen, dann Zeilen lesen; Druckername nur als Base64, nie als Befehlstext', () => {
+    expect(core.RAW_WORKER_PS.match(/Add-Type/g)!.length).toBe(1);
+    expect(core.RAW_WORKER_PS).toContain("[Console]::In.ReadLine()");
+    expect(core.RAW_WORKER_PS).toContain('FromBase64String($a[1])');
+    expect(core.RAW_WORKER_PS).not.toMatch(/Invoke-Expression|iex /);
+    expect(/^[\x00-\x7F]*$/.test(core.RAW_WORKER_PS)).toBe(true);
+  });
+  it('ein Prozess für mehrere Aufträge; Ergebnis je Auftrag; Umlaute im Druckernamen bleiben erhalten', async () => {
+    const seen: string[] = [];
+    const f = fake({ answer: (_id, printer) => { seen.push(printer); return printer === 'weg' ? '1' : '0'; } });
+    const w = core.createRawWorker({ spawn: f.spawn });
+    expect(await w.send('Brother PT-E560BT (Büro)', 'C:\\t\\a.bin')).toEqual({ code: 0 });
+    expect(await w.send('weg', 'C:\\t\\b.bin')).toEqual({ code: 1 });
+    expect(f.count()).toBe(1);
+    expect(seen).toEqual(['Brother PT-E560BT (Büro)', 'weg']);
+    expect(f.lines[0].endsWith('\tC:\\t\\a.bin\n')).toBe(true);
+  });
+  it('startet der Prozess nicht, wird nichts gesendet (Einzelweg erlaubt) und nicht bei jedem Druck neu gewartet', async () => {
+    const f = fake({ ready: false });
+    const w = core.createRawWorker({ spawn: f.spawn, readyMs: 20 });
+    expect(await w.send('P', 'x.bin')).toEqual({ unavailable: true });
+    expect(await w.send('P', 'y.bin')).toEqual({ unavailable: true });
+    expect(f.lines).toEqual([]);
+    expect(f.count()).toBe(1);
+    const w2 = core.createRawWorker({ spawn: () => { throw new Error('ENOENT'); } });
+    expect(await w2.send('P', 'x.bin')).toEqual({ unavailable: true });
+  });
+  it('gesendet, aber keine Antwort: „verloren“ – kein zweiter Versuch, damit nichts doppelt gedruckt wird', async () => {
+    const f = fake({ answer: () => null });
+    const w = core.createRawWorker({ spawn: f.spawn, jobMs: 20 });
+    expect(await w.send('P', 'x.bin')).toEqual({ lost: true });
+    expect(f.lines.length).toBe(1);
+  });
+  it('Prozess endet mitten im Auftrag: „verloren“; der nächste Auftrag startet ihn neu', async () => {
+    const f = fake({ answer: () => null });
+    const w = core.createRawWorker({ spawn: f.spawn });
+    const p = w.send('P', 'x.bin');
+    await new Promise((r) => setTimeout(r, 10));
+    f.ev.exit.forEach((g) => g());
+    expect(await p).toEqual({ lost: true });
+    void w.send('P', 'y.bin');
+    await new Promise((r) => setTimeout(r, 10));
+    expect(f.count()).toBe(2);
+    w.stop();
+  });
+  it('Dateiname mit Tabulator oder Zeilenumbruch wird nicht gesendet', async () => {
+    const f = fake();
+    expect(await core.createRawWorker({ spawn: f.spawn }).send('P', 'a\tb.bin')).toEqual({ unavailable: true });
+    expect(f.count()).toBe(0);
   });
 });

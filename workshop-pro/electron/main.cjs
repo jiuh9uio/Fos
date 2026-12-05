@@ -226,14 +226,34 @@ ipcMain.handle('print-raw-tcp', async (event, o) => {
   return r;
 });
 ipcMain.handle('print-cancel', (event, id) => { const a = printCancels.get(String(id || '')); if (a) a(); return !!a; });
+// Rohdruck über den Windows-Spooler: ein Hilfsprozess bleibt offen (schneller); klappt das nicht, läuft jeder Auftrag einzeln wie bisher.
+let rawDir = null;
+const rawTmp = () => (rawDir && fs.existsSync(rawDir) ? rawDir : (rawDir = fs.mkdtempSync(path.join(os.tmpdir(), 'facilityos-druck-'))));
+const PS_ARGS = ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File'];
+const rawWorker = printCore.createRawWorker({ spawn: () => {
+  const ps = path.join(rawTmp(), 'dauer.ps1');
+  fs.writeFileSync(ps, printCore.RAW_WORKER_PS, 'utf8');
+  return require('node:child_process').spawn('powershell.exe', [...PS_ARGS, ps], { windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] });
+} });
+app.on('before-quit', () => { rawWorker.stop(); try { if (rawDir) fs.rmSync(rawDir, { recursive: true, force: true }); } catch { /* egal */ } });
+ipcMain.handle('print-raw-warm', (event) => { if (fromApp(event) && process.platform === 'win32') rawWorker.warm(); return true; });
+let rawNo = 0;
 ipcMain.handle('print-raw-win', async (event, o) => {
   if (!fromApp(event) || !o || typeof o.data !== 'string' || typeof o.deviceName !== 'string' || !o.deviceName) return { state: 'fehler', error: 'Ungültige Anfrage.' };
   if (process.platform !== 'win32') return { state: 'fehler', error: 'Rohdruck über den Windows-Spooler geht nur unter Windows.' };
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'facilityos-druck-'));
-  const ps = path.join(dir, 'raw.ps1'), dat = path.join(dir, 'auftrag.bin');
-  fs.writeFileSync(ps, printCore.RAW_PS, 'utf8'); fs.writeFileSync(dat, Buffer.from(o.data, o.b64 ? 'base64' : 'utf8'));
-  return new Promise((resolve) => execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', ps, '-Printer', o.deviceName, '-File', dat], { windowsHide: true, timeout: 30000 }, (err, out) => {
-    try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* egal */ }
+  const dat = path.join(rawTmp(), `auftrag-${++rawNo}.bin`);
+  fs.writeFileSync(dat, Buffer.from(o.data, o.b64 ? 'base64' : 'utf8'));
+  const clean = () => { try { fs.rmSync(dat, { force: true }); } catch { /* egal */ } };
+  const r = await rawWorker.send(o.deviceName, dat);
+  if (!r.unavailable) {
+    clean();
+    if (r.lost) return { state: 'fehler', error: 'Windows hat nicht rechtzeitig geantwortet.' };
+    return r.code === 0 ? { state: 'uebergeben' } : { state: 'fehler', error: printCore.rawError(r.code) };
+  }
+  const ps = path.join(rawTmp(), 'raw.ps1');
+  fs.writeFileSync(ps, printCore.RAW_PS, 'utf8');
+  return new Promise((resolve) => execFile('powershell.exe', [...PS_ARGS, ps, '-Printer', o.deviceName, '-File', dat], { windowsHide: true, timeout: 30000 }, (err, out) => {
+    clean();
     if (!err && /OK/.test(String(out))) resolve({ state: 'uebergeben' });
     else resolve({ state: 'fehler', error: err && err.killed ? 'Windows hat nicht rechtzeitig geantwortet.' : printCore.rawError(err && typeof err.code === 'number' ? err.code : 0) });
   }));

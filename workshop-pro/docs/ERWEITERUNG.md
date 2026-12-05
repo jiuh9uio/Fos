@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.176.0 (Etiketten-Unterkategorien für alle Bereiche). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.177.0 (schnellerer Windows-Rohdruck). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1298,3 +1298,12 @@ Offen für die nächsten Etappen (noch nicht umgesetzt): Grundriss-Editor (Räum
 - `LabelShortcuts` mit `only` (nur einzelne Etiketten einer Unterkategorie). Eingebaut in: Haustechnik (Sanitär: Rohre; Heizung: Rohre und Ventile), Thermostatventile, Kühlprotokoll › Geräte, Lager (Bestand: Artikel; Regale & Fächer: Regale und Plätze), Räume & Mängel.
 - Gewinde & Schrauben hat bereits den Reiter „Etiketten“ – dort bewusst keine zweite Karte.
 - Tests: src/test/etiketten-kategorien.test.tsx (jede Gestaltung hat ein Sprungziel, mit und ohne P-touch).
+
+## 0.177.0 – Windows-Rohdruck schneller (Hilfsprozess bleibt offen)
+
+- Anlass: Etikett über FacilityOS etwa 10 s, über den P-touch Editor 3–4 s (Angabe des Nutzers am PT-E560BT über Bluetooth).
+- Bisher je Auftrag: PowerShell starten und die Spooler-Aufrufe (`Add-Type`) neu übersetzen. Neu: `createRawWorker` / `RAW_WORKER_PS` in electron/print-core.cjs – ein PowerShell-Prozess startet einmal, übersetzt einmal und nimmt Aufträge zeilenweise an (Druckername als Base64, Datei als Pfad).
+- Vorab-Start über IPC `print-raw-warm` beim Öffnen von „Drucken & Etiketten“, wenn ein Drucker mit Windows-Rohdruck eingerichtet ist.
+- Sicherheitsnetz: Startet der Hilfsprozess nicht, läuft der Auftrag auf dem bisherigen Einzelweg (für den Rest der Sitzung). Wurde ein Auftrag gesendet und bleibt die Antwort aus, wird NICHT wiederholt (kein Doppeldruck) – Meldung „Windows hat nicht rechtzeitig geantwortet“.
+- Nicht verifiziert: Das PowerShell-Skript wurde unter Windows nicht ausgeführt, die Zeitersparnis ist nicht gemessen. Getestet ist die Verwaltung mit einem nachgebauten Prozess (src/test/druck-kern.test.ts).
+- Änderung liegt im Electron-Teil: wirkt nur mit der neuen EXE, nicht über das Update-Paket.
