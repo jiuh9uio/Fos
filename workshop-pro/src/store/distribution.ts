@@ -32,6 +32,7 @@ export function cleanPlan(raw: unknown): BoardPlan | undefined {
     method: LAYING_METHODS.some((m) => m.id === r.method) ? r.method! : 'C',
     supplyCable: str(r.supplyCable, 60), supplyArea: num(r.supplyArea), supplyFuse: num(r.supplyFuse), supplyLength: num(r.supplyLength), wood: r.wood === true,
     torqueLs: str(r.torqueLs, 30), torqueRcd: str(r.torqueRcd, 30), torqueClamp: str(r.torqueClamp, 30),
+    ...(typeof r.zv === 'number' && Number.isFinite(r.zv) && r.zv > 0 && r.zv <= 20 ? { zv: r.zv } : {}),
   };
 }
 export function cleanBoards(raw: unknown): { boards: Board[] } {

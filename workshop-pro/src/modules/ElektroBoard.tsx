@@ -6,6 +6,7 @@ import { addBoard, newCircuit, removeBoard, updateBoard, useDistribution } from 
 import { Card, Field, Notice, NumInput, Stat } from '../ui/components';
 import { PrintDialog, pageApi } from '../ui/PrintDialog';
 import { BoardBuilder, BoardCheckCard } from './ElektroBoardBuilder';
+import { BoardPrecheckCard } from './ElektroBoardPrecheck';
 import { BoardPlanCard, BoardSupply, BoardWizard, ExtraCell, UseCell } from './ElektroBoardPlan';
 
 const RATED = [6, 10, 13, 16, 20, 25, 32, 40, 50, 63];
@@ -93,6 +94,7 @@ export function ElektroBoard() {
         <p className="small muted">Ein RCD schützt nur, wenn N und L aller seiner Stromkreise durch ihn laufen – Neutralleiter verschiedener RCDs nie zusammenklemmen.</p>
       </Card>
       <BoardPlanCard board={board} />
+      <BoardPrecheckCard board={board} />
       <p className="row-actions no-print">
         <Link className="btn" to="/drucken?vorlage=std-sicherung"><Printer size={16} /> Sicherungen beschriften</Link>
         <Link className="btn" to="/drucken?vorlage=std-stromkreis"><Printer size={16} /> Stromkreis-Etiketten</Link>

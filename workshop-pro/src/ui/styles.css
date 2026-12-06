@@ -2459,6 +2459,8 @@ button.led-choice:hover { border-color: var(--accent); }
 .bc-item.ok { border-left-color: #2e9e3e; } .bc-item.todo { border-left-color: #d93025; } .bc-item.pruef { border-left-color: #e0a31e; } .bc-item.info { border-left-color: #8a9099; }
 .bc-icon { margin-top: 0.15rem; } .bc-item.ok .bc-icon { color: #2e9e3e; } .bc-item.todo .bc-icon { color: #d93025; } .bc-item.pruef .bc-icon { color: #b7791f; } .bc-item.info .bc-icon { color: var(--muted); }
 .bc-head { margin: 0 0 0.2rem; } .bc-text { margin: 0 0 0.4rem; font-size: 0.93rem; }
-.bc-badge { font-size: 0.72rem; font-weight: 700; padding: 0.05rem 0.45rem; border-radius: 999px; border: 1px solid currentColor; }
+.bc-badge { display: inline-block; white-space: nowrap; font-size: 0.72rem; font-weight: 700; padding: 0.05rem 0.45rem; border-radius: 999px; border: 1px solid currentColor; }
 .bc-badge.ok { color: #2e9e3e; } .bc-badge.todo { color: #d93025; } .bc-badge.pruef { color: #b7791f; } .bc-badge.info { color: var(--muted); }
 .bc-src { font-size: 0.75rem; color: var(--muted); margin-left: 0.3rem; }
+.pre-h { margin: 1rem 0 0.4rem; font-size: 0.98rem; }
+.pre-list { margin: 0 0 0.8rem; padding-left: 1.2rem; display: grid; gap: 0.3rem; font-size: 0.93rem; }

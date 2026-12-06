@@ -35,6 +35,7 @@ export interface BoardPlan {
   /** Zuleitung: Leitung als Text (z. B. „NYM-J 5 × 10“), Querschnitt in mm², Vorsicherung in A, Länge in m */ supplyCable: string; supplyArea: number; supplyFuse: number; supplyLength: number;
   /** Gebäude überwiegend aus brennbaren Baustoffen (Holzbau) – für den AFDD-Hinweis */ wood: boolean;
   torqueLs: string; torqueRcd: string; torqueClamp: string;
+  /** Schleifenimpedanz am Verteiler (L–PE) in Ω: gemessen oder vom Netzbetreiber – für die Mess-Vorschau */ zv?: number;
 }
 export interface Board { id: string; name: string; circuits: DbCircuit[]; plan?: BoardPlan; /** im Baukasten angelegte RCDs (auch noch ohne Stromkreis) */ rcds?: string[]; /** Teilungseinheiten je Reihe im Baukasten */ rowTe?: number; /** Zusatzgeräte im Einspeisefeld */ extras?: ExtraId[]; /** Typ und Bemessungsstrom je RCD (vom Nutzer gewählt) */ rcdInfo?: Record<string, RcdInfo>; /** Risikofragen für den Meister-Check */ risk?: BoardRisk }
 export type ExtraId = 'haupt' | 'spd' | 'loesch';

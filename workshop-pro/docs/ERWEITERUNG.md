@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.184.0 (Meister-Baukasten, Meister-Check). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.185.0 (Mess-Vorschau für den Verteiler). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1398,3 +1398,13 @@ Nicht geprüft: Der WLAN-QR-Code wurde nicht mit einem Handy gescannt. Sonderzei
 „passt“ bedeutet: Baustein ist eingeplant – nicht: Anlage erfüllt die Norm.
 
 **Fehler behoben:** Ein einzelnes Gerät aus dem Baukasten (ohne Namen) wurde wie die leere Startzeile behandelt und verschwand beim nächsten Knopfdruck. Baukasten-Geräte tragen jetzt das Kennzeichen `built`.
+
+## 0.185.0 – Mess-Vorschau: Hält der Verteiler die Prüfung?
+
+Wunsch: Der geplante Verteiler soll die Messung mit dem Installationstester mit hoher Wahrscheinlichkeit bestehen.
+
+**Umsetzung** (`src/calc/boardPrecheck.ts`, `src/modules/ElektroBoardPrecheck.tsx`, Tests in `src/test/verteiler-messvorschau.test.tsx`): Je Stromkreis rechnet die App die erwartete Anzeige aus – Schutzleiterwiderstand `L/(κ·A)`, Schleifenimpedanz `Zv + 2·L/(κ·A)` (kalter Leiter) – und stellt sie gegen den Grenzwert für Messwerte `2/3 · 230 V / (5|10|20 · In)` (gleiche Vorgabe wie `calc/inspection.ts`). Dazu Spannungsfall gegen 3 %. Ergebnis: im grünen Bereich / knapp (über 80 % des Grenzwerts, Festlegung der App) / reicht nicht / Angabe fehlt. Bei „knapp“ und „reicht nicht“ nennt sie den nächsten Querschnitt, mit dem es passt. Neues Feld `plan.zv` (Schleifenimpedanz am Verteiler); ohne den Wert zeigt die App, wie viel am Verteiler höchstens anliegen darf.
+
+**Bewusst keine Prozentangabe:** Die Rechnung erkennt Auslegungsfehler, keine Montagefehler (lose oder vertauschte Adern, N auf falscher Schiene, beschädigte Isolierung). Eine Zahl wie „99 %“ wäre erfunden. Stattdessen: Liste „Das zeigt nur die Messung – vorher durchgehen“ und Hinweise zu Überspannungsschutz, AFDD/FI-LS und mehreren RCD.
+
+**Nicht geprüft:** Faktor 2/3 und die Abschaltfaktoren sind übliche Prüfwerte aus der Fachliteratur, die Normtexte wurden nicht eingesehen. Kein Vergleich mit echten Messwerten eines Installationstesters.
