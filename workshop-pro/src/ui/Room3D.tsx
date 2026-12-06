@@ -83,7 +83,7 @@ export function roomFaces(shape: PlanShape, walls: RoomWall3D[], covers: (RoomWa
     });
     // festes Licht im Raum: jede Wand hat ihre eigene Helligkeit, unabhängig vom Blickwinkel
     faces.push({ key: `w${i}s`, cls: 'r3-shade', opacity: 0.02 + 0.16 * (1 - (w.n.x * LIGHT.x + w.n.y * LIGHT.y)) / 2, pts: quad });
-    labels.push({ key: `l${i}`, text: m2(w.length), at: P((w.a.x + w.b.x) / 2, (w.a.y + w.b.y) / 2, H + big * 0.05) });
+    labels.push({ key: `l${i}`, text: `Wand ${i + 1} · ${m2(w.length)}`, at: P((w.a.x + w.b.x) / 2, (w.a.y + w.b.y) / 2, H + big * 0.05) });
   }
   const hidden = info.filter((x) => !x.seen).map((x) => x.i);
   return { faces, labels, hidden };

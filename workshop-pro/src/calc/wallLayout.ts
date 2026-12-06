@@ -120,3 +120,21 @@ export function wallShopping(r: WallLayoutResult, i: WallLayoutInput, material: 
   items.push({ key: 'leisten', group: 'Zubehör', name: 'Abschluss- und Eckleisten', qty: Math.ceil(r.edgeLength / 100) / 10, unit: 'm', detail: `${edge}; Leistenlänge und Zuschlag für Gehrungen selbst wählen` });
   return items;
 }
+
+/**
+ * Mehrere Wände eines Raums zu einem Ergebnis für die Einkaufsliste zusammenzählen. Jede Wand ist für sich gelegt
+ * (eigene Zuschnitte, eigener Zuschlag) – Stückzahlen, Flächen und Anschlusslängen werden addiert. Eine Raumecke
+ * gehört zu zwei Wänden, ist aber nur eine Fuge: je gemeinsamer Ecke wird die Höhe einmal abgezogen.
+ */
+export function mergeWallLayouts(rs: WallLayoutResult[], sharedCorners: number, height: number): WallLayoutResult {
+  if (!rs.length) throw new CalcError('Keine Wand zum Zusammenzählen.');
+  const kinds = new Map<string, WallLayoutResult['plan']['kinds'][number]>();
+  for (const r of rs) for (const k of r.plan.kinds) {
+    const have = kinds.get(k.key);
+    kinds.set(k.key, have ? { ...have, full: have.full + k.full, cut: have.cut + k.cut, need: have.need + k.need } : { ...k });
+  }
+  const sum = (f: (r: WallLayoutResult) => number) => rs.reduce((a, r) => a + f(r), 0);
+  const netArea = sum((r) => r.netArea);
+  const plan = { ...rs[0].plan, pieces: [], boxes: [], kinds: [...kinds.values()], netArea, laidArea: sum((r) => r.plan.laidArea), purchaseArea: sum((r) => r.plan.purchaseArea), full: sum((r) => r.plan.full), cut: sum((r) => r.plan.cut), warnings: [] };
+  return { plan, boxes: [], grossArea: sum((r) => r.grossArea), openingArea: sum((r) => r.openingArea), netArea, edgeLength: Math.max(0, sum((r) => r.edgeLength) - Math.max(0, sharedCorners) * height), warnings: [] };
+}

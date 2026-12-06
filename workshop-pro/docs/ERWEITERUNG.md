@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.199.0 (Ganzer Raum in 3D). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.200.0 (Raum: Öffnungen je Wand, Material aller Wände). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1570,3 +1570,12 @@ Geprüft: Typprüfung, 1510 automatische Tests, im Browser von links und rechts 
 - **Nur Ansicht:** keine Mengen für die Wände – die rechnet weiterhin der Wand-Planer je Wand. Gerechnet wird das Modell erst beim Aufklappen.
 - Grenzen: Zeichenreihenfolge nach Entfernung – bei stark verwinkelten Räumen können sich Wände im Bild falsch überdecken. Öffnungen sind flach dargestellt (ohne Laibung).
 - Geprüft: Typprüfung, automatische Tests, Bildschirmfotos im Browser (Maus). Nicht geprüft: EXE unter Windows, Touch-Bedienung.
+
+## 0.200.0 – Raum: Türen und Fenster je Wand, Material für alle Wände
+
+- **Türen und Fenster je Wand:** Unter dem 3D-Raum hat jede Wand eine eigene Zeile mit „+ Tür" und „+ Fenster" (Abstand von links, Breite, Höhe, bei Fenstern Unterkante über Boden). Die Wandnummern stehen am Modell („Wand 1 · 4,80 m"). Gespeichert in `PlannerState.wallOpenings` (Schlüssel = Wandnummer). Ältere Stände mit „einer Tür-Wand" werden weiter angezeigt.
+- Passt eine Öffnung nicht in die Wand, steht der Fehler an dieser Wand; sie wird nicht stillschweigend weggelassen.
+- **Material für alle Wände (Schritt 3):** eigene Einkaufsliste „Wände des Raums" mit Tabelle je Wand (Länge, Belagsfläche, Stück inkl. Reserve) und Summe. Fliesen: Kleber, Fugenmörtel, Kreuze, Silikon mit den Formeln und Verbrauchswerten des Wand-Planers; Paneele: Stück, Pakete, Leisten.
+- Rechnung in `mergeWallLayouts` (calc/wallLayout.ts, eigener Test): jede Wand wird für sich gelegt, Stückzahlen/Flächen/Anschlusslängen werden addiert; eine gemeinsame Raumecke zählt als eine Fuge (Höhe einmal abgezogen).
+- Grenzen: Reststücke werden nicht von Wand zu Wand weiterverwendet (Ergebnis eher zu hoch). Alle Wände haben denselben Belag und dieselbe Höhe. Die Wandnummern hängen am Grundriss – nach Änderungen am Grundriss Öffnungen prüfen.
+- Geprüft: Typprüfung, automatische Tests, Bildschirmfotos im Browser. Nicht geprüft: EXE unter Windows, Touch-Bedienung.

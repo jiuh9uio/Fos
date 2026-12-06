@@ -2533,3 +2533,7 @@ button.led-choice:hover { border-color: var(--accent); }
 .r3-hole { fill: #4a433d; stroke: #3f4650; stroke-width: 1.6; vector-effect: non-scaling-stroke; } .r3-hole.fenster { fill: #cfe8f7; } .r3-hole.sonstiges { fill: #8d959e; }
 .r3-curb { fill: #b4bbc4; stroke: #5d6672; stroke-width: 1; vector-effect: non-scaling-stroke; }
 .r3-opts { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; align-items: center; margin: 0.5rem 0; }
+.r3-holes { margin-top: 0.75rem; } .r3-holes h4 { margin: 0 0 0.25rem; }
+.r3-wallrow { border-top: 1px solid var(--border); padding: 0.5rem 0; }
+.r3-wallhead { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.r3-hole-row { align-items: end; margin-top: 0.4rem; }

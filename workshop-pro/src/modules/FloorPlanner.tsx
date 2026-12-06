@@ -6,7 +6,7 @@ import { isFree, planGeometry, PLAN_TEMPLATES, rectBounds, rectPts, supportPoint
 import type { Pt } from '../calc/flooring';
 import { planShape } from '../ui/Plan3D';
 import { orientWalls, Room3D, type RoomWallCover } from '../ui/Room3D';
-import { wallLayout } from '../calc/wallLayout';
+import { mergeWallLayouts, openingLabel, wallLayout, wallShopping, type OpeningKind, type WallLayoutResult, type WallOpening } from '../calc/wallLayout';
 import { wallPieceFill, type WallState } from './WallPlanner';
 import { layPattern, PATTERNS, type PatternId, type PatternResult } from '../calc/parquet';
 import { FLOOR_SHOP_DEFAULTS, floorShopping, slabShopping, TILE_SHOP_DEFAULTS, tileShopping, type FloorShopOptions, type ShopItem, type TileShopOptions } from '../calc/shopping';
@@ -43,7 +43,21 @@ interface PlannerState {
   under?: Underlay;
   /** 3D-Raum: Wände mit dem Belag aus dem Wand-Planer zeigen; Nummer der Wand, die Türen und Fenster trägt (−1 = keine) */
   wallsOn?: boolean; doorWall?: number;
+  /** Türen und Fenster je Wand (Schlüssel = Wandnummer ab 0, Maße wie im Wand-Planer: von links und vom Boden) */
+  wallOpenings?: Record<string, WallOpening[]>;
 }
+const OPENING_KINDS: OpeningKind[] = ['tuer', 'fenster', 'sonstiges'];
+function cleanWallOpenings(raw: unknown): Record<string, WallOpening[]> | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const out: Record<string, WallOpening[]> = {};
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (!/^\d+$/.test(k) || !Array.isArray(v)) continue;
+    out[k] = v.filter((o): o is WallOpening => !!o && typeof o === 'object' && OPENING_KINDS.includes((o as WallOpening).kind) && [(o as WallOpening).x, (o as WallOpening).y, (o as WallOpening).w, (o as WallOpening).h].every((n) => typeof n === 'number' && Number.isFinite(n))).map((o, i) => ({ ...o, id: typeof o.id === 'string' ? o.id : `o${i}` }));
+  }
+  return out;
+}
+/** Beispielmaße beim Hinzufügen – sofort durch das eigene Aufmaß ersetzen */
+const NEW_HOLE: Record<'tuer' | 'fenster', { y: number; w: number; h: number }> = { tuer: { y: 0, w: 885, h: 2010 }, fenster: { y: 900, w: 1000, h: 1200 } };
 export const PHOTO_OWNER = 'boden-plan-foto';
 const DEFAULTS: PlannerState = {
   plan: PLAN_TEMPLATES[1].plan, gap: 5, covering: 'fliesen', pattern: 'parallel', length: 600, width: 600, joint: 3,
@@ -223,7 +237,7 @@ export function FloorPlanner({ initialPattern, wall }: { initialPattern?: string
   const { state: s, setState, patch } = useModuleState<PlannerState>(PLANNER_MODULE, DEFAULTS, (raw, d) => {
     const r = raw as Partial<PlannerState>;
     const plan = r.plan && Array.isArray(r.plan.rooms) && Array.isArray(r.plan.cutouts) ? r.plan : d.plan;
-    return { ...d, ...r, under: cleanUnderlay(r.under), plan, floorShop: { ...d.floorShop, ...(r.floorShop ?? {}) }, tileShop: { ...d.tileShop, ...(r.tileShop ?? {}) } };
+    return { ...d, ...r, under: cleanUnderlay(r.under), wallOpenings: cleanWallOpenings(r.wallOpenings), plan, floorShop: { ...d.floorShop, ...(r.floorShop ?? {}) }, tileShop: { ...d.tileShop, ...(r.tileShop ?? {}) } };
   });
   // Einstieg über die Suche (z. B. „Doppelfischgrät“ oder „Fliesen“)
   const [applied, setApplied] = useState<string | null>(null);
@@ -292,15 +306,27 @@ export function FloorPlanner({ initialPattern, wall }: { initialPattern?: string
   const walls3 = useMemo(() => (shape3 ? orientWalls(shape3) : []), [shape3]);
   const wallsOn = !!wall && s.wallsOn !== false && s.covering !== 'platten';
   const doorWall = typeof s.doorWall === 'number' && s.doorWall < walls3.length ? s.doorWall : -1;
-  const covers3 = useMemo<(RoomWallCover | undefined)[]>(() => {
-    if (!wall || !wallsOn || !show3) return [];
-    return walls3.map((w, i) => {
-      const openings = i === doorWall ? wall.openings.filter((o) => o.x + o.w <= w.length) : [];
-      const lay = attempt(() => wallLayout({ ...wall, width: w.length, height: shape3!.height, openings })).value;
-      if (!lay) return undefined;
-      return { pieces: lay.plan.pieces.flatMap((p) => p.polys.map((poly) => ({ pts: poly, fill: wallPieceFill(wall, p) }))), holes: openings.map((o) => ({ x: o.x, y: o.y, w: o.w, h: o.h, kind: o.kind })) };
-    });
-  }, [wall, wallsOn, walls3, doorWall, shape3, show3]);
+  // Öffnungen je Wand; ältere Stände kannten nur „die eine Wand mit den Öffnungen aus dem Wand-Planer“
+  const holes3 = useMemo<WallOpening[][]>(() => walls3.map((w, i) => (s.wallOpenings ? s.wallOpenings[i] ?? [] : i === doorWall && wall ? wall.openings.filter((o) => o.x + o.w <= w.length) : [])), [walls3, s.wallOpenings, doorWall, wall]);
+  const lays3 = useMemo<{ lay?: WallLayoutResult; error?: string }[]>(() => {
+    if (!wall || !wallsOn || !(show3 || step === 3)) return [];
+    return walls3.map((w, i) => { const a = attempt(() => wallLayout({ ...wall, width: w.length, height: shape3!.height, openings: holes3[i] })); return { lay: a.value, error: a.error }; });
+  }, [wall, wallsOn, walls3, holes3, shape3, show3, step]);
+  const covers3 = useMemo<(RoomWallCover | undefined)[]>(() => lays3.map(({ lay }, i) => (lay && wall
+    ? { pieces: lay.plan.pieces.flatMap((p) => p.polys.map((poly) => ({ pts: poly, fill: wallPieceFill(wall, p) }))), holes: holes3[i].map((o) => ({ x: o.x, y: o.y, w: o.w, h: o.h, kind: o.kind })) }
+    : undefined)), [lays3, holes3, wall]);
+  // Material für alle Wände: je Wand gelegt und zusammengezählt; gemeinsame Raumecken zählen als eine Fuge
+  const wallsShop = useMemo(() => {
+    const ok = lays3.flatMap((l) => (l.lay ? [l.lay] : []));
+    if (!wall || !ok.length || !shape3) return null;
+    const near = (p: Pt, q: Pt) => Math.hypot(p.x - q.x, p.y - q.y) < 0.5;
+    const corners = walls3.reduce((n, w, i) => n + (lays3[i]?.lay && walls3.some((v, j) => j !== i && lays3[j]?.lay && near(w.b, v.a)) ? 1 : 0), 0);
+    const total = attempt(() => mergeWallLayouts(ok, corners, shape3.height));
+    const items = total.value ? attempt(() => wallShopping(total.value!, wall, wall.material, wall.tileShop, wall.perPack)) : { value: undefined, error: total.error };
+    return { total: total.value, items: items.value ?? null, error: items.error };
+  }, [lays3, walls3, wall, shape3]);
+  const setHoles = (i: number, list: WallOpening[]) => patch({ wallOpenings: { ...Object.fromEntries(holes3.map((h, k) => [String(k), h])), [String(i)]: list } });
+  const addHole = (i: number, kind: 'tuer' | 'fenster') => { const n = NEW_HOLE[kind]; setHoles(i, [...holes3[i], { id: uid('o'), kind, x: Math.max(0, Math.round((walls3[i].length - n.w) / 2)), ...n }]); };
   const floor3 = useMemo(() => (r ? r.pieces.flatMap((p) => p.polys.map((poly) => ({ pts: poly, fill: PIECE_TONES[s.covering][p.full ? p.tone : 2] }))) : []), [r, s.covering]);
   const supports = useMemo(() => (r && geo.value && s.covering === 'platten' ? supportPoints(r.pieces, geo.value.parts, s.centerSupport, geo.value.outline.flatMap((o) => [{ x: o.x1, y: o.y1 }, { x: o.x2, y: o.y2 }]), s.gap * 1.5 + 1) : undefined), [r, geo.value, s.covering, s.centerSupport]);
   const need = r ? r.kinds.reduce((a, k) => a + k.need, 0) : 0;
@@ -465,15 +491,38 @@ export function FloorPlanner({ initialPattern, wall }: { initialPattern?: string
               {wall && s.covering !== 'platten' && (
                 <div className="r3-opts" data-room3d-opts>
                   <label className="check"><input type="checkbox" data-room3d-walls checked={wallsOn} onChange={(e) => patch({ wallsOn: e.target.checked })} /> Wände mit belegen</label>
-                  {wallsOn && <label className="small">Tür und Fenster sitzen in{' '}
-                    <select data-room3d-door value={doorWall} onChange={(e) => patch({ doorWall: Number(e.target.value) })}>
-                      <option value={-1}>keiner Wand</option>
-                      {walls3.map((w, i) => <option key={i} value={i}>Wand {i + 1} ({fmtLength(w.length, lu)})</option>)}
-                    </select></label>}
                 </div>
               )}
               {show3 && shape3 && <Room3D shape={shape3} covers={covers3} floorPieces={floor3} grout={wallsOn && wall?.material === 'fliesen' ? wall.groutColor : undefined} label="Ganzer Raum in 3D" />}
-              {wallsOn && <p className="muted small">Die Wände zeigen Muster, Format und Farbe aus „Wand: Fliesen &amp; Paneele“ (Raumhöhe {fmtLength(shape3?.height ?? 0, lu)}). Das ist nur eine Ansicht – die Mengen für die Wände rechnest du dort je Wand.{doorWall >= 0 && wall && wall.openings.some((o) => o.x + o.w > walls3[doorWall].length) ? ' Öffnungen, die nicht auf diese Wand passen, fehlen im Bild.' : ''}</p>}
+{wallsOn && <p className="muted small">Die Wände zeigen Muster, Format und Farbe aus „Wand: Fliesen &amp; Paneele“ (Raumhöhe {fmtLength(shape3?.height ?? 0, lu)}). Die Mengen für alle Wände stehen in Schritt 3.</p>}
+              {wallsOn && show3 && (
+                <div className="r3-holes" data-room3d-holes>
+                  <h4>Türen und Fenster je Wand</h4>
+                  <p className="muted small">Die Wandnummern stehen am Modell. Gemessen wird von der <strong>linken Wandecke</strong> (von innen gesehen) und vom <strong>Fußboden</strong>. Änderst du später den Grundriss, bitte die Öffnungen prüfen.</p>
+                  {walls3.map((w, i) => (
+                    <div key={i} className="r3-wallrow" data-room3d-wallrow={i}>
+                      <div className="r3-wallhead">
+                        <strong>Wand {i + 1}</strong> <span className="muted small">{fmtLength(w.length, lu)} lang</span>
+                        <button type="button" className="btn small" data-room3d-add="tuer" onClick={() => addHole(i, 'tuer')}><Plus size={14} /> Tür</button>
+                        <button type="button" className="btn small" data-room3d-add="fenster" onClick={() => addHole(i, 'fenster')}><Plus size={14} /> Fenster</button>
+                      </div>
+                      {holes3[i].map((o, k) => {
+                        const upd = (p: Partial<WallOpening>) => setHoles(i, holes3[i].map((x) => (x.id === o.id ? { ...x, ...p } : x)));
+                        return (
+                          <div key={o.id} className="form-grid r3-hole-row">
+                            <NumField label={`${openingLabel(o.kind)} ${k + 1}: Abstand von links`} length value={o.x} onChange={(v) => upd({ x: v })} />
+                            <NumField label="Breite" length value={o.w} onChange={(v) => upd({ w: v })} />
+                            <NumField label="Höhe" length value={o.h} onChange={(v) => upd({ h: v })} />
+                            {o.kind !== 'tuer' && <NumField label="Unterkante über Boden" length value={o.y} onChange={(v) => upd({ y: v })} />}
+                            <button type="button" className="btn ghost small" aria-label={`${openingLabel(o.kind)} ${k + 1} an Wand ${i + 1} entfernen`} onClick={() => setHoles(i, holes3[i].filter((x) => x.id !== o.id))}><Trash2 size={14} /> Entfernen</button>
+                          </div>
+                        );
+                      })}
+                      {lays3[i]?.error && <Errors errors={[`Wand ${i + 1}: ${lays3[i].error}`]} />}
+                    </div>
+                  ))}
+                </div>
+              )}
             </details>
             {s.covering === 'platten' && (
               <>
@@ -523,6 +572,19 @@ export function FloorPlanner({ initialPattern, wall }: { initialPattern?: string
             </div></details>
           )}
           <p className="muted small no-print">Sockel und Randfugen rechnen mit dem Umfang der Bodenfläche einschließlich der Ränder von Aussparungen und Durchgängen – bei Bedarf über „Türbreiten zusammen“ korrigieren.</p>
+        </ShopCard>
+      )}
+      {wallsOn && step === 3 && wallsShop && (
+        <ShopCard title="Wände des Raums" source="boden-raumwaende" items={wallsShop.items} error={wallsShop.error}>
+          <div data-room-walls-shop>
+            <h3 className="start-h2">Wände des Raums</h3>
+            <p className="muted small">Alle Wände des Grundrisses mit dem Belag aus „Wand: Fliesen &amp; Paneele“ – jede Wand für sich gelegt und zusammengezählt, Türen und Fenster abgezogen. Raumhöhe {fmtLength(shape3?.height ?? 0, lu)}.</p>
+            <div className="table-wrap"><table className="list"><thead><tr><th>Wand</th><th>Länge</th><th>Belagsfläche</th><th>Stück inkl. Reserve</th></tr></thead><tbody>
+              {walls3.map((w, i) => { const l = lays3[i]?.lay; return <tr key={i} data-room-wall-row={i}><td>Wand {i + 1}</td><td>{fmtLength(w.length, lu)}</td><td>{l ? fmtArea(l.netArea, lu) : '–'}</td><td>{l ? l.plan.kinds.reduce((a, k) => a + k.need, 0) : (lays3[i]?.error ?? '–')}</td></tr>; })}
+              {wallsShop.total && <tr><td><strong>Zusammen</strong></td><td></td><td><strong>{fmtArea(wallsShop.total.netArea, lu)}</strong></td><td><strong data-room-walls-need>{wallsShop.total.plan.kinds.reduce((a, k) => a + k.need, 0)}</strong></td></tr>}
+            </tbody></table></div>
+            <p className="muted small">Paketgröße und Verbrauchswerte kommen aus dem Wand-Planer. Reststücke einer Wand werden nicht an einer anderen weiterverwendet – das ist eher zu viel als zu wenig.</p>
+          </div>
         </ShopCard>
       )}
       {!r && <Notice kind="warn">Noch kein Ergebnis – bitte zuerst Raum und Muster eintragen.</Notice>}
