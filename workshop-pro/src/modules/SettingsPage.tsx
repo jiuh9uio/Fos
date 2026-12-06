@@ -7,6 +7,7 @@ import { createBackup, restoreBackup } from '../store/backup';
 import { Card, Field, Notice, PageHeader, SelectField } from '../ui/components';
 import { UpdateCard } from '../ui/DesktopUpdate';
 import { ErrorLogCard, SnapshotCard } from '../ui/BackupCenter';
+import { FolderBackupCard, PhoneCaptureCard } from '../ui/DesktopCards';
 import { DataControl } from '../ui/DataControl';
 import { safeSnapshot } from '../store/snapshots';
 import { applyPerformance, weakDevice, type Performance } from '../ui/renderMode';
@@ -123,6 +124,8 @@ export default function SettingsPage() {
       </Card>
       <UpdateCard />
       <InstallCard />
+      <FolderBackupCard />
+      <PhoneCaptureCard />
       <SnapshotCard />
       <ErrorLogCard />
       <Card title="Daten und Offline-Betrieb">

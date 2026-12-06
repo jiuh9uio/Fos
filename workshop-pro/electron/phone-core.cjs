@@ -1,0 +1,220 @@
+'use strict';
+/**
+ * Erfassen mit dem Handy im Hausnetz: Das Windows-Programm stellt eine kleine Seite bereit. Darüber meldet man unterwegs
+ * einen Mangel (Raum, Text, Foto) oder trägt einen Zählerstand ein. Der Rechner legt die Meldung in einen Eingang auf der
+ * Festplatte; die App übernimmt sie von dort in „Räume & Mängel“ bzw. „Zählerstände“.
+ *
+ * Schutz (wie bei der FRITZ!Box-Fernbedienung): aus, bis man es am Rechner einschaltet; nur Anfragen aus privaten
+ * Adressbereichen; geheimer Zugangscode im Link (zeitkonstant verglichen); Schreiben nur per POST mit eigenem Kopf;
+ * keine CORS-Freigabe; Größen- und Mengenbegrenzung. Die Seite kann nur ANLEGEN – nichts lesen außer den Namen der
+ * Räume und Zähler samt letztem Stand, nichts ändern, nichts löschen.
+ * Die Verbindung ist unverschlüsselt (http) und deshalb nur für das eigene WLAN gedacht.
+ */
+const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
+const { randomBytes } = require('node:crypto');
+const { PRIVATE, sameToken } = require('./remote-core.cjs');
+
+const PHONE_PORT = 47781;
+const MAX_BODY = 9 * 1024 * 1024, MAX_PHOTO = 6 * 1024 * 1024, MAX_INBOX = 300, PER_MINUTE = 30;
+const HEADERS = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY' };
+const CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src data: blob:; base-uri 'none'; form-action 'none'";
+const isPort = (p) => Number.isInteger(p) && p >= 1024 && p <= 65535;
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const ID = /^[A-Za-z0-9_-]{1,60}$/;
+
+function page() {
+  return `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Erfassen"><title>FacilityOS – Erfassen</title>
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--text:#16202b;--muted:#5c6b7a;--ok:#1d7a3d;--bad:#b3261e;--line:#d8dee5;--btn:#e9eef3;--pri:#1f6feb}
+@media (prefers-color-scheme:dark){:root{--bg:#0f151c;--card:#18212b;--text:#e8edf2;--muted:#9aa8b6;--ok:#4cc27a;--bad:#ff8a80;--line:#2a3542;--btn:#243140;--pri:#4c8dff}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:17px/1.45 -apple-system,system-ui,"Segoe UI",sans-serif;padding:16px}
+main{max-width:560px;margin:0 auto}h1{font-size:1.35rem;margin:.2rem 0 1rem}h2{font-size:1.1rem;margin:0 0 .6rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}.muted{color:var(--muted);font-size:.92rem}
+label{display:block;font-weight:600;margin:.8rem 0 .25rem}input,select,textarea{width:100%;min-height:52px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit;padding:.6rem .7rem}
+textarea{min-height:96px}.row{display:flex;gap:10px;align-items:center}.row input[type=checkbox]{width:28px;min-height:28px;flex:none}
+button{display:block;width:100%;min-height:58px;margin:12px 0 0;border-radius:14px;border:1px solid var(--line);background:var(--btn);color:var(--text);font:inherit;font-weight:700;cursor:pointer}
+button.pri{background:var(--pri);border-color:var(--pri);color:#fff}button:disabled{opacity:.55}.tabs{display:flex;gap:10px;margin-bottom:14px}.tabs button{margin:0}.tabs button.on{background:var(--pri);border-color:var(--pri);color:#fff}
+#msg{min-height:1.4em;margin:10px 0;font-weight:700}#msg.err{color:var(--bad)}#msg.ok{color:var(--ok)}img.prev{max-width:100%;border-radius:12px;margin-top:8px;display:none}.hide{display:none}
+</style></head><body><main>
+<h1>Erfassen für FacilityOS</h1>
+<div id="msg" role="status"></div>
+<div class="tabs"><button id="tM" class="on">Mangel melden</button><button id="tZ">Zähler ablesen</button></div>
+<div class="card" id="cM"><h2>Mangel melden</h2>
+<label for="mRoom">Wo?</label><select id="mRoom"></select>
+<label for="mText">Was ist los?</label><textarea id="mText" maxlength="300" placeholder="z. B. Wasserhahn tropft"></textarea>
+<div class="row" style="margin-top:.8rem"><input type="checkbox" id="mUrg"><label for="mUrg" style="margin:0">dringend</label></div>
+<label for="mPhoto">Foto (freiwillig)</label><input type="file" id="mPhoto" accept="image/*" capture="environment"><img class="prev" id="mPrev" alt="">
+<button class="pri" id="mSend">An den Rechner senden</button></div>
+<div class="card hide" id="cZ"><h2>Zähler ablesen</h2>
+<label for="zMeter">Welcher Zähler?</label><select id="zMeter"></select><p class="muted" id="zLast"></p>
+<label for="zVal">Zählerstand</label><input id="zVal" inputmode="decimal" placeholder="z. B. 12345,6">
+<label for="zDate">Datum</label><input type="date" id="zDate">
+<label for="zNote">Notiz (freiwillig)</label><input id="zNote" maxlength="200">
+<label for="zPhoto">Foto vom Zähler (freiwillig)</label><input type="file" id="zPhoto" accept="image/*" capture="environment"><img class="prev" id="zPrev" alt="">
+<button class="pri" id="zSend">An den Rechner senden</button></div>
+<p class="muted">Diese Seite kommt vom Rechner mit FacilityOS im Hausnetz. Sie funktioniert nur, solange das Programm dort läuft und dieses Handy im selben WLAN ist. Tipp: „Teilen → Zum Home-Bildschirm“.</p>
+</main><script>
+const base=location.pathname.replace(/\\/$/,'');const $=(id)=>document.getElementById(id);let ctx={rooms:[],meters:[]};
+function say(t,c){$('msg').className=c||'';$('msg').textContent=t}
+function tab(m){$('cM').classList.toggle('hide',!m);$('cZ').classList.toggle('hide',m);$('tM').classList.toggle('on',m);$('tZ').classList.toggle('on',!m);say('')}
+$('tM').onclick=()=>tab(true);$('tZ').onclick=()=>tab(false);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const num=(v)=>v==null?'':String(v).replace('.',',');
+function fill(sel,items,label,empty){sel.innerHTML='';if(!items.length){const o=document.createElement('option');o.value='';o.textContent=empty;sel.append(o);return}
+const groups={};items.forEach(i=>{(groups[i.area||'']=groups[i.area||'']||[]).push(i)});
+Object.keys(groups).forEach(g=>{const host=g?document.createElement('optgroup'):sel;if(g){host.label=g;sel.append(host)}groups[g].forEach(i=>{const o=document.createElement('option');o.value=i.id;o.textContent=label(i);host.append(o)})})}
+function last(){const m=ctx.meters.find(x=>x.id===$('zMeter').value);$('zLast').textContent=m?(m.last!=null?'Letzter Stand: '+num(m.last)+' '+m.unit+(m.lastDate?' am '+m.lastDate.split('-').reverse().join('.'):''):'Noch kein Stand eingetragen. Einheit: '+m.unit):''}
+async function load(){try{const r=await fetch(base+'/ctx',{cache:'no-store'});ctx=await r.json();if(!ctx.ready){say('Der Rechner ist noch nicht bereit – FacilityOS dort öffnen.','err')}
+fill($('mRoom'),ctx.rooms||[],i=>i.name,'Am Rechner sind noch keine Räume angelegt');fill($('zMeter'),ctx.meters||[],i=>i.name+(i.number?' ('+i.number+')':''),'Am Rechner sind noch keine Zähler angelegt');last()}
+catch(e){say('Rechner nicht erreichbar. Läuft FacilityOS dort, und ist dieses Handy im selben WLAN?','err')}}
+$('zMeter').onchange=last;$('zDate').value=today();
+function shrink(file){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const k=Math.min(1,1600/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(img.src);res(c.toDataURL('image/jpeg',0.8))};img.onerror=()=>rej(new Error('Bild nicht lesbar'));img.src=URL.createObjectURL(file)})}
+const pics={m:'',z:''};
+async function pick(k,inp,prev){pics[k]='';prev.style.display='none';const f=inp.files&&inp.files[0];if(!f)return;try{pics[k]=await shrink(f);prev.src=pics[k];prev.style.display='block'}catch(e){say('Das Foto ließ sich nicht verarbeiten.','err')}}
+$('mPhoto').onchange=()=>pick('m',$('mPhoto'),$('mPrev'));$('zPhoto').onchange=()=>pick('z',$('zPhoto'),$('zPrev'));
+async function send(what,body,btn,after){btn.disabled=true;say('Sende …');try{const r=await fetch(base+'/'+what,{method:'POST',headers:{'X-FOS':'1','Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json();
+if(j.error){say(j.error,'err')}else{say('Am Rechner angekommen ✓','ok');after()}}catch(e){say('Keine Antwort vom Rechner – nicht gespeichert.','err')}finally{btn.disabled=false}}
+$('mSend').onclick=()=>{const t=$('mText').value.trim();if(!$('mRoom').value)return say('Bitte einen Raum wählen.','err');if(!t)return say('Bitte kurz beschreiben, was los ist.','err');
+send('mangel',{roomId:$('mRoom').value,title:t,urgent:$('mUrg').checked,photo:pics.m},$('mSend'),()=>{$('mText').value='';$('mUrg').checked=false;$('mPhoto').value='';pics.m='';$('mPrev').style.display='none'})};
+$('zSend').onclick=()=>{const m=ctx.meters.find(x=>x.id===$('zMeter').value);if(!m)return say('Bitte einen Zähler wählen.','err');const v=Number($('zVal').value.replace(/\\s/g,'').replace(',','.'));
+if(!$('zVal').value.trim()||!isFinite(v)||v<0)return say('Bitte den Zählerstand als Zahl eingeben.','err');if(m.last!=null&&v<m.last)return say('Der Wert ist kleiner als der letzte Stand ('+num(m.last)+'). Zählerwechsel bitte am Rechner eintragen.','err');
+send('zaehler',{meterId:m.id,value:v,date:$('zDate').value||today(),note:$('zNote').value.trim(),photo:pics.z},$('zSend'),()=>{$('zVal').value='';$('zNote').value='';$('zPhoto').value='';pics.z='';$('zPrev').style.display='none';load()})};
+load();
+</script></body></html>`;
+}
+
+/** Eingang auf der Festplatte: eine JSON-Datei je Meldung (Foto als eigene Datei), damit nichts verloren geht, wenn die App gerade nicht zuhört */
+function createInbox(dir) {
+  const ensure = () => fs.mkdirSync(dir, { recursive: true });
+  const files = () => { try { return fs.readdirSync(dir).filter((f) => /^[0-9]{13}-[0-9a-f]{8}\.json$/.test(f)).sort(); } catch { return []; } };
+  return {
+    count: () => files().length,
+    add(item, photo) {
+      ensure();
+      const id = `${String(item.at).padStart(13, '0')}-${randomBytes(4).toString('hex')}`;
+      if (photo) fs.writeFileSync(path.join(dir, `${id}.jpg`), photo);
+      const tmp = path.join(dir, `${id}.teil`);
+      fs.writeFileSync(tmp, JSON.stringify({ ...item, id, hasPhoto: !!photo }));
+      fs.renameSync(tmp, path.join(dir, `${id}.json`));
+      return id;
+    },
+    /** älteste zuerst, Foto als base64 */
+    list(max = 20) {
+      return files().slice(0, max).flatMap((f) => {
+        try {
+          const it = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
+          const pic = path.join(dir, `${it.id}.jpg`);
+          return [{ ...it, photo: it.hasPhoto && fs.existsSync(pic) ? fs.readFileSync(pic).toString('base64') : '' }];
+        } catch { return []; }
+      });
+    },
+    remove(id) {
+      if (!/^[0-9]{13}-[0-9a-f]{8}$/.test(String(id))) return false;
+      for (const ext of ['json', 'jpg']) { try { fs.unlinkSync(path.join(dir, `${id}.${ext}`)); } catch { /* schon weg */ } }
+      return true;
+    },
+  };
+}
+
+/** data:image/jpeg;base64,… → Buffer; leer = kein Foto; wirft bei allem anderen */
+function photoBuffer(v) {
+  if (v === undefined || v === null || v === '') return null;
+  const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(String(v));
+  if (!m) throw new Error('Das Foto hat ein unbekanntes Format.');
+  const buf = Buffer.from(m[1], 'base64');
+  if (buf.length < 4 || buf[0] !== 0xff || buf[1] !== 0xd8) throw new Error('Das Foto ist kein JPEG.');
+  if (buf.length > MAX_PHOTO) throw new Error('Das Foto ist zu groß.');
+  return buf;
+}
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    let size = 0; const parts = [];
+    req.on('data', (c) => { size += c.length; if (size > MAX_BODY) { reject(new Error('zu groß')); try { req.destroy(); } catch { /* zu */ } } else parts.push(c); });
+    req.on('end', () => resolve(Buffer.concat(parts).toString('utf8')));
+    req.on('error', reject);
+  });
+}
+
+/**
+ * getContext(): { ready, rooms: [{id,name,area}], meters: [{id,name,number,unit,last,lastDate}] } – von der App geliefert.
+ * inbox: createInbox(...). onItem(): Hinweis an die App, dass etwas im Eingang liegt.
+ * body (nur Tests): Funktion, die den Anfragetext liefert.
+ */
+function createPhone({ token, getContext, inbox, onItem = () => {}, now = () => Date.now(), body = readBody }) {
+  let stamps = [];
+  const send = (res, status, data, type = 'application/json; charset=utf-8') => {
+    res.writeHead(status, { ...HEADERS, 'Content-Type': type, ...(type.startsWith('text/html') ? { 'Content-Security-Policy': CSP } : {}) });
+    res.end(typeof data === 'string' ? data : JSON.stringify(data));
+  };
+  const ctx = () => { const c = getContext() || {}; return { ready: !!c.ready, rooms: Array.isArray(c.rooms) ? c.rooms : [], meters: Array.isArray(c.meters) ? c.meters : [] }; };
+  async function handler(req, res) {
+    try {
+      if (!PRIVATE(req.socket && req.socket.remoteAddress)) return send(res, 403, { error: 'Nur aus dem Hausnetz.' });
+      const url = new URL(req.url || '/', 'http://x');
+      const m = /^\/h\/([0-9a-f]+)(?:\/(ctx|mangel|zaehler))?\/?$/.exec(url.pathname);
+      if (!m || !sameToken(m[1], token)) return send(res, 404, { error: 'Nicht gefunden.' });
+      const what = m[2] || '';
+      if (!what) return req.method === 'GET' ? send(res, 200, page(), 'text/html; charset=utf-8') : send(res, 405, { error: 'Nicht erlaubt.' });
+      if (what === 'ctx') return req.method === 'GET' ? send(res, 200, ctx()) : send(res, 405, { error: 'Nicht erlaubt.' });
+      if (req.method !== 'POST' || req.headers['x-fos'] !== '1') return send(res, 405, { error: 'Nicht erlaubt.' });
+      const t = now();
+      stamps = stamps.filter((s) => t - s < 60_000);
+      if (stamps.length >= PER_MINUTE) return send(res, 429, { error: 'Zu viele Meldungen in kurzer Zeit – bitte kurz warten.' });
+      if (inbox.count() >= MAX_INBOX) return send(res, 200, { error: 'Der Eingang am Rechner ist voll. Bitte FacilityOS am Rechner öffnen.' });
+      let o;
+      try { o = JSON.parse(await body(req)); } catch { return send(res, 200, { error: 'Die Meldung kam unvollständig an (Foto zu groß?).' }); }
+      if (!o || typeof o !== 'object') return send(res, 200, { error: 'Ungültige Meldung.' });
+      const c = ctx();
+      if (!c.ready) return send(res, 200, { error: 'Der Rechner ist noch nicht bereit – FacilityOS dort öffnen.' });
+      let photo;
+      try { photo = photoBuffer(o.photo); } catch (e) { return send(res, 200, { error: e.message }); }
+      let item;
+      if (what === 'mangel') {
+        const title = String(o.title || '').trim().slice(0, 300);
+        if (!ID.test(String(o.roomId)) || !c.rooms.some((r) => r.id === o.roomId)) return send(res, 200, { error: 'Diesen Raum gibt es am Rechner nicht (mehr). Seite neu laden.' });
+        if (!title) return send(res, 200, { error: 'Bitte kurz beschreiben, was los ist.' });
+        item = { type: 'mangel', at: t, roomId: o.roomId, title, urgent: o.urgent === true };
+      } else {
+        const meter = ID.test(String(o.meterId)) ? c.meters.find((x) => x.id === o.meterId) : undefined;
+        if (!meter) return send(res, 200, { error: 'Diesen Zähler gibt es am Rechner nicht (mehr). Seite neu laden.' });
+        const value = typeof o.value === 'number' ? o.value : NaN;
+        if (!Number.isFinite(value) || value < 0 || value > 1e12) return send(res, 200, { error: 'Bitte den Zählerstand als Zahl eingeben.' });
+        if (typeof meter.last === 'number' && value < meter.last) return send(res, 200, { error: 'Der Wert ist kleiner als der letzte Stand. Zählerwechsel bitte am Rechner eintragen.' });
+        if (!ISO_DATE.test(String(o.date)) || Number.isNaN(Date.parse(o.date))) return send(res, 200, { error: 'Bitte ein gültiges Datum wählen.' });
+        if (Date.parse(o.date) > t + 36 * 3600 * 1000) return send(res, 200, { error: 'Das Datum liegt in der Zukunft.' });
+        item = { type: 'zaehler', at: t, meterId: o.meterId, value, date: o.date, note: String(o.note || '').trim().slice(0, 200) };
+      }
+      stamps.push(t);
+      const id = inbox.add(item, photo);
+      try { onItem(id); } catch { /* App hört gerade nicht zu – der Eingang bleibt liegen */ }
+      return send(res, 200, { ok: true });
+    } catch {
+      try { send(res, 500, { error: 'Fehler am Rechner – nicht gespeichert.' }); } catch { /* Verbindung zu */ }
+    }
+  }
+  return { handler, server: () => http.createServer((req, res) => { void handler(req, res); }) };
+}
+
+/** Einstellungen der Handy-Erfassung in einer eigenen Datei */
+function createPhoneConfig(file) {
+  const read = () => { try { const c = JSON.parse(fs.readFileSync(file, 'utf8')); return c && typeof c === 'object' ? c : {}; } catch { return {}; } };
+  const get = () => { const r = read(); return { enabled: !!r.enabled, port: isPort(Number(r.port)) ? Number(r.port) : PHONE_PORT, token: typeof r.token === 'string' && /^[0-9a-f]{32}$/.test(r.token) ? r.token : '' }; };
+  return {
+    get,
+    save(v) {
+      const cur = get();
+      const port = v.port === undefined || v.port === null || v.port === '' ? cur.port : Number(v.port);
+      if (!isPort(port)) throw new Error('Der Anschluss (Port) muss eine ganze Zahl von 1024 bis 65535 sein.');
+      const token = v.newToken || !cur.token ? randomBytes(16).toString('hex') : cur.token;
+      const next = { enabled: !!v.enabled, port, token };
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, JSON.stringify(next, null, 2));
+      return next;
+    },
+  };
+}
+
+module.exports = { createPhone, createInbox, createPhoneConfig, photoBuffer, page, PHONE_PORT };

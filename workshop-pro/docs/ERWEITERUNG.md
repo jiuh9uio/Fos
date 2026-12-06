@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.185.0 (Mess-Vorschau für den Verteiler). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.186.0 (Sicherung in einen Ordner, Erfassen mit dem Handy). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1408,3 +1408,24 @@ Wunsch: Der geplante Verteiler soll die Messung mit dem Installationstester mit 
 **Bewusst keine Prozentangabe:** Die Rechnung erkennt Auslegungsfehler, keine Montagefehler (lose oder vertauschte Adern, N auf falscher Schiene, beschädigte Isolierung). Eine Zahl wie „99 %“ wäre erfunden. Stattdessen: Liste „Das zeigt nur die Messung – vorher durchgehen“ und Hinweise zu Überspannungsschutz, AFDD/FI-LS und mehreren RCD.
 
 **Nicht geprüft:** Faktor 2/3 und die Abschaltfaktoren sind übliche Prüfwerte aus der Fachliteratur, die Normtexte wurden nicht eingesehen. Kein Vergleich mit echten Messwerten eines Installationstesters.
+
+## 0.186.0 – Sicherung in einen Ordner, Erfassen mit dem Handy
+
+Beide Funktionen laufen im Windows-Programm selbst (neue Dateien unter `electron/`). **Sie brauchen die neue EXE – das Update-Paket (.fosupdate) tauscht nur die App-Dateien und reicht dafür nicht.** Mit alter EXE zeigen die Karten einen Hinweis darauf.
+
+**Sicherung in einen Ordner** (`electron/backup-core.cjs`, `src/store/folderBackup.ts`, Karte in den Einstellungen):
+
+- Ordner frei wählbar (USB-Stick, zweite Festplatte, Netzlaufwerk); Schreibprobe beim Wählen.
+- Inhalt: `FacilityOS-Sicherung/Sicherung-JJJJ-MM-TT_HH-MM-SS.json` (gleiches Format wie die Sicherungsdatei, die neuesten 10 bleiben), dazu `Fotos/<id>.jpg` und `Fotos/fotos.json`. Fotos werden nur ergänzt, nie gelöscht.
+- Auslöser: 15 s nach dem Start, wenn die letzte Sicherung älter als 20 h ist, danach stündlich geprüft; Knopf „Jetzt sichern“. **Nicht beim Beenden.**
+- Zurückholen: „Neueste Sicherung einspielen“ (ersetzt alle Daten, holt fehlende Fotos) und „Nur fehlende Fotos zurückholen“.
+- Startseite warnt, wenn ein Ordner gewählt ist und die Sicherung älter als 3 Tage oder der Ordner nicht erreichbar ist (3 Tage: Festlegung der App).
+
+**Erfassen mit dem Handy** (`electron/phone-core.cjs`, `src/store/phone.ts`, Karte in den Einstellungen):
+
+- Das Programm stellt im Hausnetz eine Seite bereit (Vorgabe-Port 47781, Pfad `/h/<Code>`): „Mangel melden“ (Raum, Text, dringend, Foto) und „Zähler ablesen“ (Zähler, Stand, Datum, Notiz, Foto). Link als QR-Code in den Einstellungen.
+- Meldungen landen zuerst in einem Eingang auf der Festplatte (`handy-eingang/` im Programmordner) und werden von der App genau einmal übernommen: Mangel als Aufgabe beim Raum, Zählerstand als Ablesung, Foto beim Raum bzw. Zähler. Was nicht passt (Raum gelöscht, Wert kleiner als letzter Stand) wird nicht eingetragen, sondern im Protokoll „Zuletzt vom Handy gekommen“ vermerkt.
+- Schutz wie bei der FRITZ!Box-Fernbedienung: aus bis zum Einschalten, nur private Adressbereiche, geheimer Code im Link, Schreiben nur per POST mit eigenem Kopf, keine CORS-Freigabe, höchstens 30 Meldungen je Minute, Eingang höchstens 300, Foto höchstens 6 MB und nur JPEG. Die Seite kann nur anlegen und sieht nur Namen der Räume/Zähler samt letztem Stand.
+- Grenzen: unverschlüsselt (http) – nur fürs eigene WLAN; funktioniert nur, solange das Programm läuft; kein Rundgang und kein Abhaken von Mängeln am Handy.
+
+**Geprüft:** Tests in `src/test/sicherung-handy.test.tsx` (Schreiben in echte Ordner, Anfragen an den Handler, Übernahme in die App, Karten). Die Handy-Seite wurde in einem nachgestellten Handy-Browser über echtes HTTP bedient (Mangel mit Foto, Zählerstand). **Nicht geprüft:** das Zusammenspiel in der gebauten EXE unter Windows (Ordner-Dialog, Firewall-Abfrage, Netzlaufwerk), ein echtes Handy im WLAN, sehr große Datenbestände.

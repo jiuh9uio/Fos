@@ -54,3 +54,21 @@ export async function removePhoto(id: string): Promise<void> {
 export async function removePhotosOf(owner: string): Promise<void> {
   for (const p of await listPhotos(owner)) await removePhoto(p.id);
 }
+
+/** alle Fotos (für die Sicherung in einen Ordner) */
+export async function listAllPhotos(): Promise<Photo[]> {
+  const db = await open();
+  const all = await done(db.transaction(STORE).objectStore(STORE).getAll() as IDBRequest<Photo[]>);
+  db.close();
+  return all;
+}
+/** Foto unverändert ablegen – für die Wiederherstellung aus dem Sicherungsordner und für bereits verkleinerte Handy-Fotos */
+export async function putPhotoRaw(p: { id?: string; owner: string; name: string; createdAt?: string; blob: Blob }): Promise<Photo> {
+  const rec: Photo = { id: p.id ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`, owner: p.owner, name: p.name, createdAt: p.createdAt ?? new Date().toISOString(), blob: p.blob };
+  const db = await open();
+  await done(db.transaction(STORE, 'readwrite').objectStore(STORE).put(rec));
+  db.close();
+  return rec;
+}
+export const blobToBase64 = (blob: Blob) => new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).replace(/^data:[^,]*,/, '')); r.onerror = () => rej(r.error ?? new Error('Foto nicht lesbar.')); r.readAsDataURL(blob); });
+export function base64ToBlob(b64: string, type = 'image/jpeg'): Blob { const bin = atob(b64); const a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return new Blob([a], { type }); }

@@ -2464,3 +2464,6 @@ button.led-choice:hover { border-color: var(--accent); }
 .bc-src { font-size: 0.75rem; color: var(--muted); margin-left: 0.3rem; }
 .pre-h { margin: 1rem 0 0.4rem; font-size: 0.98rem; }
 .pre-list { margin: 0 0 0.8rem; padding-left: 1.2rem; display: grid; gap: 0.3rem; font-size: 0.93rem; }
+.phone-link { display: flex; gap: 1rem; align-items: flex-start; flex-wrap: wrap; margin: 0.8rem 0; padding: 0.8rem; border: 1px solid var(--border); border-radius: 12px; }
+.phone-link p { margin: 0 0 0.4rem; } .phone-link .mono { word-break: break-all; }
+.err-text { color: #b3261e; }

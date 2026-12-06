@@ -647,8 +647,63 @@ netHandle('net-fritz-last', () => netApi().fritzLast());
 netHandle('net-remote-save', async (v) => { const o = v && typeof v === 'object' ? v : {}; netApi().remoteSave({ enabled: !!o.enabled, port: o.port, newToken: !!o.newToken }); await remoteStart(); return remoteView(); });
 app.on('before-quit', remoteStop);
 
+// Sicherung in einen frei gewählten Ordner (USB-Stick, zweite Festplatte, Netzlaufwerk) – siehe backup-core.cjs
+let folderBackupSvc = null;
+const folderBackup = () => (folderBackupSvc ??= require('./backup-core.cjs').createFolderBackup({ file: path.join(app.getPath('userData'), 'sicherung.json') }));
+netHandle('backup-folder-get', () => folderBackup().get());
+ipcMain.handle('backup-folder-pick', async (event) => {
+  if (!fromApp(event)) return { error: 'Ungültige Anfrage' };
+  try {
+    const r = await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender), { title: 'Ordner für die Sicherung wählen', properties: ['openDirectory', 'createDirectory'] });
+    if (r.canceled || !r.filePaths[0]) return { value: folderBackup().get() };
+    return { value: folderBackup().setDir(r.filePaths[0]) };
+  } catch (e) { return { error: e instanceof Error ? `Der Ordner lässt sich nicht beschreiben: ${e.message}` : 'Fehler' }; }
+});
+netHandle('backup-folder-clear', () => folderBackup().setDir(''));
+netHandle('backup-folder-write', (o) => folderBackup().write(String((o && o.json) || ''), Number(o && o.photos)));
+netHandle('backup-folder-latest', () => folderBackup().latest());
+netHandle('backup-photo-have', () => folderBackup().photoHave());
+netHandle('backup-photo-put', (p) => folderBackup().photoPut(p && typeof p === 'object' ? p : {}));
+netHandle('backup-photo-index', (items) => folderBackup().photoIndex(items));
+netHandle('backup-photo-list', () => folderBackup().photoList());
+netHandle('backup-photo-read', (id) => folderBackup().photoRead(String(id || '')));
+
+// Erfassen mit dem Handy im Hausnetz (Mangel melden, Zähler ablesen) – siehe phone-core.cjs. Aus, bis man es einschaltet.
+const phoneCore = require('./phone-core.cjs');
+let phoneSrv = null, phoneErr = '', phoneCtx = { ready: false, rooms: [], meters: [] }, phoneCfgSvc = null, phoneInboxSvc = null;
+const phoneCfg = () => (phoneCfgSvc ??= phoneCore.createPhoneConfig(path.join(app.getPath('userData'), 'handy.json')));
+const phoneInbox = () => (phoneInboxSvc ??= phoneCore.createInbox(path.join(app.getPath('userData'), 'handy-eingang')));
+const phoneNotify = () => { for (const w of BrowserWindow.getAllWindows()) { try { w.webContents.send('phone-inbox'); } catch { /* Fenster zu */ } } };
+function phoneStop() { if (phoneSrv) { try { phoneSrv.close(); } catch { /* schon zu */ } phoneSrv = null; } }
+function phoneStart() {
+  phoneStop(); phoneErr = '';
+  const cfg = phoneCfg().get();
+  if (!cfg.enabled || !cfg.token) return Promise.resolve();
+  const srv = phoneCore.createPhone({ token: cfg.token, getContext: () => phoneCtx, inbox: phoneInbox(), onItem: phoneNotify }).server();
+  return new Promise((resolve) => {
+    srv.once('error', (e) => { phoneErr = e && e.code === 'EADDRINUSE' ? `Der Anschluss ${cfg.port} ist schon belegt – bitte einen anderen eintragen.` : `Die Handy-Erfassung ließ sich nicht starten (${(e && e.code) || 'Fehler'}).`; phoneSrv = null; resolve(); });
+    srv.listen(cfg.port, '0.0.0.0', () => { phoneSrv = srv; resolve(); });
+  });
+}
+const phoneView = () => { const c = phoneCfg().get(); return { enabled: c.enabled, port: c.port, running: !!phoneSrv, error: phoneErr, waiting: phoneInbox().count(), urls: c.enabled && c.token ? lanAddresses().map((ip) => `http://${ip}:${c.port}/h/${c.token}`) : [] }; };
+netHandle('phone-get', () => phoneView());
+netHandle('phone-save', async (v) => { const o = v && typeof v === 'object' ? v : {}; phoneCfg().save({ enabled: !!o.enabled, port: o.port, newToken: !!o.newToken }); await phoneStart(); return phoneView(); });
+netHandle('phone-context', (c) => {
+  const o = c && typeof c === 'object' ? c : {};
+  const str = (v, n) => String(v ?? '').slice(0, n);
+  phoneCtx = {
+    ready: true,
+    rooms: (Array.isArray(o.rooms) ? o.rooms : []).slice(0, 2000).map((r) => ({ id: str(r.id, 60), name: str(r.name, 80), area: str(r.area, 60) })),
+    meters: (Array.isArray(o.meters) ? o.meters : []).slice(0, 500).map((m) => ({ id: str(m.id, 60), name: str(m.name, 80), number: str(m.number, 40), unit: str(m.unit, 12), last: typeof m.last === 'number' && Number.isFinite(m.last) ? m.last : null, lastDate: str(m.lastDate, 10) })),
+  };
+  return true;
+});
+netHandle('phone-inbox-list', () => phoneInbox().list(10));
+netHandle('phone-inbox-done', (id) => phoneInbox().remove(String(id || '')));
+app.on('before-quit', phoneStop);
+
 app.whenReady().then(() => {
-  if (!process.env.WORKSHOP_PRO_SELFTEST) { void remoteStart(); netApi().init(); setInterval(() => void netApi().tick().catch(() => {}).then(() => netApi().boxTick()).catch(() => {}), 60_000).unref?.(); }
+  if (!process.env.WORKSHOP_PRO_SELFTEST) { void remoteStart(); void phoneStart(); netApi().init(); setInterval(() => void netApi().tick().catch(() => {}).then(() => netApi().boxTick()).catch(() => {}), 60_000).unref?.(); }
   protocol.handle('app', serveDist);
   createWindow();
 });

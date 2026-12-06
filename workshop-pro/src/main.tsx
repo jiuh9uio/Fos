@@ -25,6 +25,11 @@ async function start() {
   if (location.protocol.startsWith('http')) registerSW({ immediate: true });
   // Täglicher Sicherungsstand – etwas später, damit der Start nicht wartet
   setTimeout(() => { void import('./store/snapshots').then((m) => m.dailySnapshot(__APP_VERSION__)).catch((e) => import('./store/diag').then((d) => d.logError('Tägliche Sicherung', e))); }, 8000);
+  // Sicherung in den gewählten Ordner (nur Windows-Programm): kurz nach dem Start und dann stündlich geprüft
+  const folderTick = () => { void import('./store/folderBackup').then((m) => m.folderBackupIfDue(__APP_VERSION__)).then((r) => { if (r === 'fehler') void import('./store/diag').then((d) => d.logError('Sicherung in den Ordner', new Error('Die Sicherung in den Ordner ist fehlgeschlagen – siehe Einstellungen.'))); }).catch(() => {}); };
+  setTimeout(folderTick, 15000); setInterval(folderTick, 3600_000);
+  // Handy-Erfassung: Namen an das Programm melden und den Eingang abholen
+  setTimeout(() => { void import('./store/phone').then((m) => m.startPhoneSync()).catch(() => {}); }, 3000);
   bootStep('Programmteile werden geladen …', 75);
   await frame();
   const { default: App } = await import('./App');

@@ -1,3 +1,4 @@
+import { BackupReminder } from '../ui/DesktopCards';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle2, ChevronRight, Plus, Search } from 'lucide-react';
@@ -46,6 +47,7 @@ export default function DashboardPage() {
   useEffect(() => { if (task) panel.current?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' }); }, [task]);
   return (
     <>
+      <BackupReminder />
       <div className="start-head">
         <p className="start-date">{new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
         <h1>Guten {new Date().getHours() < 11 ? 'Morgen' : new Date().getHours() < 18 ? 'Tag' : 'Abend'}</h1>
