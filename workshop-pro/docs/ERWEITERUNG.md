@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.186.0 (Sicherung in einen Ordner, Erfassen mit dem Handy). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.187.0 (Rundgang und Erledigt-Melden am Handy). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1429,3 +1429,13 @@ Beide Funktionen laufen im Windows-Programm selbst (neue Dateien unter `electron
 - Grenzen: unverschlüsselt (http) – nur fürs eigene WLAN; funktioniert nur, solange das Programm läuft; kein Rundgang und kein Abhaken von Mängeln am Handy.
 
 **Geprüft:** Tests in `src/test/sicherung-handy.test.tsx` (Schreiben in echte Ordner, Anfragen an den Handler, Übernahme in die App, Karten). Die Handy-Seite wurde in einem nachgestellten Handy-Browser über echtes HTTP bedient (Mangel mit Foto, Zählerstand). **Nicht geprüft:** das Zusammenspiel in der gebauten EXE unter Windows (Ordner-Dialog, Firewall-Abfrage, Netzlaufwerk), ein echtes Handy im WLAN, sehr große Datenbestände.
+
+## 0.187.0 – Rundgang und „Erledigt“ am Handy
+
+Die Handy-Seite hat einen dritten Reiter **Rundgang**: Räume in Rundgang-Reihenfolge (wie am Rechner), Filter nach Bereich, Zähler „x von y heute angesehen“. Je Raum: offene Mängel mit Knopf „Erledigt“, „Angesehen ✓“ (setzt „zuletzt angesehen“, ohne offene Mängel wird der Raum wieder „in Ordnung“) und „Mangel melden“ mit vorgewähltem Raum.
+
+- Neue Wege `/erledigt` und `/geprueft` in `electron/phone-core.cjs`; nur für Räume und offene Mängel, die die App gemeldet hat. Übernahme in `src/store/phone.ts` (`toggleRoomTask`, `checkRoom`); ein doppeltes „Erledigt“ öffnet den Mangel nicht wieder.
+- Die Seite sieht jetzt zusätzlich die Texte der offenen Mängel und das Datum „zuletzt angesehen“. Der Sicherheitshinweis in den Einstellungen nennt das.
+- Version 0.186.0 wurde nicht als EXE gebaut (der Bau wurde von diesem Stand abgelöst); Sicherungsordner und Handy-Erfassung gibt es ab der EXE 0.187.0.
+
+Geprüft wie bei 0.186.0 (Tests, nachgestellter Handy-Browser über echtes HTTP: Erledigt und Angesehen). Nicht geprüft: gebaute EXE unter Windows, echtes Handy im WLAN.

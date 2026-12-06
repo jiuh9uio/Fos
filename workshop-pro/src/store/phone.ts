@@ -5,15 +5,15 @@
  */
 import { base64ToBlob, putPhotoRaw } from './files';
 import { addReading, meterStore } from './meters';
-import { addRoomTask, roomStore } from './rooms';
+import { addRoomTask, checkRoom, openTasks, roomStore, roundOrder, toggleRoomTask } from './rooms';
 import { createStore, useStore } from './storage';
 
-export interface PhoneItem { id: string; type: 'mangel' | 'zaehler'; at: number; roomId?: string; title?: string; urgent?: boolean; meterId?: string; value?: number; date?: string; note?: string; photo?: string }
+export interface PhoneItem { id: string; type: 'mangel' | 'zaehler' | 'erledigt' | 'geprueft'; at: number; roomId?: string; taskId?: string; title?: string; urgent?: boolean; meterId?: string; value?: number; date?: string; note?: string; photo?: string }
 export interface PhoneView { enabled: boolean; port: number; running: boolean; error: string; waiting: number; urls: string[] }
 type Res<T> = Promise<{ value?: T; error?: string }>;
 export interface PhoneApi {
   get(): Res<PhoneView>; save(v: { enabled: boolean; port?: number; newToken?: boolean }): Res<PhoneView>;
-  context(c: { rooms: unknown[]; meters: unknown[] }): Res<boolean>; inboxList(): Res<PhoneItem[]>; inboxDone(id: string): Res<boolean>;
+  context(c: { rooms: unknown[]; meters: unknown[]; defects: unknown[] }): Res<boolean>; inboxList(): Res<PhoneItem[]>; inboxDone(id: string): Res<boolean>;
   onInbox(fn: () => void): () => void;
 }
 export const phoneApi = (): PhoneApi | null => (typeof window === 'undefined' ? null : (window as unknown as { workshopDesktop?: { phone?: PhoneApi } }).workshopDesktop?.phone ?? null);
@@ -25,10 +25,11 @@ export const phoneLogStore = createStore<PhoneLogEntry[]>('wp.handyEingang', [],
 export const usePhoneLog = () => useStore(phoneLogStore);
 
 const de = (v: number) => String(v).replace('.', ',');
-/** Was das Handy sehen darf: Namen und Bereich der Räume, Zähler mit Einheit und letztem Stand */
+/** Was das Handy sehen darf: Räume (Name, Bereich, zuletzt angesehen) in Rundgang-Reihenfolge, offene Mängel, Zähler mit Einheit und letztem Stand */
 export function phoneContext() {
   return {
-    rooms: roomStore.get().map((r) => ({ id: r.id, name: r.name, area: r.area })),
+    rooms: roundOrder(roomStore.get()).map((r) => ({ id: r.id, name: r.name, area: r.area, lastCheck: r.lastCheck ?? '' })),
+    defects: roomStore.get().flatMap((r) => openTasks(r).map((t) => ({ roomId: r.id, taskId: t.id, title: t.title, urgent: t.priority === 'dringend' }))),
     meters: meterStore.get().meters.map((m) => { const last = m.readings[m.readings.length - 1]; return { id: m.id, name: m.name, number: m.number, unit: m.unit, last: last ? last.value : null, lastDate: last ? last.date : '' }; }),
   };
 }
@@ -46,6 +47,14 @@ export async function applyPhoneItem(item: PhoneItem, savePhoto: typeof putPhoto
       if (!title) return fail('Mangel ohne Text nicht übernommen.');
       addRoomTask(room.id, title, item.urgent ? 'dringend' : 'normal');
       owner = `raum:${room.id}`; text = `Mangel in ${room.name}: ${title}${item.urgent ? ' (dringend)' : ''}`;
+    } else if (item.type === 'erledigt' || item.type === 'geprueft') {
+      const room = roomStore.get().find((r) => r.id === item.roomId);
+      if (!room) return fail('Meldung vom Rundgang nicht übernommen: Den Raum gibt es nicht mehr.');
+      if (item.type === 'geprueft') { checkRoom(room.id, at); return { id: item.id, at, text: `Rundgang: ${room.name} angesehen`, ok: true }; }
+      const task = room.tasks.find((t) => t.id === item.taskId);
+      if (!task) return fail(`Erledigt-Meldung für ${room.name} nicht übernommen: Den Mangel gibt es nicht mehr.`);
+      if (!task.done) toggleRoomTask(room.id, task.id);
+      return { id: item.id, at, text: `Erledigt in ${room.name}: ${task.title}`, ok: true };
     } else if (item.type === 'zaehler') {
       const meter = meterStore.get().meters.find((m) => m.id === item.meterId);
       if (!meter) return fail('Zählerstand nicht übernommen: Den Zähler gibt es nicht mehr.');

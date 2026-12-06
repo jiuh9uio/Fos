@@ -6,8 +6,9 @@
  *
  * Schutz (wie bei der FRITZ!Box-Fernbedienung): aus, bis man es am Rechner einschaltet; nur Anfragen aus privaten
  * Adressbereichen; geheimer Zugangscode im Link (zeitkonstant verglichen); Schreiben nur per POST mit eigenem Kopf;
- * keine CORS-Freigabe; Größen- und Mengenbegrenzung. Die Seite kann nur ANLEGEN – nichts lesen außer den Namen der
- * Räume und Zähler samt letztem Stand, nichts ändern, nichts löschen.
+ * keine CORS-Freigabe; Größen- und Mengenbegrenzung. Die Seite kann: Mängel und Zählerstände ANLEGEN, einen offenen Mangel
+ * als erledigt melden und einen Raum als „angesehen“ melden. Sie liest nur die Namen der Räume und Zähler, den letzten
+ * Zählerstand und die offenen Mängel. Löschen oder Stammdaten ändern kann sie nicht.
  * Die Verbindung ist unverschlüsselt (http) und deshalb nur für das eigene WLAN gedacht.
  */
 const http = require('node:http');
@@ -36,11 +37,12 @@ label{display:block;font-weight:600;margin:.8rem 0 .25rem}input,select,textarea{
 textarea{min-height:96px}.row{display:flex;gap:10px;align-items:center}.row input[type=checkbox]{width:28px;min-height:28px;flex:none}
 button{display:block;width:100%;min-height:58px;margin:12px 0 0;border-radius:14px;border:1px solid var(--line);background:var(--btn);color:var(--text);font:inherit;font-weight:700;cursor:pointer}
 button.pri{background:var(--pri);border-color:var(--pri);color:#fff}button:disabled{opacity:.55}.tabs{display:flex;gap:10px;margin-bottom:14px}.tabs button{margin:0}.tabs button.on{background:var(--pri);border-color:var(--pri);color:#fff}
+.room{border-top:1px solid var(--line);padding:12px 0}.room h3{margin:0;font-size:1.05rem}.room .sub{color:var(--muted);font-size:.9rem}.def{display:flex;gap:10px;align-items:center;margin-top:8px}.def span{flex:1}.def button,.room .acts button{margin:0;min-height:48px;width:auto;padding:0 14px}.room .acts{display:flex;gap:10px;margin-top:10px}.room .acts button{flex:1}.urg{color:var(--bad);font-weight:700}.done{opacity:.5}
 #msg{min-height:1.4em;margin:10px 0;font-weight:700}#msg.err{color:var(--bad)}#msg.ok{color:var(--ok)}img.prev{max-width:100%;border-radius:12px;margin-top:8px;display:none}.hide{display:none}
 </style></head><body><main>
 <h1>Erfassen für FacilityOS</h1>
 <div id="msg" role="status"></div>
-<div class="tabs"><button id="tM" class="on">Mangel melden</button><button id="tZ">Zähler ablesen</button></div>
+<div class="tabs"><button id="tM" class="on">Mangel</button><button id="tR">Rundgang</button><button id="tZ">Zähler</button></div>
 <div class="card" id="cM"><h2>Mangel melden</h2>
 <label for="mRoom">Wo?</label><select id="mRoom"></select>
 <label for="mText">Was ist los?</label><textarea id="mText" maxlength="300" placeholder="z. B. Wasserhahn tropft"></textarea>
@@ -54,12 +56,14 @@ button.pri{background:var(--pri);border-color:var(--pri);color:#fff}button:disab
 <label for="zNote">Notiz (freiwillig)</label><input id="zNote" maxlength="200">
 <label for="zPhoto">Foto vom Zähler (freiwillig)</label><input type="file" id="zPhoto" accept="image/*" capture="environment"><img class="prev" id="zPrev" alt="">
 <button class="pri" id="zSend">An den Rechner senden</button></div>
+<div class="card hide" id="cR"><h2>Rundgang</h2>
+<label for="rArea">Bereich</label><select id="rArea"></select><p class="muted" id="rSum"></p><div id="rList"></div></div>
 <p class="muted">Diese Seite kommt vom Rechner mit FacilityOS im Hausnetz. Sie funktioniert nur, solange das Programm dort läuft und dieses Handy im selben WLAN ist. Tipp: „Teilen → Zum Home-Bildschirm“.</p>
 </main><script>
 const base=location.pathname.replace(/\\/$/,'');const $=(id)=>document.getElementById(id);let ctx={rooms:[],meters:[]};
 function say(t,c){$('msg').className=c||'';$('msg').textContent=t}
-function tab(m){$('cM').classList.toggle('hide',!m);$('cZ').classList.toggle('hide',m);$('tM').classList.toggle('on',m);$('tZ').classList.toggle('on',!m);say('')}
-$('tM').onclick=()=>tab(true);$('tZ').onclick=()=>tab(false);
+function tab(k){['M','R','Z'].forEach(x=>{$('c'+x).classList.toggle('hide',x!==k);$('t'+x).classList.toggle('on',x===k)});say('');if(k==='R')round()}
+$('tM').onclick=()=>tab('M');$('tR').onclick=()=>tab('R');$('tZ').onclick=()=>tab('Z');
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const num=(v)=>v==null?'':String(v).replace('.',',');
 function fill(sel,items,label,empty){sel.innerHTML='';if(!items.length){const o=document.createElement('option');o.value='';o.textContent=empty;sel.append(o);return}
@@ -67,9 +71,19 @@ const groups={};items.forEach(i=>{(groups[i.area||'']=groups[i.area||'']||[]).pu
 Object.keys(groups).forEach(g=>{const host=g?document.createElement('optgroup'):sel;if(g){host.label=g;sel.append(host)}groups[g].forEach(i=>{const o=document.createElement('option');o.value=i.id;o.textContent=label(i);host.append(o)})})}
 function last(){const m=ctx.meters.find(x=>x.id===$('zMeter').value);$('zLast').textContent=m?(m.last!=null?'Letzter Stand: '+num(m.last)+' '+m.unit+(m.lastDate?' am '+m.lastDate.split('-').reverse().join('.'):''):'Noch kein Stand eingetragen. Einheit: '+m.unit):''}
 async function load(){try{const r=await fetch(base+'/ctx',{cache:'no-store'});ctx=await r.json();if(!ctx.ready){say('Der Rechner ist noch nicht bereit – FacilityOS dort öffnen.','err')}
-fill($('mRoom'),ctx.rooms||[],i=>i.name,'Am Rechner sind noch keine Räume angelegt');fill($('zMeter'),ctx.meters||[],i=>i.name+(i.number?' ('+i.number+')':''),'Am Rechner sind noch keine Zähler angelegt');last()}
+const keep=$('mRoom').value;fill($('mRoom'),ctx.rooms||[],i=>i.name,'Am Rechner sind noch keine Räume angelegt');if(keep&&(ctx.rooms||[]).some(r=>r.id===keep))$('mRoom').value=keep;areas();if(!$('cR').classList.contains('hide'))round();fill($('zMeter'),ctx.meters||[],i=>i.name+(i.number?' ('+i.number+')':''),'Am Rechner sind noch keine Zähler angelegt');last()}
 catch(e){say('Rechner nicht erreichbar. Läuft FacilityOS dort, und ist dieses Handy im selben WLAN?','err')}}
 $('zMeter').onchange=last;$('zDate').value=today();
+const dm=(iso)=>{if(!iso)return'noch nie angesehen';const d=new Date(iso);return'angesehen am '+d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})+(d.toDateString()===new Date().toDateString()?' (heute)':'')};
+function areas(){const sel=$('rArea'),cur=sel.value;const list=[...new Set((ctx.rooms||[]).map(r=>r.area||''))];sel.innerHTML='';const all=document.createElement('option');all.value='*';all.textContent='Alle Bereiche';sel.append(all);list.forEach(a=>{const o=document.createElement('option');o.value=a;o.textContent=a||'ohne Bereich';sel.append(o)});if(cur&&[...sel.options].some(o=>o.value===cur))sel.value=cur}
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function round(){const host=$('rList');host.innerHTML='';const a=$('rArea').value||'*';const rooms=(ctx.rooms||[]).filter(r=>a==='*'||(r.area||'')===a);const defs=ctx.defects||[];
+const todayN=rooms.filter(r=>r.lastCheck&&new Date(r.lastCheck).toDateString()===new Date().toDateString()).length;$('rSum').textContent=rooms.length?todayN+' von '+rooms.length+' heute angesehen':'Am Rechner sind noch keine Räume angelegt.';
+rooms.forEach(r=>{const box=el('div','room');box.append(el('h3','',r.name));box.append(el('div','sub',dm(r.lastCheck)));
+defs.filter(d=>d.roomId===r.id).forEach(d=>{const row=el('div','def');const t=el('span',d.urgent?'urg':'',(d.urgent?'Dringend: ':'')+d.title);const b=el('button','','Erledigt');b.onclick=()=>send('erledigt',{roomId:r.id,taskId:d.taskId},b,()=>{row.classList.add('done');b.remove();d.gone=true;setTimeout(load,1500)});row.append(t,b);box.append(row)});
+const acts=el('div','acts');const ok=el('button','pri','Angesehen ✓');ok.onclick=()=>send('geprueft',{roomId:r.id},ok,()=>{r.lastCheck=new Date().toISOString();round();setTimeout(load,1500)});
+const neu=el('button','','Mangel melden');neu.onclick=()=>{$('mRoom').value=r.id;tab('M');$('mText').focus()};acts.append(ok,neu);box.append(acts);host.append(box)})}
+$('rArea').onchange=round;
 function shrink(file){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const k=Math.min(1,1600/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(img.src);res(c.toDataURL('image/jpeg',0.8))};img.onerror=()=>rej(new Error('Bild nicht lesbar'));img.src=URL.createObjectURL(file)})}
 const pics={m:'',z:''};
 async function pick(k,inp,prev){pics[k]='';prev.style.display='none';const f=inp.files&&inp.files[0];if(!f)return;try{pics[k]=await shrink(f);prev.src=pics[k];prev.style.display='block'}catch(e){say('Das Foto ließ sich nicht verarbeiten.','err')}}
@@ -88,12 +102,13 @@ load();
 /** Eingang auf der Festplatte: eine JSON-Datei je Meldung (Foto als eigene Datei), damit nichts verloren geht, wenn die App gerade nicht zuhört */
 function createInbox(dir) {
   const ensure = () => fs.mkdirSync(dir, { recursive: true });
+  let seq = 0; // hält die Reihenfolge auch bei zwei Meldungen in derselben Millisekunde
   const files = () => { try { return fs.readdirSync(dir).filter((f) => /^[0-9]{13}-[0-9a-f]{8}\.json$/.test(f)).sort(); } catch { return []; } };
   return {
     count: () => files().length,
     add(item, photo) {
       ensure();
-      const id = `${String(item.at).padStart(13, '0')}-${randomBytes(4).toString('hex')}`;
+      const id = `${String(item.at).padStart(13, '0')}-${(seq++ & 0xffff).toString(16).padStart(4, '0')}${randomBytes(2).toString('hex')}`;
       if (photo) fs.writeFileSync(path.join(dir, `${id}.jpg`), photo);
       const tmp = path.join(dir, `${id}.teil`);
       fs.writeFileSync(tmp, JSON.stringify({ ...item, id, hasPhoto: !!photo }));
@@ -139,7 +154,7 @@ function readBody(req) {
 }
 
 /**
- * getContext(): { ready, rooms: [{id,name,area}], meters: [{id,name,number,unit,last,lastDate}] } – von der App geliefert.
+ * getContext(): { ready, rooms: [{id,name,area,lastCheck}], defects: [{roomId,taskId,title,urgent}], meters: [{id,name,number,unit,last,lastDate}] } – von der App geliefert.
  * inbox: createInbox(...). onItem(): Hinweis an die App, dass etwas im Eingang liegt.
  * body (nur Tests): Funktion, die den Anfragetext liefert.
  */
@@ -149,12 +164,12 @@ function createPhone({ token, getContext, inbox, onItem = () => {}, now = () => 
     res.writeHead(status, { ...HEADERS, 'Content-Type': type, ...(type.startsWith('text/html') ? { 'Content-Security-Policy': CSP } : {}) });
     res.end(typeof data === 'string' ? data : JSON.stringify(data));
   };
-  const ctx = () => { const c = getContext() || {}; return { ready: !!c.ready, rooms: Array.isArray(c.rooms) ? c.rooms : [], meters: Array.isArray(c.meters) ? c.meters : [] }; };
+  const ctx = () => { const c = getContext() || {}; return { ready: !!c.ready, rooms: Array.isArray(c.rooms) ? c.rooms : [], meters: Array.isArray(c.meters) ? c.meters : [], defects: Array.isArray(c.defects) ? c.defects : [] }; };
   async function handler(req, res) {
     try {
       if (!PRIVATE(req.socket && req.socket.remoteAddress)) return send(res, 403, { error: 'Nur aus dem Hausnetz.' });
       const url = new URL(req.url || '/', 'http://x');
-      const m = /^\/h\/([0-9a-f]+)(?:\/(ctx|mangel|zaehler))?\/?$/.exec(url.pathname);
+      const m = /^\/h\/([0-9a-f]+)(?:\/(ctx|mangel|zaehler|erledigt|geprueft))?\/?$/.exec(url.pathname);
       if (!m || !sameToken(m[1], token)) return send(res, 404, { error: 'Nicht gefunden.' });
       const what = m[2] || '';
       if (!what) return req.method === 'GET' ? send(res, 200, page(), 'text/html; charset=utf-8') : send(res, 405, { error: 'Nicht erlaubt.' });
@@ -177,6 +192,14 @@ function createPhone({ token, getContext, inbox, onItem = () => {}, now = () => 
         if (!ID.test(String(o.roomId)) || !c.rooms.some((r) => r.id === o.roomId)) return send(res, 200, { error: 'Diesen Raum gibt es am Rechner nicht (mehr). Seite neu laden.' });
         if (!title) return send(res, 200, { error: 'Bitte kurz beschreiben, was los ist.' });
         item = { type: 'mangel', at: t, roomId: o.roomId, title, urgent: o.urgent === true };
+      } else if (what === 'erledigt') {
+        if (!ID.test(String(o.roomId)) || !ID.test(String(o.taskId)) || !c.defects.some((d) => d.roomId === o.roomId && d.taskId === o.taskId)) return send(res, 200, { error: 'Diesen Mangel gibt es am Rechner nicht (mehr) oder er ist schon erledigt.' });
+        item = { type: 'erledigt', at: t, roomId: o.roomId, taskId: o.taskId };
+        photo = null;
+      } else if (what === 'geprueft') {
+        if (!ID.test(String(o.roomId)) || !c.rooms.some((r) => r.id === o.roomId)) return send(res, 200, { error: 'Diesen Raum gibt es am Rechner nicht (mehr). Seite neu laden.' });
+        item = { type: 'geprueft', at: t, roomId: o.roomId };
+        photo = null;
       } else {
         const meter = ID.test(String(o.meterId)) ? c.meters.find((x) => x.id === o.meterId) : undefined;
         if (!meter) return send(res, 200, { error: 'Diesen Zähler gibt es am Rechner nicht (mehr). Seite neu laden.' });

@@ -670,7 +670,7 @@ netHandle('backup-photo-read', (id) => folderBackup().photoRead(String(id || '')
 
 // Erfassen mit dem Handy im Hausnetz (Mangel melden, Zähler ablesen) – siehe phone-core.cjs. Aus, bis man es einschaltet.
 const phoneCore = require('./phone-core.cjs');
-let phoneSrv = null, phoneErr = '', phoneCtx = { ready: false, rooms: [], meters: [] }, phoneCfgSvc = null, phoneInboxSvc = null;
+let phoneSrv = null, phoneErr = '', phoneCtx = { ready: false, rooms: [], meters: [], defects: [] }, phoneCfgSvc = null, phoneInboxSvc = null;
 const phoneCfg = () => (phoneCfgSvc ??= phoneCore.createPhoneConfig(path.join(app.getPath('userData'), 'handy.json')));
 const phoneInbox = () => (phoneInboxSvc ??= phoneCore.createInbox(path.join(app.getPath('userData'), 'handy-eingang')));
 const phoneNotify = () => { for (const w of BrowserWindow.getAllWindows()) { try { w.webContents.send('phone-inbox'); } catch { /* Fenster zu */ } } };
@@ -693,7 +693,8 @@ netHandle('phone-context', (c) => {
   const str = (v, n) => String(v ?? '').slice(0, n);
   phoneCtx = {
     ready: true,
-    rooms: (Array.isArray(o.rooms) ? o.rooms : []).slice(0, 2000).map((r) => ({ id: str(r.id, 60), name: str(r.name, 80), area: str(r.area, 60) })),
+    rooms: (Array.isArray(o.rooms) ? o.rooms : []).slice(0, 2000).map((r) => ({ id: str(r.id, 60), name: str(r.name, 80), area: str(r.area, 60), lastCheck: str(r.lastCheck, 30) })),
+    defects: (Array.isArray(o.defects) ? o.defects : []).slice(0, 3000).map((d) => ({ roomId: str(d.roomId, 60), taskId: str(d.taskId, 60), title: str(d.title, 300), urgent: d.urgent === true })),
     meters: (Array.isArray(o.meters) ? o.meters : []).slice(0, 500).map((m) => ({ id: str(m.id, 60), name: str(m.name, 80), number: str(m.number, 40), unit: str(m.unit, 12), last: typeof m.last === 'number' && Number.isFinite(m.last) ? m.last : null, lastDate: str(m.lastDate, 10) })),
   };
   return true;

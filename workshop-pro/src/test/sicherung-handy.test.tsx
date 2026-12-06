@@ -9,7 +9,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { folderHealth, type FolderState } from '../store/folderBackup';
 import { addMeter, addReading, meterStore } from '../store/meters';
 import { applyPhoneItem, drainPhoneInbox, phoneContext, phoneLogStore, type PhoneApi, type PhoneItem } from '../store/phone';
-import { addRoom, roomStore } from '../store/rooms';
+import { addRoom, addRoomTask, roomStore } from '../store/rooms';
 import { BackupReminder, FolderBackupCard, PhoneCaptureCard } from '../ui/DesktopCards';
 
 const req = createRequire(import.meta.url);
@@ -26,7 +26,7 @@ async function call(h: Handler, o: { url: string; method?: string; ip?: string; 
   await h({ url: o.url, method: o.method ?? 'GET', headers: o.headers ?? {}, socket: { remoteAddress: o.ip ?? '192.168.178.30' } }, { writeHead: (s: number, hd: Record<string, string>) => { status = s; head = hd; }, end: (b: string) => { body = b; } });
   return { status, head, body, json: () => JSON.parse(body) };
 }
-const CTX = { ready: true, rooms: [{ id: 'r1', name: 'Zimmer 101', area: '1. OG' }], meters: [{ id: 'm1', name: 'Wasser Keller', number: '', unit: 'm³', last: 100, lastDate: '2026-12-01' }] };
+const CTX = { ready: true, rooms: [{ id: 'r1', name: 'Zimmer 101', area: '1. OG', lastCheck: '' }], defects: [{ roomId: 'r1', taskId: 't1', title: 'Lampe defekt', urgent: false }], meters: [{ id: 'm1', name: 'Wasser Keller', number: '', unit: 'm³', last: 100, lastDate: '2026-12-01' }] };
 function setup(over: Record<string, unknown> = {}) {
   const inbox = phone.createInbox(tmp('fos-eingang-'));
   const onItem = vi.fn();
@@ -95,6 +95,16 @@ describe('Handy-Erfassung: Seite des Rechners', () => {
     expect((await post('zaehler', { meterId: 'm1', value: 120.5, date: '2026-12-06', note: 'Keller' })).json()).toEqual({ ok: true });
     expect(inbox.list()[0]).toMatchObject({ type: 'zaehler', meterId: 'm1', value: 120.5, date: '2026-12-06', note: 'Keller', photo: '' });
   });
+  it('Rundgang: „angesehen“ und „erledigt“ nur für bekannte Räume und offene Mängel', async () => {
+    const { post, inbox } = setup();
+    expect((await post('geprueft', { roomId: 'rX' })).json().error).toContain('Raum');
+    expect((await post('erledigt', { roomId: 'r1', taskId: 'tX' })).json().error).toContain('Mangel');
+    expect(inbox.count()).toBe(0);
+    expect((await post('geprueft', { roomId: 'r1' })).json()).toEqual({ ok: true });
+    expect((await post('erledigt', { roomId: 'r1', taskId: 't1', photo: 'unsinn' })).json().error).toContain('Format');
+    expect((await post('erledigt', { roomId: 'r1', taskId: 't1' })).json()).toEqual({ ok: true });
+    expect(inbox.list().map((i) => i.type)).toEqual(['geprueft', 'erledigt']);
+  });
   it('Mengenbegrenzung: höchstens 30 Meldungen je Minute', async () => {
     const { post } = setup();
     for (let i = 0; i < 30; i++) expect((await post('mangel', { roomId: 'r1', title: `M${i}` })).status).toBe(200);
@@ -134,6 +144,19 @@ describe('Handy-Erfassung: Übernahme in die App', () => {
     expect((await applyPhoneItem({ id: 'z3', type: 'zaehler', at: Date.now(), meterId: 'weg', value: 5, date: '2026-12-06' }, save as never)).ok).toBe(false);
     expect(meterStore.get().meters[0].readings.length).toBe(2);
   });
+  it('Rundgang: angesehen setzt das Datum, erledigt hakt den Mangel ab – ein zweites Mal ändert nichts zurück', async () => {
+    const room = addRoom('Zimmer 5', 'EG');
+    addRoomTask(room.id, 'Fenster klemmt');
+    const task = roomStore.get()[0].tasks[0];
+    const done: PhoneItem = { id: 'e1', type: 'erledigt', at: Date.parse('2026-12-06T09:00:00Z'), roomId: room.id, taskId: task.id };
+    expect((await applyPhoneItem(done, save as never)).text).toBe('Erledigt in Zimmer 5: Fenster klemmt');
+    expect((await applyPhoneItem({ ...done, id: 'e2' }, save as never)).ok).toBe(true);
+    expect(roomStore.get()[0].tasks[0].done).toBe(true);
+    expect((await applyPhoneItem({ id: 'g1', type: 'geprueft', at: Date.parse('2026-12-06T09:05:00Z'), roomId: room.id }, save as never)).ok).toBe(true);
+    expect(roomStore.get()[0].lastCheck).toBe('2026-12-06T09:05:00.000Z');
+    expect(roomStore.get()[0].status).toBe('ok');
+    expect((await applyPhoneItem({ id: 'e3', type: 'erledigt', at: Date.now(), roomId: room.id, taskId: 'weg' }, save as never)).ok).toBe(false);
+  });
   it('Eingang wird genau einmal übernommen und danach gelöscht – auch wenn dieselbe Meldung noch einmal auftaucht', async () => {
     const room = addRoom('Flur', 'EG');
     const item: PhoneItem = { id: '0000000000001-aaaaaaaa', type: 'mangel', at: Date.now(), roomId: room.id, title: 'Teppich lose' };
@@ -147,11 +170,13 @@ describe('Handy-Erfassung: Übernahme in die App', () => {
     expect(done).toHaveBeenCalledTimes(2);
     expect(phoneLogStore.get().length).toBe(1);
   });
-  it('an das Handy gehen nur Namen, Bereich, Einheit und letzter Stand', () => {
+  it('an das Handy gehen nur Namen, Bereich, zuletzt angesehen, offene Mängel, Einheit und letzter Stand', () => {
     const room = addRoom('Zimmer 7', '2. OG');
+    addRoomTask(room.id, 'Heizung kalt', 'dringend');
+    const task = roomStore.get()[0].tasks[0];
     const m = addMeter({ name: 'Strom', kind: 'strom' as never, unit: 'kWh', number: 'Z-1', note: 'geheim', price: 0.3 });
     addReading(m.id, { date: '2026-12-01', value: 5 });
-    expect(phoneContext()).toEqual({ rooms: [{ id: room.id, name: 'Zimmer 7', area: '2. OG' }], meters: [{ id: m.id, name: 'Strom', number: 'Z-1', unit: 'kWh', last: 5, lastDate: '2026-12-01' }] });
+    expect(phoneContext()).toEqual({ rooms: [{ id: room.id, name: 'Zimmer 7', area: '2. OG', lastCheck: '' }], defects: [{ roomId: room.id, taskId: task.id, title: 'Heizung kalt', urgent: true }], meters: [{ id: m.id, name: 'Strom', number: 'Z-1', unit: 'kWh', last: 5, lastDate: '2026-12-01' }] });
   });
 });
 
@@ -226,8 +251,8 @@ describe('Karten in den Einstellungen', () => {
   it('altes Windows-Programm ohne die neuen Funktionen: Hinweis auf die neue EXE', () => {
     desk({ print: {} });
     const { container } = render(<MemoryRouter><FolderBackupCard /><PhoneCaptureCard /></MemoryRouter>);
-    expect(container.querySelector('[data-folder-none]')!.textContent).toContain('EXE ab Version 0.186.0');
-    expect(container.querySelector('[data-phone-none]')!.textContent).toContain('EXE ab Version 0.186.0');
+    expect(container.querySelector('[data-folder-none]')!.textContent).toContain('EXE ab Version 0.187.0');
+    expect(container.querySelector('[data-phone-none]')!.textContent).toContain('EXE ab Version 0.187.0');
   });
   it('Sicherung: zeigt Ordner und letzte Sicherung, „Jetzt sichern“ schreibt Fotos-Verzeichnis und Datei', async () => {
     const state: FolderState = { dir: 'E:\\Sicherung', reachable: true, last: { at: '2026-12-01T08:00:00Z', file: 'alt.json', bytes: 2048, photos: 0 }, error: '', files: 1 };

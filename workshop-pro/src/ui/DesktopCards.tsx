@@ -9,7 +9,7 @@ import { QrCode } from './QrCode';
 const when = (iso: string) => new Date(iso).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
 const mb = (n: number) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(n / 1024))} kB`);
 const oldShell = () => typeof window !== 'undefined' && !!(window as unknown as { workshopDesktop?: unknown }).workshopDesktop;
-const NEED_EXE = 'Dafür wird das aktuelle Windows-Programm gebraucht (FacilityOS-EXE ab Version 0.186.0). Das Update-Paket allein reicht hier nicht – bitte die neue EXE laden.';
+const NEED_EXE = 'Dafür wird das aktuelle Windows-Programm gebraucht (FacilityOS-EXE ab Version 0.187.0). Das Update-Paket allein reicht hier nicht – bitte die neue EXE laden.';
 const errText = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback);
 
 /** Sicherung in einen Ordner außerhalb des Programms – mit Fotos. */
@@ -69,7 +69,7 @@ export function PhoneCaptureCard() {
   return (
     <Card title="Mit dem Handy erfassen">
       <div data-phone-capture>
-        <p className="small muted">Unterwegs einen Mangel melden oder einen Zähler ablesen: Das Handy öffnet eine kleine Seite dieses Rechners, und die Meldung landet direkt in „Räume &amp; Mängel“ bzw. „Zählerstände“ – auf Wunsch mit Foto. Es funktioniert nur im eigenen WLAN und nur, solange FacilityOS auf diesem Rechner läuft.</p>
+        <p className="small muted">Unterwegs einen Mangel melden, den Rundgang abhaken, Mängel als erledigt melden oder einen Zähler ablesen: Das Handy öffnet eine kleine Seite dieses Rechners, und alles landet direkt in „Räume &amp; Mängel“ bzw. „Zählerstände“ – auf Wunsch mit Foto. Es funktioniert nur im eigenen WLAN und nur, solange FacilityOS auf diesem Rechner läuft.</p>
         <label className="check"><input type="checkbox" data-phone-enabled checked={!!v?.enabled} onChange={(e) => save({ enabled: e.target.checked })} /> Handy-Erfassung einschalten</label>
         {err && <Notice kind="error">{err}</Notice>}
         {v?.error && <Notice kind="error">{v.error}</Notice>}
@@ -93,7 +93,7 @@ export function PhoneCaptureCard() {
         </div>}
         <h4 className="pre-h"><Smartphone size={15} aria-hidden /> Zuletzt vom Handy gekommen</h4>
         {log.length === 0 ? <p className="small muted">Noch nichts.</p> : <ul className="plain-list small" data-phone-log>{log.slice(-8).reverse().map((e) => <li key={e.id}><span><strong>{e.at ? when(e.at) : ''}</strong>{e.ok ? '' : ' · nicht übernommen'}<br /><span className={e.ok ? 'muted' : 'err-text'}>{e.text}</span></span></li>)}</ul>}
-        <p className="small muted">Sicherheit: Wer den Link kennt und im selben WLAN ist, kann Mängel und Zählerstände anlegen und sieht die Namen der Räume und Zähler samt letztem Stand – mehr nicht. Ändern oder löschen kann die Seite nichts. Die Verbindung ist nicht verschlüsselt; nicht in fremden oder offenen WLANs benutzen.</p>
+        <p className="small muted">Sicherheit: Wer den Link kennt und im selben WLAN ist, kann Mängel und Zählerstände anlegen, offene Mängel als erledigt melden und Räume als angesehen abhaken. Er sieht die Namen der Räume und Zähler, den letzten Zählerstand und die offenen Mängel – mehr nicht. Löschen kann die Seite nichts. Die Verbindung ist nicht verschlüsselt; nicht in fremden oder offenen WLANs benutzen.</p>
       </div>
     </Card>
   );
