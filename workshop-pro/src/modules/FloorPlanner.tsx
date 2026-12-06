@@ -232,11 +232,19 @@ export function FloorPlanner({ initialPattern }: { initialPattern?: string | nul
     });
   }, [r, geoRaw.value, geo.value, s.covering, s.tileShop, s.floorShop, s.length, s.width, s.joint, s.supportReserve, need, supports, singular]);
 
+  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const goStep = (n: 1 | 2 | 3) => { setStep(n); window.scrollTo?.(0, 0); };
   const span = Math.max(50, Math.round(s.length / 5) * 5);
   const slopeRun = geoRaw.value ? Math.max(geoRaw.value.bbox.x1 - geoRaw.value.bbox.x0, geoRaw.value.bbox.y1 - geoRaw.value.bbox.y0) : 0;
 
   return (
     <>
+      <ol className="wiz-bar no-print" data-floor-steps>
+        {([[1, 'Raum'], [2, 'Muster'], [3, 'Material']] as const).map(([n, label]) => (
+          <li key={n}><button type="button" className={step === n ? 'on' : n < step ? 'done' : ''} aria-current={step === n ? 'step' : undefined} data-floor-step={n} onClick={() => goStep(n)}><span>{n}</span>{label}</button></li>
+        ))}
+      </ol>
+      <div className={step === 1 ? "area-on" : "area-off"} data-floor-pane="1">
       <Card className="step-card">
         <StepHead n="01" title="Grundriss anlegen" text="Räume mit ihren Maßen eintragen, Nischen und Aussparungen abziehen. Flächen und – bei schrägen Wänden – einzelne Ecken lassen sich in der Zeichnung mit dem Finger verschieben." />
         <div className="variants no-print">
@@ -265,6 +273,9 @@ export function FloorPlanner({ initialPattern }: { initialPattern?: string | nul
         </div>
       </Card>
 
+        <div className="wiz-nav no-print"><span /><button type="button" className="btn primary big" data-floor-next onClick={() => goStep(2)}>Weiter: Muster wählen</button></div>
+      </div>
+      <div className={step === 2 ? "area-on" : "area-off"} data-floor-pane="2">
       <Card className="step-card">
         <StepHead n="02" title="Verlegung ausprobieren" text="Belag und Format wählen, Muster und Richtung vergleichen und das Raster verschieben, bis die Randzuschnitte passen." />
         <div className="variants no-print" role="radiogroup" aria-label="Belag">
@@ -324,11 +335,14 @@ export function FloorPlanner({ initialPattern }: { initialPattern?: string | nul
         )}
       </Card>
 
+        <div className="wiz-nav no-print"><button type="button" className="btn big" onClick={() => goStep(1)}>Zurück</button><button type="button" className="btn primary big" data-floor-next onClick={() => goStep(3)}>Weiter: Material</button></div>
+      </div>
+      <div className={step === 3 ? "area-on" : "area-off"} data-floor-pane="3">
       {r && (
         <ShopCard title={title} source={s.covering === 'platten' ? 'Terrasse' : s.covering === 'fliesen' ? 'Fliesen' : 'Boden'} items={shop.value ?? null} error={shop.error}>
           <StepHead n="03" title="Materialbedarf mitnehmen" text="Stückzahlen prüfen, Zubehör ergänzen und die Liste kopieren, teilen oder auf den Einkaufszettel legen." />
           {s.covering === 'fliesen' && (
-            <div className="form-grid no-print">
+            <details className="advanced no-print"><summary>Feinheiten einstellen (Paketgröße, Verbrauch, Sockel)</summary><div className="form-grid">
               <NumField label="Stück je Paket" value={s.tileShop.perPack} onChange={(v) => patch({ tileShop: { ...s.tileShop, perPack: v } })} help="0 = Einzelstücke" />
               <NumField label="Kleberverbrauch" unit="kg/m²" value={s.tileShop.adhesivePerM2} onChange={(v) => patch({ tileShop: { ...s.tileShop, adhesivePerM2: v } })} help="laut Datenblatt" />
               <NumField label="Zuschlag Kleber" unit="%" value={s.tileShop.adhesiveWastePercent} onChange={(v) => patch({ tileShop: { ...s.tileShop, adhesiveWastePercent: v } })} help="0 = Verbrauch laut Datenblatt" />
@@ -337,21 +351,24 @@ export function FloorPlanner({ initialPattern }: { initialPattern?: string | nul
               <NumField label="Zuschlag Fugenmörtel" unit="%" value={s.tileShop.groutWastePercent} onChange={(v) => patch({ tileShop: { ...s.tileShop, groutWastePercent: v } })} help="0 = Verbrauch laut Datenblatt" />
               <NumField label="Türbreiten zusammen" length value={s.tileShop.doorWidth} onChange={(v) => patch({ tileShop: { ...s.tileShop, doorWidth: v } })} />
               <NumField label="Länge Sockelfliese" length value={s.tileShop.skirtingTileLength} onChange={(v) => patch({ tileShop: { ...s.tileShop, skirtingTileLength: v } })} help="0 = kein Sockel" />
-            </div>
+            </div></details>
           )}
           {s.covering === 'fliesen' && <TileQuickCalcLink />}
           {(s.covering === 'parkett' || s.covering === 'dielen') && (
-            <div className="form-grid no-print">
+            <details className="advanced no-print"><summary>Feinheiten einstellen (Paketgröße, Verbrauch, Sockel)</summary><div className="form-grid">
               <NumField label="Stück je Paket" value={s.floorShop.perPack} onChange={(v) => patch({ floorShop: { ...s.floorShop, perPack: v } })} help="0 = Einzelstücke" />
               <NumField label="Türbreiten zusammen" length value={s.floorShop.doorWidth} onChange={(v) => patch({ floorShop: { ...s.floorShop, doorWidth: v } })} help="dort keine Sockelleiste" />
               <NumField label="Länge Sockelleiste" length value={s.floorShop.skirtingLength} onChange={(v) => patch({ floorShop: { ...s.floorShop, skirtingLength: v } })} />
               <label className="check"><input type="checkbox" checked={s.floorShop.underlay} onChange={(e) => patch({ floorShop: { ...s.floorShop, underlay: e.target.checked } })} /> schwimmend verlegt (Dämmunterlage)</label>
-            </div>
+            </div></details>
           )}
           <p className="muted small no-print">Sockel und Randfugen rechnen mit dem Umfang der Bodenfläche einschließlich der Ränder von Aussparungen und Durchgängen – bei Bedarf über „Türbreiten zusammen“ korrigieren.</p>
         </ShopCard>
       )}
+      {!r && <Notice kind="warn">Noch kein Ergebnis – bitte zuerst Raum und Muster eintragen.</Notice>}
       {r && <SaveBar moduleId={PLANNER_MODULE} defaultTitle={title} input={s} />}
+        <div className="wiz-nav no-print"><button type="button" className="btn big" onClick={() => goStep(2)}>Zurück</button></div>
+      </div>
     </>
   );
 }

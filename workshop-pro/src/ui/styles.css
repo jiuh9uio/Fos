@@ -2484,3 +2484,11 @@ button.led-choice:hover { border-color: var(--accent); }
 .tabs-back { flex: none; white-space: nowrap; }
 @media (max-width: 700px) { .tabs-row { flex-direction: column; } }
 @media screen { .area-off { display: none !important; } }
+/* Schritt-für-Schritt-Leiste (Grundriss-Planer) */
+.wiz-bar { display: flex; gap: 0.5rem; list-style: none; padding: 0; margin: 0 0 1rem; }
+.wiz-bar li { flex: 1; }
+.wiz-bar button { width: 100%; display: flex; align-items: center; gap: 0.6rem; font: inherit; font-weight: 600; padding: 0.7rem 0.9rem; min-height: 52px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); cursor: pointer; }
+.wiz-bar button span { display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 50%; background: var(--surface-2); flex: none; }
+.wiz-bar button.on { color: var(--text); border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent); }
+.wiz-bar button.on span, .wiz-bar button.done span { background: var(--accent); color: #fff; }
+.wiz-nav { display: flex; justify-content: space-between; gap: 0.75rem; margin: 1rem 0 1.5rem; }

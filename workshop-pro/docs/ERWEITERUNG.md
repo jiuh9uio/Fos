@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.192.0 (Räume & Mängel als Kachel-Übersicht, einfachere Namen in Elektro). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.193.0 (Grundriss-Planer Schritt für Schritt). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1496,3 +1496,12 @@ Geprüft: Typprüfung, 1497 automatische Tests, im Browser alle 17 Seiten (Kache
 - Geprüft und bewusst nicht geteilt: Rundgang, Trockenbau, Unterkonstruktion, Bohren, Messen, Profil biegen, Fehlersuche. Diese Seiten führen bereits in nummerierten Schritten von oben nach unten; ein Aufteilen in Kacheln würde den Ablauf zerreißen.
 
 Geprüft: Typprüfung, 1497 automatische Tests, Räume-Seite im Browser (leer, mit einem Raum, Wechsel der Bereiche). Nicht geprüft: die fertige EXE unter Windows.
+
+## 0.193.0 – Grundriss-Planer (Boden/Verlegemuster) Schritt für Schritt
+
+- Der Grundriss-Planer unter „Boden & Terrasse" zeigt statt einer langen Seite immer nur einen von drei Schritten: **1 Raum**, **2 Muster**, **3 Material**. Oben eine Schrittleiste zum Springen, unten „Zurück" und „Weiter: …".
+- In Schritt 3 liegen die selten gebrauchten Felder (Paketgröße, Kleber- und Fugenverbrauch, Sockel) eingeklappt unter „Feinheiten einstellen".
+- Sichtbare Eingabefelder je Schritt: 10 / 8 / 6 statt vorher 32 auf einmal. Rechenlogik unverändert; alle Schritte bleiben eingehängt, beim Drucken erscheint weiterhin alles.
+- Noch nicht umgestellt: die Einzelraum-Rechner (Parkett, Fliesen), Holzterrasse und Wand – dort steht weiterhin alles untereinander.
+
+Geprüft: Typprüfung, 1497 automatische Tests (kein eigener neuer Test für die Schrittleiste), Durchklicken der drei Schritte im Browser. Nicht geprüft: die fertige EXE unter Windows.
