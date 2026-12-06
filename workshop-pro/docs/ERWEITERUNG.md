@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.194.0 (Muster-Vergleich im Grundriss-Planer). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.195.0 (Plan-Foto als Zeichenvorlage, Schritt 1 aufgeräumt). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1518,3 +1518,13 @@ Anlass: Der Planer soll besser sein als vergleichbare Online-Bodenplaner (Vergle
 Was der Vergleichsmaßstab laut Suchergebnis kann und FacilityOS nicht: Grundriss aus Foto oder DXF übernehmen. Was FacilityOS darüber hinaus hat: Einkaufsliste mit Kleber/Fugenmörtel/Sockel, Übergabe ans Projekt, Laser-Aufmaß, 3D-Ansicht, Betrieb ohne Internet und ohne Konto.
 
 Geprüft: Typprüfung, 1499 automatische Tests, Vergleich im Browser angeklickt. Nicht geprüft: die fertige EXE unter Windows.
+
+## 0.195.0 – Plan-Foto als Zeichenvorlage, Schritt „Raum" aufgeräumt
+
+- **Foto vom Plan hinterlegen** (Grundriss-Planer, Schritt 1): ein Foto oder Bild eines Grundrisses liegt halb durchsichtig unter der Zeichnung. Drei geführte Schritte: (1) Größe festlegen – zwei Punkte mit bekanntem Abstand antippen und die echte Länge eintragen, (2) Foto verschieben und Deckkraft einstellen, (3) Räume darüberlegen.
+- Rechnung in `src/calc/underlay.ts` (`calibrate`: skaliert um den ersten Punkt, weist deckungsgleiche Punkte, fehlende Länge und unglaubwürdige Größen zurück), Tests in `src/calc/underlay.test.ts`.
+- Das Bild liegt im vorhandenen Foto-Speicher (Besitzer `boden-plan-foto`) und geht damit in die Ordner-Sicherung ein; Lage und Größe stehen im Planer-Stand (`under`). Ein Foto je Planer; ein neues ersetzt das alte.
+- Das Foto ist nur eine Zeichenhilfe: Räume werden **nicht** automatisch erkannt, und DXF-Dateien werden nicht gelesen.
+- **Aufgeräumt**: „Position X/Y" je Raum eingeklappt unter „Lage genau eintragen", der lange Hinweistext eingeklappt unter „Tipps", kürzerer Einleitungssatz.
+
+Geprüft: Typprüfung, 1505 automatische Tests; im Browser mit einem gezeichneten Testplan (6-m-Wand angetippt → Bild danach 8000 mm breit, Wand 6000 mm; verschieben; nach Neuladen noch da; entfernen). Nicht geprüft: echtes Handyfoto mit Verzerrung, Bedienung mit dem Finger, die fertige EXE unter Windows.

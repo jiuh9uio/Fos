@@ -2500,3 +2500,10 @@ button.led-choice:hover { border-color: var(--accent); }
 .cmp-tile.on { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent); }
 .cmp-pic { display: block; width: 100%; aspect-ratio: 4 / 3; border-radius: 10px; overflow: hidden; background: var(--surface-2); pointer-events: none; }
 .cmp-pic svg { width: 100%; height: 100%; }
+/* Plan-Foto als Zeichenvorlage */
+.photo-guide { margin: 0.5rem 0 1rem; }
+.photo-steps { list-style: none; counter-reset: ph; padding: 0; margin: 0.4rem 0 0.8rem; display: grid; gap: 0.5rem; }
+.photo-steps li { counter-increment: ph; display: grid; gap: 0.3rem; padding: 0.7rem 0.9rem 0.7rem 3rem; position: relative; border: 1px solid var(--border); border-radius: 12px; }
+.photo-steps li::before { content: counter(ph); position: absolute; left: 0.8rem; top: 0.7rem; width: 1.6rem; height: 1.6rem; display: grid; place-items: center; border-radius: 50%; background: var(--surface-2); font-weight: 700; }
+.photo-steps li.on { border-color: var(--accent); } .photo-steps li.on::before { background: var(--accent); color: #fff; }
+.plan-mark { fill: var(--danger); stroke: #fff; } .plan-mark-t { fill: var(--danger); } .plan-mark-l { stroke: var(--danger); stroke-dasharray: 6 4; }

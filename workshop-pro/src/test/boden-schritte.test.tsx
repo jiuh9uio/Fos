@@ -31,4 +31,13 @@ describe('Grundriss-Planer: Schritte und Muster-Vergleich', () => {
     expect(container.querySelector('.cmp-tile.on')!.getAttribute('data-compare')).toBe('englisch-diagonal');
     expect(container.querySelectorAll('.cmp-tile .badge.good').length).toBeGreaterThan(0);
   });
+
+  it('Schritt 1 ist aufgeräumt: Lage eingeklappt, Plan-Foto als Angebot', () => {
+    const { container } = render(<MemoryRouter><FloorPlanner /></MemoryRouter>);
+    const pane = container.querySelector('[data-floor-pane="1"]')!;
+    const pos = [...pane.querySelectorAll('.field-label')].find((l) => l.textContent === 'Position X')!;
+    expect(pos.closest('details')!.hasAttribute('open')).toBe(false);
+    expect(pane.querySelector('[data-plan-photo-guide]')!.textContent).toContain('Foto vom Plan hinterlegen');
+    expect(pane.querySelector('[data-plan-photo]')).toBeNull();
+  });
 });

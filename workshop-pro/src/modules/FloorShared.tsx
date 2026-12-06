@@ -50,10 +50,10 @@ export function ShopCard({ title, source, items, error, children }: { title: str
   );
 }
 
-export function Slider({ label, value, min, max, onChange }: { label: string; value: number; min: number; max: number; onChange: (v: number) => void }) {
+export function Slider({ label, value, min, max, onChange, unit = 'mm' }: { label: string; value: number; min: number; max: number; onChange: (v: number) => void; unit?: string }) {
   return (
     <label className="field slider">
-      <span className="field-label">{label} <output>{fmt(value, 0)} mm</output></span>
+      <span className="field-label">{label} <output>{fmt(value, 0)} {unit}</output></span>
       <input type="range" aria-label={label} min={min} max={max} step={5} value={value} onChange={(e) => onChange(Number(e.target.value))} />
     </label>
   );

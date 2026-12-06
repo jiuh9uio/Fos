@@ -1,5 +1,7 @@
-import { useId, useMemo, useRef, useState } from 'react';
-import { Crosshair, Plus, Printer, Trash2 } from 'lucide-react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { calibrate, cleanUnderlay, startUnderlay, underlayHeight, type Underlay } from '../calc/underlay';
+import { addPhoto, listPhotos, removePhotosOf } from '../store/files';
+import { Crosshair, Image as ImageIcon, Plus, Printer, Trash2 } from 'lucide-react';
 import { isFree, planGeometry, PLAN_TEMPLATES, rectBounds, rectPts, supportPoints, type FloorPlan, type PlanGeometry, type PlanRect } from '../calc/floorplan';
 import type { Pt } from '../calc/flooring';
 import { Plan3D, planShape } from '../ui/Plan3D';
@@ -34,7 +36,10 @@ interface PlannerState {
   direction: 'laenge' | 'breite'; diagonal: boolean; offsetX: number; offsetY: number; wastePercent: number;
   floorShop: FloorShopOptions; tileShop: TileShopOptions;
   slopePercent: number; centerSupport: boolean; supportReserve: number;
+  /** Lage des Plan-Fotos (das Bild selbst liegt im Foto-Speicher unter PHOTO_OWNER) */
+  under?: Underlay;
 }
+export const PHOTO_OWNER = 'boden-plan-foto';
 const DEFAULTS: PlannerState = {
   plan: PLAN_TEMPLATES[1].plan, gap: 5, covering: 'fliesen', pattern: 'parallel', length: 600, width: 600, joint: 3,
   direction: 'laenge', diagonal: false, offsetX: 0, offsetY: 0, wastePercent: 10,
@@ -53,8 +58,10 @@ export interface PlanEdit {
 }
 
 /** Zeichnung des Grundrisses mit Belag. Im Bearbeitungsmodus lassen sich Flächen und Eckpunkte mit dem Finger verschieben. */
-export function PlanSvg({ plan, geo, result, supports, flat, edit }: { plan: FloorPlan; geo: PlanGeometry; result?: PatternResult | null; supports?: Pt[]; flat?: boolean; edit?: PlanEdit }) {
+export interface PlanPhoto { href: string; u: Underlay; tool: 'messen' | 'schieben' | null; marks: Pt[]; onPick: (p: Pt) => void; onMove: (x: number, y: number) => void }
+export function PlanSvg({ plan, geo, result, supports, flat, edit, photo }: { plan: FloorPlan; geo: PlanGeometry; result?: PatternResult | null; supports?: Pt[]; flat?: boolean; edit?: PlanEdit; photo?: PlanPhoto }) {
   const { bbox } = geo;
+  const photoDrag = useRef<{ sx: number; sy: number; ux: number; uy: number; k: number } | null>(null);
   const clipId = useId().replace(/:/g, '');
   const W = bbox.x1 - bbox.x0, H = bbox.y1 - bbox.y0, big = Math.max(W, H);
   const m = big * 0.11, fs = big * 0.03, sw = big / 260;
@@ -91,8 +98,23 @@ export function PlanSvg({ plan, geo, result, supports, flat, edit }: { plan: Flo
   };
   const handles = (kind: Kind, r: PlanRect) => (isFree(r) && edit ? r.pts!.map((q, i) => <circle key={`${r.id}-${i}`} data-vertex={`${r.id}-${i}`} cx={q.x} cy={q.y} r={big / 55} className="plan-vertex" strokeWidth={sw} onPointerDown={start(kind, r, i)} />) : null);
   const bar = big > 6000 ? 2000 : big > 2500 ? 1000 : 250;
+  // Sichtfenster: Grundriss, mit Foto auch das ganze Foto
+  const ph = photo ? { x: photo.u.x, y: photo.u.y, w: photo.u.w, h: underlayHeight(photo.u) } : null;
+  const vx0 = Math.min(bbox.x0 - m, ph ? ph.x - m * 0.3 : Infinity), vy0 = Math.min(bbox.y0 - m, ph ? ph.y - m * 0.3 : Infinity);
+  const vx1 = Math.max(bbox.x0 - m + W + m * 1.4, ph ? ph.x + ph.w + m * 0.3 : -Infinity), vy1 = Math.max(bbox.y0 - m + H + m * 1.75, ph ? ph.y + ph.h + m * 0.3 : -Infinity);
+  const toPlan = (e: React.PointerEvent<SVGElement>): { p: Pt; k: number } | null => {
+    const ctm = ((e.currentTarget as SVGGraphicsElement).ownerSVGElement ?? (e.currentTarget as unknown as SVGSVGElement)).getScreenCTM?.();
+    return ctm && ctm.a ? { p: { x: (e.clientX - ctm.e) / ctm.a, y: (e.clientY - ctm.f) / ctm.d }, k: 1 / ctm.a } : null;
+  };
+  const photoDown = (e: React.PointerEvent<SVGElement>) => {
+    const q = toPlan(e);
+    if (!q || !photo) return;
+    if (photo.tool === 'messen') photo.onPick({ x: Math.round(q.p.x), y: Math.round(q.p.y) });
+    else if (photo.tool === 'schieben') { e.currentTarget.setPointerCapture(e.pointerId); photoDrag.current = { sx: e.clientX, sy: e.clientY, ux: photo.u.x, uy: photo.u.y, k: q.k }; }
+  };
+  const photoMove = (e: React.PointerEvent) => { const d = photoDrag.current; if (d && photo) photo.onMove(Math.round(d.ux + (e.clientX - d.sx) * d.k), Math.round(d.uy + (e.clientY - d.sy) * d.k)); };
   return (
-    <svg className={`sheet-svg tile-svg ${edit ? 'plan-edit' : ''}`} viewBox={`${bbox.x0 - m} ${bbox.y0 - m} ${W + m * 1.4} ${H + m * 1.75}`} role="img" aria-label={`Grundriss mit ${plan.rooms.length} Raumflächen und ${plan.cutouts.length} Aussparungen`} onPointerMove={move} onPointerUp={end} onPointerCancel={end}>
+    <svg className={`sheet-svg tile-svg ${edit ? 'plan-edit' : ''}`} viewBox={`${vx0} ${vy0} ${vx1 - vx0} ${vy1 - vy0}`} role="img" aria-label={`Grundriss mit ${plan.rooms.length} Raumflächen und ${plan.cutouts.length} Aussparungen`} onPointerMove={(e) => { move(e); photoMove(e); }} onPointerUp={() => { end(); photoDrag.current = null; }} onPointerCancel={() => { end(); photoDrag.current = null; }}>
       {result && <defs><clipPath id={clipId}>{geo.parts.map((p, i) => <polygon key={i} points={ptsStr(p)} />)}</clipPath></defs>}
       {!result && geo.rawParts.map((p, i) => <polygon key={i} points={ptsStr(p)} className="plan-area" />)}
       {result && (
@@ -100,6 +122,7 @@ export function PlanSvg({ plan, geo, result, supports, flat, edit }: { plan: Flo
           {result.pieces.map((p, i) => <polygon key={i} data-piece={p.kind} data-full={p.full ? '1' : '0'} points={ptsStr(p.outline)} className={`plan-piece ${p.full ? `full tone-${flat ? 0 : p.tone}` : 'cutp'}`} strokeWidth={big / 430} />)}
         </g>
       )}
+      {photo && ph && <image data-plan-photo href={photo.href} x={ph.x} y={ph.y} width={ph.w} height={ph.h} preserveAspectRatio="none" opacity={photo.u.opacity} pointerEvents="none" />}
       {edit && plan.rooms.map((r) => <polygon key={r.id} data-room={r.id} points={ptsStr(rectPts(r))} className="plan-handle" strokeWidth={sw * 0.8} onPointerDown={start('rooms', r, null)} />)}
       {plan.cutouts.map((r) => <polygon key={r.id} data-cutout={r.id} points={ptsStr(rectPts(r))} className={`plan-cutout ${edit ? 'plan-handle' : ''}`} strokeWidth={sw * 0.8} strokeDasharray={`${sw * 4} ${sw * 3}`} onPointerDown={start('cutouts', r, null)} />)}
       {geo.outline.map((sg, i) => <line key={`o${i}`} x1={sg.x1} y1={sg.y1} x2={sg.x2} y2={sg.y2} className="tile-outline" strokeWidth={sw * 2} strokeLinecap="round" />)}
@@ -116,6 +139,9 @@ export function PlanSvg({ plan, geo, result, supports, flat, edit }: { plan: Flo
         <line x1={bbox.x0} y1={bbox.y1 + m * 0.4} x2={bbox.x0 + bar} y2={bbox.y1 + m * 0.4} strokeWidth={sw * 1.6} className="plan-scale" />
         <text x={bbox.x0 + bar + fs * 0.5} y={bbox.y1 + m * 0.4} fontSize={fs * 0.8} dominantBaseline="central">{fmt(bar / 1000, 2)} m</text>
       </g>
+      {photo?.tool && <rect data-photo-tool={photo.tool} x={vx0} y={vy0} width={vx1 - vx0} height={vy1 - vy0} fill="transparent" style={{ cursor: photo.tool === 'messen' ? 'crosshair' : 'move', touchAction: 'none' }} onPointerDown={photoDown} />}
+      {photo?.marks.map((q, i) => <g key={`mk${i}`} pointerEvents="none"><circle cx={q.x} cy={q.y} r={big / 60} className="plan-mark" strokeWidth={sw * 1.5} /><text x={q.x + big / 45} y={q.y - big / 60} fontSize={fs} fontWeight="700" className="plan-mark-t">{i + 1}</text></g>)}
+      {photo && photo.marks.length === 2 && <line x1={photo.marks[0].x} y1={photo.marks[0].y} x2={photo.marks[1].x} y2={photo.marks[1].y} className="plan-mark-l" strokeWidth={sw * 1.5} pointerEvents="none" />}
     </svg>
   );
 }
@@ -140,10 +166,17 @@ function RectRows({ list, kind, set, remove }: { list: PlanRect[]; kind: string;
             {!isFree(r) && <>
               <NumField label="Länge" length value={r.w} onChange={(v) => set(r.id, { w: v })} />
               <NumField label="Breite" length value={r.h} onChange={(v) => set(r.id, { h: v })} />
-              <NumField label="Position X" length value={r.x} onChange={(v) => set(r.id, { x: v })} />
-              <NumField label="Position Y" length value={r.y} onChange={(v) => set(r.id, { y: v })} />
             </>}
           </div>
+          {!isFree(r) && (
+            <details className="advanced">
+              <summary>Lage genau eintragen (sonst einfach in der Zeichnung verschieben)</summary>
+              <div className="form-grid">
+                <NumField label="Position X" length value={r.x} onChange={(v) => set(r.id, { x: v })} />
+                <NumField label="Position Y" length value={r.y} onChange={(v) => set(r.id, { y: v })} />
+              </div>
+            </details>
+          )}
           {isFree(r) && (
             <details className="advanced" open>
               <summary>Eckpunkte ({r.pts!.length}) – in der Zeichnung verschiebbar</summary>
@@ -185,7 +218,7 @@ export function FloorPlanner({ initialPattern }: { initialPattern?: string | nul
   const { state: s, setState, patch } = useModuleState<PlannerState>(PLANNER_MODULE, DEFAULTS, (raw, d) => {
     const r = raw as Partial<PlannerState>;
     const plan = r.plan && Array.isArray(r.plan.rooms) && Array.isArray(r.plan.cutouts) ? r.plan : d.plan;
-    return { ...d, ...r, plan, floorShop: { ...d.floorShop, ...(r.floorShop ?? {}) }, tileShop: { ...d.tileShop, ...(r.tileShop ?? {}) } };
+    return { ...d, ...r, under: cleanUnderlay(r.under), plan, floorShop: { ...d.floorShop, ...(r.floorShop ?? {}) }, tileShop: { ...d.tileShop, ...(r.tileShop ?? {}) } };
   });
   // Einstieg über die Suche (z. B. „Doppelfischgrät“ oder „Fliesen“)
   const [applied, setApplied] = useState<string | null>(null);
@@ -215,6 +248,35 @@ export function FloorPlanner({ initialPattern }: { initialPattern?: string | nul
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const goStep = (n: 1 | 2 | 3) => { setStep(n); window.scrollTo?.(0, 0); };
   const geoRaw = useMemo(() => attempt(() => planGeometry(s.plan, 0)), [s.plan]);
+  // Plan-Foto als Zeichenvorlage
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  const [tool, setTool] = useState<'messen' | 'schieben' | null>(null);
+  const [marks, setMarks] = useState<Pt[]>([]);
+  const [realLen, setRealLen] = useState(0);
+  const [photoMsg, setPhotoMsg] = useState<string | null>(null);
+  const photoInput = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    let url: string | null = null, off = false;
+    listPhotos(PHOTO_OWNER).then((l) => { if (off || !l[0]) return; url = URL.createObjectURL(l[0].blob); setPhotoUrl(url); }).catch(() => { /* kein Foto-Speicher: dann ohne Vorlage */ });
+    return () => { off = true; if (url) URL.revokeObjectURL(url); };
+  }, []);
+  const choosePhoto = async (file: File) => {
+    setPhotoMsg(null);
+    try {
+      await removePhotosOf(PHOTO_OWNER);
+      const saved = await addPhoto(PHOTO_OWNER, file);
+      const url = URL.createObjectURL(saved.blob);
+      const ratio = await new Promise<number>((res) => { const im = new Image(); im.onload = () => res(im.naturalHeight / im.naturalWidth); im.onerror = () => res(0.75); im.src = url; });
+      setPhotoUrl(url); setMarks([]); setTool('messen');
+      patch({ under: startUnderlay(geoRaw.value?.bbox ?? { x0: 0, y0: 0, x1: 4000, y1: 3000 }, ratio) });
+    } catch (e) { setPhotoMsg(`Das Foto konnte nicht übernommen werden: ${(e as Error).message}`); }
+  };
+  const dropPhoto = async () => { await removePhotosOf(PHOTO_OWNER).catch(() => undefined); setPhotoUrl(null); setTool(null); setMarks([]); patch({ under: undefined }); };
+  const applyScale = () => {
+    if (!s.under || marks.length < 2) return;
+    try { patch({ under: calibrate(s.under, marks[0], marks[1], realLen) }); setMarks([]); setTool('schieben'); setPhotoMsg('Maßstab übernommen. Jetzt das Foto zurechtrücken und die Räume darüberlegen.'); } catch (e) { setPhotoMsg((e as Error).message); }
+  };
+  const photo: PlanPhoto | undefined = photoUrl && s.under ? { href: photoUrl, u: s.under, tool, marks, onPick: (q) => setMarks((m) => (m.length >= 2 ? [q] : [...m, q])), onMove: (x, y) => patch({ under: { ...s.under!, x, y } }) } : undefined;
   const geo = useMemo(() => attempt(() => planGeometry(s.plan, s.gap)), [s.plan, s.gap]);
   const jointed = s.covering === 'fliesen' || s.covering === 'platten';
   const lay = useMemo(() => (geo.value ? attempt(() => layPattern({ pattern: s.pattern, room: DUMMY_ROOM, gap: 0, ...(geo.value!.mode === 'box' ? { boxes: geo.value!.boxes } : { parts: geo.value!.parts }), plankLength: s.length + (jointed ? s.joint : 0), plankWidth: s.width + (jointed ? s.joint : 0), direction: s.direction, diagonal: s.diagonal, offsetX: s.offsetX, offsetY: s.offsetY, wastePercent: s.wastePercent })) : { value: undefined, error: undefined }), [geo.value, s.pattern, s.length, s.width, s.joint, jointed, s.direction, s.diagonal, s.offsetX, s.offsetY, s.wastePercent]);
@@ -258,15 +320,50 @@ export function FloorPlanner({ initialPattern }: { initialPattern?: string | nul
       </ol>
       <div className={step === 1 ? "area-on" : "area-off"} data-floor-pane="1">
       <Card className="step-card">
-        <StepHead n="01" title="Grundriss anlegen" text="Räume mit ihren Maßen eintragen, Nischen und Aussparungen abziehen. Flächen und – bei schrägen Wänden – einzelne Ecken lassen sich in der Zeichnung mit dem Finger verschieben." />
+        <StepHead n="01" title="Grundriss anlegen" text="Trage ein, wie groß der Raum ist. In der Zeichnung kannst du ihn mit dem Finger verschieben." />
         <div className="variants no-print">
           <span className="muted small">Vorlage:</span>
           {PLAN_TEMPLATES.map((t) => <button key={t.key} className="btn small" onClick={() => patch({ plan: clonePlan(t.plan), offsetX: 0, offsetY: 0 })}>{t.name}</button>)}
         </div>
+        <section className="photo-guide no-print" data-plan-photo-guide>
+          <input ref={photoInput} type="file" accept="image/*" hidden data-plan-photo-input onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void choosePhoto(f); }} />
+          {!photo ? (
+            <p className="row-actions"><button type="button" className="btn" onClick={() => photoInput.current?.click()}><ImageIcon size={16} aria-hidden /> Foto vom Plan hinterlegen</button><span className="muted small">Hast du einen Grundriss auf Papier? Fotografieren, hier hinterlegen und die Räume einfach darüberzeichnen.</span></p>
+          ) : (
+            <>
+              <h3 className="sub-h">Foto als Vorlage</h3>
+              <ol className="photo-steps">
+                <li className={tool === 'messen' ? 'on' : ''}>
+                  <strong>Größe festlegen</strong>
+                  <span className="muted small">Tippe im Bild zwei Punkte an, deren Abstand du kennst – zum Beispiel beide Enden einer Wand.</span>
+                  <span className="row-actions">
+                    <button type="button" className={`btn small ${tool === 'messen' ? 'active' : ''}`} data-photo-measure onClick={() => { setTool(tool === 'messen' ? null : 'messen'); setMarks([]); }}>Zwei Punkte antippen</button>
+                    {tool === 'messen' && <span className="small" data-photo-marks>{marks.length} von 2 Punkten gesetzt</span>}
+                  </span>
+                  {tool === 'messen' && marks.length === 2 && <span className="row-actions"><NumField label="So lang ist die Strecke in echt" length value={realLen} onChange={setRealLen} /><button type="button" className="btn primary" data-photo-scale disabled={!(realLen > 0)} onClick={applyScale}>Übernehmen</button></span>}
+                </li>
+                <li className={tool === 'schieben' ? 'on' : ''}>
+                  <strong>Foto zurechtrücken</strong>
+                  <span className="row-actions">
+                    <button type="button" className={`btn small ${tool === 'schieben' ? 'active' : ''}`} data-photo-move onClick={() => { setTool(tool === 'schieben' ? null : 'schieben'); setMarks([]); }}>Foto verschieben</button>
+                    <Slider label="Deckkraft" unit="%" value={Math.round(s.under!.opacity * 100)} min={15} max={100} onChange={(v) => patch({ under: { ...s.under!, opacity: v / 100 } })} />
+                  </span>
+                </li>
+                <li className={tool === null ? 'on' : ''}>
+                  <strong>Räume darüberlegen</strong>
+                  <span className="muted small">Räume in der Zeichnung an die richtige Stelle ziehen und unten Länge und Breite eintragen.</span>
+                  {tool !== null && <span className="row-actions"><button type="button" className="btn small primary" data-photo-done onClick={() => { setTool(null); setMarks([]); }}>Fertig – Räume bearbeiten</button></span>}
+                </li>
+              </ol>
+              <p className="row-actions"><button type="button" className="btn small" onClick={() => photoInput.current?.click()}>Anderes Foto</button><button type="button" className="btn small danger" data-photo-drop onClick={() => void dropPhoto()}>Foto entfernen</button></p>
+            </>
+          )}
+          {photoMsg && <Notice>{photoMsg}</Notice>}
+        </section>
         {geoRaw.error && <Errors errors={[geoRaw.error]} />}
         {geoRaw.value && (
           <div className="plan-frame no-print">
-            <PlanSvg plan={s.plan} geo={geoRaw.value} edit={edit} />
+            <PlanSvg plan={s.plan} geo={geoRaw.value} edit={tool ? undefined : edit} photo={photo} />
             <div className="plan-summary">
               <div><span>Bodenfläche</span><b data-area>{fmtArea(geoRaw.value.area, lu)}</b></div>
               <div><span>Umfang</span><b>{fmt(geoRaw.value.perimeter / 1000, 2)} m</b></div>
@@ -281,7 +378,7 @@ export function FloorPlanner({ initialPattern }: { initialPattern?: string | nul
         <div className="no-print">
           <RectRows list={s.plan.rooms} kind="Raum" set={setRect('rooms')} remove={removeRect('rooms')} />
           {s.plan.cutouts.length > 0 && <RectRows list={s.plan.cutouts} kind="Aussparung" set={setRect('cutouts')} remove={removeRect('cutouts')} />}
-          <p className="muted small">Räume, die sich berühren oder überlappen, bilden eine gemeinsame Fläche. Für eine Türöffnung zwischen zwei Räumen einen „Durchgang“ in Wandstärke dazwischen setzen – dann läuft das Verlegeraster durch. Für schräge Wände eine Fläche auf „freie Form“ stellen und die Eckpunkte in der Zeichnung verschieben oder als Maße eintragen. Rundungen lassen sich mit mehreren Ecken annähern.</p>
+          <details className="advanced"><summary>Tipps: mehrere Räume, Türen, schräge Wände</summary><p className="muted small">Räume, die sich berühren oder überlappen, bilden eine gemeinsame Fläche. Für eine Türöffnung zwischen zwei Räumen einen „Durchgang“ in Wandstärke dazwischen setzen – dann läuft das Verlegeraster durch. Für schräge Wände eine Fläche auf „freie Form“ stellen und die Eckpunkte in der Zeichnung verschieben oder als Maße eintragen. Rundungen lassen sich mit mehreren Ecken annähern.</p></details>
         </div>
       </Card>
 
