@@ -2507,6 +2507,16 @@ button.led-choice:hover { border-color: var(--accent); }
 .photo-steps li::before { content: counter(ph); position: absolute; left: 0.8rem; top: 0.7rem; width: 1.6rem; height: 1.6rem; display: grid; place-items: center; border-radius: 50%; background: var(--surface-2); font-weight: 700; }
 .photo-steps li.on { border-color: var(--accent); } .photo-steps li.on::before { background: var(--accent); color: #fff; }
 .plan-mark { fill: var(--danger); stroke: #fff; } .plan-mark-t { fill: var(--danger); } .plan-mark-l { stroke: var(--danger); stroke-dasharray: 6 4; }
-/* Wand in 3D: Öffnungen */
-.w3-hole { stroke: #4b5563; stroke-width: 1.2; vector-effect: non-scaling-stroke; fill: #7c6a58; }
-.w3-hole.fenster { fill: #bfe1f5; } .w3-hole.sonstiges { fill: #9aa3ad; }
+/* Wand in 3D */
+.w3 svg { max-height: 520px; }
+.w3 polygon { stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.w3-floor { fill: #dccbb0; stroke: #8a7a62; stroke-width: 1; }
+.w3-shadow { fill: rgb(0 0 0 / 0.13); stroke: none; }
+.w3-wall { fill: #eceef1; stroke: #5d6672; stroke-width: 1.2; }
+.w3-side { fill: #c3c9d1; stroke: #5d6672; stroke-width: 1.2; }
+.w3-cap { fill: #9aa2ad; stroke: #5d6672; stroke-width: 1; }
+.w3-end { fill: #aeb5be; stroke: #5d6672; stroke-width: 1; }
+.w3 .p3-piece { stroke: rgb(255 255 255 / 0.75); stroke-width: 1; }
+.w3-back { fill: #4a433d; stroke: none; } .w3-back.fenster { fill: #cfe8f7; } .w3-back.sonstiges { fill: #8d959e; }
+.w3-reveal { fill: #e3e5e9; stroke: #7b838d; stroke-width: 0.8; } .w3-reveal.dark { fill: #b9bec6; } .w3-reveal.sill { fill: #f4f5f7; }
+.w3-frame { fill: none; stroke: #3f4650; stroke-width: 2; }

@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.196.0 (Wand in 3D, Wandplaner Schritt für Schritt). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.197.0 (3D-Wand mit Perspektive, Wanddicke und Laibungen). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1537,3 +1537,15 @@ Geprüft: Typprüfung, 1505 automatische Tests; im Browser mit einem gezeichnete
 - Nicht enthalten: ein ganzer Raum mit mehreren belegten Wänden auf dem Grundriss, Fugenfarbe/Materialbilder, Muster-Vergleich für die Wand.
 
 Geprüft: Typprüfung, 1510 automatische Tests, im Browser angesehen und gedreht. Nicht geprüft: Drehen mit dem Finger, die fertige EXE unter Windows.
+
+## 0.197.0 – 3D-Wand räumlich eindeutig
+
+Rückmeldung: Das Modell wirkte flach und kippte optisch (mal Ecke nach innen, mal nach außen). Ursache: Parallelprojektion ohne Tiefenhinweise.
+
+- **Fluchtpunkt-Perspektive** statt Parallelprojektion: Entferntes wird kleiner.
+- **Wanddicke** sichtbar: Oberkante der Wand und der Nachbarwand, Stirnseite der Nachbarwand.
+- **Öffnungen mit Tiefe**: Laibungen links/rechts/oben, Fensterbank bzw. durchlaufender Boden, dunkler Durchblick bei Türen, helles Glas bei Fenstern – alles auf die Öffnung beschnitten (`clipPath`).
+- **Licht und Schatten**: Schattenstreifen am Wandfuß, leichter Helligkeitsverlauf über die Wand, helle Fugenlinien zwischen den Stücken.
+- `wallFaces` liefert jetzt `{ faces, clips }`; Tests in `src/test/wand-3d.test.tsx` angepasst (Perspektive, Dicke, Beschnitt).
+
+Geprüft: Typprüfung, 1510 automatische Tests, im Browser von links und rechts angesehen. Nicht geprüft: Drehen mit dem Finger, die fertige EXE unter Windows.
