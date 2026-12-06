@@ -96,7 +96,7 @@ export function UpdateBanner() {
   if (setupMsg) return (
     <div className={`update-banner no-print ${setupMsg.startsWith('Update-Einrichtung nicht') ? 'warn' : ''}`} role="status" data-update-setup>
       <span>{setupMsg}</span>
-      <Link className="btn small" to="/einstellungen" onClick={() => setSetupMsg(null)}>Ansehen</Link>
+      <Link className="btn small" to="/einstellungen?zeige=update" onClick={() => setSetupMsg(null)}>Ansehen</Link>
       <button className="btn small ghost" onClick={() => setSetupMsg(null)}>OK</button>
     </div>
   );
@@ -110,7 +110,7 @@ export function UpdateBanner() {
   if (problem && problem !== 'aus') return (
     <div className="update-banner warn no-print" role="status">
       <span>Automatisches Update konnte nicht prüfen: {problem}</span>
-      <Link className="btn small primary" to="/einstellungen" onClick={() => setProblem('aus')}>Einrichten</Link>
+      <Link className="btn small primary" to="/einstellungen?zeige=update" onClick={() => setProblem('aus')}>Einrichten</Link>
       <button className="btn small ghost" onClick={() => setProblem('aus')}>Ausblenden</button>
     </div>
   );

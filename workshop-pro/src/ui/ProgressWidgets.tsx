@@ -116,7 +116,7 @@ export default function ErfolgePage() {
           })}
         </div>
       </section>
-      <p className="small muted">Konfetti, Töne und Vibration lassen sich in den <Link to="/einstellungen">Einstellungen</Link> abschalten. Punkte und Abzeichen sind im Backup enthalten.</p>
+      <p className="small muted">Konfetti, Töne und Vibration lassen sich in den <Link to="/einstellungen?zeige=aussehen">Einstellungen</Link> abschalten. Punkte und Abzeichen sind im Backup enthalten.</p>
     </div>
   );
 }

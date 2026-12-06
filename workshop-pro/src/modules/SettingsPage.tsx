@@ -12,7 +12,8 @@ import { DataControl } from '../ui/DataControl';
 import { safeSnapshot } from '../store/snapshots';
 import { applyPerformance, weakDevice, type Performance } from '../ui/renderMode';
 import { LaserDiagnose } from '../ui/LaserControl';
-import { Check } from 'lucide-react';
+import { ArrowLeft, Building2, Check, Palette, RefreshCw, Ruler, Save, Smartphone, Wrench, type LucideIcon } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
 import { LOOKS, applyLook, logoUrl, lookDesktop, lookShortcut, type ShortcutResult } from '../ui/looks';
 
 interface InstallEvent extends Event { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> }
@@ -93,15 +94,45 @@ function LookPicker() {
   );
 }
 
+type Area = 'aussehen' | 'sicherung' | 'handy' | 'update' | 'firma' | 'messen' | 'fach';
+const AREAS: { id: Area; title: string; hint: string; icon: LucideIcon; tone: string }[] = [
+  { id: 'aussehen', title: 'Aussehen', hint: 'Farben, hell oder dunkel, Töne', icon: Palette, tone: 'wissen' },
+  { id: 'sicherung', title: 'Daten sichern', hint: 'Damit nichts verloren geht', icon: Save, tone: 'betrieb' },
+  { id: 'handy', title: 'Handy verbinden', hint: 'Mängel und Zähler unterwegs erfassen', icon: Smartphone, tone: 'bau' },
+  { id: 'update', title: 'Programm aktualisieren', hint: 'Neue Version holen', icon: RefreshCw, tone: 'betrieb' },
+  { id: 'firma', title: 'Meine Firma', hint: 'Name und Anschrift für Angebote', icon: Building2, tone: 'holz' },
+  { id: 'messen', title: 'Laser-Messgerät', hint: 'Verbinden und prüfen', icon: Ruler, tone: 'bau' },
+  { id: 'fach', title: 'Für Fachleute', hint: 'Fehlerliste und Datenübersicht', icon: Wrench, tone: 'wissen' },
+];
+
 export default function SettingsPage() {
-  // Sprung von der Startseite oder aus einem Modul direkt zur passenden Karte
-  useEffect(() => { const z = new URLSearchParams(location.hash.split('?')[1] ?? '').get('zeige'); if (z === 'handy' || z === 'sicherung') setTimeout(() => document.getElementById(z)?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 150); }, []);
+  const [params, setParams] = useSearchParams();
+  const area = AREAS.find((x) => x.id === params.get('zeige')) ?? null;
+  useEffect(() => { window.scrollTo?.(0, 0); }, [area?.id]);
   const s = useSettings();
   const file = useRef<HTMLInputElement>(null);
   const [msg, setMsg] = useState<string | null>(null);
-  return (
+  if (!area) return (
     <>
       <PageHeader title="Einstellungen" />
+      <h2 className="start-h2">Was möchtest du einstellen?</h2>
+      <div className="task-grid" data-settings-menu>
+        {AREAS.map((x) => (
+          <button key={x.id} type="button" className={`task tone-${x.tone}`} data-settings-area={x.id} onClick={() => setParams({ zeige: x.id })}>
+            <span className="task-icon"><x.icon size={30} aria-hidden /></span>
+            <strong>{x.title}</strong>
+            <span className="muted small">{x.hint}</span>
+          </button>
+        ))}
+      </div>
+      <p className="muted small">FacilityOS {__APP_VERSION__}</p>
+    </>
+  );
+  return (
+    <>
+      <PageHeader title={area.title} />
+      <p className="no-print"><button type="button" className="btn" data-settings-back onClick={() => setParams({})}><ArrowLeft size={18} aria-hidden /> Alle Einstellungen</button></p>
+      {area.id === 'aussehen' && (<>
       <Card title="Darstellung">
         <LookPicker />
         <div className="form-grid">
@@ -114,22 +145,10 @@ export default function SettingsPage() {
         <PerformancePicker />
         <p className="muted small">Gewinde-, Schnittgeschwindigkeits- und Drehzahlangaben bleiben unabhängig von dieser Einstellung metrisch. Zeichnungsbeschriftungen der Zuschnittpläne sind immer in mm.</p>
       </Card>
-      <LaserDiagnose />
-      <Card title="Firmenangaben für Angebote">
-        <div className="form-grid">
-          <Field label="Firmenname"><input type="text" value={s.company.name} onChange={(e) => updateSettings({ company: { ...s.company, name: e.target.value } })} /></Field>
-          <Field label="Steuernummer / USt-IdNr."><input type="text" value={s.company.taxId} onChange={(e) => updateSettings({ company: { ...s.company, taxId: e.target.value } })} /></Field>
-        </div>
-        <Field label="Anschrift"><textarea rows={2} value={s.company.address} onChange={(e) => updateSettings({ company: { ...s.company, address: e.target.value } })} /></Field>
-        <Field label="Kontakt (Telefon, E-Mail)"><textarea rows={2} value={s.company.contact} onChange={(e) => updateSettings({ company: { ...s.company, contact: e.target.value } })} /></Field>
-        <Field label="Fußzeile (Bankverbindung, Hinweise)" help="Erscheint unter jedem Angebot. Rechtliche Hinweise wie die Kleinunternehmerregelung trägst du hier selbst ein."><textarea rows={2} value={s.company.footer} onChange={(e) => updateSettings({ company: { ...s.company, footer: e.target.value } })} /></Field>
-      </Card>
-      <UpdateCard />
-      <InstallCard />
+      </>)}
+      {area.id === 'sicherung' && (<>
       <FolderBackupCard />
-      <PhoneCaptureCard />
       <SnapshotCard />
-      <ErrorLogCard />
       <Card title="Daten und Offline-Betrieb">
         <Notice>Alle Projekte, Entwürfe und das Reststücklager werden ausschließlich lokal im Browser dieses Geräts gespeichert (localStorage). Für Sicherungen und Gerätewechsel die Datensicherung unten verwenden; zusätzlich legt FacilityOS automatische Sicherungsstände an (oben).</Notice>
         <div className="row-actions">
@@ -171,10 +190,33 @@ export default function SettingsPage() {
           Alle lokalen Daten löschen
         </button>
       </Card>
-      <DataControl />
+      </>)}
+      {area.id === 'handy' && (<>
+      <PhoneCaptureCard />
+      <InstallCard />
+      </>)}
+      {area.id === 'update' && (<>
+      <UpdateCard />
       <Card title="Über">
         <p className="muted small">FacilityOS {__APP_VERSION__}. Rechenergebnisse ersetzen nicht die fachliche Prüfung. Richtwerte sind gekennzeichnet; Herstellerangaben, Maschinen- und Werkzeuggrenzen sowie gültige Normen haben Vorrang.</p>
       </Card>
+      </>)}
+      {area.id === 'firma' && (<>
+      <Card title="Firmenangaben für Angebote">
+        <div className="form-grid">
+          <Field label="Firmenname"><input type="text" value={s.company.name} onChange={(e) => updateSettings({ company: { ...s.company, name: e.target.value } })} /></Field>
+          <Field label="Steuernummer / USt-IdNr."><input type="text" value={s.company.taxId} onChange={(e) => updateSettings({ company: { ...s.company, taxId: e.target.value } })} /></Field>
+        </div>
+        <Field label="Anschrift"><textarea rows={2} value={s.company.address} onChange={(e) => updateSettings({ company: { ...s.company, address: e.target.value } })} /></Field>
+        <Field label="Kontakt (Telefon, E-Mail)"><textarea rows={2} value={s.company.contact} onChange={(e) => updateSettings({ company: { ...s.company, contact: e.target.value } })} /></Field>
+        <Field label="Fußzeile (Bankverbindung, Hinweise)" help="Erscheint unter jedem Angebot. Rechtliche Hinweise wie die Kleinunternehmerregelung trägst du hier selbst ein."><textarea rows={2} value={s.company.footer} onChange={(e) => updateSettings({ company: { ...s.company, footer: e.target.value } })} /></Field>
+      </Card>
+      </>)}
+      {area.id === 'messen' && <LaserDiagnose />}
+      {area.id === 'fach' && (<>
+      <ErrorLogCard />
+      <DataControl />
+      </>)}
     </>
   );
 }

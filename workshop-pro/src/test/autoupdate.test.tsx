@@ -28,7 +28,7 @@ describe('Automatisches Update (Oberfläche)', () => {
     const { applyUpdate, view, mod } = await mount({ status: 'fehler', message: 'Auf GitHub nicht gefunden' });
     expect(applyUpdate).not.toHaveBeenCalled();
     expect(view.container.textContent).toContain('Automatisches Update konnte nicht prüfen: Auf GitHub nicht gefunden');
-    expect(view.getByRole('link', { name: 'Einrichten' }).getAttribute('href')).toBe('/einstellungen');
+    expect(view.getByRole('link', { name: 'Einrichten' }).getAttribute('href')).toBe('/einstellungen?zeige=update');
     expect(mod.readUpdateStatus()?.status).toBe('fehler');
   });
 

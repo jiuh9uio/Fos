@@ -70,7 +70,7 @@ describe('Designs', () => {
   });
 
   it('Einstellungen: Design-Kachel anklicken stellt sofort um und merkt es sich', async () => {
-    window.location.hash = '#/einstellungen';
+    window.location.hash = '#/einstellungen?zeige=aussehen';
     const a = render(<App />);
     const tile = await waitFor(() => { const t = a.container.querySelector('[data-look-pick="werkstatt"]'); expect(t).toBeTruthy(); return t!; }, { timeout: 5000 });
     expect(a.container.querySelectorAll('[data-look-pick]')).toHaveLength(LOOKS.length);
@@ -105,7 +105,7 @@ describe('Designs', () => {
     const lookShortcutFn = vi.fn(async (_l: string, create: boolean) => (create ? { ok: true, created: true, path: 'C:/x/FacilityOS.lnk' } : { ok: false, reason: 'keine Verknüpfung' }));
     (window as unknown as { workshopDesktop: unknown }).workshopDesktop = { lookIcon, lookShortcut: lookShortcutFn };
     try {
-      window.location.hash = '#/einstellungen';
+      window.location.hash = '#/einstellungen?zeige=aussehen';
       const a = render(<App />);
       const tile = await waitFor(() => { const t = a.container.querySelector('[data-look-pick="ozean"]'); expect(t).toBeTruthy(); return t!; }, { timeout: 5000 });
       fireEvent.click(tile);

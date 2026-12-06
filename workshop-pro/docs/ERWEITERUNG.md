@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.189.0 (Sicherung und Handy-Erfassung Schritt für Schritt). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.190.0 (Einstellungen als Kachel-Übersicht, Druck-Reiter aufgeräumt). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1466,3 +1466,13 @@ Ziel: Beide Funktionen soll auch jemand einrichten können, der das Programm zum
 - Keine Änderung an der Logik; die Bedienung im Electron-Teil ist unverändert.
 
 Geprüft: Typprüfung, 1494 automatische Tests, Bildschirmfotos mit nachgestelltem Windows-Teil im Browser. **Nicht** geprüft: die fertige EXE unter Windows und ein echtes Handy.
+
+## 0.190.0 – Einstellungen als Übersicht, Druck-Reiter aufgeräumt
+
+Ziel: weniger auf einmal zeigen, mehr führen.
+
+- **Einstellungen** beginnen mit der Frage „Was möchtest du einstellen?" und sieben Kacheln (Aussehen, Daten sichern, Handy verbinden, Programm aktualisieren, Meine Firma, Laser-Messgerät, Für Fachleute). Ein Klick zeigt nur diesen Bereich, „Alle Einstellungen" führt zurück. Adresse: `/einstellungen?zeige=<bereich>`; Hinweise aus dem Programm (Update, Sicherung, Handy) springen direkt in den passenden Bereich.
+- **Drucken & Etiketten**: vier Hauptreiter in einfachen Worten (Etikett drucken, Fertige Etiketten, Selbst gestalten, Mein Drucker). „Bänder & Rollen", „Druckaufträge" und „Welche Drucker gehen?" stehen als ruhige zweite Zeile darunter. Die Adressen (`?reiter=…`) sind unverändert.
+- Keine Änderung an Daten oder Rechenlogik; reine Web-Änderung, das Update-Paket genügt.
+
+Geprüft: Typprüfung, 1496 automatische Tests, Bildschirmfotos im Browser. Nicht geprüft: die fertige EXE unter Windows.

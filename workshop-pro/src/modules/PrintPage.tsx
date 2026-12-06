@@ -23,10 +23,17 @@ export default function PrintPage() {
   useEffect(() => { setSerialSend(serialSend); setSerialExchange(serialExchange); }, []);
   const rawWin = usePrinters().profiles.some((p) => p.adapter.endsWith('-win'));
   useEffect(() => { if (rawWin) void printApi()?.rawWarm?.(); }, [rawWin]);
+  const go = (t: Tab) => setParams(t === 'drucken' ? {} : { reiter: t }, { replace: true });
   return (
     <>
       <PageHeader moduleId="drucken" title="Drucken & Etiketten" subtitle="Etiketten für Geräte, Lager, Räume und Elektro – auf jedem eingerichteten Drucker" />
-      <Tabs value={tab} onChange={(t) => setParams(t === 'drucken' ? {} : { reiter: t }, { replace: true })} tabs={[{ id: 'drucken', label: 'Etikett drucken' }, { id: 'bibliothek', label: 'Bibliothek' }, { id: 'material', label: 'Material & Geräte' }, { id: 'editor', label: 'Vorlagen gestalten' }, { id: 'drucker', label: 'Drucker' }, { id: 'auftraege', label: open ? `Aufträge (${open})` : 'Aufträge' }, { id: 'geraete', label: 'Unterstützte Drucker' }]} />
+      <Tabs value={tab} onChange={go} tabs={[{ id: 'drucken', label: 'Etikett drucken' }, { id: 'bibliothek', label: 'Fertige Etiketten' }, { id: 'editor', label: 'Selbst gestalten' }, { id: 'drucker', label: 'Mein Drucker' }]} />
+      <p className="tabs-more no-print" data-print-more>
+        <span className="muted">Seltener gebraucht:</span>
+        {([['material', 'Bänder & Rollen'], ['auftraege', open ? `Druckaufträge (${open})` : 'Druckaufträge'], ['geraete', 'Welche Drucker gehen?']] as [Tab, string][]).map(([id, label]) => (
+          <button key={id} type="button" className={tab === id ? 'on' : ''} aria-pressed={tab === id} onClick={() => go(id)}>{label}</button>
+        ))}
+      </p>
       {tab === 'drucken' && params.get('geraet') && <DeviceLabel key={params.get('geraet')!} start={params.get('geraet')!} />}
       {tab === 'drucken' && !params.get('geraet') && <><PrintQuick key={params.toString()} initialTemplate={params.get('vorlage') ?? undefined} initialRecord={params.get('satz') ?? undefined} initialRecords={params.get('saetze')?.split(',').filter(Boolean)} initialPrinter={params.get('drucker') ?? undefined} initialFree={Object.fromEntries([...params].filter(([k]) => k.startsWith('feld.')).map(([k, v]) => [k.slice(5), v]))} libOptions={{ head: params.get('kopf') ?? undefined, bandLen: params.has('laenge') ? Number(params.get('laenge')) : undefined, icon: params.get('zeichen') ?? undefined }} />
         <Card title="Weitere Druckwege"><ul className="plain-list"><li><Link to="/gewinde?teil=etiketten">Schrauben- und Sortierkasten-Etiketten (Bögen und Rollen)</Link></li><li><span>Listen, Protokolle und Pläne druckt der Drucker-Knopf oben rechts auf jeder Seite.</span></li></ul></Card></>}
