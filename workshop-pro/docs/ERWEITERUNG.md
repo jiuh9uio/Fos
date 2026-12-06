@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.187.0 (Rundgang und Erledigt-Melden am Handy). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.188.0 (Handy sammelt ohne Empfang). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1439,3 +1439,18 @@ Die Handy-Seite hat einen dritten Reiter **Rundgang**: Räume in Rundgang-Reihen
 - Version 0.186.0 wurde nicht als EXE gebaut (der Bau wurde von diesem Stand abgelöst); Sicherungsordner und Handy-Erfassung gibt es ab der EXE 0.187.0.
 
 Geprüft wie bei 0.186.0 (Tests, nachgestellter Handy-Browser über echtes HTTP: Erledigt und Angesehen). Nicht geprüft: gebaute EXE unter Windows, echtes Handy im WLAN.
+
+## 0.188.0 – Handy sammelt ohne Empfang
+
+Wunsch: Im Keller gibt es kein WLAN. Die Handy-Seite merkt sich Meldungen jetzt auf dem Handy und reicht sie nach.
+
+- Kommt keine Antwort vom Rechner (kein Empfang, Zeitüberschreitung 12 s, „zu viele Meldungen“), legt die Seite die Meldung in eine Warteschlange auf dem Handy (IndexedDB des Browsers, mit Foto). Oben steht dann fest „n Meldungen warten auf Empfang“ mit Knopf „Jetzt senden“.
+- Gesendet wird von selbst: sobald das Handy wieder Netz meldet, wenn die Seite wieder in den Vordergrund kommt, alle 20 s und beim nächsten Öffnen der Seite. Die Warteschlange übersteht das Schließen und Neuladen der Seite.
+- Der Rundgang zeigt wartende Haken und Erledigt-Meldungen schon als erledigt an. Räume, Zähler und offene Mängel vom letzten Laden bleiben auf dem Handy gemerkt.
+- Jede Meldung trägt eine Kennung und die Uhrzeit vom Handy. Der Rechner trägt eine doppelt gesendete Meldung nur einmal ein und übernimmt die Handy-Uhrzeit, wenn sie nicht in der Zukunft liegt und höchstens 14 Tage alt ist.
+- Lehnt der Rechner eine nachgereichte Meldung ab (Raum gelöscht, Zählerstand inzwischen kleiner als der letzte), zeigt das Handy sie unter „Nicht übernommen“.
+- Mengenbegrenzung auf 60 Meldungen je Minute angehoben, damit eine lange Warteschlange zügig durchgeht.
+
+**Grenzen:** Die Seite selbst lässt sich ohne Empfang nicht neu öffnen – sie muss vorher im WLAN geladen sein und offen bleiben (eine echte Offline-App verlangt eine verschlüsselte Verbindung, die es im Hausnetz ohne Zertifikat nicht gibt). Verwirft das Handy den Browser-Speicher (privater Modus, „Websitedaten löschen“), sind wartende Meldungen weg; im privaten Modus warnt die Anzeige „diese Seite nicht schließen“. Die Liste der bereits angenommenen Kennungen lebt nur, solange das Programm läuft.
+
+**Geprüft:** nachgestellter Handy-Browser über echtes HTTP – Verbindung getrennt, drei Meldungen gesammelt, nach Rückkehr von selbst gesendet; Senden blockiert, Seite neu geöffnet, Meldung nachgereicht. **Nicht geprüft:** echtes iPhone/Android (insbesondere, wie lange Safari eine Seite im Hintergrund hält), gebaute EXE.

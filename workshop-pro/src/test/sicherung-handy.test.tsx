@@ -105,9 +105,21 @@ describe('Handy-Erfassung: Seite des Rechners', () => {
     expect((await post('erledigt', { roomId: 'r1', taskId: 't1' })).json()).toEqual({ ok: true });
     expect(inbox.list().map((i) => i.type)).toEqual(['geprueft', 'erledigt']);
   });
-  it('Mengenbegrenzung: höchstens 30 Meldungen je Minute', async () => {
+  it('nachgereichte Meldung: gleiche Kennung wird nur einmal eingetragen, die Uhrzeit vom Handy zählt – aber nicht aus der Zukunft und nicht uralt', async () => {
+    const { post, inbox } = setup();
+    const now = Date.parse('2026-12-06T10:00:00Z');
+    expect((await post('geprueft', { roomId: 'r1', cid: 'abc123-xyz', at: now - 3600_000 })).json()).toEqual({ ok: true });
+    expect((await post('geprueft', { roomId: 'r1', cid: 'abc123-xyz', at: now - 3600_000 })).json()).toEqual({ ok: true, dup: true });
+    expect(inbox.count()).toBe(1);
+    expect(inbox.list()[0].at).toBe(now - 3600_000);
+    await post('geprueft', { roomId: 'r1', cid: 'zukunft-1', at: now + 60_000 });
+    await post('geprueft', { roomId: 'r1', cid: 'uralt-0001', at: now - 30 * 86_400_000 });
+    await post('geprueft', { roomId: 'r1', cid: '../boese', at: 'gestern' });
+    expect(inbox.list().slice(1).map((i) => i.at)).toEqual([now, now, now]);
+  });
+  it('Mengenbegrenzung: höchstens 60 Meldungen je Minute', async () => {
     const { post } = setup();
-    for (let i = 0; i < 30; i++) expect((await post('mangel', { roomId: 'r1', title: `M${i}` })).status).toBe(200);
+    for (let i = 0; i < 60; i++) expect((await post('mangel', { roomId: 'r1', title: `M${i}` })).status).toBe(200);
     expect((await post('mangel', { roomId: 'r1', title: 'zu viel' })).status).toBe(429);
   });
   it('Einstellungen: aus, bis eingeschaltet; Code bleibt, bis man einen neuen verlangt; Port wird geprüft', () => {

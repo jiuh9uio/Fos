@@ -9,6 +9,8 @@
  * keine CORS-Freigabe; Größen- und Mengenbegrenzung. Die Seite kann: Mängel und Zählerstände ANLEGEN, einen offenen Mangel
  * als erledigt melden und einen Raum als „angesehen“ melden. Sie liest nur die Namen der Räume und Zähler, den letzten
  * Zählerstand und die offenen Mängel. Löschen oder Stammdaten ändern kann sie nicht.
+ * Ohne Empfang sammelt die Seite Meldungen auf dem Handy (IndexedDB) und reicht sie nach; jede trägt eine Kennung,
+ * damit eine doppelt gesendete Meldung nur einmal eingetragen wird.
  * Die Verbindung ist unverschlüsselt (http) und deshalb nur für das eigene WLAN gedacht.
  */
 const http = require('node:http');
@@ -18,7 +20,10 @@ const { randomBytes } = require('node:crypto');
 const { PRIVATE, sameToken } = require('./remote-core.cjs');
 
 const PHONE_PORT = 47781;
-const MAX_BODY = 9 * 1024 * 1024, MAX_PHOTO = 6 * 1024 * 1024, MAX_INBOX = 300, PER_MINUTE = 30;
+const MAX_BODY = 9 * 1024 * 1024, MAX_PHOTO = 6 * 1024 * 1024, MAX_INBOX = 300, PER_MINUTE = 60;
+/** so alt darf die Uhrzeit einer nachgereichten Meldung höchstens sein – ältere bekommen die Ankunftszeit */
+const MAX_AGE = 14 * 86_400_000;
+const CID = /^[a-z0-9-]{6,40}$/;
 const HEADERS = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY' };
 const CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src data: blob:; base-uri 'none'; form-action 'none'";
 const isPort = (p) => Number.isInteger(p) && p >= 1024 && p <= 65535;
@@ -38,9 +43,12 @@ textarea{min-height:96px}.row{display:flex;gap:10px;align-items:center}.row inpu
 button{display:block;width:100%;min-height:58px;margin:12px 0 0;border-radius:14px;border:1px solid var(--line);background:var(--btn);color:var(--text);font:inherit;font-weight:700;cursor:pointer}
 button.pri{background:var(--pri);border-color:var(--pri);color:#fff}button:disabled{opacity:.55}.tabs{display:flex;gap:10px;margin-bottom:14px}.tabs button{margin:0}.tabs button.on{background:var(--pri);border-color:var(--pri);color:#fff}
 .room{border-top:1px solid var(--line);padding:12px 0}.room h3{margin:0;font-size:1.05rem}.room .sub{color:var(--muted);font-size:.9rem}.def{display:flex;gap:10px;align-items:center;margin-top:8px}.def span{flex:1}.def button,.room .acts button{margin:0;min-height:48px;width:auto;padding:0 14px}.room .acts{display:flex;gap:10px;margin-top:10px}.room .acts button{flex:1}.urg{color:var(--bad);font-weight:700}.done{opacity:.5}
+.bar{position:sticky;top:8px;z-index:5;display:flex;gap:10px;align-items:center;background:var(--card);border:2px solid var(--pri);border-radius:14px;padding:10px 12px;margin-bottom:12px;font-weight:700}.bar span{flex:1}.bar button{margin:0;width:auto;min-height:44px;padding:0 14px}#fail{border-color:var(--bad)}#failL p{margin:.3rem 0;color:var(--bad)}
 #msg{min-height:1.4em;margin:10px 0;font-weight:700}#msg.err{color:var(--bad)}#msg.ok{color:var(--ok)}img.prev{max-width:100%;border-radius:12px;margin-top:8px;display:none}.hide{display:none}
 </style></head><body><main>
 <h1>Erfassen für FacilityOS</h1>
+<div id="bar" class="bar hide"><span id="barT"></span><button id="barB">Jetzt senden</button></div>
+<div id="fail" class="card hide"><h2>Nicht übernommen</h2><div id="failL"></div><button id="failOk">Verstanden</button></div>
 <div id="msg" role="status"></div>
 <div class="tabs"><button id="tM" class="on">Mangel</button><button id="tR">Rundgang</button><button id="tZ">Zähler</button></div>
 <div class="card" id="cM"><h2>Mangel melden</h2>
@@ -58,7 +66,7 @@ button.pri{background:var(--pri);border-color:var(--pri);color:#fff}button:disab
 <button class="pri" id="zSend">An den Rechner senden</button></div>
 <div class="card hide" id="cR"><h2>Rundgang</h2>
 <label for="rArea">Bereich</label><select id="rArea"></select><p class="muted" id="rSum"></p><div id="rList"></div></div>
-<p class="muted">Diese Seite kommt vom Rechner mit FacilityOS im Hausnetz. Sie funktioniert nur, solange das Programm dort läuft und dieses Handy im selben WLAN ist. Tipp: „Teilen → Zum Home-Bildschirm“.</p>
+<p class="muted">Diese Seite kommt vom Rechner mit FacilityOS im Hausnetz. Ohne Empfang (z. B. im Keller) merkt sie sich deine Meldungen auf diesem Handy und sendet sie, sobald der Rechner wieder erreichbar ist – die Seite dafür offen lassen oder später im WLAN noch einmal öffnen. Tipp: „Teilen → Zum Home-Bildschirm“.</p>
 </main><script>
 const base=location.pathname.replace(/\\/$/,'');const $=(id)=>document.getElementById(id);let ctx={rooms:[],meters:[]};
 function say(t,c){$('msg').className=c||'';$('msg').textContent=t}
@@ -70,9 +78,11 @@ function fill(sel,items,label,empty){sel.innerHTML='';if(!items.length){const o=
 const groups={};items.forEach(i=>{(groups[i.area||'']=groups[i.area||'']||[]).push(i)});
 Object.keys(groups).forEach(g=>{const host=g?document.createElement('optgroup'):sel;if(g){host.label=g;sel.append(host)}groups[g].forEach(i=>{const o=document.createElement('option');o.value=i.id;o.textContent=label(i);host.append(o)})})}
 function last(){const m=ctx.meters.find(x=>x.id===$('zMeter').value);$('zLast').textContent=m?(m.last!=null?'Letzter Stand: '+num(m.last)+' '+m.unit+(m.lastDate?' am '+m.lastDate.split('-').reverse().join('.'):''):'Noch kein Stand eingetragen. Einheit: '+m.unit):''}
-async function load(){try{const r=await fetch(base+'/ctx',{cache:'no-store'});ctx=await r.json();if(!ctx.ready){say('Der Rechner ist noch nicht bereit – FacilityOS dort öffnen.','err')}
-const keep=$('mRoom').value;fill($('mRoom'),ctx.rooms||[],i=>i.name,'Am Rechner sind noch keine Räume angelegt');if(keep&&(ctx.rooms||[]).some(r=>r.id===keep))$('mRoom').value=keep;areas();if(!$('cR').classList.contains('hide'))round();fill($('zMeter'),ctx.meters||[],i=>i.name+(i.number?' ('+i.number+')':''),'Am Rechner sind noch keine Zähler angelegt');last()}
-catch(e){say('Rechner nicht erreichbar. Läuft FacilityOS dort, und ist dieses Handy im selben WLAN?','err')}}
+function show(){overlay();const keep=$('mRoom').value,keepZ=$('zMeter').value;fill($('mRoom'),ctx.rooms||[],i=>i.name,'Am Rechner sind noch keine Räume angelegt');if(keep&&(ctx.rooms||[]).some(r=>r.id===keep))$('mRoom').value=keep;
+fill($('zMeter'),ctx.meters||[],i=>i.name+(i.number?' ('+i.number+')':''),'Am Rechner sind noch keine Zähler angelegt');if(keepZ&&(ctx.meters||[]).some(m=>m.id===keepZ))$('zMeter').value=keepZ;last();areas();if(!$('cR').classList.contains('hide'))round()}
+async function load(){try{const r=await fetch(base+'/ctx',{cache:'no-store'});ctx=await r.json();if(!ctx.ready){say('Der Rechner ist noch nicht bereit – FacilityOS dort öffnen.','err')}else{try{localStorage.setItem('fosCtx',JSON.stringify(ctx))}catch(e){}}show();flush()}
+catch(e){if(!(ctx.rooms||[]).length&&!(ctx.meters||[]).length){try{ctx=JSON.parse(localStorage.getItem('fosCtx')||'null')||ctx}catch(x){}show()}
+if(!ctx.ready)say('Rechner nicht erreichbar. Läuft FacilityOS dort, und ist dieses Handy im selben WLAN?','err')}}
 $('zMeter').onchange=last;$('zDate').value=today();
 const dm=(iso)=>{if(!iso)return'noch nie angesehen';const d=new Date(iso);return'angesehen am '+d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})+(d.toDateString()===new Date().toDateString()?' (heute)':'')};
 function areas(){const sel=$('rArea'),cur=sel.value;const list=[...new Set((ctx.rooms||[]).map(r=>r.area||''))];sel.innerHTML='';const all=document.createElement('option');all.value='*';all.textContent='Alle Bereiche';sel.append(all);list.forEach(a=>{const o=document.createElement('option');o.value=a;o.textContent=a||'ohne Bereich';sel.append(o)});if(cur&&[...sel.options].some(o=>o.value===cur))sel.value=cur}
@@ -80,22 +90,43 @@ function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className
 function round(){const host=$('rList');host.innerHTML='';const a=$('rArea').value||'*';const rooms=(ctx.rooms||[]).filter(r=>a==='*'||(r.area||'')===a);const defs=ctx.defects||[];
 const todayN=rooms.filter(r=>r.lastCheck&&new Date(r.lastCheck).toDateString()===new Date().toDateString()).length;$('rSum').textContent=rooms.length?todayN+' von '+rooms.length+' heute angesehen':'Am Rechner sind noch keine Räume angelegt.';
 rooms.forEach(r=>{const box=el('div','room');box.append(el('h3','',r.name));box.append(el('div','sub',dm(r.lastCheck)));
-defs.filter(d=>d.roomId===r.id).forEach(d=>{const row=el('div','def');const t=el('span',d.urgent?'urg':'',(d.urgent?'Dringend: ':'')+d.title);const b=el('button','','Erledigt');b.onclick=()=>send('erledigt',{roomId:r.id,taskId:d.taskId},b,()=>{row.classList.add('done');b.remove();d.gone=true;setTimeout(load,1500)});row.append(t,b);box.append(row)});
-const acts=el('div','acts');const ok=el('button','pri','Angesehen ✓');ok.onclick=()=>send('geprueft',{roomId:r.id},ok,()=>{r.lastCheck=new Date().toISOString();round();setTimeout(load,1500)});
+defs.filter(d=>d.roomId===r.id).forEach(d=>{const row=el('div','def');const t=el('span',d.urgent?'urg':'',(d.urgent?'Dringend: ':'')+d.title);const b=el('button','','Erledigt');b.onclick=()=>send('erledigt',{roomId:r.id,taskId:d.taskId},b,()=>{ctx.defects=(ctx.defects||[]).filter(x=>x.taskId!==d.taskId);row.classList.add('done');b.remove()});row.append(t,b);box.append(row)});
+const acts=el('div','acts');const ok=el('button','pri','Angesehen ✓');ok.onclick=()=>send('geprueft',{roomId:r.id},ok,()=>{r.lastCheck=new Date().toISOString();round()});
 const neu=el('button','','Mangel melden');neu.onclick=()=>{$('mRoom').value=r.id;tab('M');$('mText').focus()};acts.append(ok,neu);box.append(acts);host.append(box)})}
 $('rArea').onchange=round;
 function shrink(file){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const k=Math.min(1,1600/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(img.src);res(c.toDataURL('image/jpeg',0.8))};img.onerror=()=>rej(new Error('Bild nicht lesbar'));img.src=URL.createObjectURL(file)})}
 const pics={m:'',z:''};
 async function pick(k,inp,prev){pics[k]='';prev.style.display='none';const f=inp.files&&inp.files[0];if(!f)return;try{pics[k]=await shrink(f);prev.src=pics[k];prev.style.display='block'}catch(e){say('Das Foto ließ sich nicht verarbeiten.','err')}}
 $('mPhoto').onchange=()=>pick('m',$('mPhoto'),$('mPrev'));$('zPhoto').onchange=()=>pick('z',$('zPhoto'),$('zPrev'));
-async function send(what,body,btn,after){btn.disabled=true;say('Sende …');try{const r=await fetch(base+'/'+what,{method:'POST',headers:{'X-FOS':'1','Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json();
-if(j.error){say(j.error,'err')}else{say('Am Rechner angekommen ✓','ok');after()}}catch(e){say('Keine Antwort vom Rechner – nicht gespeichert.','err')}finally{btn.disabled=false}}
+const newCid=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);
+let q=[],fails=[],dbp=null,kept=true,flushing=false;
+try{fails=JSON.parse(localStorage.getItem('fosFails')||'[]')}catch(e){fails=[]}
+function db(){return dbp=dbp||new Promise((res,rej)=>{try{const r=indexedDB.open('fos-handy',1);r.onupgradeneeded=()=>r.result.createObjectStore('q',{keyPath:'cid'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
+async function qLoad(){try{const d=await db();q=await new Promise((res,rej)=>{const r=d.transaction('q').objectStore('q').getAll();r.onsuccess=()=>res(r.result||[]);r.onerror=()=>rej(r.error)});q.sort((a,b)=>a.at-b.at)}catch(e){kept=false}bar()}
+async function qPut(it){q.push(it);try{const d=await db();await new Promise((res,rej)=>{const t=d.transaction('q','readwrite');t.objectStore('q').put(it);t.oncomplete=res;t.onerror=()=>rej(t.error)})}catch(e){kept=false}bar()}
+async function qDel(c){q=q.filter(x=>x.cid!==c);try{const d=await db();d.transaction('q','readwrite').objectStore('q').delete(c)}catch(e){}bar()}
+function bar(){$('bar').classList.toggle('hide',!q.length);$('barT').textContent=q.length+(q.length===1?' Meldung wartet':' Meldungen warten')+' auf Empfang'+(kept?'':' – diese Seite nicht schließen');
+$('fail').classList.toggle('hide',!fails.length);$('failL').innerHTML='';fails.forEach(f=>{const p=document.createElement('p');p.textContent=f;$('failL').append(p)})}
+$('failOk').onclick=()=>{fails=[];try{localStorage.removeItem('fosFails')}catch(e){}bar()};
+function label(what,b){const room=(ctx.rooms||[]).find(r=>r.id===b.roomId),rn=room?room.name:'Raum';if(what==='mangel')return'Mangel in '+rn+': '+b.title;if(what==='geprueft')return'Angesehen: '+rn;
+if(what==='erledigt'){const d=(ctx.defects||[]).find(x=>x.taskId===b.taskId);return'Erledigt in '+rn+(d?': '+d.title:'')}const m=(ctx.meters||[]).find(x=>x.id===b.meterId);return'Zählerstand '+(m?m.name:'')+': '+num(b.value)}
+async function post(what,body){const ac=new AbortController();const tm=setTimeout(()=>ac.abort(),12000);try{const r=await fetch(base+'/'+what,{method:'POST',headers:{'X-FOS':'1','Content-Type':'application/json'},body:JSON.stringify(body),signal:ac.signal});if(r.status===429)return{wait:true};return await r.json()}finally{clearTimeout(tm)}}
+async function send(what,body,btn,after){btn.disabled=true;say('Sende …');body.cid=newCid();body.at=Date.now();const lab=label(what,body);let j=null;
+try{j=await post(what,body)}catch(e){j=null}
+try{if(j&&j.error){say(j.error,'err')}else if(j&&j.ok){say('Am Rechner angekommen ✓','ok');after()}else{await qPut({cid:body.cid,at:body.at,what,body,label:lab});say('Kein Empfang – gemerkt. Wird von selbst gesendet, sobald der Rechner wieder erreichbar ist.','ok');after()}}finally{btn.disabled=false}}
+async function flush(){if(flushing||!q.length)return;flushing=true;let sent=0;try{for(const it of q.slice()){let j;try{j=await post(it.what,it.body)}catch(e){break}if(!j||j.wait)break;
+if(j.error){fails.push(it.label+' – '+j.error);try{localStorage.setItem('fosFails',JSON.stringify(fails.slice(-30)))}catch(e){}}else sent++;await qDel(it.cid)}
+if(sent){say(sent+(sent===1?' gemerkte Meldung ist':' gemerkte Meldungen sind')+' am Rechner angekommen ✓','ok')}if(!q.length&&sent)setTimeout(load,1500)}finally{flushing=false;bar()}}
+$('barB').onclick=flush;window.addEventListener('online',flush);document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='hidden')flush()});setInterval(flush,20000);
+/* was noch wartet, zeigt die Seite schon als erledigt an */
+function overlay(){q.forEach(it=>{const b=it.body;if(it.what==='geprueft'){const r=(ctx.rooms||[]).find(x=>x.id===b.roomId);if(r)r.lastCheck=new Date(it.at).toISOString()}
+if(it.what==='erledigt')ctx.defects=(ctx.defects||[]).filter(d=>d.taskId!==b.taskId);if(it.what==='zaehler'){const m=(ctx.meters||[]).find(x=>x.id===b.meterId);if(m&&(m.last==null||b.value>m.last)){m.last=b.value;m.lastDate=b.date}}})}
 $('mSend').onclick=()=>{const t=$('mText').value.trim();if(!$('mRoom').value)return say('Bitte einen Raum wählen.','err');if(!t)return say('Bitte kurz beschreiben, was los ist.','err');
 send('mangel',{roomId:$('mRoom').value,title:t,urgent:$('mUrg').checked,photo:pics.m},$('mSend'),()=>{$('mText').value='';$('mUrg').checked=false;$('mPhoto').value='';pics.m='';$('mPrev').style.display='none'})};
 $('zSend').onclick=()=>{const m=ctx.meters.find(x=>x.id===$('zMeter').value);if(!m)return say('Bitte einen Zähler wählen.','err');const v=Number($('zVal').value.replace(/\\s/g,'').replace(',','.'));
 if(!$('zVal').value.trim()||!isFinite(v)||v<0)return say('Bitte den Zählerstand als Zahl eingeben.','err');if(m.last!=null&&v<m.last)return say('Der Wert ist kleiner als der letzte Stand ('+num(m.last)+'). Zählerwechsel bitte am Rechner eintragen.','err');
-send('zaehler',{meterId:m.id,value:v,date:$('zDate').value||today(),note:$('zNote').value.trim(),photo:pics.z},$('zSend'),()=>{$('zVal').value='';$('zNote').value='';$('zPhoto').value='';pics.z='';$('zPrev').style.display='none';load()})};
-load();
+send('zaehler',{meterId:m.id,value:v,date:$('zDate').value||today(),note:$('zNote').value.trim(),photo:pics.z},$('zSend'),()=>{m.last=v;m.lastDate=$('zDate').value||today();$('zVal').value='';$('zNote').value='';$('zPhoto').value='';pics.z='';$('zPrev').style.display='none';last()})};
+qLoad().then(load);setInterval(()=>{if(document.visibilityState!=='hidden'&&!q.length)load()},60000);
 </script></body></html>`;
 }
 
@@ -160,6 +191,8 @@ function readBody(req) {
  */
 function createPhone({ token, getContext, inbox, onItem = () => {}, now = () => Date.now(), body = readBody }) {
   let stamps = [];
+  // Kennungen bereits angenommener Meldungen: Kommt dieselbe noch einmal (Antwort ging im Funkloch verloren), wird sie nicht doppelt eingetragen
+  const seen = new Set();
   const send = (res, status, data, type = 'application/json; charset=utf-8') => {
     res.writeHead(status, { ...HEADERS, 'Content-Type': type, ...(type.startsWith('text/html') ? { 'Content-Security-Policy': CSP } : {}) });
     res.end(typeof data === 'string' ? data : JSON.stringify(data));
@@ -182,6 +215,10 @@ function createPhone({ token, getContext, inbox, onItem = () => {}, now = () => 
       let o;
       try { o = JSON.parse(await body(req)); } catch { return send(res, 200, { error: 'Die Meldung kam unvollständig an (Foto zu groß?).' }); }
       if (!o || typeof o !== 'object') return send(res, 200, { error: 'Ungültige Meldung.' });
+      const cid = typeof o.cid === 'string' && CID.test(o.cid) ? o.cid : '';
+      if (cid && seen.has(cid)) return send(res, 200, { ok: true, dup: true });
+      // Zeit vom Handy übernehmen, wenn die Meldung nachgereicht wird – aber nie aus der Zukunft und nicht beliebig alt
+      const at = typeof o.at === 'number' && Number.isFinite(o.at) && o.at <= t && t - o.at <= MAX_AGE ? Math.floor(o.at) : t;
       const c = ctx();
       if (!c.ready) return send(res, 200, { error: 'Der Rechner ist noch nicht bereit – FacilityOS dort öffnen.' });
       let photo;
@@ -191,14 +228,14 @@ function createPhone({ token, getContext, inbox, onItem = () => {}, now = () => 
         const title = String(o.title || '').trim().slice(0, 300);
         if (!ID.test(String(o.roomId)) || !c.rooms.some((r) => r.id === o.roomId)) return send(res, 200, { error: 'Diesen Raum gibt es am Rechner nicht (mehr). Seite neu laden.' });
         if (!title) return send(res, 200, { error: 'Bitte kurz beschreiben, was los ist.' });
-        item = { type: 'mangel', at: t, roomId: o.roomId, title, urgent: o.urgent === true };
+        item = { type: 'mangel', at, roomId: o.roomId, title, urgent: o.urgent === true };
       } else if (what === 'erledigt') {
         if (!ID.test(String(o.roomId)) || !ID.test(String(o.taskId)) || !c.defects.some((d) => d.roomId === o.roomId && d.taskId === o.taskId)) return send(res, 200, { error: 'Diesen Mangel gibt es am Rechner nicht (mehr) oder er ist schon erledigt.' });
-        item = { type: 'erledigt', at: t, roomId: o.roomId, taskId: o.taskId };
+        item = { type: 'erledigt', at, roomId: o.roomId, taskId: o.taskId };
         photo = null;
       } else if (what === 'geprueft') {
         if (!ID.test(String(o.roomId)) || !c.rooms.some((r) => r.id === o.roomId)) return send(res, 200, { error: 'Diesen Raum gibt es am Rechner nicht (mehr). Seite neu laden.' });
-        item = { type: 'geprueft', at: t, roomId: o.roomId };
+        item = { type: 'geprueft', at, roomId: o.roomId };
         photo = null;
       } else {
         const meter = ID.test(String(o.meterId)) ? c.meters.find((x) => x.id === o.meterId) : undefined;
@@ -208,10 +245,11 @@ function createPhone({ token, getContext, inbox, onItem = () => {}, now = () => 
         if (typeof meter.last === 'number' && value < meter.last) return send(res, 200, { error: 'Der Wert ist kleiner als der letzte Stand. Zählerwechsel bitte am Rechner eintragen.' });
         if (!ISO_DATE.test(String(o.date)) || Number.isNaN(Date.parse(o.date))) return send(res, 200, { error: 'Bitte ein gültiges Datum wählen.' });
         if (Date.parse(o.date) > t + 36 * 3600 * 1000) return send(res, 200, { error: 'Das Datum liegt in der Zukunft.' });
-        item = { type: 'zaehler', at: t, meterId: o.meterId, value, date: o.date, note: String(o.note || '').trim().slice(0, 200) };
+        item = { type: 'zaehler', at, meterId: o.meterId, value, date: o.date, note: String(o.note || '').trim().slice(0, 200) };
       }
       stamps.push(t);
       const id = inbox.add(item, photo);
+      if (cid) { seen.add(cid); if (seen.size > 2000) seen.delete(seen.values().next().value); }
       try { onItem(id); } catch { /* App hört gerade nicht zu – der Eingang bleibt liegen */ }
       return send(res, 200, { ok: true });
     } catch {
