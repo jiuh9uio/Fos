@@ -1,3 +1,4 @@
+import { BookOpen as TiBookOpen, History as TiHistory, LogOut as TiLogOut, Package as TiPackage, Users as TiUsers } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { AlertTriangle, ArrowLeftRight, Check, History, IdCard, Key, KeyRound, Minus, Package, Pencil, Plug, Plus, Printer, Search, Trash2, Undo2, Wrench, type LucideIcon } from 'lucide-react';
@@ -59,12 +60,12 @@ export default function LoansPage() {
         <Stat label="Überfällig" value={overdue.length} sub={overdue.length ? <span className="loan-bad">bitte nachfragen</span> : 'nichts überfällig'} />
         <Stat label="Im Bestand" value={db.items.length} sub={`${db.items.reduce((s, i) => s + i.copies, 0)} Exemplare`} />
       </div>
-      <Tabs<View> value={view} onChange={setView} tabs={[
-        { id: 'jetzt', label: `Ausgegeben (${active.length})` },
-        { id: 'ausgeben', label: 'Ausgeben' },
-        { id: 'bestand', label: 'Bestand' },
-        { id: 'verlauf', label: 'Verlauf' },
-        { id: 'buch', label: 'Schlüsselbuch' },
+      <Tabs<View> menu="Was möchtest du machen?" tone="betrieb" value={view} onChange={setView} tabs={[
+        { id: 'jetzt', hint: 'Wer hat gerade was?', icon: TiUsers, label: `Ausgegeben (${active.length})` },
+        { id: 'ausgeben', hint: 'Schlüssel oder Werkzeug herausgeben', icon: TiLogOut, label: 'Ausgeben' },
+        { id: 'bestand', hint: 'Alles, was verliehen werden kann', icon: TiPackage, label: 'Bestand' },
+        { id: 'verlauf', hint: 'Wer hatte was und wann?', icon: TiHistory, label: 'Verlauf' },
+        { id: 'buch', hint: 'Liste zum Ausdrucken', icon: TiBookOpen, label: 'Schlüsselbuch' },
       ]} />
       {view === 'jetzt' && <ActiveView active={active} today={today} onIssue={() => setView('ausgeben')} onHistory={(item) => { setHistoryFor({ item }); setView('verlauf'); }} />}
       {view === 'ausgeben' && <IssueView db={db} today={today} onDone={() => setView('jetzt')} onStock={() => setView('bestand')} />}

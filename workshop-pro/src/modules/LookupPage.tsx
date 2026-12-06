@@ -1,3 +1,4 @@
+import { BookOpen as TiBookOpen, Search as TiSearch, StickyNote as TiStickyNote, Table as TiTable } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Download, ExternalLink, Plus, Trash2, Upload } from 'lucide-react';
@@ -25,7 +26,7 @@ export default function LookupPage() {
   return (
     <>
       <PageHeader moduleId={LOOKUP_MODULE} title="Nachschlagen" subtitle="Gerät reparieren, Websuche, eigene Werte mit Quelle, Normenverzeichnis und Werkstatt-Tabellen" />
-      <Tabs value={tab} onChange={(t) => { if (params.has('reiter')) setParams({}, { replace: true }); patch({ tab: t }); }} tabs={[{ id: 'geraet', label: 'Gerät & Websuche' }, { id: 'werte', label: 'Eigene Werte' }, { id: 'normen', label: `Normen (${NORMS.length})` }, { id: 'tabellen', label: 'Tabellen' }]} />
+      <Tabs menu="Was suchst du?" tone="wissen" value={tab} onChange={(t) => { if (params.has('reiter')) setParams({}, { replace: true }); patch({ tab: t }); }} tabs={[{ id: 'geraet', hint: 'Anleitung und Daten zu einem Gerät', icon: TiSearch, label: 'Gerät & Websuche' }, { id: 'werte', hint: 'Eigene Notizen und Werte', icon: TiStickyNote, label: 'Eigene Werte' }, { id: 'normen', hint: 'Regeln kurz erklärt', icon: TiBookOpen, label: `Normen (${NORMS.length})` }, { id: 'tabellen', hint: 'Werte zum Nachsehen', icon: TiTable, label: 'Tabellen' }]} />
       {tab === 'geraet' && <DeviceAndWeb />}
       {tab === 'werte' && <OwnValues />}
       {(tab === 'normen' || tab === 'tabellen') && <NormsTab tab={tab} />}

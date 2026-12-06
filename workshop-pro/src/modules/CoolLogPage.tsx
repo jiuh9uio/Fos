@@ -1,3 +1,4 @@
+import { ArrowLeftRight as TiArrowLeftRight, Printer as TiPrinter, Snowflake as TiSnowflake, Thermometer as TiThermometer } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Check, Download, FileUp, Minus, Plus, Printer, Snowflake, Thermometer, TriangleAlert, Upload } from 'lucide-react';
@@ -7,13 +8,13 @@ import {
 } from '../calc/coolLog';
 import { addAction, addEntry, coolFile, deviceName, importCoolFile, removeUnit, saveUnit, setDeviceName, setStartPref, startPref, useCool, voidEntry } from '../store/coolLog';
 import { useSettings } from '../store/settings';
-import { Card, Field, Notice, PageHeader, SelectField, Tabs } from '../ui/components';
+import { Card, Field, Notice, PageHeader, SelectField, Tabs, type TabDef } from '../ui/components';
 import { LabelShortcuts } from './print/LabelShortcuts';
 import './coollog.css';
 
 export const COOL_MODULE = 'kuehlprotokoll';
 type View = 'heute' | 'geraete' | 'bogen' | 'uebertragen';
-const VIEWS: { id: View; label: string }[] = [{ id: 'heute', label: 'Heute messen' }, { id: 'geraete', label: 'Kühlgeräte' }, { id: 'bogen', label: 'Monatsbogen & Druck' }, { id: 'uebertragen', label: 'Tablet ↔ Rechner' }];
+const VIEWS: TabDef<View>[] = [{ id: 'heute', hint: 'Temperaturen eintragen', icon: TiThermometer, label: 'Heute messen' }, { id: 'geraete', hint: 'Kühlschränke und Truhen anlegen', icon: TiSnowflake, label: 'Kühlgeräte' }, { id: 'bogen', hint: 'Liste für die Kontrolle', icon: TiPrinter, label: 'Monatsbogen & Druck' }, { id: 'uebertragen', hint: 'Daten zwischen zwei Geräten', icon: TiArrowLeftRight, label: 'Tablet ↔ Rechner' }];
 
 function download(name: string, text: string, type: string) {
   const url = URL.createObjectURL(new Blob([text], { type }));
@@ -34,7 +35,7 @@ export default function CoolLogPage() {
   return (
     <div className="coollog">
       <PageHeader moduleId={COOL_MODULE} title="Kühlprotokoll" subtitle="Temperaturen der Kühlgeräte täglich eintragen – für die Lebensmittelüberwachung, auch am Tablet" />
-      <div className="no-print"><Tabs value={view} onChange={go} tabs={VIEWS} /></div>
+      <Tabs menu="Was möchtest du machen?" tone="bau" value={view} onChange={go} tabs={VIEWS} />
       {view === 'heute' && <Today onSetup={() => go('geraete')} />}
       {view === 'geraete' && <Units onDone={() => go('heute')} />}
       {view === 'geraete' && <LabelShortcuts cat="Sanitär, Heizung & Kühlung" sub="armaturen" only={['kuehl']} title="Kühlgeräte beschriften" />}

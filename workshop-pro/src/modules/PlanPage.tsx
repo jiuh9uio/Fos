@@ -1,3 +1,4 @@
+import { CalendarDays as TiCalendarDays, List as TiList, Plus as TiPlus, Sun as TiSun } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, BookOpen, CalendarDays, Check, ChevronLeft, ChevronRight, Clock, History, MapPin, Pause, Pencil, Play, Plus, Printer, SkipForward, StickyNote, Trash2, Undo2 } from 'lucide-react';
@@ -6,7 +7,7 @@ import { GUIDES, GUIDE_TRADES } from '../data/guides';
 import { PLAN_TEMPLATES, TEMPLATE_GROUPS, type PlanTemplate } from '../data/planTemplates';
 import { addPlanTask, completePlanTask, planStore, dueToday, doneTodayCount, removePlanTask, setPlanPaused, skipPlanTask, tasksOnDay, undoPlanEntry, updatePlanTask, usePlan, type DueItem, type PlanTask } from '../store/plan';
 import { addRoomTask, useRooms, type HotelRoom, type Priority } from '../store/rooms';
-import { Card, Field, Notice, PageHeader, Stat, Tabs } from '../ui/components';
+import { Card, Field, Notice, PageHeader, Stat, Tabs, type TabDef } from '../ui/components';
 import { reward } from '../ui/reward';
 import { DUE_LABEL, dueList } from '../calc/maintenance';
 import { useAssetDb } from '../store/assets';
@@ -14,11 +15,11 @@ import './plan.css';
 
 export const PLAN_MODULE = 'plan';
 type View = 'heute' | 'woche' | 'alle' | 'neu';
-const VIEWS: { id: View; label: string }[] = [
-  { id: 'heute', label: 'Heute' },
-  { id: 'woche', label: 'Woche' },
-  { id: 'alle', label: 'Alle Aufgaben' },
-  { id: 'neu', label: 'Neue Aufgabe' },
+const VIEWS: TabDef<View>[] = [
+  { id: 'heute', hint: 'Was heute dran ist', icon: TiSun, label: 'Heute' },
+  { id: 'woche', hint: 'Die nächsten Tage', icon: TiCalendarDays, label: 'Woche' },
+  { id: 'alle', hint: 'Alles auf einen Blick', icon: TiList, label: 'Alle Aufgaben' },
+  { id: 'neu', hint: 'Etwas eintragen', icon: TiPlus, label: 'Neue Aufgabe' },
 ];
 
 const roomName = (rooms: HotelRoom[], id?: string) => (id ? rooms.find((r) => r.id === id)?.name : undefined);
@@ -42,7 +43,7 @@ export default function PlanPage() {
   return (
     <>
       <PageHeader moduleId={PLAN_MODULE} title="Hausmeister-Plan" subtitle="Alles, was heute dran ist: wiederkehrende Aufgaben und fällige Wartungen an Geräten – abhaken, fertig." />
-      <Tabs value={view} onChange={setView} tabs={VIEWS.map((v) => (v.id === 'neu' && editing ? { ...v, label: 'Aufgabe bearbeiten' } : v))} />
+      <Tabs menu="Was möchtest du machen?" tone="betrieb" value={view} onChange={setView} tabs={VIEWS.map((v) => (v.id === 'neu' && editing ? { ...v, label: 'Aufgabe bearbeiten' } : v))} />
       {view === 'heute' && <TodayView tasks={tasks} today={today} onNew={() => setView('neu')} />}
       {view === 'woche' && <WeekView tasks={tasks} today={today} />}
       {view === 'alle' && <AllView tasks={tasks} today={today} onEdit={(t) => { setEditing(t); setViewState('neu'); }} onNew={() => setView('neu')} />}

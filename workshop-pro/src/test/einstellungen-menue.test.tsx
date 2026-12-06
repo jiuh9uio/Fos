@@ -18,12 +18,23 @@ describe('Einstellungen als geführte Übersicht', () => {
     await waitFor(() => expect(a.container.querySelector('[data-settings-menu]')).toBeTruthy());
   });
 
-  it('Drucken: vier Hauptreiter, Seltenes in der zweiten Zeile', async () => {
+  it('Drucken: erst Kacheln, nach der Wahl der Inhalt mit Rückweg zur Übersicht', async () => {
     window.location.hash = '#/drucken';
     const a = render(<App />);
-    const more = await waitFor(() => { const m = a.container.querySelector('[data-print-more]'); expect(m).toBeTruthy(); return m!; }, { timeout: 5000 });
-    expect(a.container.querySelectorAll('[role="tab"]').length).toBe(4);
-    fireEvent.click(more.querySelectorAll('button')[1]);
+    const menu = await waitFor(() => { const m = a.container.querySelector('[data-area-menu]'); expect(m).toBeTruthy(); return m!; }, { timeout: 5000 });
+    expect(menu.querySelectorAll('[role="tab"]').length).toBe(7);
+    fireEvent.click(menu.querySelector('[data-area="auftraege"]')!);
     await waitFor(() => expect(window.location.hash).toContain('reiter=auftraege'));
+    expect(a.container.querySelector('[data-area-menu]')).toBeNull();
+    fireEvent.click(a.container.querySelector('[data-area-back]')!);
+    expect(a.container.querySelector('[data-area-menu]')).toBeTruthy();
+  });
+
+  it('Gezielter Sprung (Adresse mit Zusatz) zeigt gleich den Inhalt', async () => {
+    window.location.hash = '#/drucken?reiter=drucker';
+    const a = render(<App />);
+    await waitFor(() => expect(a.container.querySelector('[data-area-back]')).toBeTruthy(), { timeout: 5000 });
+    expect(a.container.querySelector('[data-area-menu]')).toBeNull();
+    expect(a.container.querySelector('[role="tab"][aria-selected="true"]')!.textContent).toBe('Mein Drucker');
   });
 });

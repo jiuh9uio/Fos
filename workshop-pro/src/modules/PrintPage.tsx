@@ -1,3 +1,4 @@
+import { ClipboardList, Library, ListChecks, PenLine, Printer, Settings2, Tag } from 'lucide-react';
 import { useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { usePrinters } from '../print/printers';
@@ -27,13 +28,15 @@ export default function PrintPage() {
   return (
     <>
       <PageHeader moduleId="drucken" title="Drucken & Etiketten" subtitle="Etiketten für Geräte, Lager, Räume und Elektro – auf jedem eingerichteten Drucker" />
-      <Tabs value={tab} onChange={go} tabs={[{ id: 'drucken', label: 'Etikett drucken' }, { id: 'bibliothek', label: 'Fertige Etiketten' }, { id: 'editor', label: 'Selbst gestalten' }, { id: 'drucker', label: 'Mein Drucker' }]} />
-      <p className="tabs-more no-print" data-print-more>
-        <span className="muted">Seltener gebraucht:</span>
-        {([['material', 'Bänder & Rollen'], ['auftraege', open ? `Druckaufträge (${open})` : 'Druckaufträge'], ['geraete', 'Welche Drucker gehen?']] as [Tab, string][]).map(([id, label]) => (
-          <button key={id} type="button" className={tab === id ? 'on' : ''} aria-pressed={tab === id} onClick={() => go(id)}>{label}</button>
-        ))}
-      </p>
+      <Tabs menu="Was möchtest du machen?" value={tab} onChange={go} tabs={[
+        { id: 'drucken', label: 'Etikett drucken', hint: 'In wenigen Schritten zum fertigen Etikett', icon: Printer },
+        { id: 'bibliothek', label: 'Fertige Etiketten', hint: 'Aussuchen statt selbst gestalten', icon: Library },
+        { id: 'editor', label: 'Selbst gestalten', hint: 'Ein eigenes Etikett zeichnen', icon: PenLine },
+        { id: 'drucker', label: 'Mein Drucker', hint: 'Einrichten und Probedruck', icon: Settings2 },
+        { id: 'material', label: 'Bänder & Rollen', hint: 'Was eingelegt ist und was noch da ist', icon: Tag },
+        { id: 'auftraege', label: open ? `Druckaufträge (${open})` : 'Druckaufträge', hint: 'Was gedruckt wurde oder noch hängt', icon: ClipboardList },
+        { id: 'geraete', label: 'Welche Drucker gehen?', hint: 'Liste der passenden Geräte', icon: ListChecks },
+      ]} />
       {tab === 'drucken' && params.get('geraet') && <DeviceLabel key={params.get('geraet')!} start={params.get('geraet')!} />}
       {tab === 'drucken' && !params.get('geraet') && <><PrintQuick key={params.toString()} initialTemplate={params.get('vorlage') ?? undefined} initialRecord={params.get('satz') ?? undefined} initialRecords={params.get('saetze')?.split(',').filter(Boolean)} initialPrinter={params.get('drucker') ?? undefined} initialFree={Object.fromEntries([...params].filter(([k]) => k.startsWith('feld.')).map(([k, v]) => [k.slice(5), v]))} libOptions={{ head: params.get('kopf') ?? undefined, bandLen: params.has('laenge') ? Number(params.get('laenge')) : undefined, icon: params.get('zeichen') ?? undefined }} />
         <Card title="Weitere Druckwege"><ul className="plain-list"><li><Link to="/gewinde?teil=etiketten">Schrauben- und Sortierkasten-Etiketten (Bögen und Rollen)</Link></li><li><span>Listen, Protokolle und Pläne druckt der Drucker-Knopf oben rechts auf jeder Seite.</span></li></ul></Card></>}

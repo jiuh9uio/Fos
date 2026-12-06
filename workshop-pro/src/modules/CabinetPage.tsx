@@ -1,3 +1,4 @@
+import { Box as TiBox, Grip as TiGrip, Inbox as TiInbox } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { LineLaserBar } from '../ui/LineLaser';
 import { PositionList, SizeList } from '../ui/PositionList';
@@ -72,7 +73,7 @@ export default function CabinetPage() {
     <>
       <PageHeader moduleId={CABINET_MODULE} title="Möbelbau" subtitle="Korpusrechner mit Zuschnitt- und Einkaufsliste, Schubkästen, Lochreihen und Scharnierpositionen" />
       <LineLaserBar hint="Hängeschränke und Regale waagerecht ausrichten" />
-      <Tabs<FurnitureTab> value={tab} onChange={(v) => setParams(v === 'korpus' ? {} : { teil: v }, { replace: true })} tabs={[{ id: 'korpus', label: 'Korpus' }, { id: 'schubkasten', label: 'Schubkasten' }, { id: 'beschlaege', label: 'Lochreihe & Scharniere' }]} />
+      <Tabs<FurnitureTab> menu="Was möchtest du bauen?" tone="holz" value={tab} onChange={(v) => setParams(v === 'korpus' ? {} : { teil: v }, { replace: true })} tabs={[{ id: 'korpus', hint: 'Schrank oder Regal', icon: TiBox, label: 'Korpus' }, { id: 'schubkasten', hint: 'Eine Schublade', icon: TiInbox, label: 'Schubkasten' }, { id: 'beschlaege', hint: 'Löcher für Böden und Türen', icon: TiGrip, label: 'Lochreihe & Scharniere' }]} />
       {tab === 'korpus' && <CorpusTab />}
       {tab === 'schubkasten' && <DrawerTab />}
       {tab === 'beschlaege' && <FittingsTab />}

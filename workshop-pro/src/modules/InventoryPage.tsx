@@ -1,3 +1,4 @@
+import { Building2 as TiBuilding2, CalendarClock as TiCalendarClock, Factory as TiFactory, Gauge as TiGauge, Package as TiPackage, Settings2 as TiSettings2, Wrench as TiWrench } from 'lucide-react';
 import { DeviceLookup } from '../ui/DeviceLookup';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -287,7 +288,7 @@ export default function InventoryPage() {
   return (
     <>
       <PageHeader moduleId="inventar" title="Werkstatt & Lager" subtitle="Werkstattverwaltung: Werkzeuge, Maschinen, Messgeräte und Anlagen mit Wartungsfristen und QR-Codes – dazu Material und Lagerbestand" />
-      <Tabs<Tab> value={tab} onChange={setTab} tabs={[{ id: 'faellig', label: `Wartung fällig (${urgent.length})` }, { id: 'anlage', label: `Anlagen (${db.assets.filter((a) => a.kind === 'anlage').length})` }, { id: 'werkzeug', label: `Werkzeuge & Maschinen (${db.assets.filter((a) => a.kind === 'werkzeug').length})` }, { id: 'messgeraet', label: `Messgeräte (${db.assets.filter((a) => a.kind === 'messgeraet').length})` }, { id: 'maschinen', label: `Maschinen für Zuschnitt (${machineCount})` }, { id: 'lager', label: `Material & Lager (${articleCount})` }, { id: 'objekte', label: `Objekte (${db.sites.length})` }]} />
+      <Tabs<Tab> menu="Was möchtest du ansehen?" tone="betrieb" value={tab} onChange={setTab} tabs={[{ id: 'faellig', hint: 'Was als Nächstes geprüft werden muss', icon: TiCalendarClock, label: `Wartung fällig (${urgent.length})` }, { id: 'anlage', hint: 'Heizung, Lüftung, Aufzug …', icon: TiFactory, label: `Anlagen (${db.assets.filter((a) => a.kind === 'anlage').length})` }, { id: 'werkzeug', hint: 'Bohrmaschine, Säge, Akkus …', icon: TiWrench, label: `Werkzeuge & Maschinen (${db.assets.filter((a) => a.kind === 'werkzeug').length})` }, { id: 'messgeraet', hint: 'Multimeter und Prüfgeräte', icon: TiGauge, label: `Messgeräte (${db.assets.filter((a) => a.kind === 'messgeraet').length})` }, { id: 'maschinen', hint: 'Sägen mit ihren Einstellungen', icon: TiSettings2, label: `Maschinen für Zuschnitt (${machineCount})` }, { id: 'lager', hint: 'Schrauben, Platten, Verbrauchsmaterial', icon: TiPackage, label: `Material & Lager (${articleCount})` }, { id: 'objekte', hint: 'Häuser und Standorte', icon: TiBuilding2, label: `Objekte (${db.sites.length})` }]} />
       {tab === 'lager' && <StockPage />}
       {tab === 'maschinen' && <MachinesTab />}
       {tab === 'faellig' && (

@@ -1,3 +1,4 @@
+import { AlignJustify as TiAlignJustify, Grid3x3 as TiGrid3x3, Map as TiMap, Square as TiSquare, Trees as TiTrees } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { LineLaserBar } from '../ui/LineLaser';
 import { MeasurePicker } from './MeasurePicker';
@@ -516,7 +517,7 @@ export default function FloorPage() {
           <Tabs<'planer' | 'wand'> value={s.tab === 'wand' ? 'wand' : 'planer'} onChange={(t) => patch({ tab: t })} tabs={[{ id: 'planer', label: 'Boden (Grundriss)' }, { id: 'wand', label: 'Wand' }]} />
         </>
       ) : (
-        <Tabs<'planer' | 'parkett' | 'fliesen' | 'terrasse' | 'wand'> value={s.tab === 'terrasse' || s.tab === 'fliesen' || s.tab === 'planer' || s.tab === 'wand' ? s.tab : 'parkett'} onChange={(t) => patch({ tab: t === 'parkett' ? 'fischgraet' : t })} tabs={[{ id: 'planer', label: 'Grundriss-Planer' }, { id: 'parkett', label: 'Einzelraum: Parkett' }, { id: 'fliesen', label: 'Einzelraum: Fliesen' }, { id: 'terrasse', label: 'Holzterrasse' }, { id: 'wand', label: 'Wand: Fliesen & Paneele' }]} />
+        <Tabs<'planer' | 'parkett' | 'fliesen' | 'terrasse' | 'wand'> menu="Was möchtest du planen?" tone="bau" value={s.tab === 'terrasse' || s.tab === 'fliesen' || s.tab === 'planer' || s.tab === 'wand' ? s.tab : 'parkett'} onChange={(t) => patch({ tab: t === 'parkett' ? 'fischgraet' : t })} tabs={[{ id: 'planer', hint: 'Mehrere Räume aufzeichnen', icon: TiMap, label: 'Grundriss-Planer' }, { id: 'parkett', hint: 'Ein Raum mit Parkett oder Laminat', icon: TiAlignJustify, label: 'Einzelraum: Parkett' }, { id: 'fliesen', hint: 'Ein Raum mit Fliesen', icon: TiGrid3x3, label: 'Einzelraum: Fliesen' }, { id: 'terrasse', hint: 'Dielen für draußen', icon: TiTrees, label: 'Holzterrasse' }, { id: 'wand', hint: 'Eine Wand verkleiden', icon: TiSquare, label: 'Wand: Fliesen & Paneele' }]} />
       )}
       {s.tab === 'planer' && <FloorPlanner initialPattern={forPlanner} />}
       {s.tab === 'wand' && <WallPlanner s={s.wall} set={(p) => patch({ wall: { ...s.wall, ...p } })} />}

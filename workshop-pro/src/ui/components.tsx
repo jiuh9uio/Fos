@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { PrintDialog, pageApi } from './PrintDialog';
-import { AlertTriangle, Check, ChevronDown, History, Info, Printer, Save, Star, X } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Check, ChevronDown, History, Info, Printer, Save, Star, X, type LucideIcon } from 'lucide-react';
 import type { ValueKind } from '../core/calcdef';
 import { fmt, parseNum, round } from '../core/num';
 import { fmtArea, fmtLength, fmtVolume, fromMm, toMm, type LengthUnit } from '../core/units';
@@ -331,14 +331,45 @@ export function DraftRestore({ moduleId }: { moduleId: string }) {
   );
 }
 
-export function Tabs<T extends string>({ value, onChange, tabs }: { value: T; onChange: (v: T) => void; tabs: { id: T; label: string }[] }) {
-  return (
+export interface TabDef<T extends string> { id: T; label: string; hint?: string; icon?: LucideIcon }
+/** Hat die Adresse Zusätze (?reiter=…, ?geraet=…), kam man gezielt – dann gleich den Inhalt zeigen. */
+function arrivedPlain(): boolean { return !location.hash.includes('?'); }
+/**
+ * Reiter. Mit `menu` beginnt die Seite wie die Einstellungen: eine Frage und große Kacheln; erst nach der Wahl
+ * erscheint der Inhalt mit dem Rückweg „Übersicht“. Die Knöpfe behalten in beiden Ansichten die Rolle „tab“.
+ */
+export function Tabs<T extends string>({ value, onChange, tabs, menu, tone = 'betrieb' }: { value: T; onChange: (v: T) => void; tabs: TabDef<T>[]; menu?: string; tone?: string }) {
+  const [open, setOpen] = useState(() => !!menu && tabs.length > 2 && arrivedPlain());
+  const prev = useRef(value);
+  useEffect(() => { if (prev.current !== value) { prev.current = value; setOpen(false); } }, [value]);
+  if (menu && open) return (
+    <div className="area-menu no-print" data-area-menu>
+      <h2 className="start-h2">{menu}</h2>
+      <div className="task-grid" role="tablist">
+        {tabs.map((t) => (
+          <button key={t.id} type="button" role="tab" aria-selected={false} aria-label={t.label} title={t.hint} className={`task tone-${tone}`} data-area={t.id} onClick={() => { setOpen(false); onChange(t.id); }}>
+            {t.icon && <span className="task-icon"><t.icon size={30} aria-hidden /></span>}
+            <strong>{t.label}</strong>
+            {t.hint && <span className="muted small">{t.hint}</span>}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+  const strip = (
     <div className="tabs no-print" role="tablist">
       {tabs.map((t) => (
         <button key={t.id} role="tab" aria-selected={value === t.id} className={value === t.id ? 'active' : ''} onClick={() => onChange(t.id)}>
           {t.label}
         </button>
       ))}
+    </div>
+  );
+  if (!menu || tabs.length <= 2) return strip;
+  return (
+    <div className="tabs-row no-print">
+      <button type="button" className="btn tabs-back" data-area-back onClick={() => setOpen(true)}><ArrowLeft size={18} aria-hidden /> Übersicht</button>
+      {strip}
     </div>
   );
 }

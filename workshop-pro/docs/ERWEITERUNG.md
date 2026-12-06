@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.190.0 (Einstellungen als Kachel-Übersicht, Druck-Reiter aufgeräumt). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.191.0 (Kachel-Übersicht auf allen Seiten mit Reitern). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1476,3 +1476,15 @@ Ziel: weniger auf einmal zeigen, mehr führen.
 - Keine Änderung an Daten oder Rechenlogik; reine Web-Änderung, das Update-Paket genügt.
 
 Geprüft: Typprüfung, 1496 automatische Tests, Bildschirmfotos im Browser. Nicht geprüft: die fertige EXE unter Windows.
+
+## 0.191.0 – Kachel-Übersicht auf allen Seiten mit Reitern
+
+Das Muster der Einstellungen gilt jetzt programmweit: Eine Seite mit mehreren Bereichen beginnt mit einer Frage und großen Kacheln (Symbol, Name, ein Satz Erklärung). Erst nach der Wahl erscheint der Inhalt, daneben der Knopf „Übersicht" und die Reiter zum schnellen Wechseln.
+
+- Umsetzung im gemeinsamen Bauteil `Tabs` (`src/ui/components.tsx`) über die Angabe `menu="Frage"`; Reiter können `hint` und `icon` tragen. Der Inhalt bleibt eingehängt und wird nur per CSS verborgen (`.area-menu ~ *`), an der Logik der Seiten ändert sich nichts.
+- Wer gezielt kommt (Adresse mit Zusatz wie `?reiter=…`, `?geraet=…`), sieht sofort den Inhalt.
+- Umgestellt (17 Seiten): Elektro, Zählerstände, Schlüssel & Ausleihe, Inventar, Drucken & Etiketten (wieder sieben Bereiche, jetzt als Kacheln), Haustechnik, Hausmeister-Plan, Internet & Hausnetz, Boden/Wand, Fahrzeug-Diagnose, Gewinde & Schrauben, Nachschlagen, Möbelbau, Kühlprotokoll, Holzverbindungen, Metall & Mechanik, Bau.
+- Bewusst unverändert: Umschalter mit nur zwei Reitern, Reiter innerhalb eines Bereichs (Elektro-Schnelltest, Lager im Inventar) und die Projektansicht.
+- Noch offen: Seiten ohne Reiter, die nur aus vielen Karten untereinander bestehen (z. B. Räume & Mängel, Rundgang, Trockenbau).
+
+Geprüft: Typprüfung, 1497 automatische Tests, im Browser alle 17 Seiten (Kacheln sichtbar, kein Inhalt darunter, keine Fehler). Nicht geprüft: die fertige EXE unter Windows.

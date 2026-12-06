@@ -1,3 +1,4 @@
+import { Activity as TiActivity, AlertTriangle as TiAlertTriangle, Car as TiCar, HeartPulse as TiHeartPulse, Search as TiSearch, Wind as TiWind } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Activity, ShieldAlert, CircleAlert, CircleCheck, CircleHelp, CircleX, Download, Eraser, Plug, Printer, Save, ScanSearch, Search, Trash2, Unplug } from 'lucide-react';
 import { adapterError, BRANDS, brandFromVin, classifyDtc, COUNTER_PIDS, ecuCount, freezeDtc, freezeValue, infoText, isCanProtocol, noData, parseDtcs, parseStatus, parseVin, parseVoltage, PIDS, pidValue, supportedPids, type PidDef } from '../calc/obd';
@@ -231,7 +232,7 @@ export default function ObdPage({ port: testPort }: { port?: SerialPortLike }) {
         </Field>
       </Card>
 
-      <Tabs value={tab} onChange={setTab} tabs={[{ id: 'check', label: 'Gesundheits-Check' }, { id: 'fehler', label: `Fehlerspeicher${codes.length ? ` (${codes.length})` : ''}` }, { id: 'live', label: 'Live-Daten' }, { id: 'abgas', label: 'Abgas-Check' }, { id: 'gebraucht', label: 'Gebrauchtwagen-Check' }, { id: 'codierung', label: 'Codierung' }, { id: 'garage', label: `Garage${garage.length ? ` (${garage.length})` : ''}` }]} />
+      <Tabs menu="Was möchtest du machen?" tone="betrieb" value={tab} onChange={setTab} tabs={[{ id: 'check', hint: 'Kurzer Überblick über das Auto', icon: TiHeartPulse, label: 'Gesundheits-Check' }, { id: 'fehler', hint: 'Gespeicherte Fehler lesen', icon: TiAlertTriangle, label: `Fehlerspeicher${codes.length ? ` (${codes.length})` : ''}` }, { id: 'live', hint: 'Werte bei laufendem Motor', icon: TiActivity, label: 'Live-Daten' }, { id: 'abgas', hint: 'Vor der Hauptuntersuchung', icon: TiWind, label: 'Abgas-Check' }, { id: 'gebraucht', hint: 'Vor dem Kauf prüfen', icon: TiSearch, label: 'Gebrauchtwagen-Check' }, { id: 'codierung', label: 'Codierung' }, { id: 'garage', hint: 'Meine Fahrzeuge', icon: TiCar, label: `Garage${garage.length ? ` (${garage.length})` : ''}` }]} />
       {!s && tab !== 'garage' && tab !== 'fehler' && <Card><p className="muted">Erst den Adapter verbinden – dann liest die App das Fahrzeug einmal vollständig aus und füllt alle Reiter.</p></Card>}
 
       {s && tab === 'check' && (

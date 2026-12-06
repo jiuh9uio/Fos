@@ -1,1 +1,0 @@
-export{t as default}from"./MachiningPage-CZP2Xa2z.js";

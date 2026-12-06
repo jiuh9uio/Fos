@@ -1,3 +1,4 @@
+import { Calculator } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import type { CalcDef } from '../core/calcdef';
@@ -9,6 +10,9 @@ import { useModuleState } from '../store/useModuleState';
 import { CalcCollection, type CollectionState } from '../ui/CalcCollection';
 import { Notice, PageHeader, SaveBar, Tabs } from '../ui/components';
 import { useCalcParam } from '../ui/useCalcParam';
+
+/** Kurzer Kachel-Hinweis: die ersten drei Rechner, je nur der Name vor dem Gedankenstrich */
+function shortHint(calcs: CalcDef[]): string { const names = [...new Set(calcs.map((c) => c.title.split(' – ')[0].split(' (')[0]))]; return names.slice(0, 3).join(', ') + (names.length > 3 ? ' …' : ''); }
 
 export interface TradeTab { id: string; label: string; calcs: CalcDef[]; notice?: string; /** eigenes Modul zum selben Thema */ more?: { path: string; label: string; text: string } }
 
@@ -22,7 +26,7 @@ export function TradePage({ moduleId, title, subtitle, tabs, legacy = [], links 
   return (
     <>
       <PageHeader moduleId={moduleId} title={title} subtitle={subtitle} />
-      <Tabs value={tab.id} onChange={(id) => patch({ calcId: tabs.find((t) => t.id === id)!.calcs[0].id })} tabs={tabs.map((t) => ({ id: t.id, label: t.label }))} />
+      <Tabs menu="Worum geht es?" tone="bau" value={tab.id} onChange={(id) => patch({ calcId: tabs.find((t) => t.id === id)!.calcs[0].id })} tabs={tabs.map((t) => ({ id: t.id, label: t.label, icon: Calculator, hint: shortHint(t.calcs) }))} />
       {tab.notice && !old && <Notice kind="warn">{tab.notice}</Notice>}
       {old && <Notice>Dieser Schnellrechner ist in ein eigenes Modul gewandert und wird hier nur noch für gespeicherte Berechnungen gezeigt. <button className="btn small" onClick={() => patch({ calcId: tabs[0].calcs[0].id })}>Zur Übersicht</button></Notice>}
       <CalcCollection moduleId={moduleId} calcs={old ? [old] : tab.calcs} state={state} patch={patch} />

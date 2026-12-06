@@ -1,3 +1,4 @@
+import { AlignJustify as TiAlignJustify, BookOpen as TiBookOpen, Puzzle as TiPuzzle } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Printer, Search } from 'lucide-react';
 import { pinBoardSegments } from '../calc/template';
@@ -243,7 +244,7 @@ export default function JointsPage() {
   return (
     <>
       <PageHeader moduleId={JOINT_MODULE} title="Holzverbindungen" subtitle="Zinkenrechner mit maßstäblicher Zeichnung und Verbindungskatalog" />
-      <Tabs value={state.tab} onChange={(tab) => patch({ tab })} tabs={[{ id: 'zinken', label: 'Schwalbenschwanz' }, { id: 'finger', label: 'Fingerzinken' }, { id: 'katalog', label: `Katalog (${JOINTS.length})` }]} />
+      <Tabs menu="Welche Verbindung?" tone="holz" value={state.tab} onChange={(tab) => patch({ tab })} tabs={[{ id: 'zinken', hint: 'Die klassische Eckverbindung', icon: TiPuzzle, label: 'Schwalbenschwanz' }, { id: 'finger', hint: 'Gerade Zinken', icon: TiAlignJustify, label: 'Fingerzinken' }, { id: 'katalog', hint: 'Alle Verbindungen ansehen', icon: TiBookOpen, label: `Katalog (${JOINTS.length})` }]} />
       {state.tab === 'zinken' && <DovetailCalc state={state.dt} onChange={(p) => patch({ dt: { ...state.dt, ...p } })} />}
       {state.tab === 'finger' && <FingerCalc state={state.finger} onChange={(p) => patch({ finger: { ...state.finger, ...p } })} />}
       {state.tab === 'katalog' && (

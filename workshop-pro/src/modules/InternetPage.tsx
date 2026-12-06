@@ -1,3 +1,4 @@
+import { MonitorSmartphone as TiMonitorSmartphone, Router as TiRouter, Users as TiUsers, Wifi as TiWifi } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Copy, Printer, RefreshCw, Router, Search, Wifi, WifiOff } from 'lucide-react';
@@ -352,7 +353,7 @@ export default function InternetPage() {
   return (
     <>
       <PageHeader moduleId={INTERNET_MODULE} title="Internet & Hausnetz" subtitle="Verbindung und Ausfälle, FRITZ!Box, Geräte im Netz, Gäste-WLAN-Aushang" />
-      <Tabs<Tab> value={tab} onChange={setTab} tabs={[{ id: 'verbindung', label: 'Verbindung' }, { id: 'box', label: 'FRITZ!Box-Meldungen' }, { id: 'geraete', label: 'Geräte im Netz' }, { id: 'wlan', label: 'Gäste-WLAN' }]} />
+      <Tabs<Tab> menu="Was möchtest du machen?" tone="bau" value={tab} onChange={setTab} tabs={[{ id: 'verbindung', hint: 'Geht das Internet?', icon: TiWifi, label: 'Verbindung' }, { id: 'box', hint: 'Was die FRITZ!Box meldet', icon: TiRouter, label: 'FRITZ!Box-Meldungen' }, { id: 'geraete', hint: 'Wer ist gerade im Netz?', icon: TiMonitorSmartphone, label: 'Geräte im Netz' }, { id: 'wlan', hint: 'Zugang für Gäste', icon: TiUsers, label: 'Gäste-WLAN' }]} />
       {tab === 'verbindung' && <Connection />}
       {tab === 'box' && <BoxTab />}
       {tab === 'geraete' && <Devices />}

@@ -2476,8 +2476,10 @@ button.led-choice:hover { border-color: var(--accent); }
 .guide-light.ok { border-left-color: #2e9e3e; } .guide-light.aus, .guide-light.alt { border-left-color: #e0a31e; } .guide-light.weg { border-left-color: #d93025; }
 .guide-more { margin: 0.6rem 0; padding: 0.6rem 0.8rem; border: 1px dashed var(--border); border-radius: 10px; } .guide-more summary { cursor: pointer; font-weight: 600; min-height: 32px; }
 .phone-hint { margin: -0.3rem 0 0.8rem; }
-/* Seltener gebrauchte Reiter als ruhige zweite Zeile */
-.tabs-more { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: -0.5rem 0 1rem; font-size: 0.9rem; }
-.tabs-more button { font: inherit; background: none; border: 1px solid transparent; border-radius: 999px; padding: 0.3rem 0.75rem; min-height: 36px; color: var(--muted); cursor: pointer; }
-.tabs-more button:hover { color: var(--text); background: var(--surface-2); }
-.tabs-more button.on { color: var(--accent); border-color: var(--accent); font-weight: 600; }
+/* Seiten mit Bereichs-Übersicht: solange die Kacheln offen sind, bleibt der Inhalt darunter verborgen */
+@media screen { .area-menu ~ * { display: none !important; } }
+.area-menu .task { min-height: 7.5rem; }
+.tabs-row { display: flex; align-items: flex-start; gap: 0.6rem; }
+.tabs-row .tabs { flex: 1; min-width: 0; }
+.tabs-back { flex: none; white-space: nowrap; }
+@media (max-width: 700px) { .tabs-row { flex-direction: column; } }

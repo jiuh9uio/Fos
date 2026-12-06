@@ -1,3 +1,4 @@
+import { BookOpen as TiBookOpen, Cable as TiCable, Calculator as TiCalculator, CheckCircle2 as TiCheckCircle2, ClipboardList as TiClipboardList, LayoutGrid as TiLayoutGrid, Lightbulb as TiLightbulb, Link2 as TiLink2, Ruler as TiRuler, Search as TiSearch } from 'lucide-react';
 import { LabelShortcuts } from './print/LabelShortcuts';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ClipboardList, Stethoscope } from 'lucide-react';
@@ -34,7 +35,7 @@ export default function ElektroPage() {
   return (
     <>
       <PageHeader moduleId={ELEKTRO_MODULE} title="Elektro" subtitle="Messwerte und Bauteile prüfen (i. O. / n. i. O.), Prüfprotokolle, Rechner, Leitungen, Verteiler, Lichtplaner, Klemmen, Nachschlagen" />
-      <Tabs value={tab} onChange={(t) => { if (params.has('reiter')) setParams({}, { replace: true }); patch({ tab: t }); }} tabs={[{ id: 'test', label: 'Schnelltest i. O. / n. i. O.' }, { id: 'pruefung', label: 'Elektroprüfung (Protokolle)' }, { id: 'bauteil', label: 'Bauteile prüfen' }, { id: 'seriell', label: 'Schnittstelle (RS-232)' }, { id: 'rechner', label: 'Elektro-Rechner' }, { id: 'leitung', label: 'Leitungsdimensionierung' }, { id: 'verteiler', label: 'Verteiler planen' }, { id: 'licht', label: 'Lichtplaner (LED 12/24 V)' }, { id: 'verbinden', label: 'Klemmen & Crimpen' }, { id: 'nachschlagen', label: 'Nachschlagen' }]} />
+      <Tabs menu="Was möchtest du machen?" tone="bau" value={tab} onChange={(t) => { if (params.has('reiter')) setParams({}, { replace: true }); patch({ tab: t }); }} tabs={[{ id: 'test', hint: 'Ist es in Ordnung oder nicht?', icon: TiCheckCircle2, label: 'Schnelltest i. O. / n. i. O.' }, { id: 'pruefung', hint: 'Messwerte aufschreiben und drucken', icon: TiClipboardList, label: 'Elektroprüfung (Protokolle)' }, { id: 'bauteil', hint: 'Ein einzelnes Teil testen', icon: TiSearch, label: 'Bauteile prüfen' }, { id: 'seriell', hint: 'Geräte am seriellen Anschluss', icon: TiCable, label: 'Schnittstelle (RS-232)' }, { id: 'rechner', hint: 'Strom, Leistung, Widerstand', icon: TiCalculator, label: 'Elektro-Rechner' }, { id: 'leitung', hint: 'Welches Kabel für welche Länge?', icon: TiRuler, label: 'Leitungsdimensionierung' }, { id: 'verteiler', hint: 'Sicherungskasten planen', icon: TiLayoutGrid, label: 'Verteiler planen' }, { id: 'licht', hint: 'LED-Streifen und Netzteil', icon: TiLightbulb, label: 'Lichtplaner (LED 12/24 V)' }, { id: 'verbinden', hint: 'Die passende Verbindung finden', icon: TiLink2, label: 'Klemmen & Crimpen' }, { id: 'nachschlagen', hint: 'Farben, Schutzarten, Tabellen', icon: TiBookOpen, label: 'Nachschlagen' }]} />
       {tab === 'test' && <ElektroTest />}
       {tab === 'pruefung' && <InspectionPage />}
       {tab === 'bauteil' && <ElektroParts />}

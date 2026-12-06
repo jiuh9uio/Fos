@@ -1,3 +1,4 @@
+import { Anchor as TiAnchor, CircleDot as TiCircleDot, Tag as TiTag, Wrench as TiWrench } from 'lucide-react';
 import { threadEngagement, threadGeometry, threadTurns } from '../calc/threads';
 import { CalcError, fmt } from '../core/num';
 import { COARSE_THREADS, FINE_THREADS, THREAD_CHECKED, threadLabel, type ThreadSize } from '../data/threadData';
@@ -25,7 +26,7 @@ export default function ThreadsPage() {
   return (
     <>
       <PageHeader moduleId={THREAD_MODULE} title="Gewinde & Schrauben" subtitle="Metrische Gewinde, Schrauben, Dübel- und Ankerkatalog, Etikettendruck" />
-      <Tabs<ThreadTab> value={tab} onChange={(v) => setParams(v === 'gewinde' ? {} : { teil: v }, { replace: true })} tabs={[{ id: 'gewinde', label: 'Gewinde' }, { id: 'schrauben', label: 'Schrauben' }, { id: 'duebel', label: 'Dübel & Anker' }, { id: 'etiketten', label: 'Etiketten drucken' }]} />
+      <Tabs<ThreadTab> menu="Worum geht es?" tone="holz" value={tab} onChange={(v) => setParams(v === 'gewinde' ? {} : { teil: v }, { replace: true })} tabs={[{ id: 'gewinde', hint: 'Maße und Bohrer', icon: TiCircleDot, label: 'Gewinde' }, { id: 'schrauben', hint: 'Die passende Schraube', icon: TiWrench, label: 'Schrauben' }, { id: 'duebel', hint: 'Was hält in welcher Wand?', icon: TiAnchor, label: 'Dübel & Anker' }, { id: 'etiketten', hint: 'Sortierkästen beschriften', icon: TiTag, label: 'Etiketten drucken' }]} />
       {tab === 'gewinde' && <ThreadTabView />}
       {tab === 'schrauben' && <ScrewsTab />}
       {tab === 'duebel' && <AnchorsTab />}

@@ -1,3 +1,4 @@
+import { List as TiList, Plus as TiPlus, Route as TiRoute } from 'lucide-react';
 import { PhoneLink } from '../ui/DesktopCards';
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -62,7 +63,7 @@ export default function MetersPage() {
         )}
       </PageHeader>
       <PhoneLink />
-      <Tabs<View> value={view} onChange={(v) => go({ ansicht: v })} tabs={[{ id: 'liste', label: 'Zähler' }, { id: 'runde', label: 'Ablese-Runde' }, { id: 'neu', label: 'Neuer Zähler' }]} />
+      <Tabs<View> menu="Was möchtest du machen?" tone="betrieb" value={view} onChange={(v) => go({ ansicht: v })} tabs={[{ id: 'liste', hint: 'Alle Zähler ansehen und ablesen', icon: TiList, label: 'Zähler' }, { id: 'runde', hint: 'Der Reihe nach alle Zähler ablesen', icon: TiRoute, label: 'Ablese-Runde' }, { id: 'neu', hint: 'Einen Zähler hinzufügen', icon: TiPlus, label: 'Neuer Zähler' }]} />
       {view === 'neu' && <NewMeter rooms={rooms} onDone={(id) => go({ id })} />}
       {view === 'runde' && <Round meters={db.meters} rooms={rooms} onOpen={(id) => go({ id })} />}
       {view === 'liste' && (selected

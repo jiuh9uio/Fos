@@ -1,3 +1,4 @@
+import { Droplets as TiDroplets, Flame as TiFlame, PiggyBank as TiPiggyBank, Wind as TiWind, Wrench as TiWrench } from 'lucide-react';
 import { AUSBAU_CALCS, ELECTRO_CALCS, ELECTRO_EXTRA, renameCalcIds, SHK_CALCS, TORQUE_CALCS } from '../calc/technik';
 import { ELEKTRO_PLUS_CALCS } from '../calc/elektroPlus';
 import { useEffect } from 'react';
@@ -116,7 +117,7 @@ export default function TechnikPage() {
   return (
     <>
       <PageHeader moduleId={TECH_MODULE} title="Haustechnik" subtitle="Sanitär, Heizung, Lüftung, Drehmoment und Energie" />
-      <Tabs value={tab} onChange={(t) => patch({ tab: t, calcId: SETS[t][0].id })} tabs={[{ id: 'shk', label: 'Sanitär' }, { id: 'heizung', label: 'Heizung' }, { id: 'lueftung', label: 'Lüftung & Klima' }, { id: 'moment', label: 'Drehmoment' }, { id: 'energie', label: 'Energie & Kosten' }]} />
+      <Tabs menu="Worum geht es?" tone="bau" value={tab} onChange={(t) => patch({ tab: t, calcId: SETS[t][0].id })} tabs={[{ id: 'shk', hint: 'Wasser und Abwasser', icon: TiDroplets, label: 'Sanitär' }, { id: 'heizung', hint: 'Heizkörper und Wärme', icon: TiFlame, label: 'Heizung' }, { id: 'lueftung', hint: 'Frische Luft und Kühlung', icon: TiWind, label: 'Lüftung & Klima' }, { id: 'moment', hint: 'Schrauben richtig anziehen', icon: TiWrench, label: 'Drehmoment' }, { id: 'energie', hint: 'Was kostet der Verbrauch?', icon: TiPiggyBank, label: 'Energie & Kosten' }]} />
       <p className="small muted no-print">Elektro-Rechner, Leitungen und Klemmen stehen jetzt im eigenen Modul <Link to="/elektro">Elektro</Link>.</p>
       {tab === 'heizung' && <Notice kind="warn">Überschlägige Berechnungen zur Orientierung. Heizlast, Heizflächen und hydraulischer Abgleich nach den Regelwerken (z. B. DIN EN 12831) sind Fachplanung.</Notice>}
       {tab === 'lueftung' && <Notice kind="warn">Physikalische Rechner und Vorabschätzungen. Luftmengen für Aufenthaltsräume und gewerbliche Küchen ergeben sich aus den einschlägigen Regelwerken; für Küchenabluft gelten zusätzlich Brandschutz- und Hygieneanforderungen – die App legt hier keine Sollwerte fest.</Notice>}
