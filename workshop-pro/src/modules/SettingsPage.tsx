@@ -94,6 +94,8 @@ function LookPicker() {
 }
 
 export default function SettingsPage() {
+  // Sprung von der Startseite oder aus einem Modul direkt zur passenden Karte
+  useEffect(() => { const z = new URLSearchParams(location.hash.split('?')[1] ?? '').get('zeige'); if (z === 'handy' || z === 'sicherung') setTimeout(() => document.getElementById(z)?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 150); }, []);
   const s = useSettings();
   const file = useRef<HTMLInputElement>(null);
   const [msg, setMsg] = useState<string | null>(null);

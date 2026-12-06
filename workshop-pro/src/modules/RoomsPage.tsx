@@ -1,3 +1,4 @@
+import { PhoneLink } from '../ui/DesktopCards';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowDown, ArrowLeft, ArrowUp, BookOpen, QrCode as QrIcon, FolderPlus, Footprints, Layers, Map as MapIcon, Plus, Trash2, Wrench } from 'lucide-react';
@@ -306,6 +307,7 @@ export default function RoomsPage() {
   return (
     <>
       <PageHeader moduleId={ROOMS_MODULE} title="Räume & Mängel" subtitle="Zimmer und Bereiche des Hotels: Zustand, Mängel, Material, Kosten und Fotos" />
+      <PhoneLink />
       {room ? <RoomDetail key={room.id} room={room} /> : (
         <>
           {rooms.length > 0 && (

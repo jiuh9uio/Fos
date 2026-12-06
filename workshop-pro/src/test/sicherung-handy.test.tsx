@@ -10,7 +10,7 @@ import { folderHealth, type FolderState } from '../store/folderBackup';
 import { addMeter, addReading, meterStore } from '../store/meters';
 import { applyPhoneItem, drainPhoneInbox, phoneContext, phoneLogStore, type PhoneApi, type PhoneItem } from '../store/phone';
 import { addRoom, addRoomTask, roomStore } from '../store/rooms';
-import { BackupReminder, FolderBackupCard, PhoneCaptureCard } from '../ui/DesktopCards';
+import { BackupReminder, FolderBackupCard, PhoneCaptureCard, PhoneLink } from '../ui/DesktopCards';
 
 const req = createRequire(import.meta.url);
 type Handler = (req: unknown, res: unknown) => Promise<void>;
@@ -280,7 +280,41 @@ describe('Karten in den Einstellungen', () => {
     await waitFor(() => expect(write).toHaveBeenCalledTimes(1));
     expect(JSON.parse(write.mock.calls[0][0].json).data['wp.rooms'][0].name).toBe('Zimmer 1');
     expect(photoIndex).toHaveBeenCalled();
-    await waitFor(() => expect(container.textContent).toContain('Gesichert: Sicherung-neu.json'));
+    await waitFor(() => expect(container.textContent).toContain('Fertig gesichert'));
+  });
+  it('für Laien: Sicherung führt in zwei Schritten, Ampel in klaren Worten, Hinweis auf der Startseite lässt sich wegklicken', async () => {
+    let state: FolderState = { dir: '', reachable: false, last: null, error: '', files: 0 };
+    desk({ folderBackup: { get: async () => ({ value: state }), pick: async () => { state = { ...state, dir: 'E:\\Stick', reachable: true }; return { value: state }; } } });
+    const { container } = render(<MemoryRouter><BackupReminder /><FolderBackupCard /></MemoryRouter>);
+    await waitFor(() => expect(container.querySelector('[data-backup-reminder="aus"]')).not.toBeNull());
+    expect(container.querySelector('[data-folder-light]')!.textContent).toContain('Noch nicht gesichert');
+    expect(container.querySelector('[data-step="1"]')!.getAttribute('data-step-done')).toBe('nein');
+    expect((container.querySelector('[data-folder-now]') as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(container.querySelector('[data-folder-pick]')!);
+    await waitFor(() => expect(container.querySelector('[data-step="1"]')!.getAttribute('data-step-done')).toBe('ja'));
+    expect((container.querySelector('[data-folder-now]') as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(container.querySelector('.notice button')!);
+    expect(container.querySelector('[data-backup-reminder]')).toBeNull();
+    expect(container.textContent).not.toMatch(/IndexedDB|JSON|Port|Token/);
+  });
+  it('für Laien: Handy führt in drei Schritten; Fachbegriffe stehen nur unter „Es klappt nicht?“; Knopf in den Modulen nur im Windows-Programm', async () => {
+    expect(render(<MemoryRouter><PhoneLink /></MemoryRouter>).container.querySelector('[data-phone-linkbtn]')).toBeNull();
+    cleanup();
+    let view = { enabled: false, port: 47781, running: false, error: '', waiting: 0, urls: [] as string[] };
+    desk({ phone: { get: async () => ({ value: view }), save: async (v: { enabled: boolean }) => { view = { ...view, enabled: v.enabled, running: v.enabled, urls: v.enabled ? ['http://192.168.178.20:47781/h/x'] : [] }; return { value: view }; }, onInbox: () => () => {} } });
+    const { container } = render(<MemoryRouter><PhoneLink /><PhoneCaptureCard /></MemoryRouter>);
+    expect(container.querySelector('[data-phone-linkbtn]')!.getAttribute('href')).toBe('/einstellungen?zeige=handy');
+    await waitFor(() => expect(container.querySelector('[data-phone-enabled]')!.textContent).toContain('Einschalten'));
+    expect(container.querySelector('[data-phone-more]')).toBeNull();
+    fireEvent.click(container.querySelector('[data-phone-enabled]')!);
+    await waitFor(() => expect(container.querySelector('[data-step="1"]')!.getAttribute('data-step-done')).toBe('ja'));
+    expect(container.querySelector('[data-step="3"]')!.getAttribute('data-step-done')).toBe('nein');
+    const outside = container.cloneNode(true) as HTMLElement;
+    outside.querySelector('[data-phone-more]')!.remove();
+    expect(outside.textContent).not.toMatch(/Port|http:|Token|Eingang/);
+    phoneLogStore.set([{ id: 'x1', at: '2026-12-06T10:00:00.000Z', text: 'Mangel in Zimmer 1: Test', ok: true }]);
+    await waitFor(() => expect(container.querySelector('[data-phone-arrived]')).not.toBeNull());
+    expect(container.querySelector('[data-step="3"]')!.getAttribute('data-step-done')).toBe('ja');
   });
   it('Handy: einschalten zeigt Link und QR-Code; Fehler des Programms wird angezeigt', async () => {
     let view = { enabled: false, port: 47781, running: false, error: '', waiting: 0, urls: [] as string[] };

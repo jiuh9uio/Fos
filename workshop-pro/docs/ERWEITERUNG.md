@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.188.0 (Handy sammelt ohne Empfang). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.189.0 (Sicherung und Handy-Erfassung Schritt für Schritt). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1454,3 +1454,15 @@ Wunsch: Im Keller gibt es kein WLAN. Die Handy-Seite merkt sich Meldungen jetzt 
 **Grenzen:** Die Seite selbst lässt sich ohne Empfang nicht neu öffnen – sie muss vorher im WLAN geladen sein und offen bleiben (eine echte Offline-App verlangt eine verschlüsselte Verbindung, die es im Hausnetz ohne Zertifikat nicht gibt). Verwirft das Handy den Browser-Speicher (privater Modus, „Websitedaten löschen“), sind wartende Meldungen weg; im privaten Modus warnt die Anzeige „diese Seite nicht schließen“. Die Liste der bereits angenommenen Kennungen lebt nur, solange das Programm läuft.
 
 **Geprüft:** nachgestellter Handy-Browser über echtes HTTP – Verbindung getrennt, drei Meldungen gesammelt, nach Rückkehr von selbst gesendet; Senden blockiert, Seite neu geöffnet, Meldung nachgereicht. **Nicht geprüft:** echtes iPhone/Android (insbesondere, wie lange Safari eine Seite im Hintergrund hält), gebaute EXE.
+
+## 0.189.0 – Sicherung und Handy-Erfassung Schritt für Schritt
+
+Ziel: Beide Funktionen soll auch jemand einrichten können, der das Programm zum ersten Mal sieht.
+
+- **Daten sichern** (Einstellungen): Ampel-Satz oben („Noch nicht gesichert" / „Alles gesichert" / „Sicherung ist alt" / „Ordner nicht erreichbar"), darunter zwei nummerierte Schritte mit je einem großen Knopf. Zurückholen und Abschalten liegen eingeklappt unter „Daten zurückholen oder abschalten".
+- **Mit dem Handy erfassen** (Einstellungen): drei Schritte – Einschalten, Handy-Kamera auf das Bild halten, Ausprobieren. Adresse, Anschluss-Nummer, „Zugang erneuern" und Fehlersuche liegen eingeklappt unter „Es klappt nicht?".
+- **Startseite**: Hinweis, solange keine Sicherung eingerichtet ist; er führt direkt zur Karte und lässt sich wegklicken.
+- **Räume, Rundgang, Zählerstände**: Knopf „Mit dem Handy erfassen", der direkt zur Karte springt (nur in der Windows-EXE sichtbar).
+- Keine Änderung an der Logik; die Bedienung im Electron-Teil ist unverändert.
+
+Geprüft: Typprüfung, 1494 automatische Tests, Bildschirmfotos mit nachgestelltem Windows-Teil im Browser. **Nicht** geprüft: die fertige EXE unter Windows und ein echtes Handy.

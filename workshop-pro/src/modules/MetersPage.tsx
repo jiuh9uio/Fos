@@ -1,3 +1,4 @@
+import { PhoneLink } from '../ui/DesktopCards';
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Check, Download, Droplet, Droplets, Flame, Fuel, Gauge, Heater, ListChecks, Plus, Repeat, RotateCcw, SkipForward, Trash2, Zap, type LucideIcon } from 'lucide-react';
@@ -60,6 +61,7 @@ export default function MetersPage() {
           <button className="btn" onClick={() => exportCsv(db.meters, rooms, `zaehlerstaende-${todayIso()}.csv`)}><Download size={16} /> CSV exportieren</button>
         )}
       </PageHeader>
+      <PhoneLink />
       <Tabs<View> value={view} onChange={(v) => go({ ansicht: v })} tabs={[{ id: 'liste', label: 'Zähler' }, { id: 'runde', label: 'Ablese-Runde' }, { id: 'neu', label: 'Neuer Zähler' }]} />
       {view === 'neu' && <NewMeter rooms={rooms} onDone={(id) => go({ id })} />}
       {view === 'runde' && <Round meters={db.meters} rooms={rooms} onOpen={(id) => go({ id })} />}

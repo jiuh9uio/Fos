@@ -2467,3 +2467,12 @@ button.led-choice:hover { border-color: var(--accent); }
 .phone-link { display: flex; gap: 1rem; align-items: flex-start; flex-wrap: wrap; margin: 0.8rem 0; padding: 0.8rem; border: 1px solid var(--border); border-radius: 12px; }
 .phone-link p { margin: 0 0 0.4rem; } .phone-link .mono { word-break: break-all; }
 .err-text { color: #b3261e; }
+.guide-step { display: grid; grid-template-columns: auto 1fr; gap: 0.9rem; padding: 0.9rem 0; border-top: 1px solid var(--border); }
+.guide-num { width: 2.2rem; height: 2.2rem; border-radius: 50%; display: grid; place-items: center; font-weight: 800; background: var(--border); color: var(--text); }
+.guide-step.done .guide-num { background: #2e9e3e; color: #fff; }
+.guide-body h4 { margin: 0.3rem 0 0.4rem; font-size: 1.05rem; } .guide-body p { margin: 0 0 0.5rem; }
+.btn.big { min-height: 52px; padding: 0 1.3rem; font-size: 1.02rem; }
+.guide-light { margin: 0.2rem 0 0.8rem; padding: 0.7rem 0.9rem; border-radius: 12px; border-left: 6px solid #8a9099; background: color-mix(in srgb, var(--border) 35%, transparent); }
+.guide-light.ok { border-left-color: #2e9e3e; } .guide-light.aus, .guide-light.alt { border-left-color: #e0a31e; } .guide-light.weg { border-left-color: #d93025; }
+.guide-more { margin: 0.6rem 0; padding: 0.6rem 0.8rem; border: 1px dashed var(--border); border-radius: 10px; } .guide-more summary { cursor: pointer; font-weight: 600; min-height: 32px; }
+.phone-hint { margin: -0.3rem 0 0.8rem; }

@@ -1,3 +1,4 @@
+import { PhoneLink } from '../ui/DesktopCards';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, BookOpen, Check, Footprints, Plus, RotateCcw } from 'lucide-react';
@@ -29,6 +30,7 @@ export default function RundgangPage() {
     return (
       <>
         <PageHeader moduleId={ROUND_MODULE} title="Rundgang" subtitle="Raum für Raum durchgehen und Mängel direkt erfassen" />
+      <PhoneLink />
         <Card><p>Für den Rundgang zuerst die Zimmer und Bereiche anlegen – z. B. „Zimmer 101–120“ auf einmal.</p><Link className="btn primary" to="/raeume">Räume anlegen</Link></Card>
       </>
     );
@@ -46,6 +48,7 @@ export default function RundgangPage() {
     return (
       <>
         <PageHeader moduleId={ROUND_MODULE} title="Rundgang" subtitle="Raum für Raum durchgehen und Mängel direkt erfassen" />
+      <PhoneLink />
         {done && (
           <Card title="Rundgang fertig">
             <div className="stats">

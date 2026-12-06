@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FolderOpen, RefreshCw, RotateCcw, Save, Smartphone } from 'lucide-react';
+import { Check, FolderOpen, RotateCcw, Save, Smartphone } from 'lucide-react';
 import { folderApi, folderHealth, restoreFolderPhotos, restoreFromFolder, runFolderBackup, WARN_DAYS, type FolderState } from '../store/folderBackup';
 import { drainPhoneInbox, phoneApi, usePhoneLog, type PhoneView } from '../store/phone';
 import { Card, Field, Notice } from './components';
@@ -12,51 +12,86 @@ const oldShell = () => typeof window !== 'undefined' && !!(window as unknown as 
 const NEED_EXE = 'Dafür wird das aktuelle Windows-Programm gebraucht (FacilityOS-EXE ab Version 0.187.0). Das Update-Paket allein reicht hier nicht – bitte die neue EXE laden.';
 const errText = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback);
 
-/** Sicherung in einen Ordner außerhalb des Programms – mit Fotos. */
+/** Ein nummerierter Schritt: Kreis mit Zahl (oder Haken, wenn erledigt), Überschrift, Inhalt. */
+function Step({ n, title, done, children }: { n: number; title: string; done?: boolean; children: React.ReactNode }) {
+  return (
+    <div className={`guide-step${done ? ' done' : ''}`} data-step={n} data-step-done={done ? 'ja' : 'nein'}>
+      <span className="guide-num" aria-hidden>{done ? <Check size={18} /> : n}</span>
+      <div className="guide-body"><h4>{title}</h4>{children}</div>
+    </div>
+  );
+}
+
+/** Sicherung in einen Ordner außerhalb des Programms – mit Fotos. Geführt in zwei Schritten. */
 export function FolderBackupCard() {
   const api = folderApi();
   const [s, setS] = useState<FolderState | null>(null), [msg, setMsg] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null), [busy, setBusy] = useState(false);
   const load = () => { void api?.get().then((r) => { if (r.value) setS(r.value); }); };
   useEffect(load, []); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!api) return <Card title="Sicherung in einen Ordner"><p className="small muted" data-folder-none>{oldShell() ? NEED_EXE : <>Die automatische Sicherung in einen Ordner gibt es nur im Windows-Programm. Hier bitte die Sicherungsdatei unten von Hand herunterladen.</>}</p></Card>;
+  if (!api) return <Card title="Daten sichern"><p className="small muted" data-folder-none>{oldShell() ? NEED_EXE : <>Die automatische Sicherung in einen Ordner gibt es nur im Windows-Programm. Hier bitte die Sicherungsdatei unten von Hand herunterladen.</>}</p></Card>;
   const run = (work: () => Promise<string>) => { setBusy(true); setMsg(null); work().then((text) => setMsg({ kind: 'ok', text })).catch((e) => setMsg({ kind: 'error', text: errText(e, 'Das hat nicht geklappt.') })).finally(() => { setBusy(false); load(); }); };
   const health = folderHealth(s);
+  const pick = () => run(async () => { const r = await api.pick(); if (r.error) throw new Error(r.error); if (r.value) setS(r.value); return r.value?.dir ? 'Ordner gemerkt. Jetzt unten auf „Jetzt sichern“ drücken.' : 'Kein Ordner gewählt.'; });
   return (
-    <Card title="Sicherung in einen Ordner">
-      <div data-folder-backup data-folder-health={health}>
-        <p className="small muted">Wähle einen Ordner auf einem USB-Stick, einer zweiten Festplatte oder einem Netzlaufwerk. FacilityOS schreibt dort einmal am Tag von selbst eine vollständige Sicherung hinein – mit allen Fotos. Die letzten 10 Sicherungen bleiben liegen.</p>
-        {s?.dir ? <p data-folder-dir><strong>Ordner:</strong> {s.dir}</p> : <Notice kind="warn">Noch kein Ordner gewählt. Bis dahin liegen alle Daten nur auf diesem Rechner.</Notice>}
-        {health === 'weg' && <Notice kind="error">Der Ordner ist gerade nicht erreichbar (Stick abgezogen, Netzlaufwerk aus?). Solange wird nicht gesichert.</Notice>}
-        {s?.dir && (s.last ? <p data-folder-last><strong>Letzte Sicherung:</strong> {when(s.last.at)} · {mb(s.last.bytes)} · {s.last.photos} Foto(s)</p> : <p data-folder-last>Noch keine Sicherung geschrieben.</p>)}
-        {health === 'alt' && <Notice kind="warn">Die letzte Sicherung ist älter als {WARN_DAYS} Tage.</Notice>}
-        {s?.error && <Notice kind="error">Letzter Fehler: {s.error}</Notice>}
+    <Card title="Daten sichern">
+      <div data-folder-backup data-folder-health={health} id="sicherung">
+        <p className={`guide-light ${health}`} data-folder-light>
+          {health === 'ok' && <><strong>Alles gesichert.</strong> Letzte Sicherung: {s?.last ? when(s.last.at) : ''}.</>}
+          {health === 'aus' && <><strong>Noch nicht gesichert.</strong> Im Moment liegen deine Daten nur auf diesem Rechner. Geht er kaputt, ist alles weg.</>}
+          {health === 'alt' && <><strong>Die Sicherung ist alt.</strong> {s?.last ? `Zuletzt gesichert: ${when(s.last.at)}.` : 'Es wurde noch nie gesichert.'} Bitte „Jetzt sichern“ drücken.</>}
+          {health === 'weg' && <><strong>Der Sicherungsort fehlt.</strong> Ist der USB-Stick oder die Festplatte eingesteckt? Solange wird nicht gesichert.</>}
+        </p>
+        <Step n={1} title="Sag, wohin gesichert werden soll" done={!!s?.dir}>
+          <p className="small muted">Am besten ein USB-Stick oder eine zweite Festplatte – nicht die Festplatte, auf der Windows liegt.</p>
+          {s?.dir && <p data-folder-dir>Gewählt: <strong>{s.dir}</strong></p>}
+          <button type="button" className={`btn ${s?.dir ? '' : 'primary big'}`} data-folder-pick disabled={busy} onClick={pick}><FolderOpen size={18} /> {s?.dir ? 'Anderen Ordner wählen' : 'Ordner wählen'}</button>
+        </Step>
+        <Step n={2} title="Sichern" done={health === 'ok'}>
+          <p className="small muted">Danach macht das Programm das einmal am Tag von selbst – mit allen Fotos. Du musst nichts weiter tun.</p>
+          {s?.dir && s.last && <p className="small" data-folder-last>Letzte Sicherung: {when(s.last.at)} · {mb(s.last.bytes)} · {s.last.photos} Foto(s)</p>}
+          <button type="button" className="btn primary big" data-folder-now disabled={busy || !s?.dir} onClick={() => run(async () => { const l = await runFolderBackup(__APP_VERSION__); return `Fertig gesichert (${mb(l.bytes)}, ${l.photos} Foto(s)).`; })}><Save size={18} /> {busy ? 'Sichere …' : 'Jetzt sichern'}</button>
+          {!s?.dir && <p className="small muted">Erst Schritt 1 erledigen.</p>}
+        </Step>
+        {s?.error && <Notice kind="error">Beim letzten Versuch ging etwas schief: {s.error}</Notice>}
         {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
-        <div className="row-actions">
-          <button type="button" className="btn" data-folder-pick disabled={busy} onClick={() => run(async () => { const r = await api.pick(); if (r.error) throw new Error(r.error); if (r.value) setS(r.value); return r.value?.dir ? 'Ordner gewählt. Am besten gleich „Jetzt sichern“ drücken.' : 'Kein Ordner gewählt.'; })}><FolderOpen size={16} /> {s?.dir ? 'Anderen Ordner wählen' : 'Ordner wählen'}</button>
-          {s?.dir && <button type="button" className="btn primary" data-folder-now disabled={busy} onClick={() => run(async () => { const l = await runFolderBackup(__APP_VERSION__); return `Gesichert: ${l.file} (${mb(l.bytes)}, ${l.photos} Foto(s)).`; })}><Save size={16} /> {busy ? 'Sichere …' : 'Jetzt sichern'}</button>}
-          {s?.dir && s.files > 0 && <button type="button" className="btn" data-folder-restore disabled={busy} onClick={() => {
-            if (!confirm('Die neueste Sicherung aus dem Ordner einspielen? Dabei werden ALLE Daten auf diesem Rechner durch den Stand der Sicherung ersetzt.')) return;
-            run(async () => { const r = await restoreFromFolder(); alert(`Eingespielt: ${r.file}, ${r.photos} Foto(s) zurückgeholt. Die App wird neu geladen.`); location.reload(); return 'Eingespielt.'; });
-          }}><RotateCcw size={16} /> Neueste Sicherung einspielen</button>}
-          {s?.dir && s.files > 0 && <button type="button" className="btn" data-folder-photos disabled={busy} onClick={() => run(async () => `${await restoreFolderPhotos()} fehlende(s) Foto(s) zurückgeholt.`)}>Nur fehlende Fotos zurückholen</button>}
-          {s?.dir && <button type="button" className="btn" disabled={busy} onClick={() => { if (confirm('Automatische Sicherung in diesen Ordner abschalten? Die vorhandenen Dateien bleiben liegen.')) run(async () => { const r = await api.clear(); if (r.value) setS(r.value); return 'Abgeschaltet.'; }); }}>Abschalten</button>}
-        </div>
-        <p className="small muted">Gesichert wird beim Start des Programms, wenn die letzte Sicherung älter als 20 Stunden ist, und danach stündlich geprüft – nicht beim Beenden. Liegt der Ordner auf derselben Festplatte wie Windows, schützt das nicht vor einem Festplattenschaden.</p>
+        {s?.dir && <details className="guide-more">
+          <summary>Daten zurückholen oder abschalten</summary>
+          <p className="small muted">Zum Beispiel nach einem neuen Rechner: Hier denselben Ordner wählen und die Sicherung einspielen.</p>
+          <div className="row-actions">
+            {s.files > 0 && <button type="button" className="btn" data-folder-restore disabled={busy} onClick={() => {
+              if (!confirm('Die neueste Sicherung einspielen? Dabei werden ALLE Daten auf diesem Rechner durch den Stand der Sicherung ersetzt.')) return;
+              run(async () => { const r = await restoreFromFolder(); alert(`Eingespielt: ${r.photos} Foto(s) zurückgeholt. Das Programm wird neu geladen.`); location.reload(); return 'Eingespielt.'; });
+            }}><RotateCcw size={16} /> Neueste Sicherung einspielen</button>}
+            {s.files > 0 && <button type="button" className="btn" data-folder-photos disabled={busy} onClick={() => run(async () => `${await restoreFolderPhotos()} fehlende(s) Foto(s) zurückgeholt.`)}>Nur fehlende Fotos zurückholen</button>}
+            <button type="button" className="btn" disabled={busy} onClick={() => { if (confirm('Automatische Sicherung abschalten? Die vorhandenen Dateien bleiben liegen.')) run(async () => { const r = await api.clear(); if (r.value) setS(r.value); return 'Abgeschaltet.'; }); }}>Sicherung abschalten</button>
+          </div>
+          <p className="small muted">Gesichert wird kurz nach dem Start des Programms, wenn die letzte Sicherung älter als 20 Stunden ist – nicht beim Beenden. Die letzten 10 Sicherungen bleiben liegen.</p>
+        </details>}
       </div>
     </Card>
   );
 }
 
-/** Hinweis für die Startseite: nur wenn ein Ordner gewählt ist und die Sicherung zu alt oder der Ordner weg ist. */
+const HINT_KEY = 'wp.hinweisSicherung';
+/** Hinweis für die Startseite: Sicherung fehlt (einmal wegklickbar), ist alt oder der Ordner ist weg. */
 export function BackupReminder() {
   const [s, setS] = useState<FolderState | null>(null);
+  const [hidden, setHidden] = useState(() => { try { return localStorage.getItem(HINT_KEY) === 'aus'; } catch { return false; } });
   useEffect(() => { void folderApi()?.get().then((r) => { if (r.value) setS(r.value); }); }, []);
+  if (!s) return null;
   const health = folderHealth(s);
-  if (health !== 'alt' && health !== 'weg') return null;
-  return <Notice kind="warn"><span data-backup-reminder>{health === 'weg' ? 'Der Sicherungsordner ist nicht erreichbar – es wird gerade nicht gesichert.' : `Die letzte Sicherung in den Ordner ist älter als ${WARN_DAYS} Tage.`} <Link to="/einstellungen">Zu den Einstellungen</Link></span></Notice>;
+  if (health === 'ok' || (health === 'aus' && hidden)) return null;
+  const text = health === 'weg' ? 'Der Sicherungsort fehlt (USB-Stick eingesteckt?) – es wird gerade nicht gesichert.' : health === 'alt' ? `Die letzte Sicherung ist älter als ${WARN_DAYS} Tage.` : 'Deine Daten liegen nur auf diesem Rechner. In zwei Schritten ist eine Sicherung eingerichtet.';
+  return <Notice kind="warn" onClose={health === 'aus' ? () => { try { localStorage.setItem(HINT_KEY, 'aus'); } catch { /* dann eben bis zum nächsten Start */ } setHidden(true); } : undefined}><span data-backup-reminder={health}>{text} <Link to="/einstellungen?zeige=sicherung">{health === 'aus' ? 'Jetzt einrichten' : 'Ansehen'}</Link></span></Notice>;
 }
 
-/** Erfassen mit dem Handy im Hausnetz: einschalten, Link/QR-Code zeigen, Eingang ansehen. */
+/** Kleiner Knopf für Räume, Rundgang und Zähler: führt zur Einrichtung der Handy-Erfassung. Nur im Windows-Programm. */
+export function PhoneLink() {
+  if (!phoneApi()) return null;
+  return <p className="no-print phone-hint"><Link className="btn small" to="/einstellungen?zeige=handy" data-phone-linkbtn><Smartphone size={15} /> Mit dem Handy erfassen</Link></p>;
+}
+
+/** Erfassen mit dem Handy im Hausnetz – geführt in drei Schritten. */
 export function PhoneCaptureCard() {
   const api = phoneApi();
   const log = usePhoneLog();
@@ -65,35 +100,52 @@ export function PhoneCaptureCard() {
   useEffect(() => { void api?.get().then(take); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (!api) return <Card title="Mit dem Handy erfassen"><p className="small muted" data-phone-none>{oldShell() ? NEED_EXE : <>Das Erfassen mit dem Handy gibt es nur im Windows-Programm: Es stellt dafür eine kleine Seite im Hausnetz bereit.</>}</p></Card>;
   const save = (o: { enabled: boolean; newToken?: boolean }) => { void api.save({ ...o, port: Number(port) || undefined }).then(take); };
-  const url = v?.urls[0] ?? '';
+  const url = v?.urls[0] ?? '', on = !!v?.enabled, ready = on && !!v?.running && !!url, arrived = log.some((e) => e.ok);
   return (
     <Card title="Mit dem Handy erfassen">
-      <div data-phone-capture>
-        <p className="small muted">Unterwegs einen Mangel melden, den Rundgang abhaken, Mängel als erledigt melden oder einen Zähler ablesen: Das Handy öffnet eine kleine Seite dieses Rechners, und alles landet direkt in „Räume &amp; Mängel“ bzw. „Zählerstände“ – auf Wunsch mit Foto. Es funktioniert nur im eigenen WLAN und nur, solange FacilityOS auf diesem Rechner läuft.</p>
-        <label className="check"><input type="checkbox" data-phone-enabled checked={!!v?.enabled} onChange={(e) => save({ enabled: e.target.checked })} /> Handy-Erfassung einschalten</label>
-        {err && <Notice kind="error">{err}</Notice>}
-        {v?.error && <Notice kind="error">{v.error}</Notice>}
-        {v?.enabled && v.running && (url ? (
-          <div className="phone-link" data-phone-link>
-            <QrCode text={url} sizeMm={38} />
-            <div>
-              <p><strong>Mit der Handy-Kamera scannen</strong> oder diese Adresse im Handy öffnen:</p>
-              <p className="mono small" data-phone-url>{url}</p>
-              {v.urls.length > 1 && <p className="small muted">Weitere Adressen dieses Rechners: {v.urls.slice(1).join(' · ')}</p>}
-              <p className="small muted">Beim ersten Einschalten fragt Windows, ob FacilityOS im Netzwerk erreichbar sein darf – für „Private Netzwerke“ zulassen.</p>
+      <div data-phone-capture id="handy">
+        <p className="small muted">Mit dem Handy durchs Haus gehen und dabei Mängel melden, den Rundgang abhaken oder Zähler ablesen – alles landet von selbst hier im Programm, auf Wunsch mit Foto. Kein Empfang im Keller? Das Handy merkt sich alles und schickt es später.</p>
+        <Step n={1} title="Einschalten" done={on}>
+          {on ? <p>Eingeschaltet. <button type="button" className="btn small" data-phone-enabled onClick={() => save({ enabled: false })}>Ausschalten</button></p>
+            : <button type="button" className="btn primary big" data-phone-enabled onClick={() => save({ enabled: true })}><Smartphone size={18} /> Einschalten</button>}
+          {on && <p className="small muted">Fragt Windows jetzt, ob FacilityOS „im Netzwerk kommunizieren“ darf? Dann auf <strong>Zugriff zulassen</strong> drücken.</p>}
+          {err && <Notice kind="error">{err}</Notice>}
+          {v?.error && <Notice kind="error">{v.error}</Notice>}
+        </Step>
+        <Step n={2} title="Handy-Kamera auf dieses Bild halten" done={ready && arrived}>
+          {!on ? <p className="small muted">Erst Schritt 1 erledigen.</p> : ready ? (
+            <div className="phone-link" data-phone-link>
+              <QrCode text={url} sizeMm={42} />
+              <div>
+                <p>Kamera-App am Handy öffnen, auf das Bild halten und den Link antippen, der erscheint.</p>
+                <p className="small muted">Das Handy muss im selben WLAN sein wie dieser Rechner.</p>
+                <p className="small muted">Tipp: Am Handy „Teilen → Zum Home-Bildschirm“ – dann ist die Seite wie eine App immer griffbereit.</p>
+              </div>
             </div>
+          ) : <Notice kind="warn">Dieser Rechner ist gerade mit keinem Netz verbunden (kein WLAN oder Netzwerkkabel?).</Notice>}
+        </Step>
+        <Step n={3} title="Ausprobieren" done={arrived}>
+          {arrived ? <p data-phone-arrived><strong>Es funktioniert.</strong> Was vom Handy kommt, steht hier und gleich an der richtigen Stelle im Programm.</p> : <p className="small muted">Melde am Handy zur Probe einen Mangel. Er erscheint nach ein paar Sekunden hier.</p>}
+          {log.length > 0 && <ul className="plain-list small" data-phone-log>{log.slice(-6).reverse().map((e) => <li key={e.id}><span><strong>{e.at ? when(e.at) : ''}</strong>{e.ok ? '' : ' · nicht übernommen'}<br /><span className={e.ok ? 'muted' : 'err-text'}>{e.text}</span></span></li>)}</ul>}
+        </Step>
+        {on && <details className="guide-more" data-phone-more>
+          <summary>Es klappt nicht?</summary>
+          <ol className="pre-list">
+            <li>Läuft FacilityOS auf diesem Rechner? Nur dann ist die Seite am Handy erreichbar.</li>
+            <li>Ist das Handy im selben WLAN – nicht im Gäste-WLAN und nicht über mobile Daten?</li>
+            <li>Hat Windows beim Einschalten gefragt und wurde „Zugriff zulassen“ gedrückt? Sonst hier aus- und wieder einschalten.</li>
+            <li>Kommt am Handy „Seite nicht erreichbar“? Dann diese Adresse von Hand im Handy-Browser eintippen: <span className="mono small" data-phone-url>{url}</span></li>
+          </ol>
+          {v && v.urls.length > 1 && <p className="small muted">Der Rechner hat mehrere Netzwerk-Adressen. Falls die erste nicht geht: {v.urls.slice(1).join(' · ')}</p>}
+          <div className="row-actions">
+            <button type="button" className="btn small" data-phone-fetch onClick={() => { void drainPhoneInbox(api).then(() => api.get()).then(take); }}>Jetzt nachsehen, ob etwas angekommen ist{v?.waiting ? ` (${v.waiting})` : ''}</button>
+            <button type="button" className="btn small" onClick={() => { if (confirm('Neues Bild erzeugen? Das alte Bild und der alte Link funktionieren dann nicht mehr – zum Beispiel, wenn ein Handy verloren ging.')) save({ enabled: true, newToken: true }); }}>Zugang erneuern</button>
           </div>
-        ) : <Notice kind="warn">Dieser Rechner hat gerade keine Adresse im Hausnetz (kein WLAN oder Netzwerkkabel?).</Notice>)}
-        {v?.enabled && <div className="form-grid">
-          <Field label="Anschluss (Port)" help="Nur ändern, wenn Windows meldet, dass er belegt ist."><input type="text" inputMode="numeric" aria-label="Anschluss der Handy-Erfassung" value={port} onChange={(e) => setPort(e.target.value)} onBlur={() => { if (v && Number(port) !== v.port) save({ enabled: true }); }} /></Field>
-        </div>}
-        {v?.enabled && <div className="row-actions">
-          <button type="button" className="btn small" data-phone-fetch onClick={() => { void drainPhoneInbox(api).then(() => api.get()).then(take); }}><RefreshCw size={15} /> Eingang abholen{v.waiting ? ` (${v.waiting})` : ''}</button>
-          <button type="button" className="btn small" onClick={() => { if (confirm('Neuen Link erzeugen? Der alte Link und der alte QR-Code funktionieren dann nicht mehr.')) save({ enabled: true, newToken: true }); }}>Neuen Link erzeugen</button>
-        </div>}
-        <h4 className="pre-h"><Smartphone size={15} aria-hidden /> Zuletzt vom Handy gekommen</h4>
-        {log.length === 0 ? <p className="small muted">Noch nichts.</p> : <ul className="plain-list small" data-phone-log>{log.slice(-8).reverse().map((e) => <li key={e.id}><span><strong>{e.at ? when(e.at) : ''}</strong>{e.ok ? '' : ' · nicht übernommen'}<br /><span className={e.ok ? 'muted' : 'err-text'}>{e.text}</span></span></li>)}</ul>}
-        <p className="small muted">Sicherheit: Wer den Link kennt und im selben WLAN ist, kann Mängel und Zählerstände anlegen, offene Mängel als erledigt melden und Räume als angesehen abhaken. Er sieht die Namen der Räume und Zähler, den letzten Zählerstand und die offenen Mängel – mehr nicht. Löschen kann die Seite nichts. Die Verbindung ist nicht verschlüsselt; nicht in fremden oder offenen WLANs benutzen.</p>
+          <div className="form-grid">
+            <Field label="Nur für Fachleute: Anschluss-Nummer (Port)" help="Nur ändern, wenn oben gemeldet wird, dass der Anschluss belegt ist."><input type="text" inputMode="numeric" aria-label="Anschluss der Handy-Erfassung" value={port} onChange={(e) => setPort(e.target.value)} onBlur={() => { if (v && Number(port) !== v.port) save({ enabled: true }); }} /></Field>
+          </div>
+        </details>}
+        <p className="small muted">Gut zu wissen: Wer das Bild gescannt hat und im selben WLAN ist, kann Mängel und Zählerstände eintragen und abhaken und sieht die Raum- und Zählernamen samt offenen Mängeln. Löschen kann er nichts. Nicht in fremden oder offenen WLANs benutzen.</p>
       </div>
     </Card>
   );
