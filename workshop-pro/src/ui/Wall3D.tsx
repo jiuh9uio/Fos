@@ -1,5 +1,5 @@
 import { useId, useMemo, useRef, useState } from 'react';
-import { RotateCcw, RotateCw } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, RotateCcw, RotateCw, ZoomIn, ZoomOut } from 'lucide-react';
 
 /**
  * Eine belegte Wand als drehbares 3D-Modell (eigene Projektion wie Plan3D, keine Bibliothek):
@@ -10,6 +10,10 @@ export interface WallPiece3D { /** Wandkoordinaten in mm, y von oben */ pts: { x
 export interface WallHole3D { x: number; /** Unterkante über dem Boden */ y: number; w: number; h: number; kind: 'tuer' | 'fenster' | 'sonstiges' }
 
 const PITCH = 0.3, MAX_YAW = 0.9, THICK = 160;
+export const clampPitch = (p: number) => Math.max(0.04, Math.min(1.35, p));
+export const clampZoom = (z: number) => Math.max(1, Math.min(5, z));
+export interface Label3D { at: [number, number]; text: string; key: string }
+const m2 = (mm: number) => `${(mm / 1000).toFixed(2).replace('.', ',')} m`;
 export const clampYaw = (y: number) => Math.max(-MAX_YAW, Math.min(MAX_YAW, y));
 export interface Face3D { pts: [number, number][]; cls: string; fill?: string; key: string; /** nur innerhalb dieser Öffnung sichtbar */ clip?: number }
 
@@ -18,10 +22,10 @@ export interface Face3D { pts: [number, number][]; cls: string; fill?: string; k
  * Wanddicke an Oberkante und Laibungen – ohne beides kippt das Bild für das Auge zwischen „Ecke nach innen“ und
  * „Ecke nach außen“ hin und her.
  */
-export function wallFaces(width: number, height: number, pieces: WallPiece3D[], holes: WallHole3D[], yaw: number): { faces: Face3D[]; clips: [number, number][][] } {
+export function wallFaces(width: number, height: number, pieces: WallPiece3D[], holes: WallHole3D[], yaw: number, pitch = PITCH): { faces: Face3D[]; clips: [number, number][][]; labels: Label3D[] } {
   const D = Math.max(900, Math.min(2200, width * 0.7));
   const big = Math.max(width, height), F = big * 2.6;
-  const cx = width / 2, cy = D / 2, cz = height / 2, cos = Math.cos(yaw), sin = Math.sin(yaw), sp = Math.sin(PITCH), cp = Math.cos(PITCH);
+  const cx = width / 2, cy = D / 2, cz = height / 2, cos = Math.cos(yaw), sin = Math.sin(yaw), sp = Math.sin(pitch), cp = Math.cos(pitch);
   const P = (x: number, y: number, z: number): [number, number] => {
     const rx = (x - cx) * cos - (y - cy) * sin, ry = (x - cx) * sin + (y - cy) * cos, zz = z - cz;
     const d = ry * cp + zz * sp;          // zum Betrachter hin positiv
@@ -56,23 +60,47 @@ export function wallFaces(width: number, height: number, pieces: WallPiece3D[], 
     faces.push({ key: `o${i}-b`, cls: z0 > 0 ? 'w3-reveal sill' : 'w3-floor', clip: n, pts: q([[x0, 0, z0], [x1, 0, z0], [x1, -THICK, z0], [x0, -THICK, z0]]) });
     faces.push({ key: `o${i}`, cls: 'w3-frame', pts: clips[n] });
   });
-  return { faces, clips };
+  // Maße am Modell: Breite über der Wand, Höhe an der freien Wandkante
+  const hx = side && side.x === 0 ? width : 0, off = big * 0.11 * (hx ? 1 : -1);
+  const labels: Label3D[] = [
+    { key: 'w', text: m2(width), at: P(width / 2, -THICK, height + big * 0.07) },
+    { key: 'h', text: m2(height), at: P(hx + off, 0, height / 2) },
+  ];
+  return { faces, clips, labels };
 }
 
-export function Wall3D({ width, height, pieces, holes, label = 'Wand in 3D' }: { width: number; height: number; pieces: WallPiece3D[]; holes: WallHole3D[]; label?: string }) {
-  const [yaw, setYaw] = useState(0.4);
+const VIEWS: { id: string; label: string; yaw: number; pitch: number }[] = [
+  { id: 'vorn', label: 'Von vorn', yaw: 0, pitch: 0.08 },
+  { id: 'links', label: 'Schräg links', yaw: 0.5, pitch: 0.3 },
+  { id: 'rechts', label: 'Schräg rechts', yaw: -0.5, pitch: 0.3 },
+  { id: 'oben', label: 'Von oben', yaw: 0, pitch: 1.3 },
+];
+
+export function Wall3D({ width, height, pieces, holes, grout, label = 'Wand in 3D' }: { width: number; height: number; pieces: WallPiece3D[]; holes: WallHole3D[]; /** Fugenfarbe */ grout?: string; label?: string }) {
+  const [yaw, setYaw] = useState(0.4), [pitch, setPitch] = useState(PITCH), [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState<[number, number]>([0, 0]);
   const id = useId().replace(/:/g, '');
-  const drag = useRef<{ x: number; yaw: number } | null>(null);
-  const { faces, clips } = useMemo(() => wallFaces(width, height, pieces, holes, yaw), [width, height, pieces, holes, yaw]);
-  const xs = faces.flatMap((f) => f.pts.map((p) => p[0])), ys = faces.flatMap((f) => f.pts.map((p) => p[1]));
-  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), pad = Math.max(x1 - x0, y1 - y0) * 0.05;
+  const drag = useRef<{ x: number; y: number; yaw: number; pitch: number } | null>(null);
+  const { faces, clips, labels } = useMemo(() => wallFaces(width, height, pieces, holes, yaw, pitch), [width, height, pieces, holes, yaw, pitch]);
+  const all = [...faces.flatMap((f) => f.pts), ...labels.map((l) => l.at)];
+  const xs = all.map((p) => p[0]), ys = all.map((p) => p[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), pad = Math.max(x1 - x0, y1 - y0) * 0.07;
+  // Sichtfenster: alles, beim Zoomen ein Ausschnitt um die Mitte (verschiebbar mit den Pfeilknöpfen)
+  const fw = x1 - x0 + 2 * pad, fh = y1 - y0 + 2 * pad, vw = fw / zoom, vh = fh / zoom;
+  const vx = x0 - pad + (fw - vw) / 2 + pan[0] * (fw - vw) / 2, vy = y0 - pad + (fh - vh) / 2 + pan[1] * (fh - vh) / 2;
+  const fs = Math.max(fw, fh) * 0.03 / Math.sqrt(zoom);
   const str = (pts: [number, number][]) => pts.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
   const wall = faces.find((f) => f.key === 'wall')!;
+  const go = (v: { yaw: number; pitch: number }) => { setYaw(v.yaw); setPitch(v.pitch); setZoom(1); setPan([0, 0]); };
+  const nudge = (dx: number, dy: number) => setPan(([a, b]) => [Math.max(-1, Math.min(1, a + dx)), Math.max(-1, Math.min(1, b + dy))]);
   return (
-    <div className="p3 w3" data-wall3d>
-      <svg viewBox={`${x0 - pad} ${y0 - pad} ${x1 - x0 + 2 * pad} ${y1 - y0 + 2 * pad}`} role="img" aria-label={label}
-        onPointerDown={(e) => { drag.current = { x: e.clientX, yaw }; (e.currentTarget as Element).setPointerCapture?.(e.pointerId); }}
-        onPointerMove={(e) => { if (drag.current) setYaw(clampYaw(drag.current.yaw + (e.clientX - drag.current.x) * 0.008)); }}
+    <div className="p3 w3" data-wall3d data-yaw={yaw.toFixed(2)} data-pitch={pitch.toFixed(2)} data-zoom={zoom.toFixed(2)}>
+      <div className="w3-views no-print" role="group" aria-label="Ansicht">
+        {VIEWS.map((v) => <button key={v.id} type="button" className={`btn small ${Math.abs(v.yaw - yaw) < 0.01 && Math.abs(v.pitch - pitch) < 0.01 ? 'active' : ''}`} data-view3d={v.id} onClick={() => go(v)}>{v.label}</button>)}
+      </div>
+      <svg viewBox={`${vx} ${vy} ${vw} ${vh}`} role="img" aria-label={label} style={grout ? ({ '--w3-grout': grout } as React.CSSProperties) : undefined}
+        onPointerDown={(e) => { drag.current = { x: e.clientX, y: e.clientY, yaw, pitch }; (e.currentTarget as Element).setPointerCapture?.(e.pointerId); }}
+        onPointerMove={(e) => { const d = drag.current; if (d) { setYaw(clampYaw(d.yaw + (e.clientX - d.x) * 0.008)); setPitch(clampPitch(d.pitch + (e.clientY - d.y) * 0.006)); } }}
         onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}>
         <defs>
           {clips.map((c, i) => <clipPath key={i} id={`${id}c${i}`}><polygon points={str(c)} /></clipPath>)}
@@ -81,11 +109,20 @@ export function Wall3D({ width, height, pieces, holes, label = 'Wand in 3D' }: {
         </defs>
         {faces.map((f) => <polygon key={f.key} points={str(f.pts)} className={f.cls} style={f.fill ? { fill: f.fill } : undefined} clipPath={f.clip !== undefined ? `url(#${id}c${f.clip})` : undefined} />)}
         <polygon points={str(wall.pts)} fill={`url(#${id}g)`} pointerEvents="none" data-wall3d-light />
+        {labels.map((l) => <text key={l.key} x={l.at[0]} y={l.at[1]} fontSize={fs} textAnchor="middle" dominantBaseline="middle" className="w3-dim" data-dim3d={l.key}>{l.text}</text>)}
       </svg>
       <div className="p3-ctl no-print">
         <button type="button" className="btn icon small ghost" aria-label="Nach links drehen" onClick={() => setYaw((y) => clampYaw(y - 0.3))}><RotateCcw size={16} /></button>
-        <span className="small muted">ziehen zum Drehen</span>
         <button type="button" className="btn icon small ghost" aria-label="Nach rechts drehen" onClick={() => setYaw((y) => clampYaw(y + 0.3))}><RotateCw size={16} /></button>
+        <button type="button" className="btn icon small ghost" aria-label="Kleiner" disabled={zoom <= 1} onClick={() => { setZoom((z) => clampZoom(z / 1.4)); if (zoom / 1.4 <= 1) setPan([0, 0]); }}><ZoomOut size={16} /></button>
+        <button type="button" className="btn icon small ghost" aria-label="Größer" disabled={zoom >= 5} onClick={() => setZoom((z) => clampZoom(z * 1.4))}><ZoomIn size={16} /></button>
+        {zoom > 1 && <>
+          <button type="button" className="btn icon small ghost" aria-label="Ausschnitt nach links" onClick={() => nudge(-0.25, 0)}><ArrowLeft size={16} /></button>
+          <button type="button" className="btn icon small ghost" aria-label="Ausschnitt nach oben" onClick={() => nudge(0, -0.25)}><ArrowUp size={16} /></button>
+          <button type="button" className="btn icon small ghost" aria-label="Ausschnitt nach unten" onClick={() => nudge(0, 0.25)}><ArrowDown size={16} /></button>
+          <button type="button" className="btn icon small ghost" aria-label="Ausschnitt nach rechts" onClick={() => nudge(0.25, 0)}><ArrowRight size={16} /></button>
+        </>}
+        <span className="small muted">ziehen: drehen und kippen</span>
       </div>
     </div>
   );

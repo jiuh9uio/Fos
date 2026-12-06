@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.197.0 (3D-Wand mit Perspektive, Wanddicke und Laibungen). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.198.0 (3D-Wand wie im CAD). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1549,3 +1549,13 @@ Rückmeldung: Das Modell wirkte flach und kippte optisch (mal Ecke nach innen, m
 - `wallFaces` liefert jetzt `{ faces, clips }`; Tests in `src/test/wand-3d.test.tsx` angepasst (Perspektive, Dicke, Beschnitt).
 
 Geprüft: Typprüfung, 1510 automatische Tests, im Browser von links und rechts angesehen. Nicht geprüft: Drehen mit dem Finger, die fertige EXE unter Windows.
+
+## 0.198.0 – 3D-Wand wie im CAD
+
+- **Frei drehen und kippen:** Im 3D-Modell der Wand dreht waagerechtes Ziehen, senkrechtes Ziehen kippt die Ansicht (von fast waagerecht bis fast von oben).
+- **Feste Ansichten:** Knöpfe „Von vorn", „Schräg links", „Schräg rechts", „Von oben".
+- **Zoom:** Größer/Kleiner-Knöpfe; im vergrößerten Bild lässt sich der Ausschnitt mit Pfeilknöpfen verschieben.
+- **Maße am Modell:** Breite und Höhe der Wand stehen direkt an der Zeichnung.
+- **Farbe und Fuge:** Farbvorschläge für Fliese/Holz und (bei Fliesen) für die Fuge. Reine Darstellung im 3D-Modell – keine Produktfarben, kein Einfluss auf Mengen; der 2D-Plan markiert weiter die Zuschnitte.
+- Technik: `wallFaces` nimmt den Kippwinkel entgegen und liefert die Maßbeschriftungen; `WallState.tileColor/groutColor` werden beim Laden geprüft (nur `#rrggbb`).
+- Geprüft: Typprüfung, automatische Tests, Bildschirmfotos im Browser (Maus). Nicht geprüft: fertige EXE unter Windows, Bedienung mit dem Finger am Touchscreen.

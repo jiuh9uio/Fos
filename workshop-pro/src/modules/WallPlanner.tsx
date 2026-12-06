@@ -19,7 +19,15 @@ export interface WallState {
   material: WallMaterial; pattern: PatternId; pieceLength: number; pieceWidth: number; joint: number;
   direction: 'waagrecht' | 'senkrecht'; diagonal: boolean; offsetX: number; offsetY: number; wastePercent: number;
   perPack: number; tileShop: TileShopOptions;
+  /** Aussehen im 3D-Modell (Farbwerte); ohne Angabe die Standardtöne */
+  tileColor?: string; groutColor?: string;
 }
+const HEX = /^#[0-9a-f]{6}$/i;
+/** Farbvorschläge fürs 3D-Modell – reine Darstellung, keine Produktfarben */
+export const TILE_COLORS: { value: string; label: string }[] = [{ value: '#ece9e2', label: 'Weiß' }, { value: '#d8d2c6', label: 'Beige' }, { value: '#b9bcc0', label: 'Hellgrau' }, { value: '#6f7378', label: 'Anthrazit' }, { value: '#c9a27a', label: 'Holz hell' }, { value: '#8a5a3a', label: 'Holz dunkel' }, { value: '#9fb7b0', label: 'Salbei' }, { value: '#7d95ad', label: 'Blau' }];
+export const GROUT_COLORS: { value: string; label: string }[] = [{ value: '#ffffff', label: 'Weiß' }, { value: '#b5b5b0', label: 'Grau' }, { value: '#4a4a4a', label: 'Anthrazit' }, { value: '#cdbb9c', label: 'Beige' }];
+/** Farbe etwas heller (+) oder dunkler (−), damit Nachbarstücke nicht wie eine Fläche wirken */
+export function tint(hex: string, d: number): string { const n = parseInt(hex.slice(1), 16); const c = (v: number) => Math.max(0, Math.min(255, Math.round(v + d))); return `#${[c(n >> 16), c((n >> 8) & 255), c(n & 255)].map((v) => v.toString(16).padStart(2, '0')).join('')}`; }
 
 /** Beispielwand: 3 m breit, 2,5 m hoch, eine Tür – alle Werte sind Beispiele und werden durch eigene Maße ersetzt. */
 export const WALL_DEFAULTS: WallState = {
@@ -36,7 +44,7 @@ export function normalizeWall(raw: unknown): WallState {
   const openings = Array.isArray(r.openings)
     ? r.openings.filter((o): o is WallOpening => !!o && typeof o === 'object' && kinds.includes(o.kind) && [o.x, o.y, o.w, o.h].every((v) => typeof v === 'number')).map((o, i) => ({ ...o, id: typeof o.id === 'string' ? o.id : `o${i}` }))
     : WALL_DEFAULTS.openings;
-  return { ...WALL_DEFAULTS, ...r, openings, material: r.material === 'paneel' ? 'paneel' : 'fliesen', pattern: PATTERNS.some((p) => p.id === r.pattern) ? r.pattern! : WALL_DEFAULTS.pattern, tileShop: { ...TILE_SHOP_DEFAULTS, ...(r.tileShop ?? {}) } };
+  return { ...WALL_DEFAULTS, ...r, openings, material: r.material === 'paneel' ? 'paneel' : 'fliesen', pattern: PATTERNS.some((p) => p.id === r.pattern) ? r.pattern! : WALL_DEFAULTS.pattern, tileShop: { ...TILE_SHOP_DEFAULTS, ...(r.tileShop ?? {}) }, tileColor: typeof r.tileColor === 'string' && HEX.test(r.tileColor) ? r.tileColor : undefined, groutColor: typeof r.groutColor === 'string' && HEX.test(r.groutColor) ? r.groutColor : undefined };
 }
 
 /** Typische Beispielmaße beim Hinzufügen – sofort durch das eigene Aufmaß ersetzen. */
@@ -232,8 +240,12 @@ export function WallPlanner({ s, set }: { s: WallState; set: (p: Partial<WallSta
           </PlanFrame>
           <details className="no-print fp-3d" open data-wall3d-box>
             <summary><strong>In 3D ansehen</strong> <span className="muted small">– so sieht die Wand fertig aus</span></summary>
-            <Wall3D width={s.width} height={s.height} label="Belegte Wand in 3D" holes={s.openings.map((o) => ({ x: o.x, y: o.y, w: o.w, h: o.h, kind: o.kind }))}
-              pieces={r.plan.pieces.flatMap((p) => p.polys.map((poly) => ({ pts: poly, fill: WALL_TONES[s.material === 'fliesen' ? 'fliesen' : 'holz'][p.full ? p.tone % 2 : 2] })))} />
+            <div className="w3-look no-print" data-wall3d-look>
+              <span className="swatches" role="group" aria-label={`Farbe ${mat.pieces}`}><span className="small muted">Farbe:</span>{TILE_COLORS.map((c) => <button key={c.value} type="button" className={`swatch ${s.tileColor === c.value ? 'on' : ''}`} style={{ background: c.value }} title={c.label} aria-label={`Farbe ${c.label}`} aria-pressed={s.tileColor === c.value} data-tile-color={c.value} onClick={() => set({ tileColor: s.tileColor === c.value ? undefined : c.value })} />)}</span>
+              {s.material === 'fliesen' && <span className="swatches" role="group" aria-label="Fugenfarbe"><span className="small muted">Fuge:</span>{GROUT_COLORS.map((c) => <button key={c.value} type="button" className={`swatch ${s.groutColor === c.value ? 'on' : ''}`} style={{ background: c.value }} title={c.label} aria-label={`Fuge ${c.label}`} aria-pressed={s.groutColor === c.value} data-grout-color={c.value} onClick={() => set({ groutColor: s.groutColor === c.value ? undefined : c.value })} />)}</span>}
+            </div>
+            <Wall3D width={s.width} height={s.height} label="Belegte Wand in 3D" grout={s.material === 'fliesen' ? s.groutColor : undefined} holes={s.openings.map((o) => ({ x: o.x, y: o.y, w: o.w, h: o.h, kind: o.kind }))}
+              pieces={r.plan.pieces.flatMap((p) => p.polys.map((poly) => ({ pts: poly, fill: s.tileColor ? tint(s.tileColor, p.tone % 2 ? -7 : 5) : WALL_TONES[s.material === 'fliesen' ? 'fliesen' : 'holz'][p.full ? p.tone % 2 : 2] })))} />
           </details>
           <div className="stats">
             <Stat label="Wand gesamt" value={fmtArea(r.grossArea, lu)} />

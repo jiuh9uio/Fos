@@ -2520,3 +2520,9 @@ button.led-choice:hover { border-color: var(--accent); }
 .w3-back { fill: #4a433d; stroke: none; } .w3-back.fenster { fill: #cfe8f7; } .w3-back.sonstiges { fill: #8d959e; }
 .w3-reveal { fill: #e3e5e9; stroke: #7b838d; stroke-width: 0.8; } .w3-reveal.dark { fill: #b9bec6; } .w3-reveal.sill { fill: #f4f5f7; }
 .w3-frame { fill: none; stroke: #3f4650; stroke-width: 2; }
+.w3 .p3-piece { stroke: var(--w3-grout, rgb(255 255 255 / 0.75)); }
+.w3-views, .w3-look { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; align-items: center; margin: 0.5rem 0; }
+.w3-dim { fill: var(--text); font-weight: 700; paint-order: stroke; stroke: var(--surface); stroke-width: 4; vector-effect: non-scaling-stroke; pointer-events: none; }
+.swatches { display: inline-flex; align-items: center; gap: 0.35rem; }
+.swatch { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--border); cursor: pointer; padding: 0; }
+.swatch.on { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent); }

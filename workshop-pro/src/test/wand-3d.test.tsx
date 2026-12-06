@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { render, fireEvent, cleanup } from '@testing-library/react';
 import { useState } from 'react';
 import { clampYaw, wallFaces } from '../ui/Wall3D';
-import { WALL_DEFAULTS, WallPlanner, type WallState } from '../modules/WallPlanner';
+import { normalizeWall, tint, WALL_DEFAULTS, WallPlanner, type WallState } from '../modules/WallPlanner';
 
 afterEach(cleanup);
 function Host() { const [s, setS] = useState<WallState>(WALL_DEFAULTS); return <WallPlanner s={s} set={(p) => setS((o) => ({ ...o, ...p }))} />; }
@@ -55,5 +55,38 @@ describe('Wand in 3D', () => {
     expect(pane(4).querySelectorAll('[data-wall3d] .p3-piece').length).toBe(in2d);
     expect(pane(4).querySelectorAll('[data-wall3d] .w3-back.tuer').length).toBe(1);
     expect(pane(4).querySelectorAll('[data-wall3d] clipPath').length).toBe(1);
+  });
+
+  it('wie im CAD: feste Ansichten, Kippen, Zoom und Maße am Modell', () => {
+    const { container } = render(<Host />);
+    fireEvent.click(container.querySelector('[data-wall-step="4"]')!);
+    const box = container.querySelector('[data-wall3d]')!;
+    expect([...box.querySelectorAll('[data-dim3d]')].map((t) => t.textContent)).toEqual(['3,00 m', '2,50 m']);
+    fireEvent.click(box.querySelector('[data-view3d="oben"]')!);
+    expect(box.getAttribute('data-pitch')).toBe('1.30');
+    fireEvent.click(box.querySelector('[data-view3d="vorn"]')!);
+    expect(box.getAttribute('data-yaw')).toBe('0.00');
+    const vb = () => box.querySelector('svg')!.getAttribute('viewBox')!.split(' ').map(Number);
+    const wide = vb()[2];
+    fireEvent.click(box.querySelector('[aria-label="Größer"]')!);
+    expect(vb()[2]).toBeCloseTo(wide / 1.4);
+    expect(box.querySelector('[aria-label="Ausschnitt nach links"]')).toBeTruthy();
+  });
+
+  it('von oben gesehen wird die Wand zum schmalen Streifen (Kippen wirkt)', () => {
+    const h = (pitch: number) => { const w = wallFaces(3000, 2500, [], [], 0, pitch).faces.find((x) => x.key === 'wall')!; return w.pts[1][1] - w.pts[2][1]; };
+    expect(h(1.3)).toBeLessThan(h(0.1) * 0.5);
+  });
+
+  it('Farbe und Fuge lassen sich wählen und färben das Modell', () => {
+    const { container } = render(<Host />);
+    fireEvent.click(container.querySelector('[data-wall-step="4"]')!);
+    fireEvent.click(container.querySelector('[data-tile-color="#6f7378"]')!);
+    fireEvent.click(container.querySelector('[data-grout-color="#4a4a4a"]')!);
+    const fills = new Set([...container.querySelectorAll('[data-wall3d] .p3-piece')].map((p) => (p as SVGElement).style.fill));
+    expect(fills.size).toBeLessThanOrEqual(2); // nur zwei nah beieinander liegende Töne
+    expect((container.querySelector('[data-wall3d] svg') as SVGElement).style.getPropertyValue('--w3-grout')).toBe('#4a4a4a');
+    expect(tint('#808080', 10)).toBe('#8a8a8a');
+    expect(normalizeWall({ tileColor: 'rot', groutColor: '#4a4a4a' })).toMatchObject({ tileColor: undefined, groutColor: '#4a4a4a' });
   });
 });
