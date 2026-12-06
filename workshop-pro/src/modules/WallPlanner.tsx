@@ -1,3 +1,4 @@
+import { useState } from 'react';
 /**
  * Wand-Verlegeplaner: Fliesen, Paneele und Holzverkleidung in allen Mustern des Bodenplaners auf eine Wand legen –
  * mit Türen und Fenstern an ihrer Position. Rechnung in calc/wallLayout.ts (gleiche Musterberechnung wie am Boden).
@@ -10,6 +11,7 @@ import { fmt } from '../core/num';
 import { fmtArea, fmtLength } from '../core/units';
 import { useSettings } from '../store/settings';
 import { Card, Errors, Notice, NumField, SelectField, Stat, Steps } from '../ui/components';
+import { Wall3D } from '../ui/Wall3D';
 import { attempt, PatternThumb, PlanFrame, ShopCard, Slider } from './FloorShared';
 
 export interface WallState {
@@ -112,6 +114,9 @@ function WallSvg({ r, s }: { r: WallLayoutResult; s: WallState }) {
   );
 }
 
+/** Farben in 3D: zwei Töne im Wechsel, Zuschnitte etwas dunkler */
+const WALL_TONES = { fliesen: ['#dcd8d0', '#d2cdc4', '#bdb6aa'], holz: ['#c8955c', '#d4a46c', '#a97a45'] } as const;
+
 export function WallPlanner({ s, set }: { s: WallState; set: (p: Partial<WallState>) => void }) {
   const { lengthUnit: lu } = useSettings();
   const mat = MATERIAL[s.material];
@@ -128,10 +133,19 @@ export function WallPlanner({ s, set }: { s: WallState; set: (p: Partial<WallSta
   };
   const setO = (p: Partial<TileShopOptions>) => set({ tileShop: { ...s.tileShop, ...p } });
   const groups = [...new Set(PATTERNS.map((p) => p.group))];
+  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
+  const goStep = (n: 1 | 2 | 3 | 4) => { setStep(n); window.scrollTo?.(0, 0); };
+  const nav = (back: 0 | 1 | 2 | 3, next: 0 | 2 | 3 | 4, label: string) => <div className="wiz-nav no-print">{back ? <button type="button" className="btn big" onClick={() => goStep(back)}>Zurück</button> : <span />}{next ? <button type="button" className="btn primary big" data-wall-next onClick={() => goStep(next)}>{label}</button> : null}</div>;
   return (
     <>
       <Notice>Für Wände: Fliesenspiegel, Badwand, Küchenrückwand, Holz- oder Paneelverkleidung. Du gibst die Wand und ihre Türen und Fenster ein, wählst ein Muster – der Plan zeigt jede ganze Fliese und jeden Zuschnitt, darunter steht die Einkaufsliste. Alle vorausgefüllten Zahlen sind Beispiele.</Notice>
 
+      <ol className="wiz-bar no-print" data-wall-steps>
+        {([[1, 'Wand'], [2, 'Türen & Fenster'], [3, 'Muster'], [4, 'Ansicht & Material']] as const).map(([n, label]) => (
+          <li key={n}><button type="button" className={step === n ? 'on' : n < step ? 'done' : ''} aria-current={step === n ? 'step' : undefined} data-wall-step={n} onClick={() => goStep(n)}><span>{n}</span>{label}</button></li>
+        ))}
+      </ol>
+      <div className={step === 1 ? "area-on" : "area-off"} data-wall-pane="1">
       <Card title="1. Die Wand">
         <div className="form-grid">
           <NumField label="Wandbreite" length value={s.width} onChange={(v) => set({ width: v })} help="von Ecke zu Ecke, z. B. 3000 mm" />
@@ -140,6 +154,9 @@ export function WallPlanner({ s, set }: { s: WallState; set: (p: Partial<WallSta
         </div>
       </Card>
 
+      {nav(0, 2, 'Weiter: Türen & Fenster')}
+      </div>
+      <div className={step === 2 ? "area-on" : "area-off"} data-wall-pane="2">
       <Card title="2. Türen, Fenster und Aussparungen">
         <p className="muted small">Jede Öffnung wird von der Fläche abgezogen und im Plan ausgespart. Gemessen wird von der <strong>linken Wandecke</strong> und vom <strong>Fußboden</strong> aus.</p>
         {s.openings.length === 0 && <p className="muted">Keine Öffnung – die ganze Wand wird belegt.</p>}
@@ -162,6 +179,9 @@ export function WallPlanner({ s, set }: { s: WallState; set: (p: Partial<WallSta
         </div>
       </Card>
 
+      {nav(1, 3, 'Weiter: Muster')}
+      </div>
+      <div className={step === 3 ? "area-on" : "area-off"} data-wall-pane="3">
       <Card title="3. Belag und Muster" className="no-print">
         <div className="form-grid">
           <SelectField label="Was kommt an die Wand?" value={s.material} onChange={(v) => set(v === 'paneel' ? { material: v, joint: 0 } : { material: v, joint: s.joint || 3 })} options={[{ value: 'fliesen', label: MATERIAL.fliesen.label }, { value: 'paneel', label: MATERIAL.paneel.label }]} help={mat.example} />
@@ -188,6 +208,9 @@ export function WallPlanner({ s, set }: { s: WallState; set: (p: Partial<WallSta
         <p className="muted small">{meta.name}: {meta.description}</p>
       </Card>
 
+      {nav(2, 4, 'Weiter: Ansicht & Material')}
+      </div>
+      <div className={step === 4 ? "area-on" : "area-off"} data-wall-pane="4">
       {error && <Errors errors={[error]} />}
       {r && (
         <Card title="4. Wandansicht" actions={<button className="btn no-print" onClick={() => window.print()}><Printer size={16} /> Drucken / PDF</button>}>
@@ -207,6 +230,11 @@ export function WallPlanner({ s, set }: { s: WallState; set: (p: Partial<WallSta
             ]}>
             <WallSvg r={r} s={s} />
           </PlanFrame>
+          <details className="no-print fp-3d" open data-wall3d-box>
+            <summary><strong>In 3D ansehen</strong> <span className="muted small">– so sieht die Wand fertig aus</span></summary>
+            <Wall3D width={s.width} height={s.height} label="Belegte Wand in 3D" holes={s.openings.map((o) => ({ x: o.x, y: o.y, w: o.w, h: o.h, kind: o.kind }))}
+              pieces={r.plan.pieces.flatMap((p) => p.polys.map((poly) => ({ pts: poly, fill: WALL_TONES[s.material === 'fliesen' ? 'fliesen' : 'holz'][p.full ? p.tone % 2 : 2] })))} />
+          </details>
           <div className="stats">
             <Stat label="Wand gesamt" value={fmtArea(r.grossArea, lu)} />
             <Stat label="Türen/Fenster abgezogen" value={fmtArea(r.openingArea, lu)} />
@@ -243,6 +271,8 @@ export function WallPlanner({ s, set }: { s: WallState; set: (p: Partial<WallSta
             : 'Nicht enthalten: Unterkonstruktion (Lattung), Befestigung (Krallen, Clips, Schrauben) und Oberflächenbehandlung – je nach System laut Hersteller.'}</p>
         </ShopCard>
       )}
+      {nav(3, 0, '')}
+      </div>
     </>
   );
 }

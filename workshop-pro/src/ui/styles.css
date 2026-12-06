@@ -2507,3 +2507,6 @@ button.led-choice:hover { border-color: var(--accent); }
 .photo-steps li::before { content: counter(ph); position: absolute; left: 0.8rem; top: 0.7rem; width: 1.6rem; height: 1.6rem; display: grid; place-items: center; border-radius: 50%; background: var(--surface-2); font-weight: 700; }
 .photo-steps li.on { border-color: var(--accent); } .photo-steps li.on::before { background: var(--accent); color: #fff; }
 .plan-mark { fill: var(--danger); stroke: #fff; } .plan-mark-t { fill: var(--danger); } .plan-mark-l { stroke: var(--danger); stroke-dasharray: 6 4; }
+/* Wand in 3D: Öffnungen */
+.w3-hole { stroke: #4b5563; stroke-width: 1.2; vector-effect: non-scaling-stroke; fill: #7c6a58; }
+.w3-hole.fenster { fill: #bfe1f5; } .w3-hole.sonstiges { fill: #9aa3ad; }

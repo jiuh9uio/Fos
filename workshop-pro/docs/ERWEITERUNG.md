@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.195.0 (Plan-Foto als Zeichenvorlage, Schritt 1 aufgeräumt). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.196.0 (Wand in 3D, Wandplaner Schritt für Schritt). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1528,3 +1528,12 @@ Geprüft: Typprüfung, 1499 automatische Tests, Vergleich im Browser angeklickt.
 - **Aufgeräumt**: „Position X/Y" je Raum eingeklappt unter „Lage genau eintragen", der lange Hinweistext eingeklappt unter „Tipps", kürzerer Einleitungssatz.
 
 Geprüft: Typprüfung, 1505 automatische Tests; im Browser mit einem gezeichneten Testplan (6-m-Wand angetippt → Bild danach 8000 mm breit, Wand 6000 mm; verschieben; nach Neuladen noch da; entfernen). Nicht geprüft: echtes Handyfoto mit Verzerrung, Bedienung mit dem Finger, die fertige EXE unter Windows.
+
+## 0.196.0 – Wand in 3D, Wandplaner Schritt für Schritt
+
+- **Wand in 3D** (`src/ui/Wall3D.tsx`): Die belegte Wand als drehbares Modell – jede Fliese bzw. jedes Paneel aus dem Wandplan, Türen/Fenster/Aussparungen als Öffnungen, davor ein Stück Boden, je nach Blickrichtung die linke oder rechte Nachbarwand. Eigene Projektion wie beim Boden (`Plan3D`), keine Bibliothek. Reine Ansicht: gezeichnet werden genau die Stücke des 2D-Plans.
+- **Wandplaner** in vier Schritten mit Leiste und „Weiter"/„Zurück": Wand · Türen & Fenster · Muster · Ansicht & Material.
+- Tests: `src/test/wand-3d.test.tsx` (Malreihenfolge, Maße, Nachbarwand je Blickrichtung, gekappte Öffnung, gleiche Stückzahl in 2D und 3D).
+- Nicht enthalten: ein ganzer Raum mit mehreren belegten Wänden auf dem Grundriss, Fugenfarbe/Materialbilder, Muster-Vergleich für die Wand.
+
+Geprüft: Typprüfung, 1510 automatische Tests, im Browser angesehen und gedreht. Nicht geprüft: Drehen mit dem Finger, die fertige EXE unter Windows.
