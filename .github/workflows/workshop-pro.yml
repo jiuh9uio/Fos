@@ -58,6 +58,16 @@ jobs:
             (cd release && sha256sum "FacilityOS-$VER.exe" > "FacilityOS-$VER.exe.sha256")
             gh release create "v$VER" "release/FacilityOS-$VER.exe" "release/FacilityOS-$VER.exe.sha256" "release/FacilityOS-Update-$VER.fosupdate" --title "FacilityOS $VER" --notes-file release-notes.md --target "$GITHUB_SHA" --latest
           fi
+      # Beilagen (z. B. Gerätelisten als CSV) nur an das Release im privaten Repository hängen – nie ins öffentliche
+      - name: Beilagen an das Release hängen
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VER="${{ steps.ver.outputs.version }}"
+          shopt -s nullglob
+          FILES=(beilagen/*.csv)
+          if [ ${#FILES[@]} -eq 0 ]; then echo "Keine Beilagen."; else gh release upload "v$VER" "${FILES[@]}" --clobber; fi
       # Öffentliches Update-Repository (nur fertige Programmdateien, kein Quellcode): daraus holt die App ihre Updates
       # ohne Zugriffsschlüssel. Braucht das Secret UPDATES_TOKEN (Schreibrecht „Contents“ nur für workshop-pro-updates).
       - name: Öffentliches Update-Repository füllen
