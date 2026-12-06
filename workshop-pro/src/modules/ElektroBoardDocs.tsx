@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
-import { labelStrips, placeLines, singleLine } from '../calc/boardDocs';
+import { caseFit, labelStrips, placeLines, singleLine } from '../calc/boardDocs';
+import { boardLayout } from '../calc/boardLayout';
+import { updateBoard } from '../store/distribution';
 import type { Board } from '../calc/distribution';
 import { Card, Notice, NumField } from '../ui/components';
 
@@ -10,7 +12,26 @@ const cut = (t: string, n: number) => (t.length > n ? `${t.slice(0, n - 1)}…` 
  * Einpoliger Übersichtsplan: Einspeisung oben, darunter die Gruppen (direkt / je Fehlerstromschutz) mit ihren Stromkreisen.
  * Vereinfachte Kästchen statt Normschaltzeichen – eine Übersicht zum Planen und Wiederfinden, kein Stromlaufplan nach Norm.
  */
+/** Schaltzeichen in einpoliger Darstellung, angelehnt an DIN EN 60617 (vereinfacht): Schaltglied, Auslöser, Polzahl */
+function Breaker({ x, y, poles, rcd }: { x: number; y: number; poles: number; rcd?: boolean }) {
+  // Leiter läuft von (x, y) nach (x, y + 40); dazwischen das geöffnete Schaltglied
+  return (
+    <g className="sl-sym" data-sl-symbol={rcd ? 'rcd' : 'ls'}>
+      <line x1={x} y1={y} x2={x} y2={y + 8} /><line x1={x} y1={y + 26} x2={x} y2={y + 40} />
+      <line x1={x} y1={y + 26} x2={x - 9} y2={y + 9} />
+      {/* Kreuz am festen Schaltstück: Leistungsschalter-Funktion */}
+      <line x1={x - 3} y1={y + 5} x2={x + 3} y2={y + 11} /><line x1={x + 3} y1={y + 5} x2={x - 3} y2={y + 11} />
+      {rcd
+        ? <><ellipse cx={x} cy={y + 33} rx={9} ry={4} className="nofill" /><line x1={x - 9} y1={y + 33} x2={x - 14} y2={y + 33} /><line x1={x - 14} y1={y + 33} x2={x - 14} y2={y + 18} className="dash" /><line x1={x - 14} y1={y + 18} x2={x - 5} y2={y + 18} className="dash" /></>
+        : <><path d={`M${x + 5},${y + 13} h7 v7 h-7`} className="nofill" /><path d={`M${x + 5},${y + 23} a4,4 0 0 1 8,0`} className="nofill" /></>}
+      {/* Polzahl: Schrägstrich mit Zahl */}
+      <line x1={x - 5} y1={y + 40} x2={x + 5} y2={y + 34} /><text x={x + 8} y={y + 41} className="sl-t s">{poles}</text>
+    </g>
+  );
+}
+
 export function BoardSingleLine({ board }: { board: Board }) {
+  const [sym, setSym] = useState(false);
   const s = useMemo(() => singleLine(board), [board]);
   const PER = 12, CW = 84, LH = 250, X0 = 70, TOP = 96;
   const { places, lines } = useMemo(() => placeLines(s.groups, PER), [s]);
@@ -20,6 +41,10 @@ export function BoardSingleLine({ board }: { board: Board }) {
   return (
     <Card title="Übersichtsplan (einpolig)">
       <p className="muted small">Von oben nach unten: Zuleitung, Geräte im Einspeisefeld, dann jeder Fehlerstromschutz mit seinen Sicherungen. Unter jeder Sicherung stehen Leitung und was sie versorgt.</p>
+      <p className="row-actions no-print" role="group" aria-label="Darstellung">
+        <button type="button" className={`btn small ${sym ? '' : 'active'}`} data-sl-mode="einfach" onClick={() => setSym(false)}>Einfach (Kästchen)</button>
+        <button type="button" className={`btn small ${sym ? 'active' : ''}`} data-sl-mode="zeichen" onClick={() => setSym(true)}>Mit Schaltzeichen</button>
+      </p>
       {s.count === 0 || !places.length ? <p className="muted">Noch keine Stromkreise – erst in Schritt 2 den Verteiler bestücken.</p> : (
         <div className="table-wrap">
           <svg className="sl-svg" data-single-line viewBox={`0 0 ${W} ${H}`} style={{ minWidth: Math.min(W, 900) }} role="img" aria-label={`Übersichtsplan ${board.name}: ${s.count} Stromkreise`}>
@@ -34,7 +59,12 @@ export function BoardSingleLine({ board }: { board: Board }) {
               return (
                 <g key={k} data-sl-group={g.rcd || 'direkt'}>
                   <line x1={mid} y1={y} x2={mid} y2={g.rcd ? y + 18 : subY} className="sl-w" />
-                  {g.rcd ? <>
+                  {g.rcd && sym ? <>
+                    <Breaker x={mid} y={y + 18} poles={4} rcd />
+                    <text x={mid + 22} y={y + 34} className="sl-t b">{cut(g.rcd, 18)}{p.first ? '' : ' (weiter)'}</text>
+                    <text x={mid + 22} y={y + 48} className="sl-t s">{g.rcdText}</text>
+                    <line x1={mid} y1={y + 58} x2={mid} y2={subY} className="sl-w" />
+                  </> : g.rcd ? <>
                     <rect x={mid - 62} y={y + 18} width={124} height={38} rx={6} className="sl-box rcd" />
                     <text x={mid} y={y + 34} textAnchor="middle" className="sl-t b">{cut(g.rcd, 18)}{p.first ? '' : ' (weiter)'}</text>
                     <text x={mid} y={y + 48} textAnchor="middle" className="sl-t s">{g.rcdText}</text>
@@ -47,9 +77,15 @@ export function BoardSingleLine({ board }: { board: Board }) {
                     return (
                       <g key={b.circuit.id} data-sl-branch={b.circuit.id}>
                         <line x1={cx} y1={subY} x2={cx} y2={subY + 12} className="sl-w" />
-                        <rect x={cx - 37} y={subY + 12} width={74} height={40} rx={6} className={`sl-box ${b.circuit.rcbo ? 'rcd' : ''}`} />
-                        <text x={cx} y={subY + 28} textAnchor="middle" className="sl-t b">{cut(b.circuit.nr || '–', 9)}</text>
-                        <text x={cx} y={subY + 43} textAnchor="middle" className="sl-t s">{cut(b.device, 14)}</text>
+                        {sym ? <>
+                          <Breaker x={cx} y={subY + 12} poles={b.circuit.kind === '3' ? 3 : 1} rcd={b.circuit.rcbo} />
+                          <text x={cx + 16} y={subY + 22} className="sl-t b">{cut(b.circuit.nr || '–', 7)}</text>
+                          <text x={cx + 18} y={subY + 40} className="sl-t s">{cut(b.device.replace(' 3-polig', '').replace('FI/LS ', ''), 10)}</text>
+                        </> : <>
+                          <rect x={cx - 37} y={subY + 12} width={74} height={40} rx={6} className={`sl-box ${b.circuit.rcbo ? 'rcd' : ''}`} />
+                          <text x={cx} y={subY + 28} textAnchor="middle" className="sl-t b">{cut(b.circuit.nr || '–', 9)}</text>
+                          <text x={cx} y={subY + 43} textAnchor="middle" className="sl-t s">{cut(b.device, 14)}</text>
+                        </>}
                         <line x1={cx} y1={subY + 52} x2={cx} y2={subY + 78} className="sl-w" />
                         {b.phases.map((ph, j) => <circle key={ph} cx={cx - (b.phases.length - 1) * 5 + j * 10} cy={subY + 62} r={4} fill={PH_COL[ph]}><title>{ph}</title></circle>)}
                         <text x={cx} y={subY + 92} textAnchor="middle" className="sl-t s">{b.phases.length === 3 ? 'L1 L2 L3' : b.phases[0]}</text>
@@ -65,7 +101,7 @@ export function BoardSingleLine({ board }: { board: Board }) {
           </svg>
         </div>
       )}
-      <Notice>Vereinfachte Übersicht mit Kästchen statt Normschaltzeichen – <strong>kein Stromlaufplan nach Norm</strong> und keine Verdrahtungsanleitung. Neutral- und Schutzleiter sind nicht gezeichnet. Der Außenleiter (Punkt unter der Sicherung) ist der Vorschlag aus der Lastverteilung.</Notice>
+      <Notice>{sym ? <>Die Schaltzeichen sind an DIN EN 60617 <strong>angelehnt und vereinfacht</strong> (Schaltglied mit Kreuz = Leitungsschutzschalter, mit Ring = Fehlerstromschutz, Zahl = Pole) – der Plan ist <strong>nicht normgeprüft</strong> und keine Verdrahtungsanleitung.</> : <>Vereinfachte Übersicht mit Kästchen statt Normschaltzeichen – <strong>kein Stromlaufplan nach Norm</strong> und keine Verdrahtungsanleitung.</>} Neutral- und Schutzleiter sind nicht gezeichnet. Der Außenleiter (Punkt unter der Sicherung) ist der Vorschlag aus der Lastverteilung.</Notice>
     </Card>
   );
 }
@@ -115,6 +151,31 @@ export function BoardLabelStrips({ board }: { board: Board }) {
         </div>
       )}
       <Notice>Im Druckdialog <strong>„Tatsächliche Größe“ bzw. 100 %</strong> wählen (nicht „an Seite anpassen“) und das Kontrollmaß nachmessen. Lange Texte werden gekürzt – kurze Namen wie „Küche“ oder „Bad OG“ passen am besten. Die Plätze folgen dem Schema aus Schritt 2; sitzen die Geräte bei dir anders, stimmt der Streifen nicht.</Notice>
+    </Card>
+  );
+}
+
+/** Gehäuse: Wie viele Hutschienenreihen hat der Kasten? Prüft, ob die Bestückung aus dem Baukasten hineinpasst. */
+export function BoardCaseCard({ board }: { board: Board }) {
+  const lay = useMemo(() => boardLayout(board), [board]);
+  const rows = board.caseRows, f = rows ? caseFit(lay, rows) : null;
+  return (
+    <Card title="Gehäuse: Passt alles hinein?">
+      <p className="muted small">Trage ein, wie viele Reihen (Hutschienen) dein Verteilerkasten hat. Die Plätze je Reihe stellst du oben am Schema ein (zurzeit {lay.perRow}).</p>
+      <div className="row-actions" role="group" aria-label="Reihen im Gehäuse">
+        {[1, 2, 3, 4, 5, 6].map((n) => <button key={n} type="button" className={`btn ${rows === n ? 'active' : ''}`} aria-pressed={rows === n} data-case-rows={n} onClick={() => updateBoard(board.id, (b) => ({ ...b, caseRows: rows === n ? undefined : n }))}>{n} {n === 1 ? 'Reihe' : 'Reihen'}</button>)}
+      </div>
+      {!f ? <p className="muted">Noch kein Gehäuse gewählt.</p> : (
+        <div data-case-fit={f.fits ? 'ok' : 'zu-klein'}>
+          <Notice kind={f.fits ? undefined : 'warn'}>
+            {f.fits
+              ? <><strong>Passt.</strong> {f.places} Plätze ({f.rows} × {f.perRow}), davon {f.used} belegt – <strong>{f.free} frei</strong> ({Math.round(f.freeShare)} %).</>
+              : <><strong>Zu klein.</strong> Das Schema braucht {f.needRows} {f.needRows === 1 ? 'Reihe' : 'Reihen'}, das Gehäuse hat {f.rows}. Größeres Gehäuse wählen oder mehr Plätze je Reihe einstellen.</>}
+          </Notice>
+          {f.fits && f.needRows < f.rows && <p className="small muted">{f.rows - f.needRows} {f.rows - f.needRows === 1 ? 'Reihe bleibt' : 'Reihen bleiben'} ganz frei.</p>}
+        </div>
+      )}
+      <p className="small muted">Gezählt wird das Schema aus dem Baukasten: Jeder Fehlerstromschutz beginnt mit seinen Sicherungen in einer eigenen Reihe. Echte Gerätebreiten und der Platz für Klemmen stehen im Datenblatt des Herstellers – Reserve für später einplanen (siehe Schritt 4).</p>
     </Card>
   );
 }

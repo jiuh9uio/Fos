@@ -1,5 +1,5 @@
 /** Verteiler mit ihren Stromkreislisten (unabhängig vom Projekt, wie Inventar und Messprotokolle). */
-import { EXTRA_IDS, PHASES, RISK_KEYS, type Board, type BoardPlan, type BoardRisk, type DbCircuit, type RcdInfo } from '../calc/distribution';
+import { type ArticleInfo, EXTRA_IDS, PHASES, RISK_KEYS, type Board, type BoardPlan, type BoardRisk, type DbCircuit, type RcdInfo } from '../calc/distribution';
 import { USES } from '../calc/boardPlan';
 import { LAYING_METHODS } from '../data/cableData';
 import { uid } from '../core/num';
@@ -47,7 +47,10 @@ export function cleanBoards(raw: unknown): { boards: Board[] } {
     const risk: BoardRisk = {}; if (x.risk && typeof x.risk === 'object') for (const k of RISK_KEYS) if ((x.risk as BoardRisk)[k] === true) risk[k] = true;
     const rcdInfo: Record<string, RcdInfo> = {};
     if (x.rcdInfo && typeof x.rcdInfo === 'object') for (const [k, v] of Object.entries(x.rcdInfo as Record<string, RcdInfo>)) { if (!rcds.includes(k) || !v || typeof v !== 'object') continue; const i: RcdInfo = {}; if (v.type === 'A' || v.type === 'F' || v.type === 'B') i.type = v.type; if ([25, 40, 63].includes(v.rated as number)) i.rated = v.rated; if (i.type || i.rated) rcdInfo[k] = i; }
-    return [{ id: x.id, name: str(x.name, 60) || 'Verteiler', circuits: Array.isArray(x.circuits) ? x.circuits.map(cleanCircuit).filter((c): c is DbCircuit => !!c) : [], ...(plan ? { plan } : {}), ...(rcds.length ? { rcds } : {}), ...(rowTe ? { rowTe } : {}), ...(extras.length ? { extras } : {}), ...(Object.keys(risk).length ? { risk } : {}), ...(Object.keys(rcdInfo).length ? { rcdInfo } : {}) }];
+    const caseRows = Number.isInteger(x.caseRows) && (x.caseRows as number) >= 1 && (x.caseRows as number) <= 12 ? (x.caseRows as number) : undefined;
+    const articles: Record<string, ArticleInfo> = {};
+    if (x.articles && typeof x.articles === 'object') for (const [k, v] of Object.entries(x.articles as Record<string, ArticleInfo>).slice(0, 80)) { if (!v || typeof v !== 'object') continue; const maker = str(v.maker, 40).trim(), nr = str(v.nr, 40).trim(); if (maker || nr) articles[str(k, 160)] = { ...(maker ? { maker } : {}), ...(nr ? { nr } : {}) }; }
+    return [{ id: x.id, name: str(x.name, 60) || 'Verteiler', circuits: Array.isArray(x.circuits) ? x.circuits.map(cleanCircuit).filter((c): c is DbCircuit => !!c) : [], ...(plan ? { plan } : {}), ...(rcds.length ? { rcds } : {}), ...(rowTe ? { rowTe } : {}), ...(extras.length ? { extras } : {}), ...(Object.keys(risk).length ? { risk } : {}), ...(Object.keys(rcdInfo).length ? { rcdInfo } : {}), ...(caseRows ? { caseRows } : {}), ...(Object.keys(articles).length ? { articles } : {}) }];
   }) : [];
   return { boards };
 }

@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.201.0 (Verteiler in fünf Schritten, Übersichtsplan, Beschriftungsstreifen). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.202.0 (Verteiler: Gehäuse, Artikelangaben, Schaltzeichen). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1591,3 +1591,13 @@ Vergleichsmaßstab war die Verteiler-Software eines Herstellers (laut dessen Ang
 - Vorhanden waren bereits: Bedarfs-Assistent, Baukasten (Aufbau), Meister-Check, Mess-Vorschau, Verlegeplan, Materialliste, Etikettendruck.
 - Was die Herstellersoftware hat und FacilityOS nicht: Artikelnummern und Produktdaten eines Herstellers, echte Gehäuse- und Zählerschrankkonfiguration, normgerechter Stromlaufplan.
 - Geprüft: Typprüfung, automatische Tests, Bildschirmfotos im Browser. Nicht geprüft: EXE unter Windows; **Ausdruck der Streifen auf Papier (Maßhaltigkeit) nicht nachgemessen**.
+
+## 0.202.0 – Verteiler: Gehäuse-Prüfung, eigene Artikelangaben, Plan mit Schaltzeichen
+
+Die drei Punkte, die im Vergleich mit der Herstellersoftware noch fehlten – jeweils so weit, wie es ohne erfundene Daten geht.
+
+- **Gehäuse (Schritt 2):** Reihen des Verteilerkastens wählen (1–6); `caseFit` (calc/boardDocs.ts) prüft gegen das Schema aus dem Baukasten: passt / zu klein, Plätze gesamt, belegt, frei in Stück und Prozent. Gespeichert als `Board.caseRows`. Keine Gehäusetypen oder -maße eines Herstellers.
+- **Hersteller und Artikelnummer (Schritt 5, Material):** Eingabefelder je Materialzeile (`Board.articles`). Das Programm belegt nichts vor und schlägt keine Nummern vor; Eingetragenes steht in Liste und Ausdruck.
+- **Übersichtsplan „Mit Schaltzeichen":** umschaltbar neben der Kästchen-Ansicht. Schaltglied mit Kreuz und Auslösern = Leitungsschutzschalter, mit Ring = Fehlerstromschutz (auch FI/LS), Schrägstrich mit Zahl = Pole. An DIN EN 60617 **angelehnt und vereinfacht, nicht normgeprüft** – so steht es auch unter dem Plan.
+- Bewusst nicht gebaut: Zählerschrank-Konfiguration (hängt an VDE-AR-N 4100 und den TAB des Netzbetreibers – ohne geprüfte Quelle keine Vorgaben), Produktkatalog mit echten Artikelnummern, allpoliger Stromlaufplan.
+- Geprüft: Typprüfung, automatische Tests, Bildschirmfotos im Browser. Nicht geprüft: EXE unter Windows, Ausdruck auf Papier. Die Schaltzeichen wurden nicht gegen den Normtext abgeglichen.

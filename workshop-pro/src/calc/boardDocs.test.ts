@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Board, DbCircuit } from './distribution';
-import { deviceText, labelStrips, placeLines, singleLine } from './boardDocs';
+import { caseFit, deviceText, labelStrips, placeLines, singleLine } from './boardDocs';
+import { boardLayout } from './boardLayout';
 
 const c = (p: Partial<DbCircuit>): DbCircuit => ({ id: p.nr ?? 'x', nr: 'F1', name: '', kind: '1', phase: 'auto', power: NaN, characteristic: 'B', rated: 16, rcd: '', area: 1.5, built: true, ...p });
 const board: Board = {
@@ -28,6 +29,14 @@ describe('Unterlagen zum Verteiler', () => {
     const herd = s.groups[1].branches[2];
     expect([herd.device, herd.cable, herd.phases.length]).toEqual(['B16 3-polig', '5 × 2,5 mm²', 3]);
     expect(deviceText(c({ rcbo: true, afdd: true }))).toBe('FI/LS B16 + AFDD');
+  });
+
+  it('Gehäuse: zu wenige Reihen passen nicht, freie Plätze werden gezählt', () => {
+    const lay = boardLayout(board);
+    expect(caseFit(lay, lay.rows - 1).fits).toBe(false);
+    const f = caseFit(lay, lay.rows + 1);
+    expect([f.fits, f.places, f.free]).toEqual([true, (lay.rows + 1) * 12, (lay.rows + 1) * 12 - lay.used]);
+    expect(f.freeShare).toBeCloseTo((f.free / f.places) * 100);
   });
 
   it('lange Gruppen laufen in der nächsten Zeile weiter, kein Abgang geht verloren', () => {

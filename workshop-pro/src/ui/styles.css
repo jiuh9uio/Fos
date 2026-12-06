@@ -2547,3 +2547,4 @@ button.led-choice:hover { border-color: var(--accent); }
 .strip-edge { fill: none; stroke: #000; stroke-width: 0.2; } .strip-cut { stroke: #000; stroke-width: 0.15; }
 .strip-head { font-weight: 700; fill: #000; } .strip-text { fill: #000; }
 .board-top { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: end; }
+.sl-sym line, .sl-sym path, .sl-sym ellipse { stroke: var(--text); stroke-width: 1.6; fill: none; } .sl-sym .dash { stroke-dasharray: 3 2; stroke-width: 1; }

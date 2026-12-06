@@ -37,7 +37,8 @@ export interface BoardPlan {
   torqueLs: string; torqueRcd: string; torqueClamp: string;
   /** Schleifenimpedanz am Verteiler (L–PE) in Ω: gemessen oder vom Netzbetreiber – für die Mess-Vorschau */ zv?: number;
 }
-export interface Board { id: string; name: string; circuits: DbCircuit[]; plan?: BoardPlan; /** im Baukasten angelegte RCDs (auch noch ohne Stromkreis) */ rcds?: string[]; /** Teilungseinheiten je Reihe im Baukasten */ rowTe?: number; /** Zusatzgeräte im Einspeisefeld */ extras?: ExtraId[]; /** Typ und Bemessungsstrom je RCD (vom Nutzer gewählt) */ rcdInfo?: Record<string, RcdInfo>; /** Risikofragen für den Meister-Check */ risk?: BoardRisk }
+export interface Board { id: string; name: string; circuits: DbCircuit[]; plan?: BoardPlan; /** im Baukasten angelegte RCDs (auch noch ohne Stromkreis) */ rcds?: string[]; /** Teilungseinheiten je Reihe im Baukasten */ rowTe?: number; /** Zusatzgeräte im Einspeisefeld */ extras?: ExtraId[]; /** Typ und Bemessungsstrom je RCD (vom Nutzer gewählt) */ rcdInfo?: Record<string, RcdInfo>; /** Risikofragen für den Meister-Check */ risk?: BoardRisk; /** Hutschienenreihen im gewählten Gehäuse (für die Platzprüfung) */ caseRows?: number; /** vom Nutzer eingetragene Hersteller- und Artikelangaben je Materialzeile – das Programm gibt keine vor */ articles?: Record<string, ArticleInfo> }
+export interface ArticleInfo { maker?: string; nr?: string }
 export type ExtraId = 'haupt' | 'spd' | 'loesch';
 export const EXTRA_IDS: ExtraId[] = ['haupt', 'spd', 'loesch'];
 export type RcdType = 'A' | 'F' | 'B';

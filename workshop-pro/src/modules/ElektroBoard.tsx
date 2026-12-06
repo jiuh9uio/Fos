@@ -8,7 +8,7 @@ import { PrintDialog, pageApi } from '../ui/PrintDialog';
 import { BoardBuilder, BoardCheckCard } from './ElektroBoardBuilder';
 import { BoardPrecheckCard } from './ElektroBoardPrecheck';
 import { BoardPlanCard, BoardSupply, BoardWizard, ExtraCell, UseCell } from './ElektroBoardPlan';
-import { BoardLabelStrips, BoardSingleLine } from './ElektroBoardDocs';
+import { BoardCaseCard, BoardLabelStrips, BoardSingleLine } from './ElektroBoardDocs';
 import { isBlankBoard } from '../calc/boardLayout';
 
 type Step = 1 | 2 | 3 | 4 | 5;
@@ -69,6 +69,7 @@ export function ElektroBoard() {
       </div>
       <div className={pane(2)} data-board-pane="2">
       <BoardBuilder key={`bb-${board.id}`} board={board} />
+      <BoardCaseCard board={board} />
       {nav(2)}
       </div>
       <div className={pane(3)} data-board-pane="3">

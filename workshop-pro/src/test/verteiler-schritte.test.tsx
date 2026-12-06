@@ -50,4 +50,37 @@ describe('Verteiler planen in fünf Schritten', () => {
     fireEvent.click(c.querySelector('[data-add-board]')!);
     expect(on(c)).toBe('1');
   });
+
+  it('Gehäuse: zu kleines Gehäuse wird gemeldet, passendes zeigt freie Plätze', () => {
+    distributionStore.set({ boards: [full] });
+    const c = show();
+    expect(c.querySelector('[data-case-fit]')).toBeNull();
+    fireEvent.click(c.querySelector('[data-case-rows="1"]')!);
+    expect(c.querySelector('[data-case-fit]')!.getAttribute('data-case-fit')).toBe('zu-klein');
+    fireEvent.click(c.querySelector('[data-case-rows="4"]')!);
+    expect(c.querySelector('[data-case-fit]')!.getAttribute('data-case-fit')).toBe('ok');
+    expect(c.querySelector('[data-case-fit]')!.textContent).toMatch(/48 Plätze \(4 × 12\)/);
+    expect(distributionStore.get().boards[0].caseRows).toBe(4);
+  });
+
+  it('Plan mit Schaltzeichen: ein Zeichen je Sicherung und je FI, mit ehrlichem Hinweis', () => {
+    distributionStore.set({ boards: [full] });
+    const c = show();
+    expect(c.querySelector('[data-sl-symbol]')).toBeNull();
+    fireEvent.click(c.querySelector('[data-sl-mode="zeichen"]')!);
+    expect(c.querySelectorAll('[data-sl-symbol="ls"]')).toHaveLength(2);
+    expect(c.querySelectorAll('[data-sl-symbol="rcd"]')).toHaveLength(2); // FI 1 und der FI/LS
+    expect(c.querySelector('[data-board-pane="5"]')!.textContent).toMatch(/angelehnt und vereinfacht.*nicht normgeprüft/);
+  });
+
+  it('Artikelnummern trägt der Nutzer selbst ein; sie stehen dann in der Materialliste', () => {
+    distributionStore.set({ boards: [full] });
+    const c = show();
+    expect(c.querySelector('[data-plan-article]')).toBeNull();
+    const inputs = c.querySelectorAll('[data-plan-articles] input');
+    expect([...inputs].every((i) => (i as HTMLInputElement).value === '')).toBe(true); // nichts vorbelegt
+    fireEvent.change(inputs[0], { target: { value: 'Beispielmarke' } });
+    fireEvent.change(c.querySelectorAll('[data-plan-articles] input')[1], { target: { value: 'ABC 123' } });
+    expect(c.querySelector('[data-plan-article]')!.textContent).toContain('Beispielmarke ABC 123');
+  });
 });

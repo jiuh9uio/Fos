@@ -122,7 +122,19 @@ export function BoardPlanCard({ board }: { board: Board }) {
           <div data-plan-hints>{hints.map((h, k) => <Notice key={h.id + k} kind={h.kind === 'warn' ? 'warn' : undefined}>{h.text}{h.fix && <> <button type="button" className="btn small no-print" data-plan-fix={h.id} onClick={() => apply(h.id, h.fix!)}>{'afdd' in h.fix ? 'AFDD einplanen' : 'übernehmen'}</button></>}</Notice>)}</div>
         </>}
         <h3 className="sub-h">Material</h3>
-        {mat.lines.length ? <ul className="plain-list" data-plan-material>{mat.lines.map((l) => <li key={l.name}><span><b>{l.qty} {l.unit}</b> {l.name}{l.note && <span className="small muted"> – {l.note}</span>}</span></li>)}</ul> : <p className="muted">Noch keine Stromkreise.</p>}
+        {mat.lines.length ? <ul className="plain-list" data-plan-material>{mat.lines.map((l) => { const a = board.articles?.[l.name]; return <li key={l.name}><span><b>{l.qty} {l.unit}</b> {l.name}{(a?.maker || a?.nr) && <strong data-plan-article> · {[a.maker, a.nr].filter(Boolean).join(' ')}</strong>}{l.note && <span className="small muted"> – {l.note}</span>}</span></li>; })}</ul> : <p className="muted">Noch keine Stromkreise.</p>}
+        {mat.lines.length > 0 && (
+          <details className="advanced no-print" data-plan-articles>
+            <summary>Hersteller und Artikelnummer eintragen</summary>
+            <p className="small muted">Das Programm kennt keine Artikelnummern und schlägt keine vor. Trage ein, was du beim Großhandel oder im Katalog ausgesucht hast – es steht dann in der Liste und im Ausdruck.</p>
+            <div className="table-wrap"><table className="list"><thead><tr><th>Teil</th><th>Hersteller</th><th>Artikelnummer</th></tr></thead><tbody>
+              {mat.lines.map((l) => { const a = board.articles?.[l.name] ?? {}; const setA = (p: { maker?: string; nr?: string }) => updateBoard(board.id, (x) => ({ ...x, articles: { ...(x.articles ?? {}), [l.name]: { ...(x.articles?.[l.name] ?? {}), ...p } } })); return (
+                <tr key={l.name}><td>{l.qty} {l.unit} {l.name}</td>
+                  <td><input type="text" maxLength={40} aria-label={`Hersteller für ${l.name}`} placeholder="z. B. Marke" value={a.maker ?? ''} onChange={(e) => setA({ maker: e.target.value })} /></td>
+                  <td><input type="text" maxLength={40} aria-label={`Artikelnummer für ${l.name}`} placeholder="vom Katalog abschreiben" value={a.nr ?? ''} onChange={(e) => setA({ nr: e.target.value })} /></td></tr>); })}
+            </tbody></table></div>
+          </details>
+        )}
         <p className="small muted">Platz im Verteiler: mindestens {mat.units} Teilungseinheiten für Leitungsschutzschalter (1 je Pol) und RCD (4 je Gerät, 4-polig gerechnet) – dazu AFDD, Klemmen und Reserve.{mat.cableMissing > 0 && ` Bei ${mat.cableMissing} ${mat.cableMissing === 1 ? 'Stromkreis fehlt' : 'Stromkreisen fehlt'} die Länge – die Leitung dafür steht nicht in der Liste.`} Leitungslängen ohne Zuschlag für Verschnitt und Anschluss.</p>
         <Notice>Der Plan ist ein Vorschlag zum Vorbereiten. Querschnitte kommen aus der Tabelle für Kupfer/PVC bei 30 °C ohne Häufung; Häufung, Temperatur und Abschaltbedingung prüfst du mit dem Rechner <Link to="/elektro?reiter=leitung">Leitung</Link>. Errichten, Prüfen und Inbetriebnehmen ist Sache der Elektrofachkraft (Messung nach DIN VDE 0100-600).</Notice>
       </div>

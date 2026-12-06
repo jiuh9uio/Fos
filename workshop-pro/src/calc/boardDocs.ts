@@ -76,3 +76,10 @@ export function placeLines(groups: LineGroup[], perLine = 12): { places: LinePla
   });
   return { places, lines: places.length ? line + 1 : 0 };
 }
+
+export interface CaseFit { rows: number; perRow: number; places: number; used: number; free: number; /** freie Plätze in % */ freeShare: number; /** vom Schema belegte Reihen */ needRows: number; fits: boolean }
+/** Passt die Bestückung in ein Gehäuse mit `rows` Reihen? Gezählt wird das Schema aus dem Baukasten (Reihen und belegte Plätze). */
+export function caseFit(lay: Pick<Layout, 'rows' | 'perRow' | 'used' | 'devices'>, rows: number): CaseFit {
+  const needRows = lay.devices.length ? lay.rows : 0, places = rows * lay.perRow, free = places - lay.used;
+  return { rows, perRow: lay.perRow, places, used: lay.used, free, freeShare: places > 0 ? Math.max(0, (free / places) * 100) : 0, needRows, fits: needRows <= rows && free >= 0 };
+}
