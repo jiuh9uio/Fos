@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.206.0 (Katzen-Überraschungen). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.207.0 (Katze heißt Klops). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1631,3 +1631,7 @@ Die drei Punkte, die im Vergleich mit der Herstellersoftware noch fehlten – je
   3. Zwischen 22 und 5 Uhr schläft sie unten in der Seitenleiste.
 - Bei „weniger Bewegung" und im Sparmodus (`data-lite`) steht die Katze still, statt zu laufen.
 - Eigene Zeichnung (SVG), keine bekannte Figur.
+
+## 0.207.0 – Die Katze heißt Klops
+
+- `CatLayer.tsx`: Name „Klops" in Sprechblase („Miau! Ich bin Klops." / „Klops schnurrt …"), Beschriftung und Hinweistext; „klops" tippen ruft sie ebenfalls.

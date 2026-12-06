@@ -21,9 +21,16 @@ describe('Katzen-Überraschungen', () => {
     expect(container.querySelector('[data-cat="peek"]')).toBeNull();
     fireEvent.click(logo);
     const cat = container.querySelector('[data-cat="peek"]')!;
-    expect(cat.textContent).toMatch(/Miau/);
+    expect(cat.textContent).toMatch(/Miau! Ich bin Klops/);
+    expect(cat.getAttribute('aria-label')).toBe('Klops streicheln');
     act(() => { fireEvent.click(cat); });
-    expect(container.querySelector('[data-cat-say]')!.textContent).toMatch(/Schnurr/);
+    expect(container.querySelector('[data-cat-say]')!.textContent).toMatch(/Klops schnurrt/);
+  });
+
+  it('hört auf ihren Namen', () => {
+    const { container } = render(<CatLayer />);
+    for (const k of 'klops') fireEvent.keyDown(document.body, { key: k });
+    expect(container.querySelector('[data-cat="walk"]')).toBeTruthy();
   });
 
   it('schläft nur spät abends in der Seitenleiste', () => {

@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 
 /**
- * Kleine Überraschungen mit einer orangen Katze – reine Zierde, ohne Einfluss auf Daten oder Rechnungen.
- *  1. „miau" oder „katze" tippen (außerhalb von Eingabefeldern): die Katze läuft unten durchs Bild.
+ * Kleine Überraschungen mit der orangen Katze Klops – reine Zierde, ohne Einfluss auf Daten oder Rechnungen.
+ *  1. „miau", „katze" oder „klops" tippen (außerhalb von Eingabefeldern): die Katze läuft unten durchs Bild.
  *  2. Fünfmal schnell auf das Logo tippen: die Katze schaut unten rechts hervor; antippen = schnurren.
  *  3. Spät abends (22–5 Uhr) schläft sie unten in der Seitenleiste.
  * Im Druck unsichtbar; bei „weniger Bewegung" im System ohne Animation.
  */
-export const CAT_WORDS = ['miau', 'katze'];
+export const CAT_NAME = 'Klops';
+export const CAT_WORDS = ['miau', 'katze', 'klops'];
 export const isCatNight = (d: Date) => d.getHours() >= 22 || d.getHours() < 5;
 
 const FUR = '#f08a24', DARK = '#c9641a', LIGHT = '#ffe3c2';
@@ -80,8 +81,8 @@ export function CatLayer() {
     <div className="cat-layer no-print">
       {walk > 0 && <div key={walk} className="cat-walk" data-cat="walk"><Cat pose="walk" /></div>}
       {peek && (
-        <button type="button" className="cat-peek" data-cat="peek" aria-label="Katze streicheln" onClick={() => setPurr(true)}>
-          <span className="cat-say" data-cat-say>{purr ? 'Schnurr … 🧡' : 'Miau!'}</span>
+        <button type="button" className="cat-peek" data-cat="peek" aria-label={`${CAT_NAME} streicheln`} onClick={() => setPurr(true)}>
+          <span className="cat-say" data-cat-say>{purr ? `${CAT_NAME} schnurrt … 🧡` : `Miau! Ich bin ${CAT_NAME}.`}</span>
           <Cat pose="peek" />
         </button>
       )}
@@ -92,5 +93,5 @@ export function CatLayer() {
 /** Schlafende Katze für die Seitenleiste – nur spät abends zu sehen. */
 export function NightCat({ now = new Date() }: { now?: Date }) {
   if (!isCatNight(now)) return null;
-  return <div className="cat-night no-print" data-cat="sleep" title="Psst … Feierabend?"><Cat pose="sleep" /></div>;
+  return <div className="cat-night no-print" data-cat="sleep" title={`Psst … ${CAT_NAME} schläft. Feierabend?`}><Cat pose="sleep" /></div>;
 }
