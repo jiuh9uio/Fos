@@ -1,3 +1,4 @@
+import { AlertTriangle as TiAlertTriangle, DoorOpen as TiDoorOpen, Layers as TiLayers, Plus as TiPlus, Tag as TiTag } from 'lucide-react';
 import { PhoneLink } from '../ui/DesktopCards';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -9,7 +10,7 @@ import { allOpenIssues, assetsInRoom, openIssues, setAssetRoom, useAssetDb, type
 import { removePhotosOf } from '../store/files';
 import { addRoom, addRoomRange, addRoomTask, openTasks, removeRoom, removeRoomTask, ROOM_KINDS, ROOM_STATUS, toggleRoomTask, updateRoom, useRooms, openDefects, type HotelRoom, type Priority, type RoomStatus } from '../store/rooms';
 import { useShopping } from '../store/shopping';
-import { Card, Notice, NumField, PageHeader, SelectField, Stat } from '../ui/components';
+import { Card, Notice, NumField, PageHeader, SelectField, Stat, Areas } from '../ui/components';
 import { LabelShortcuts } from './print/LabelShortcuts';
 import { Photos } from '../ui/Photos';
 import { guideForDefect } from '../data/defects';
@@ -310,19 +311,9 @@ export default function RoomsPage() {
       <PhoneLink />
       {room ? <RoomDetail key={room.id} room={room} /> : (
         <>
-          {rooms.length > 0 && (
-            <Card>
-              <div className="stats">
-                <Stat primary label="Räume" value={rooms.length} sub={`${count('ok')} in Ordnung`} />
-                <Stat label="Mit Mangel" value={count('mangel')} />
-                <Stat label="In Arbeit" value={count('arbeit')} />
-                <Stat label="Gesperrt" value={count('gesperrt')} />
-                <Stat label="Offene Aufgaben" value={rooms.reduce((a, r) => a + openTasks(r).length, 0)} />
-              </div>
-            </Card>
-          )}
           {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
-          {(rooms.length > 0 || deviceIssues.length > 0) && (
+          <Areas<'maengel' | 'raeume' | 'neu' | 'etagen' | 'schilder'> ask="Was möchtest du machen?" initial={toDefects ? 'maengel' : undefined} areas={[
+            ...(rooms.length > 0 || deviceIssues.length > 0 ? [{ id: 'maengel' as const, label: `Offene Mängel (${total})`, hint: 'Was kaputt ist und noch gemacht werden muss', icon: TiAlertTriangle, content: <>{(rooms.length > 0 || deviceIssues.length > 0) && (
             <Card className="maengel-card" title={`Offene Mängel (${total})`} actions={rooms.length > 0 ? <Link className="btn primary no-print" to="/rundgang"><Footprints size={16} /> Rundgang</Link> : undefined}>
               {inRooms.length > 0 && <p className="muted small">{defects.length} in Räumen, {inRooms.length} an Geräten in Räumen (mit „Gerät:“ gekennzeichnet, abhaken im Inventar).</p>}
               {total === 0 ? <p className="muted">Alles erledigt.</p> : (
@@ -347,8 +338,18 @@ export default function RoomsPage() {
                 </p>
               )}
             </Card>
-          )}
-          {(rooms.length > 0 || floors.length > 0) && (
+          )}</> }] : []),
+            ...(rooms.length > 0 || floors.length > 0 ? [{ id: 'raeume' as const, label: 'Alle Räume', hint: 'Das Haus ansehen und einen Raum öffnen', icon: TiDoorOpen, content: <>{rooms.length > 0 && (
+            <Card>
+              <div className="stats">
+                <Stat primary label="Räume" value={rooms.length} sub={`${count('ok')} in Ordnung`} />
+                <Stat label="Mit Mangel" value={count('mangel')} />
+                <Stat label="In Arbeit" value={count('arbeit')} />
+                <Stat label="Gesperrt" value={count('gesperrt')} />
+                <Stat label="Offene Aufgaben" value={rooms.reduce((a, r) => a + openTasks(r).length, 0)} />
+              </div>
+            </Card>
+          )}{(rooms.length > 0 || floors.length > 0) && (
             <Card title="Gebäude & Räume" actions={shown.length > 0 ? <Link className="btn small no-print" to={quickLabelPath('raum', shown.map((r) => r.id))} data-rooms-qr-all><QrIcon size={14} /> QR-Etiketten für {shown.length === 1 ? 'diesen Raum' : `diese ${shown.length} Räume`}</Link> : undefined}>
               <div className="variants no-print" role="tablist" aria-label="Darstellung">
                 {([['gebaeude', 'Gebäude'], ['karten', 'Karten'], ['liste', 'Liste']] as const).map(([id, label]) => <button key={id} role="tab" aria-selected={view === id} className={`btn small ${view === id ? 'active' : ''}`} data-rooms-view={id} onClick={() => roomsViewStore.set((v) => ({ ...v, view: id }))}>{label}</button>)}
@@ -391,8 +392,8 @@ export default function RoomsPage() {
               )}
               </>}
             </Card>
-          )}
-          <Card title="Raum anlegen" className="no-print">
+          )}</> }] : []),
+            { id: 'neu' as const, label: 'Raum anlegen', hint: 'Ein Zimmer oder mehrere hinzufügen', icon: TiPlus, content: <><Card title="Raum anlegen" className="no-print">
             <div className="form-grid">
               <label className="field"><span className="field-label">Bezeichnung</span><input type="text" value={name} placeholder="z. B. Frühstücksraum" onChange={(e) => setName(e.target.value)} /></label>
               <FloorSelect value={area} onChange={setArea} />
@@ -409,9 +410,10 @@ export default function RoomsPage() {
               <p className="muted small">Etage / Bereich und Art werden von oben übernommen.</p>
               <button className="btn" onClick={() => safe(() => { const r = addRoomRange(prefix, from, to, area, kind); return `${r.added} Räume angelegt${r.skipped ? `, ${r.skipped} gab es schon` : ''}.`; })}><Plus size={16} /> {prefix} {from}–{to} anlegen</button>
             </details>
-          </Card>
-          <FloorsCard />
-          {rooms.length > 0 && <LabelShortcuts cat="Räume & Gebäude" sub="raeume" title="Räume und Türen beschriften" />}
+          </Card></> },
+            { id: 'etagen' as const, label: 'Etagen', hint: 'Stockwerke anlegen und ordnen', icon: TiLayers, content: <FloorsCard /> },
+            ...(rooms.length > 0 ? [{ id: 'schilder' as const, label: 'Türschilder', hint: 'Räume und Türen beschriften', icon: TiTag, content: <LabelShortcuts cat="Räume & Gebäude" sub="raeume" title="Räume und Türen beschriften" /> }] : []),
+          ]} />
           <p className="muted small">Geräte, Wartungen, Störungen an Geräten und Prüffristen stehen in <Link to="/inventar">Werkstatt & Lager</Link>.</p>
         </>
       )}

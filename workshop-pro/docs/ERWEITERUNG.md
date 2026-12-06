@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.191.0 (Kachel-Übersicht auf allen Seiten mit Reitern). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.192.0 (Räume & Mängel als Kachel-Übersicht, einfachere Namen in Elektro). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1488,3 +1488,11 @@ Das Muster der Einstellungen gilt jetzt programmweit: Eine Seite mit mehreren Be
 - Noch offen: Seiten ohne Reiter, die nur aus vielen Karten untereinander bestehen (z. B. Räume & Mängel, Rundgang, Trockenbau).
 
 Geprüft: Typprüfung, 1497 automatische Tests, im Browser alle 17 Seiten (Kacheln sichtbar, kein Inhalt darunter, keine Fehler). Nicht geprüft: die fertige EXE unter Windows.
+
+## 0.192.0 – Räume & Mängel als Übersicht, einfachere Namen
+
+- **Räume & Mängel** (Seite ohne Reiter) beginnt jetzt ebenfalls mit Kacheln: Offene Mängel, Alle Räume, Raum anlegen, Etagen, Türschilder. Neues Bauteil `Areas` in `src/ui/components.tsx`: alle Bereiche bleiben eingehängt, die nicht gewählten sind per CSS verborgen (`.area-off`), Eingaben gehen beim Wechsel nicht verloren. Der Sprung „offene Mängel" (`?ansicht=maengel`) öffnet direkt die Mängelliste.
+- **Elektro**: Bereichsnamen in einfacher Sprache – „Schnelltest: in Ordnung?", „Prüfprotokolle", „Serielle Geräte", „Kabel auslegen", „LED-Licht planen". Adressen (`?reiter=…`) unverändert.
+- Geprüft und bewusst nicht geteilt: Rundgang, Trockenbau, Unterkonstruktion, Bohren, Messen, Profil biegen, Fehlersuche. Diese Seiten führen bereits in nummerierten Schritten von oben nach unten; ein Aufteilen in Kacheln würde den Ablauf zerreißen.
+
+Geprüft: Typprüfung, 1497 automatische Tests, Räume-Seite im Browser (leer, mit einem Raum, Wechsel der Bereiche). Nicht geprüft: die fertige EXE unter Windows.

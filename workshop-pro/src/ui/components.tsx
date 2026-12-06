@@ -380,3 +380,18 @@ export function useHiddenHint(key: string): [boolean, () => void] {
   const [hidden, setHidden] = useState(() => { try { return localStorage.getItem(k) === '1'; } catch { return false; } });
   return [hidden, () => { setHidden(true); try { localStorage.setItem(k, '1'); } catch { /* ohne Speicher nur für diese Sitzung */ } }];
 }
+
+/**
+ * Seite ohne Reiter in Bereiche teilen: erst Frage und Kacheln, dann genau ein Bereich.
+ * Alle Bereiche bleiben eingehängt (Eingaben gehen beim Wechsel nicht verloren); die übrigen sind nur verborgen.
+ */
+export function Areas<T extends string>({ ask, tone, areas, initial }: { ask: string; tone?: string; initial?: T; areas: (TabDef<T> & { content: ReactNode })[] }) {
+  const [picked, setPicked] = useState<T | undefined>(initial);
+  const value = areas.some((a) => a.id === picked) ? picked! : areas[0].id;
+  return (
+    <>
+      {areas.length > 1 && <Tabs menu={ask} tone={tone} value={value} onChange={setPicked} tabs={areas.map(({ id, label, hint, icon }) => ({ id, label, hint, icon }))} />}
+      {areas.map((a) => <div key={a.id} className={a.id === value ? 'area-on' : 'area-off'} data-area-content={a.id}>{a.content}</div>)}
+    </>
+  );
+}

@@ -2483,3 +2483,4 @@ button.led-choice:hover { border-color: var(--accent); }
 .tabs-row .tabs { flex: 1; min-width: 0; }
 .tabs-back { flex: none; white-space: nowrap; }
 @media (max-width: 700px) { .tabs-row { flex-direction: column; } }
+@media screen { .area-off { display: none !important; } }
