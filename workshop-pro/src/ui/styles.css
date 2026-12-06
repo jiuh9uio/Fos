@@ -2561,3 +2561,26 @@ button.led-choice:hover { border-color: var(--accent); }
 .p3.b3 svg { max-height: 640px; }
 .b3 .b3-wire { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .b3 .b3-decal { stroke: none; }
+/* Katzen-Überraschungen (reine Zierde) */
+.cat-layer { position: fixed; inset: 0; pointer-events: none; z-index: 60; overflow: hidden; }
+.cat-svg { display: block; width: 100%; height: auto; }
+.cat-walk { position: absolute; bottom: 4px; left: 0; width: 120px; animation: cat-cross 8.5s linear forwards; }
+@keyframes cat-cross { from { transform: translateX(-140px); } to { transform: translateX(100vw); } }
+.cat-walk .cat-leg { transform-box: fill-box; transform-origin: 50% 0; animation: cat-step 0.5s ease-in-out infinite alternate; }
+.cat-walk .cat-leg.b { animation-direction: alternate-reverse; }
+@keyframes cat-step { from { transform: rotate(-16deg); } to { transform: rotate(16deg); } }
+.cat-walk .cat-tail { transform-box: fill-box; transform-origin: 100% 100%; animation: cat-wag 1.2s ease-in-out infinite alternate; }
+@keyframes cat-wag { from { transform: rotate(-8deg); } to { transform: rotate(10deg); } }
+.cat-peek { position: absolute; right: 24px; bottom: -10px; width: 120px; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto; animation: cat-up 0.5s ease-out; }
+@keyframes cat-up { from { transform: translateY(100%); } to { transform: none; } }
+.cat-say { position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); margin-bottom: 6px; padding: 4px 10px; border-radius: 12px; background: var(--card, #fff); color: var(--text, #1a1d21); border: 1px solid var(--line, #d5d9de); font-size: 14px; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+.cat-eye { animation: cat-blink 4s infinite; transform-box: fill-box; transform-origin: 50% 50%; }
+@keyframes cat-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
+.cat-night { width: 84px; margin: 12px auto 4px; opacity: 0.9; }
+.cat-z { font-size: 10px; fill: var(--muted, #6b7280); font-weight: 700; animation: cat-zz 2.4s ease-in-out infinite; }
+.cat-z.b { font-size: 8px; animation-delay: 1.2s; }
+@keyframes cat-zz { 0%, 100% { opacity: 0.2; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .cat-walk { animation: none; left: 45vw; } .cat-walk .cat-leg, .cat-walk .cat-tail, .cat-peek, .cat-eye, .cat-z { animation: none; }
+}
+[data-lite] .cat-walk { animation: none !important; left: 45vw; }

@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.205.0 (Leitungen im 3D-Verteiler neu verlegt). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.206.0 (Katzen-Überraschungen). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1622,3 +1622,12 @@ Die drei Punkte, die im Vergleich mit der Herstellersoftware noch fehlten – je
 
 - `src/ui/Board3D.tsx`: Adern mit ausgerundeten Biegungen, dunklem Rand und Glanzlicht; nebeneinander im Raster (2,7 mm) als Bündel, bei vielen Adern in mehreren Lagen. Außenleiter laufen vom Hauptschalter (falls vorhanden) zu den FI-Schaltern, sonst von oben; Einspeisung von oben in den Hauptschalter, wenn er in der obersten Reihe sitzt.
 - Grenzen wie 0.204.0: Veranschaulichung, kein Verdrahtungsplan. Geprüft: Tests und Sichtprüfung im Browser; nicht geprüft: EXE unter Windows.
+
+## 0.206.0 – Katzen-Überraschungen (orange Katze)
+
+- `src/ui/CatLayer.tsx` (+ `katze.test.tsx`), eingebunden in `Layout.tsx`. Reine Zierde, keine Daten, im Druck unsichtbar (`no-print`).
+  1. „miau" oder „katze" tippen (nicht in einem Eingabefeld): Katze läuft unten durchs Bild.
+  2. Fünfmal schnell aufs Logo: Katze schaut unten rechts hervor („Miau!"), antippen = „Schnurr …".
+  3. Zwischen 22 und 5 Uhr schläft sie unten in der Seitenleiste.
+- Bei „weniger Bewegung" und im Sparmodus (`data-lite`) steht die Katze still, statt zu laufen.
+- Eigene Zeichnung (SVG), keine bekannte Figur.

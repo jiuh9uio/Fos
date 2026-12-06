@@ -12,6 +12,7 @@ import { NetAlertBanner } from './NetAlert';
 import { RestartRunner } from './RestartTimer';
 import { CoolStartDialog } from './CoolStartDialog';
 import { RewardLayer } from './RewardLayer';
+import { CatLayer, NightCat } from './CatLayer';
 import { LevelChip } from './ProgressWidgets';
 import { LaserControl, LaserOverlay } from './LaserControl';
 import { ErrorBoundary } from './ErrorBoundary';
@@ -184,6 +185,7 @@ export function Layout() {
           <button type="button" className="theme-toggle" onClick={toggleTheme} aria-label={dark ? 'Helles Design einschalten' : 'Dunkles Design einschalten'}>
             {dark ? <Sun size={16} aria-hidden /> : <Moon size={16} aria-hidden />}<span>{dark ? 'Hell' : 'Dunkel'}</span>
           </button>
+          <NightCat />
         </div>
       </nav>
       {open && <div className="scrim no-print" onClick={() => setOpen(false)} />}
@@ -210,6 +212,7 @@ export function Layout() {
       {palette && <CommandPalette onClose={() => setPalette(false)} />}
       {scan !== null && <ScanDialog key={scan} initial={scan} onClose={() => setScan(null)} />}
       <RewardLayer />
+      <CatLayer />
     </div>
   );
 }
