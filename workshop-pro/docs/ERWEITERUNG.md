@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.200.0 (Raum: Öffnungen je Wand, Material aller Wände). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.201.0 (Verteiler in fünf Schritten, Übersichtsplan, Beschriftungsstreifen). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1579,3 +1579,15 @@ Geprüft: Typprüfung, 1510 automatische Tests, im Browser von links und rechts 
 - Rechnung in `mergeWallLayouts` (calc/wallLayout.ts, eigener Test): jede Wand wird für sich gelegt, Stückzahlen/Flächen/Anschlusslängen werden addiert; eine gemeinsame Raumecke zählt als eine Fuge (Höhe einmal abgezogen).
 - Grenzen: Reststücke werden nicht von Wand zu Wand weiterverwendet (Ergebnis eher zu hoch). Alle Wände haben denselben Belag und dieselbe Höhe. Die Wandnummern hängen am Grundriss – nach Änderungen am Grundriss Öffnungen prüfen.
 - Geprüft: Typprüfung, automatische Tests, Bildschirmfotos im Browser. Nicht geprüft: EXE unter Windows, Touch-Bedienung.
+
+## 0.201.0 – Verteiler planen: fünf Schritte, Übersichtsplan, Beschriftungsstreifen
+
+Vergleichsmaßstab war die Verteiler-Software eines Herstellers (laut dessen Angaben: Verteiler bestücken, Stromlaufplan, Aufbauplan, Stückliste, Beschriftung). Übernommen wurde der Funktionsumfang, nicht Aussehen, Namen oder Produktdaten. Grundlage sind nur Suchergebnisse – die Software selbst wurde nicht geöffnet.
+
+- **Fünf Schritte statt einer langen Seite** (`data-board-steps`): 1 Bedarf · 2 Bestücken · 3 Stromkreise · 4 Prüfen · 5 Unterlagen. Ein leerer Verteiler beginnt bei 1, ein bestückter bei 2. Inhalte bleiben eingebaut und werden nur am Bildschirm ausgeblendet (Druck zeigt alles).
+- **Übersichtsplan (einpolig)** – neu: Zuleitung, Geräte im Einspeisefeld, je Fehlerstromschutz die Sicherungen mit Nummer, Gerät, Außenleiter, Leitung und Verbraucher. Vereinfachte Kästchen, ausdrücklich **kein Stromlaufplan nach Norm**; N und PE nicht gezeichnet.
+- **Beschriftungsstreifen** – neu: je Hutschienenreihe ein Streifen in Originalgröße (mm) passend zu den Plätzen aus dem Baukasten, mit 50-mm-Kontrollmaß. Breite je Platz (Vorgabe 17,5 mm) und Höhe (Beispiel 10 mm) sind Eingaben zum Nachmessen – Abdeckstreifen sind je Hersteller verschieden.
+- Rechenlogik getrennt in `calc/boardDocs.ts` (`labelStrips`, `singleLine`, `placeLines`, `deviceText`) mit eigenem Test.
+- Vorhanden waren bereits: Bedarfs-Assistent, Baukasten (Aufbau), Meister-Check, Mess-Vorschau, Verlegeplan, Materialliste, Etikettendruck.
+- Was die Herstellersoftware hat und FacilityOS nicht: Artikelnummern und Produktdaten eines Herstellers, echte Gehäuse- und Zählerschrankkonfiguration, normgerechter Stromlaufplan.
+- Geprüft: Typprüfung, automatische Tests, Bildschirmfotos im Browser. Nicht geprüft: EXE unter Windows; **Ausdruck der Streifen auf Papier (Maßhaltigkeit) nicht nachgemessen**.

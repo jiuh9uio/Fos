@@ -8,6 +8,17 @@ import { PrintDialog, pageApi } from '../ui/PrintDialog';
 import { BoardBuilder, BoardCheckCard } from './ElektroBoardBuilder';
 import { BoardPrecheckCard } from './ElektroBoardPrecheck';
 import { BoardPlanCard, BoardSupply, BoardWizard, ExtraCell, UseCell } from './ElektroBoardPlan';
+import { BoardLabelStrips, BoardSingleLine } from './ElektroBoardDocs';
+import { isBlankBoard } from '../calc/boardLayout';
+
+type Step = 1 | 2 | 3 | 4 | 5;
+const STEPS: { n: Step; label: string; hint: string }[] = [
+  { n: 1, label: 'Bedarf', hint: 'Was soll dran? Das Programm schlägt die Stromkreise vor.' },
+  { n: 2, label: 'Bestücken', hint: 'Geräte auf die Hutschienen setzen.' },
+  { n: 3, label: 'Stromkreise', hint: 'Namen, Leistung, Leitung und Verteilung auf L1–L3.' },
+  { n: 4, label: 'Prüfen', hint: 'Fehlt etwas? Hält der Verteiler die Messung?' },
+  { n: 5, label: 'Unterlagen', hint: 'Übersichtsplan, Beschriftung, Material – zum Drucken.' },
+];
 
 const RATED = [6, 10, 13, 16, 20, 25, 32, 40, 50, 63];
 const AREAS = [1.5, 2.5, 4, 6, 10, 16, 25];
@@ -17,6 +28,7 @@ const de = (v: number, d = 1) => (Number.isFinite(v) ? String(Math.round(v * 10 
 export function ElektroBoard() {
   const { boards } = useDistribution();
   const [sel, setSel] = useState(''), [printing, setPrinting] = useState(false);
+  const [stepRaw, setStep] = useState<Step | null>(null);
   const board = boards.find((b) => b.id === sel) ?? boards[0];
   if (!board) return (
     <Card title="Verteiler planen">
@@ -25,6 +37,15 @@ export function ElektroBoard() {
     </Card>
   );
   const b = balance(board.circuits), groups = rcdGroups(board.circuits);
+  // neuer Verteiler beginnt beim Bedarf, ein bestückter beim Baukasten
+  const step: Step = stepRaw ?? (isBlankBoard(board) ? 1 : 2);
+  const pane = (n: Step) => (step === n ? 'area-on' : 'area-off');
+  const nav = (n: Step) => (
+    <div className="wiz-nav no-print">
+      {n > 1 && <button type="button" className="btn big" onClick={() => setStep((n - 1) as Step)}>Zurück</button>}
+      {n < 5 && <button type="button" className="btn big primary" data-board-next={n} onClick={() => setStep((n + 1) as Step)}>Weiter: {STEPS[n].label}</button>}
+    </div>
+  );
   const setC = (id: string, p: Partial<DbCircuit>) => updateBoard(board.id, (x) => ({ ...x, circuits: x.circuits.map((c) => (c.id === id ? { ...c, ...p } : c)) }));
   const maxI = Math.max(1, ...b.phases.map((p) => p.current));
   const autoCount = board.circuits.filter((c) => c.kind === '1' && c.phase === 'auto').length;
@@ -40,9 +61,17 @@ export function ElektroBoard() {
           <button type="button" className="btn small" onClick={() => { if (confirm(`Verteiler „${board.name}“ mit allen Stromkreisen löschen?`)) { removeBoard(board.id); setSel(''); } }}><Trash2 size={15} /> Verteiler löschen</button>
         </p>
       </Card>
+      <ol className="wiz-bar no-print" data-board-steps>{STEPS.map((x) => <li key={x.n}><button type="button" className={step === x.n ? 'on' : ''} aria-current={step === x.n ? 'step' : undefined} title={x.hint} data-board-step={x.n} onClick={() => setStep(x.n)}><span>{x.n}</span>{x.label}</button></li>)}</ol>
+      <p className="muted no-print" data-board-hint>{STEPS[step - 1].hint}</p>
+      <div className={pane(1)} data-board-pane="1">
       <BoardWizard key={board.id} board={board} />
+      {nav(1)}
+      </div>
+      <div className={pane(2)} data-board-pane="2">
       <BoardBuilder key={`bb-${board.id}`} board={board} />
-      <BoardCheckCard board={board} />
+      {nav(2)}
+      </div>
+      <div className={pane(3)} data-board-pane="3">
       <Card title={`Stromkreise (${board.circuits.length})`} actions={<span className="row-actions no-print">{autoCount > 0 && <button type="button" className="btn small" data-fix-phases title="Die automatisch berechnete Verteilung fest eintragen" onClick={() => updateBoard(board.id, (x) => ({ ...x, circuits: fixAssignment(x.circuits) }))}><Pin size={15} /> Verteilung festschreiben</button>}<button type="button" className="btn small" data-add-circuit onClick={() => updateBoard(board.id, (x) => ({ ...x, circuits: [...x.circuits, newCircuit(x.circuits.length + 1)] }))}><Plus size={15} /> Stromkreis</button></span>}>
         <div className="table-wrap">
           <table className="grid board-table" data-board-table>
@@ -93,13 +122,24 @@ export function ElektroBoard() {
         <Notice>Zusätzlicher Schutz durch RCD mit höchstens 30 mA ist nach DIN VDE 0100-410 unter anderem für Steckdosen bis 32 A, für Endstromkreise im Außenbereich bis 32 A und in Wohnungen auch für Beleuchtungsstromkreise gefordert; in Räumen mit Badewanne oder Dusche grundsätzlich für alle Stromkreise (Ausnahmen regelt DIN VDE 0100-701). Im Einzelfall die geltende Norm heranziehen.</Notice>
         <p className="small muted">Ein RCD schützt nur, wenn N und L aller seiner Stromkreise durch ihn laufen – Neutralleiter verschiedener RCDs nie zusammenklemmen.</p>
       </Card>
-      <BoardPlanCard board={board} />
+      {nav(3)}
+      </div>
+      <div className={pane(4)} data-board-pane="4">
+      <BoardCheckCard board={board} />
       <BoardPrecheckCard board={board} />
+      {nav(4)}
+      </div>
+      <div className={pane(5)} data-board-pane="5">
+      <BoardSingleLine board={board} />
+      <BoardLabelStrips board={board} />
+      <BoardPlanCard board={board} />
       <p className="row-actions no-print">
         <Link className="btn" to="/drucken?vorlage=std-sicherung"><Printer size={16} /> Sicherungen beschriften</Link>
         <Link className="btn" to="/drucken?vorlage=std-stromkreis"><Printer size={16} /> Stromkreis-Etiketten</Link>
         <button type="button" className="btn" data-print-board onClick={() => (pageApi()?.page ? setPrinting(true) : window.print())}><Printer size={16} /> Plan und Stromkreisliste drucken</button>
       </p>
+      {nav(5)}
+      </div>
       {printing && <PrintDialog title={`Stromkreisliste ${board.name}`} onClose={() => setPrinting(false)} />}
     </>
   );

@@ -2537,3 +2537,13 @@ button.led-choice:hover { border-color: var(--accent); }
 .r3-wallrow { border-top: 1px solid var(--border); padding: 0.5rem 0; }
 .r3-wallhead { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .r3-hole-row { align-items: end; margin-top: 0.4rem; }
+.sl-svg { display: block; width: 100%; height: auto; }
+.sl-w { stroke: var(--text); stroke-width: 2; fill: none; } .sl-w.thin { stroke-width: 1; stroke-dasharray: 3 3; }
+.sl-box { fill: var(--surface); stroke: var(--text); stroke-width: 1.5; } .sl-box.rcd { fill: color-mix(in srgb, var(--accent) 14%, var(--surface)); } .sl-box.x { fill: var(--surface-2); }
+.sl-t { font-size: 11px; fill: var(--text); } .sl-t.b { font-weight: 700; font-size: 12px; } .sl-t.s { font-size: 10px; fill: var(--muted); }
+.strip-list { display: grid; gap: 0.9rem; margin: 0.75rem 0; }
+.strip-row { display: grid; gap: 0.25rem; }
+.strip-svg { background: #fff; flex: none; }
+.strip-edge { fill: none; stroke: #000; stroke-width: 0.2; } .strip-cut { stroke: #000; stroke-width: 0.15; }
+.strip-head { font-weight: 700; fill: #000; } .strip-text { fill: #000; }
+.board-top { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: end; }
