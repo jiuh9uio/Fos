@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.203.0 (Verteiler: allpoliger Stromlaufplan und 3D-Ansicht). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.204.0 (Verteiler in 3D mit Leitungen und realistischeren Geräten). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1610,3 +1610,10 @@ Die drei Punkte, die im Vergleich mit der Herstellersoftware noch fehlten – je
 - **3D-Ansicht des Verteilers** in Schritt 2 (`ui/Board3D.tsx`, eigene Projektion): Gehäuse, Hutschienen, Geräte als Körper mit Schalthebel je Pol, Prüftaste am RCD, Außenleiter-Punkt, Nummer und Nennstrom; Abdeckung ein-/ausblendbar; drehen, kippen, Zoom, feste Ansichten. Reihenzahl aus dem Baukasten bzw. dem gewählten Gehäuse.
 - Ehrliche Grenzen: Schaltzeichen an DIN EN 60617 angelehnt und vereinfacht, **nicht normgeprüft und nicht gegen den Normtext abgeglichen**. Der Plan zeigt Verbindungen, nicht die Leitungsführung im Kasten; Löschmodul, Klemmenbezeichnungen, Hilfskontakte fehlen. Außenleiter = Vorschlag der Lastverteilung. 3D-Geräte sind schematisch (ein Platz 17,5 mm breit gezeichnet), keine Herstellerformen oder -maße.
 - Geprüft: Typprüfung, automatische Tests, Bildschirmfotos im Browser. Nicht geprüft: EXE unter Windows, Ausdruck, Durchsicht durch eine Elektrofachkraft.
+
+## 0.204.0 – Verteiler in 3D: Leitungen und realistischere Geräte
+
+- `src/ui/Board3D.tsx`: Leitungen bei abgenommener Abdeckung (Abgang je Pol der Leitungsschutzschalter im rechten Kanal, Zuleitung L1/L2/L3/N je FI-Schalter im linken Kanal, kreuzungsfrei sortiert), abschaltbar über „Leitungen zeigen".
+- Geräte: Klemmschrauben je Pol, Hebel in Mulde (mehrpolig mit Brücke), Schaltstellungsanzeige, Beschriftungsfeld, Farbmarke des Außenleiters; FI mit breitem Hebel, gelber Prüftaste „T" und „30 mA"; Überspannungsschutz als Steckmodule mit Sichtfenster; Phasenschiene je Gerätegruppe; Klemmleisten N und PE.
+- Grenzen: Veranschaulichung, kein Verdrahtungsplan. N und PE der einzelnen Stromkreise sind nicht einzeln gezeichnet; Geräteform ist keinem Hersteller nachgebildet; Aderfarben nach üblicher Kennzeichnung (braun/schwarz/grau, blau, grün-gelb als grün dargestellt), nicht gegen Normtext geprüft.
+- Geprüft: Tests (`verteiler-3d-plan.test.tsx`) und Sichtprüfung im Browser. Nicht geprüft: EXE unter Windows, Touch-Bedienung.

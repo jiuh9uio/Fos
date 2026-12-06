@@ -6,7 +6,7 @@ import { boardLayout } from '../calc/boardLayout';
 import type { Board, DbCircuit } from '../calc/distribution';
 import { ElektroBoard } from '../modules/ElektroBoard';
 import { EMPTY_PLAN, distributionStore } from '../store/distribution';
-import { boardFaces } from '../ui/Board3D';
+import { boardFaces, WIRE_COL } from '../ui/Board3D';
 
 let n = 0;
 const C = (x: Partial<DbCircuit>): DbCircuit => ({ id: `c${++n}`, nr: `F${n}`, name: '', kind: '1', phase: 'auto', power: NaN, characteristic: 'B', rated: 16, rcd: '', area: 1.5, built: true, ...x });
@@ -41,8 +41,38 @@ describe('Verteiler: allpoliger Stromlaufplan und 3D-Ansicht', () => {
     // Gehäuse mit mehr Reihen als nötig wird höher gezeichnet
     expect(boardFaces(lay, lay.rows + 2, 0, 0, false).rows).toBe(lay.rows + 2);
     // von vorn sieht man keine Seitenflächen, schräg schon
-    expect(boardFaces(lay, undefined, 0, 0, false).faces.every((f) => f.key.endsWith(':v'))).toBe(true);
+    expect(boardFaces(lay, undefined, 0, 0, false).faces.filter((f) => !f.wire).every((f) => f.key.endsWith(':v'))).toBe(true);
     expect(without.faces.some((f) => f.key.endsWith(':o'))).toBe(true);
+  });
+
+  it('3D: Leitungen je Pol, nur bei abgenommener Abdeckung und abschaltbar', () => {
+    const lay = boardLayout(mk());
+    const open = boardFaces(lay, undefined, -0.45, 0.2, false);
+    const poles = lay.devices.reduce((n, d) => n + (d.kind === 'ls' ? d.phases.length : d.kind === 'rcd' ? 4 : 0), 0);
+    expect(poles).toBeGreaterThan(0);
+    expect(open.wires).toBe(poles);
+    expect(open.faces.filter((f) => f.wire).length).toBe(poles);
+    // Abgang trägt die Farbe seines Außenleiters, der RCD bekommt auch den blauen Neutralleiter
+    expect(open.faces.some((f) => f.wire && f.key.startsWith('wf:') && f.fill === WIRE_COL.N)).toBe(true);
+    expect(open.faces.filter((f) => f.wire && f.key.startsWith('wo:')).every((f) => [WIRE_COL.L1, WIRE_COL.L2, WIRE_COL.L3].includes(f.fill as never))).toBe(true);
+    expect(boardFaces(lay, undefined, -0.45, 0.2, false, false).wires).toBe(0);
+    expect(boardFaces(lay, undefined, -0.45, 0.2, true).wires).toBe(0);
+    // Klemmleisten für N und PE und die Phasenschienen sind da
+    expect(open.labels.map((l) => l.text)).toEqual(expect.arrayContaining(['PE (Schutzleiter)', 'N (Neutralleiter)', '30 mA', 'T']));
+    expect(open.faces.filter((f) => f.key.startsWith('bus')).length).toBeGreaterThan(0);
+  });
+
+  it('3D-Karte: Leitungen erscheinen erst ohne Abdeckung und lassen sich ausblenden', () => {
+    distributionStore.set({ boards: [mk()] });
+    const box = show().querySelector('[data-board-pane="2"] [data-board3d]')!;
+    const wires = box.querySelector('[data-board3d-wires]') as HTMLInputElement;
+    expect(wires.disabled).toBe(true);
+    expect(box.querySelectorAll('[data-wire]').length).toBe(0);
+    fireEvent.click(box.querySelector('[data-board3d-cover]')!);
+    expect(wires.disabled).toBe(false);
+    expect(box.querySelectorAll('[data-wire]').length).toBeGreaterThan(0);
+    fireEvent.click(wires);
+    expect(box.querySelectorAll('[data-wire]').length).toBe(0);
   });
 
   it('3D-Karte steht beim Bestücken und reagiert auf die Ansichtsknöpfe', () => {

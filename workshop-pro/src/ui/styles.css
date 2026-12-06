@@ -2559,3 +2559,5 @@ button.led-choice:hover { border-color: var(--accent); }
 .b3 .b3-cover { stroke: rgb(40 46 56 / 0.3); }
 .b3-nr { font-weight: 700; fill: #16181d; pointer-events: none; } .b3-rated { fill: #4b5563; pointer-events: none; }
 .p3.b3 svg { max-height: 640px; }
+.b3 .b3-wire { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.b3 .b3-decal { stroke: none; }
