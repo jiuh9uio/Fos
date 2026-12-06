@@ -2492,3 +2492,11 @@ button.led-choice:hover { border-color: var(--accent); }
 .wiz-bar button.on { color: var(--text); border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent); }
 .wiz-bar button.on span, .wiz-bar button.done span { background: var(--accent); color: #fff; }
 .wiz-nav { display: flex; justify-content: space-between; gap: 0.75rem; margin: 1rem 0 1.5rem; }
+/* Muster-Vergleich im Grundriss-Planer */
+.cmp { margin: 1rem 0; }
+.cmp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0.75rem; }
+.cmp-tile { display: grid; gap: 0.3rem; justify-items: start; text-align: left; font: inherit; color: var(--text); padding: 0.7rem; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); cursor: pointer; }
+.cmp-tile:hover { border-color: var(--accent); }
+.cmp-tile.on { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent); }
+.cmp-pic { display: block; width: 100%; aspect-ratio: 4 / 3; border-radius: 10px; overflow: hidden; background: var(--surface-2); pointer-events: none; }
+.cmp-pic svg { width: 100%; height: 100%; }

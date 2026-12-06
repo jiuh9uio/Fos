@@ -212,6 +212,8 @@ export function FloorPlanner({ initialPattern }: { initialPattern?: string | nul
     return { ...st, plan: { ...st.plan, [kind]: [...st.plan[kind], r] } };
   });
 
+  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const goStep = (n: 1 | 2 | 3) => { setStep(n); window.scrollTo?.(0, 0); };
   const geoRaw = useMemo(() => attempt(() => planGeometry(s.plan, 0)), [s.plan]);
   const geo = useMemo(() => attempt(() => planGeometry(s.plan, s.gap)), [s.plan, s.gap]);
   const jointed = s.covering === 'fliesen' || s.covering === 'platten';
@@ -219,6 +221,18 @@ export function FloorPlanner({ initialPattern }: { initialPattern?: string | nul
   const r = lay.value;
   const supports = useMemo(() => (r && geo.value && s.covering === 'platten' ? supportPoints(r.pieces, geo.value.parts, s.centerSupport, geo.value.outline.flatMap((o) => [{ x: o.x1, y: o.y1 }, { x: o.x2, y: o.y2 }]), s.gap * 1.5 + 1) : undefined), [r, geo.value, s.covering, s.centerSupport]);
   const need = r ? r.kinds.reduce((a, k) => a + k.need, 0) : 0;
+  // Muster nebeneinander: jedes Muster mit denselben Maßen gelegt, Raster mittig (nur gerechnet, solange Schritt 2 offen ist)
+  const compare = useMemo(() => {
+    const g = geo.value;
+    if (step !== 2 || !g) return [];
+    const diags = s.covering === 'parkett' ? [s.diagonal] : [false, true];
+    return PATTERN_CHOICE[s.covering].flatMap((pc) => diags.map((d) => {
+      const res = attempt(() => layPattern({ pattern: pc.value, room: DUMMY_ROOM, gap: 0, ...(g.mode === 'box' ? { boxes: g.boxes } : { parts: g.parts }), plankLength: s.length + (jointed ? s.joint : 0), plankWidth: s.width + (jointed ? s.joint : 0), direction: s.direction, diagonal: d, offsetX: 0, offsetY: 0, wastePercent: s.wastePercent })).value;
+      return res ? [{ pattern: pc.value, diagonal: d, label: pc.label.replace(/ \(.*\)$/, '') + (d && diags.length > 1 ? ', diagonal' : ''), result: res, need: res.kinds.reduce((a, x) => a + x.need, 0) }] : [];
+    })).flat();
+  }, [step, geo.value, s.covering, s.length, s.width, s.joint, jointed, s.direction, s.diagonal, s.wastePercent]);
+  const leastNeed = compare.length > 1 && new Set(compare.map((c) => c.need)).size > 1 ? Math.min(...compare.map((c) => c.need)) : null;
+
   const [plural, singular] = COVER_PIECE[s.covering];
   const title = `${COVER_LABEL[s.covering].split(' ')[0]} ${s.plan.rooms.filter((x) => !/durchgang/i.test(x.name)).map((x) => x.name).join(', ')}`;
 
@@ -232,8 +246,6 @@ export function FloorPlanner({ initialPattern }: { initialPattern?: string | nul
     });
   }, [r, geoRaw.value, geo.value, s.covering, s.tileShop, s.floorShop, s.length, s.width, s.joint, s.supportReserve, need, supports, singular]);
 
-  const [step, setStep] = useState<1 | 2 | 3>(1);
-  const goStep = (n: 1 | 2 | 3) => { setStep(n); window.scrollTo?.(0, 0); };
   const span = Math.max(50, Math.round(s.length / 5) * 5);
   const slopeRun = geoRaw.value ? Math.max(geoRaw.value.bbox.x1 - geoRaw.value.bbox.x0, geoRaw.value.bbox.y1 - geoRaw.value.bbox.y0) : 0;
 
@@ -291,6 +303,25 @@ export function FloorPlanner({ initialPattern }: { initialPattern?: string | nul
           <NumField label={s.covering === 'platten' ? 'Abstand zu Wand / Rand' : 'Rand-/Dehnfuge'} length value={s.gap} onChange={(v) => patch({ gap: v })} help="laut Hersteller" />
           <NumField label="Reserve / Verschnitt" unit="%" value={s.wastePercent} onChange={(v) => patch({ wastePercent: v })} help="Erfahrungswert, diagonal und Fischgrät höher" />
         </div>
+        {compare.length > 1 && geo.value && (
+          <section className="cmp no-print" data-pattern-compare>
+            <h3 className="sub-h">Muster vergleichen – antippen zum Übernehmen</h3>
+            <div className="cmp-grid">
+              {compare.map((c) => {
+                const on = c.pattern === s.pattern && c.diagonal === s.diagonal;
+                return (
+                  <button key={`${c.pattern}-${c.diagonal}`} type="button" className={`cmp-tile ${on ? 'on' : ''}`} aria-pressed={on} data-compare={`${c.pattern}${c.diagonal ? '-diagonal' : ''}`} onClick={() => patch({ pattern: c.pattern, diagonal: c.diagonal, offsetX: 0, offsetY: 0 })}>
+                    <span className="cmp-pic"><PlanSvg plan={s.plan} geo={geo.value!} result={c.result} flat={jointed} /></span>
+                    <strong>{c.label}</strong>
+                    <span className="muted small"><b data-compare-need>{c.need}</b> {plural} · {c.result.cut} Zuschnitte</span>
+                    {leastNeed !== null && c.need === leastNeed && <span className="badge good">am wenigsten Material</span>}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="muted small">Jedes Muster ist mit denselben Maßen und mittigem Raster gerechnet, Stückzahl inklusive {fmt(s.wastePercent, 1)} % Reserve.</p>
+          </section>
+        )}
         {(geo.error && !geoRaw.error) && <Errors errors={[geo.error]} />}
         {lay.error && <Errors errors={[lay.error]} />}
         {r && geo.value && (

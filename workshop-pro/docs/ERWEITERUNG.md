@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.193.0 (Grundriss-Planer Schritt für Schritt). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.194.0 (Muster-Vergleich im Grundriss-Planer). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1505,3 +1505,16 @@ Geprüft: Typprüfung, 1497 automatische Tests, Räume-Seite im Browser (leer, m
 - Noch nicht umgestellt: die Einzelraum-Rechner (Parkett, Fliesen), Holzterrasse und Wand – dort steht weiterhin alles untereinander.
 
 Geprüft: Typprüfung, 1497 automatische Tests (kein eigener neuer Test für die Schrittleiste), Durchklicken der drei Schritte im Browser. Nicht geprüft: die fertige EXE unter Windows.
+
+## 0.194.0 – Muster-Vergleich im Grundriss-Planer
+
+Anlass: Der Planer soll besser sein als vergleichbare Online-Bodenplaner (Vergleichsmaßstab des Nutzers: floorplanning.app; deren Funktionsumfang nur aus Suchergebnissen bekannt, die Seite selbst wurde nicht geöffnet).
+
+- Schritt 2 „Muster" zeigt alle Muster des gewählten Belags nebeneinander als kleine Pläne im eigenen Grundriss, je mit Stückzahl (inkl. Reserve) und Zahl der Zuschnitte. Bei Fliesen, Dielen und Platten zusätzlich jeweils diagonal. Antippen übernimmt Muster und Verlegerichtung.
+- Kennzeichnung „am wenigsten Material" am Muster mit der kleinsten Stückzahl (nur wenn sich die Zahlen unterscheiden).
+- Gerechnet mit der vorhandenen, getesteten Funktion `layPattern`, gleiche Maße, Raster mittig; nur solange Schritt 2 offen ist.
+- Test: `src/test/boden-schritte.test.tsx` (Schrittwechsel, Vergleich übernimmt Muster und Stückzahl).
+
+Was der Vergleichsmaßstab laut Suchergebnis kann und FacilityOS nicht: Grundriss aus Foto oder DXF übernehmen. Was FacilityOS darüber hinaus hat: Einkaufsliste mit Kleber/Fugenmörtel/Sockel, Übergabe ans Projekt, Laser-Aufmaß, 3D-Ansicht, Betrieb ohne Internet und ohne Konto.
+
+Geprüft: Typprüfung, 1499 automatische Tests, Vergleich im Browser angeklickt. Nicht geprüft: die fertige EXE unter Windows.
