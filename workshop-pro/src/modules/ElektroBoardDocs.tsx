@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { caseFit, labelStrips, placeLines, singleLine } from '../calc/boardDocs';
 import { boardLayout } from '../calc/boardLayout';
 import { updateBoard } from '../store/distribution';
+import { Board3D } from '../ui/Board3D';
 import type { Board } from '../calc/distribution';
 import { Card, Notice, NumField } from '../ui/components';
 
@@ -176,6 +177,17 @@ export function BoardCaseCard({ board }: { board: Board }) {
         </div>
       )}
       <p className="small muted">Gezählt wird das Schema aus dem Baukasten: Jeder Fehlerstromschutz beginnt mit seinen Sicherungen in einer eigenen Reihe. Echte Gerätebreiten und der Platz für Klemmen stehen im Datenblatt des Herstellers – Reserve für später einplanen (siehe Schritt 4).</p>
+    </Card>
+  );
+}
+
+/** Der bestückte Verteilerkasten als drehbares 3D-Modell */
+export function Board3DCard({ board }: { board: Board }) {
+  const lay = useMemo(() => boardLayout(board), [board]);
+  return (
+    <Card title="So sieht der Verteiler aus (3D)">
+      {lay.devices.length === 0 ? <p className="muted">Noch keine Geräte – erst den Verteiler bestücken.</p> : <Board3D lay={lay} caseRows={board.caseRows} label={`Verteiler ${board.name} in 3D`} />}
+      <p className="small muted">Plätze und Reihen kommen aus dem Baukasten{board.caseRows ? `, das Gehäuse hat ${board.caseRows} ${board.caseRows === 1 ? 'Reihe' : 'Reihen'}` : ''}. Die Form der Geräte ist schematisch – echte Geräte sehen je Hersteller etwas anders aus und sind teils breiter.</p>
     </Card>
   );
 }

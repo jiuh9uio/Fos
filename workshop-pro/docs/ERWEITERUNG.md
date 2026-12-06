@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.202.0 (Verteiler: Gehäuse, Artikelangaben, Schaltzeichen). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.203.0 (Verteiler: allpoliger Stromlaufplan und 3D-Ansicht). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1601,3 +1601,12 @@ Die drei Punkte, die im Vergleich mit der Herstellersoftware noch fehlten – je
 - **Übersichtsplan „Mit Schaltzeichen":** umschaltbar neben der Kästchen-Ansicht. Schaltglied mit Kreuz und Auslösern = Leitungsschutzschalter, mit Ring = Fehlerstromschutz (auch FI/LS), Schrägstrich mit Zahl = Pole. An DIN EN 60617 **angelehnt und vereinfacht, nicht normgeprüft** – so steht es auch unter dem Plan.
 - Bewusst nicht gebaut: Zählerschrank-Konfiguration (hängt an VDE-AR-N 4100 und den TAB des Netzbetreibers – ohne geprüfte Quelle keine Vorgaben), Produktkatalog mit echten Artikelnummern, allpoliger Stromlaufplan.
 - Geprüft: Typprüfung, automatische Tests, Bildschirmfotos im Browser. Nicht geprüft: EXE unter Windows, Ausdruck auf Papier. Die Schaltzeichen wurden nicht gegen den Normtext abgeglichen.
+
+## 0.203.0 – Verteiler: allpoliger Stromlaufplan und 3D-Ansicht
+
+- **Stromlaufplan (allpolig)** in Schritt 5: alle Leiter einzeln. Schienen L1, L2, L3, N oben, PE-Schiene unten (gestrichelt). Hauptschalter dreipolig in der Zuleitung, Überspannungsschutz an allen vier Schienen mit Ableitung nach PE, jeder RCD vierpolig mit Summenstromwandler-Ring und eigenen Abgangsschienen, jeder Stromkreis mit Schutzschalter je Außenleiter, eigenem N (vom N seines RCD) und PE; Klemmen L/N/PE beschriftet. FI/LS mit Ring über L und N. Punkt = Verbindung, Kreuzung ohne Punkt = keine. Lange Pläne brechen in Zeilen um; die Schienen laufen links weiter.
+- Rechenlogik getrennt in `calc/boardWiring.ts` (Gruppen, Spuren, Umbruch, Klemmen) mit eigenem Test; Zeichnung in `modules/ElektroBoardWiring.tsx`.
+- Warnhinweis, wenn Stromkreise ohne Fehlerstromschutz direkt an den Hauptschienen hängen (Verweis auf den Meister-Check).
+- **3D-Ansicht des Verteilers** in Schritt 2 (`ui/Board3D.tsx`, eigene Projektion): Gehäuse, Hutschienen, Geräte als Körper mit Schalthebel je Pol, Prüftaste am RCD, Außenleiter-Punkt, Nummer und Nennstrom; Abdeckung ein-/ausblendbar; drehen, kippen, Zoom, feste Ansichten. Reihenzahl aus dem Baukasten bzw. dem gewählten Gehäuse.
+- Ehrliche Grenzen: Schaltzeichen an DIN EN 60617 angelehnt und vereinfacht, **nicht normgeprüft und nicht gegen den Normtext abgeglichen**. Der Plan zeigt Verbindungen, nicht die Leitungsführung im Kasten; Löschmodul, Klemmenbezeichnungen, Hilfskontakte fehlen. Außenleiter = Vorschlag der Lastverteilung. 3D-Geräte sind schematisch (ein Platz 17,5 mm breit gezeichnet), keine Herstellerformen oder -maße.
+- Geprüft: Typprüfung, automatische Tests, Bildschirmfotos im Browser. Nicht geprüft: EXE unter Windows, Ausdruck, Durchsicht durch eine Elektrofachkraft.

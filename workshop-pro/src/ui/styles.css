@@ -2548,3 +2548,14 @@ button.led-choice:hover { border-color: var(--accent); }
 .strip-head { font-weight: 700; fill: #000; } .strip-text { fill: #000; }
 .board-top { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: end; }
 .sl-sym line, .sl-sym path, .sl-sym ellipse { stroke: var(--text); stroke-width: 1.6; fill: none; } .sl-sym .dash { stroke-dasharray: 3 2; stroke-width: 1; }
+.wr-svg { display: block; width: 100%; height: auto; background: var(--surface); }
+.wr-w line, .wr-sym line { stroke-width: 1.5; fill: none; } .wr-w .bus { stroke-width: 2.4; } .wr-w.pe line { stroke-dasharray: 6 3; }
+.wr-term { fill: var(--surface); stroke-width: 1.4; }
+.wr-link { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 2; fill: none; }
+.wr-ring { fill: none; stroke: var(--text); stroke-width: 1.4; }
+.wr-box { fill: var(--surface-2); stroke: var(--text); stroke-width: 1.3; }
+.wr-t { font-size: 10.5px; fill: var(--text); stroke: none; } .wr-t.b { font-weight: 700; } .wr-t.s { font-size: 9.5px; fill: var(--muted); } .wr-t.xs { font-size: 7.5px; font-weight: 700; }
+.b3 polygon { stroke: rgb(40 46 56 / 0.45); stroke-width: 0.7; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.b3 .b3-cover { stroke: rgb(40 46 56 / 0.3); }
+.b3-nr { font-weight: 700; fill: #16181d; pointer-events: none; } .b3-rated { fill: #4b5563; pointer-events: none; }
+.p3.b3 svg { max-height: 640px; }
