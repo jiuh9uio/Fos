@@ -51,7 +51,7 @@ export function boardFaces(lay: Pick<Layout, 'devices' | 'rows' | 'perRow' | 'se
   bar('n', W / 2 + 4, W - 4, WIRE_COL.N, 'N (Neutralleiter)');
 
   const SH = 7 + BODY_D, zf = 7 + NOSE_D; // Schulter (Klemmenebene) und Vorderkante der Gerätenase
-  const outs: { x: number; row: number; color: string; key: string }[] = [], feeds: typeof outs = [];
+  const outs: { x: number; row: number; color: string; key: string }[] = [], feeds: typeof outs = [], mains: { x: number; row: number }[] = [];
   for (const d of lay.devices) {
     const x0 = d.col * TE + 0.6, x1 = (d.col + d.te) * TE - 0.6, m = d.row * ROW + ROW / 2, w = x1 - x0;
     const body = d.kind === 'extra' ? '#eceef1' : '#f6f6f4';
@@ -96,26 +96,55 @@ export function boardFaces(lay: Pick<Layout, 'devices' | 'rows' | 'perRow' | 'se
     if (d.kind === 'ls' && d.circuit) labels.push({ key: `r:${d.key}`, text: `${d.circuit.characteristic}${Number.isFinite(d.circuit.rated) ? d.circuit.rated : ''}`, at: P((x0 + x1) / 2, m + 20.5, zf + 0.5), size: Math.min(6, w * 0.34), cls: 'b3-rated' });
     // Leitungen: Abgang oben am Schutzschalter, Zuleitung oben am RCD
     if (d.kind === 'ls') d.phases.forEach((ph, k) => outs.push({ x: pc(k), row: d.row, color: WIRE_COL[ph], key: `wo:${d.key}:${k}` }));
+    if (d.kind === 'extra' && d.extra === 'haupt' && !mains.length) for (let k = 0; k < 3; k++) mains.push({ x: pc(k), row: d.row });
     if (d.kind === 'rcd') (['L1', 'L2', 'L3', 'N'] as const).forEach((c, k) => feeds.push({ x: pc(k), row: d.row, color: WIRE_COL[c], key: `wf:${d.key}:${k}` }));
   }
   // Phasenschiene (Kammschiene) unten an jeder Gerätegruppe
   lay.segs.forEach((sg, k) => { const m = sg.row * ROW + ROW / 2; boxes.push({ x0: sg.col * TE + 2, y0: m + DEV_H / 2 - 4, z0: SH - 16, x1: (sg.col + sg.te) * TE - 2, y1: m + DEV_H / 2 + 3, z1: SH - 4, fill: '#7d8591', key: `bus${k}`, layer: 3.4, cls: 'b3-bus' }); });
   if (wiresOn && !cover) {
     // Mit Abdeckung sind die Leitungen verdeckt und werden nicht gezeichnet.
-    // Abgänge laufen über der Reihe nach rechts und im rechten Kanal nach oben; Zuleitungen kommen im linken Kanal.
-    // Reihenfolge so gewählt, dass sich keine zwei Leitungen kreuzen (weiter links = höher, weiter unten = weiter außen).
-    const zW = SH - 8, room = RIM - 12;
-    const route = (list: typeof outs, right: boolean) => {
-      const sorted = [...list].sort((a, b) => a.row - b.row || (right ? a.x - b.x : b.x - a.x));
-      const step = Math.min(1.5, room / Math.max(1, sorted.length));
-      sorted.forEach((o, gi) => {
-        const inRow = sorted.filter((q) => q.row === o.row), k = inRow.indexOf(o), n = inRow.length;
-        const top = o.row * ROW + ROW / 2 - DEV_H / 2, lift = 6 + (n - 1 - k) * Math.min(2.4, 26 / Math.max(1, n));
-        const xm = right ? W + 3 + gi * step : -3 - gi * step;
-        wires.push({ key: o.key, color: o.color, w: right ? 1.6 : 2.2, pts: [[o.x, top + 4, SH], [o.x, top, zW], [o.x, top - lift, zW], [xm, top - lift, zW], [xm, -RIM + 9, zW]] });
-      });
+    // Alle Leitungen liegen in einer Ebene knapp hinter der Klemmenebene, sauber nebeneinander wie ein gebundener Kabelbaum:
+    // Abgänge laufen über der Reihe nach rechts und im rechten Kanal nach oben, Zuleitungen kommen im linken Kanal.
+    const zT = SH - 12, GAP = 2.7, LANES = 5, LIFTS = 9;
+    type V = [number, number, number];
+    // Ecken ausrunden, damit die Adern wie gebogener Draht aussehen
+    const round = (pts: V[], r = 3.2): V[] => {
+      const out: V[] = [pts[0]];
+      for (let n = 1; n < pts.length - 1; n++) {
+        const a = pts[n - 1], b = pts[n], c = pts[n + 1];
+        const la = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), lc = Math.hypot(c[0] - b[0], c[1] - b[1], c[2] - b[2]);
+        const rr = Math.min(r, la / 2, lc / 2);
+        if (rr < 0.3) { out.push(b); continue; }
+        const p1: V = [b[0] + (a[0] - b[0]) * rr / la, b[1] + (a[1] - b[1]) * rr / la, b[2] + (a[2] - b[2]) * rr / la];
+        const p2: V = [b[0] + (c[0] - b[0]) * rr / lc, b[1] + (c[1] - b[1]) * rr / lc, b[2] + (c[2] - b[2]) * rr / lc];
+        for (let t = 0; t <= 5; t++) { const u = t / 5, w0 = (1 - u) * (1 - u), w1 = 2 * u * (1 - u), w2 = u * u; out.push([w0 * p1[0] + w1 * b[0] + w2 * p2[0], w0 * p1[1] + w1 * b[1] + w2 * p2[1], w0 * p1[2] + w1 * b[2] + w2 * p2[2]]); }
+      }
+      out.push(pts[pts.length - 1]);
+      return out;
     };
-    route(outs, true); route(feeds, false);
+    const rowTop = (r: number) => r * ROW + ROW / 2 - DEV_H / 2, rowBot = (r: number) => r * ROW + ROW / 2 + DEV_H / 2;
+    const chan = (gi: number, right: boolean): [number, number] => { const xi = gi % LANES, zi = Math.floor(gi / LANES); return [right ? W + 4 + xi * GAP : -4 - xi * GAP, zT - zi * 3]; };
+    // Abgänge: weiter links = höher über der Reihe und weiter außen im Kanal, so kreuzt sich nichts
+    const so = [...outs].sort((a, b) => a.row - b.row || a.x - b.x);
+    so.forEach((o, gi) => {
+      const inRow = so.filter((q) => q.row === o.row), k = inRow.length - 1 - inRow.indexOf(o);
+      const y = rowTop(o.row) - 5 - (k % LIFTS) * GAP, zl = zT - Math.floor(k / LIFTS) * 3, [xm, zm] = chan(gi, true);
+      wires.push({ key: o.key, color: o.color, w: 2, pts: round([[o.x, rowTop(o.row) + 2, zT], [o.x, y, zl], [xm, y, zm], [xm, -RIM + 9, zm]]) });
+    });
+    // Zuleitungen: Außenleiter vom Hauptschalter (falls vorhanden) nach unten zu jedem FI-Schalter, sonst von oben; Neutralleiter von oben
+    const sf = [...feeds].sort((a, b) => b.row - a.row || b.x - a.x);
+    const phase = (c: string) => [WIRE_COL.L1, WIRE_COL.L2, WIRE_COL.L3].indexOf(c as never);
+    let drop = 0;
+    sf.forEach((o, gi) => {
+      const inRow = sf.filter((q) => q.row === o.row), k = inRow.indexOf(o);
+      const y = rowTop(o.row) - 5 - (k % LIFTS) * GAP, zl = zT - Math.floor(k / LIFTS) * 3, [xm, zm] = chan(gi, false);
+      const end: V[] = [[xm, y, zm], [o.x, y, zl], [o.x, rowTop(o.row) + 2, zT]];
+      const ph = phase(o.color), src = ph >= 0 ? mains[ph] : undefined;
+      if (src) { const yd = rowBot(src.row) + 5 + (drop++ % LIFTS) * GAP; wires.push({ key: o.key, color: o.color, w: 2.6, pts: round([[src.x, rowBot(src.row) - 2, zT], [src.x, yd, zT], [xm, yd, zm], ...end]) }); }
+      else wires.push({ key: o.key, color: o.color, w: 2.6, pts: round([[xm, -RIM + 9, zm], ...end]) });
+    });
+    // Einspeisung von oben in den Hauptschalter (nur wenn er in der obersten Reihe sitzt, sonst läge sie quer über anderen Geräten)
+    mains.forEach((m, k) => { if (m.row === 0) wires.push({ key: `ws:${k}`, color: [WIRE_COL.L1, WIRE_COL.L2, WIRE_COL.L3][k], w: 3.2, pts: [[m.x, -RIM + 9, zT], [m.x, rowTop(0) + 2, zT]] }); });
   }
   if (cover) {
     // Abdeckung: Platte auf Höhe der Geräteschulter, mit einem Schlitz je Reihe für die Gerätenasen
@@ -172,7 +201,11 @@ export function Board3D({ lay, caseRows, label = 'Verteiler in 3D' }: { lay: Lay
         onPointerMove={(e) => { const d = drag.current; if (d) { setYaw(clampBoardYaw(d.yaw + (e.clientX - d.x) * 0.008)); setPitch(clampBoardPitch(d.pitch + (e.clientY - d.y) * 0.006)); } }}
         onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}>
         {faces.map((f) => (f.wire
-          ? <polyline key={f.key} points={str(f.pts)} className={f.cls} data-wire style={{ stroke: f.fill, strokeWidth: Math.max(0.6, f.wire * unit) }} />
+          ? <g key={f.key}>
+            <polyline points={str(f.pts)} className={f.cls} style={{ stroke: shade(f.fill, 0.45), strokeWidth: Math.max(0.9, f.wire * unit * 1.3) }} />
+            <polyline points={str(f.pts)} className={f.cls} data-wire style={{ stroke: f.fill, strokeWidth: Math.max(0.6, f.wire * unit) }} />
+            <polyline points={str(f.pts)} className={f.cls} style={{ stroke: '#ffffff', strokeOpacity: 0.32, strokeWidth: Math.max(0.2, f.wire * unit * 0.28) }} />
+          </g>
           : <polygon key={f.key} points={str(f.pts)} className={f.cls} style={{ fill: f.fill }} />))}
         {labels.map((l) => <text key={l.key} x={l.at[0]} y={l.at[1]} fontSize={l.size} textAnchor="middle" className={l.cls}>{l.text}</text>)}
       </svg>

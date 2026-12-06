@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.204.0 (Verteiler in 3D mit Leitungen und realistischeren Geräten). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.205.0 (Leitungen im 3D-Verteiler neu verlegt). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1617,3 +1617,8 @@ Die drei Punkte, die im Vergleich mit der Herstellersoftware noch fehlten – je
 - Geräte: Klemmschrauben je Pol, Hebel in Mulde (mehrpolig mit Brücke), Schaltstellungsanzeige, Beschriftungsfeld, Farbmarke des Außenleiters; FI mit breitem Hebel, gelber Prüftaste „T" und „30 mA"; Überspannungsschutz als Steckmodule mit Sichtfenster; Phasenschiene je Gerätegruppe; Klemmleisten N und PE.
 - Grenzen: Veranschaulichung, kein Verdrahtungsplan. N und PE der einzelnen Stromkreise sind nicht einzeln gezeichnet; Geräteform ist keinem Hersteller nachgebildet; Aderfarben nach üblicher Kennzeichnung (braun/schwarz/grau, blau, grün-gelb als grün dargestellt), nicht gegen Normtext geprüft.
 - Geprüft: Tests (`verteiler-3d-plan.test.tsx`) und Sichtprüfung im Browser. Nicht geprüft: EXE unter Windows, Touch-Bedienung.
+
+## 0.205.0 – Leitungen im 3D-Verteiler neu verlegt
+
+- `src/ui/Board3D.tsx`: Adern mit ausgerundeten Biegungen, dunklem Rand und Glanzlicht; nebeneinander im Raster (2,7 mm) als Bündel, bei vielen Adern in mehreren Lagen. Außenleiter laufen vom Hauptschalter (falls vorhanden) zu den FI-Schaltern, sonst von oben; Einspeisung von oben in den Hauptschalter, wenn er in der obersten Reihe sitzt.
+- Grenzen wie 0.204.0: Veranschaulichung, kein Verdrahtungsplan. Geprüft: Tests und Sichtprüfung im Browser; nicht geprüft: EXE unter Windows.

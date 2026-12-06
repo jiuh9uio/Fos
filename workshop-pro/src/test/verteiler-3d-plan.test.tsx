@@ -50,8 +50,10 @@ describe('Verteiler: allpoliger Stromlaufplan und 3D-Ansicht', () => {
     const open = boardFaces(lay, undefined, -0.45, 0.2, false);
     const poles = lay.devices.reduce((n, d) => n + (d.kind === 'ls' ? d.phases.length : d.kind === 'rcd' ? 4 : 0), 0);
     expect(poles).toBeGreaterThan(0);
-    expect(open.wires).toBe(poles);
-    expect(open.faces.filter((f) => f.wire).length).toBe(poles);
+    // dazu drei Adern der Einspeisung in den Hauptschalter
+    expect(open.wires).toBe(poles + 3);
+    expect(open.faces.filter((f) => f.wire).length).toBe(poles + 3);
+    expect(open.faces.filter((f) => f.key.startsWith('ws:')).length).toBe(3);
     // Abgang trägt die Farbe seines Außenleiters, der RCD bekommt auch den blauen Neutralleiter
     expect(open.faces.some((f) => f.wire && f.key.startsWith('wf:') && f.fill === WIRE_COL.N)).toBe(true);
     expect(open.faces.filter((f) => f.wire && f.key.startsWith('wo:')).every((f) => [WIRE_COL.L1, WIRE_COL.L2, WIRE_COL.L3].includes(f.fill as never))).toBe(true);
