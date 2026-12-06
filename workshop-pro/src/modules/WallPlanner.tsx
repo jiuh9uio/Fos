@@ -125,6 +125,11 @@ function WallSvg({ r, s }: { r: WallLayoutResult; s: WallState }) {
 /** Farben in 3D: zwei Töne im Wechsel, Zuschnitte etwas dunkler */
 const WALL_TONES = { fliesen: ['#dcd8d0', '#d2cdc4', '#bdb6aa'], holz: ['#c8955c', '#d4a46c', '#a97a45'] } as const;
 
+/** Farbe eines Wandstücks im 3D-Modell */
+export function wallPieceFill(s: Pick<WallState, 'tileColor' | 'material'>, p: { tone: number; full: boolean }): string {
+  return s.tileColor ? tint(s.tileColor, p.tone % 2 ? -7 : 5) : WALL_TONES[s.material === 'fliesen' ? 'fliesen' : 'holz'][p.full ? p.tone % 2 : 2];
+}
+
 export function WallPlanner({ s, set }: { s: WallState; set: (p: Partial<WallState>) => void }) {
   const { lengthUnit: lu } = useSettings();
   const mat = MATERIAL[s.material];
@@ -245,7 +250,7 @@ export function WallPlanner({ s, set }: { s: WallState; set: (p: Partial<WallSta
               {s.material === 'fliesen' && <span className="swatches" role="group" aria-label="Fugenfarbe"><span className="small muted">Fuge:</span>{GROUT_COLORS.map((c) => <button key={c.value} type="button" className={`swatch ${s.groutColor === c.value ? 'on' : ''}`} style={{ background: c.value }} title={c.label} aria-label={`Fuge ${c.label}`} aria-pressed={s.groutColor === c.value} data-grout-color={c.value} onClick={() => set({ groutColor: s.groutColor === c.value ? undefined : c.value })} />)}</span>}
             </div>
             <Wall3D width={s.width} height={s.height} label="Belegte Wand in 3D" grout={s.material === 'fliesen' ? s.groutColor : undefined} holes={s.openings.map((o) => ({ x: o.x, y: o.y, w: o.w, h: o.h, kind: o.kind }))}
-              pieces={r.plan.pieces.flatMap((p) => p.polys.map((poly) => ({ pts: poly, fill: s.tileColor ? tint(s.tileColor, p.tone % 2 ? -7 : 5) : WALL_TONES[s.material === 'fliesen' ? 'fliesen' : 'holz'][p.full ? p.tone % 2 : 2] })))} />
+              pieces={r.plan.pieces.flatMap((p) => p.polys.map((poly) => ({ pts: poly, fill: wallPieceFill(s, p) })))} />
           </details>
           <div className="stats">
             <Stat label="Wand gesamt" value={fmtArea(r.grossArea, lu)} />

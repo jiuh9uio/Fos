@@ -2526,3 +2526,10 @@ button.led-choice:hover { border-color: var(--accent); }
 .swatches { display: inline-flex; align-items: center; gap: 0.35rem; }
 .swatch { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--border); cursor: pointer; padding: 0; }
 .swatch.on { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent); }
+.r3-floor { fill: #dccbb0; stroke: none; }
+.r3-wall { fill: #eceef1; stroke: #5d6672; stroke-width: 1.2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.r3 .r3-fp { stroke: rgb(0 0 0 / 0.22); stroke-width: 0.6; }
+.r3-shade { fill: #000; stroke: none; pointer-events: none; }
+.r3-hole { fill: #4a433d; stroke: #3f4650; stroke-width: 1.6; vector-effect: non-scaling-stroke; } .r3-hole.fenster { fill: #cfe8f7; } .r3-hole.sonstiges { fill: #8d959e; }
+.r3-curb { fill: #b4bbc4; stroke: #5d6672; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.r3-opts { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; align-items: center; margin: 0.5rem 0; }

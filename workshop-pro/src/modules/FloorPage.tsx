@@ -519,7 +519,7 @@ export default function FloorPage() {
       ) : (
         <Tabs<'planer' | 'parkett' | 'fliesen' | 'terrasse' | 'wand'> menu="Was möchtest du planen?" tone="bau" value={s.tab === 'terrasse' || s.tab === 'fliesen' || s.tab === 'planer' || s.tab === 'wand' ? s.tab : 'parkett'} onChange={(t) => patch({ tab: t === 'parkett' ? 'fischgraet' : t })} tabs={[{ id: 'planer', hint: 'Mehrere Räume aufzeichnen', icon: TiMap, label: 'Grundriss-Planer' }, { id: 'parkett', hint: 'Ein Raum mit Parkett oder Laminat', icon: TiAlignJustify, label: 'Einzelraum: Parkett' }, { id: 'fliesen', hint: 'Ein Raum mit Fliesen', icon: TiGrid3x3, label: 'Einzelraum: Fliesen' }, { id: 'terrasse', hint: 'Dielen für draußen', icon: TiTrees, label: 'Holzterrasse' }, { id: 'wand', hint: 'Eine Wand verkleiden', icon: TiSquare, label: 'Wand: Fliesen & Paneele' }]} />
       )}
-      {s.tab === 'planer' && <FloorPlanner initialPattern={forPlanner} />}
+      {s.tab === 'planer' && <FloorPlanner initialPattern={forPlanner} wall={s.wall} />}
       {s.tab === 'wand' && <WallPlanner s={s.wall} set={(p) => patch({ wall: { ...s.wall, ...p } })} />}
       {s.tab !== 'terrasse' && s.tab !== 'fliesen' && s.tab !== 'planer' && s.tab !== 'wand' && <PatternGallery s={s} patch={patch} />}
       {s.tab !== 'terrasse' && s.tab !== 'planer' && s.tab !== 'wand' && <RoomFields s={s} patch={patch} />}

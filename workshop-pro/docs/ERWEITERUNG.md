@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.198.0 (3D-Wand wie im CAD). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.199.0 (Ganzer Raum in 3D). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1559,3 +1559,14 @@ Geprüft: Typprüfung, 1510 automatische Tests, im Browser von links und rechts 
 - **Farbe und Fuge:** Farbvorschläge für Fliese/Holz und (bei Fliesen) für die Fuge. Reine Darstellung im 3D-Modell – keine Produktfarben, kein Einfluss auf Mengen; der 2D-Plan markiert weiter die Zuschnitte.
 - Technik: `wallFaces` nimmt den Kippwinkel entgegen und liefert die Maßbeschriftungen; `WallState.tileColor/groutColor` werden beim Laden geprüft (nur `#rrggbb`).
 - Geprüft: Typprüfung, automatische Tests, Bildschirmfotos im Browser (Maus). Nicht geprüft: fertige EXE unter Windows, Bedienung mit dem Finger am Touchscreen.
+
+## 0.199.0 – Ganzer Raum in 3D
+
+- **Grundriss-Planer, Schritt 2:** „Ganzer Raum in 3D" zeigt den Boden mit Belag und alle Wände des Grundrisses in einem Modell (eigene Projektion mit Fluchtpunkt, `src/ui/Room3D.tsx`).
+- **Wände mit belegen:** Die Wände übernehmen Muster, Format, Farbe und Fugenfarbe aus „Wand: Fliesen & Paneele"; Raumhöhe = dort eingetragene Wandhöhe. Abschaltbar; bei Terrassenplatten nicht angeboten.
+- **Tür und Fenster:** Auswahl, in welcher Wand die Öffnungen aus dem Wand-Planer sitzen (Abstand von links wie von innen gesehen). Öffnungen, die nicht auf die Wand passen, werden weggelassen und das wird dazugeschrieben.
+- **Bedienung wie im CAD:** rundum drehen, kippen, Zoom, Ausschnitt schieben, Blick aus vier Ecken und von oben, Wandlängen am Modell. Wände zwischen Betrachter und Raum werden weggelassen (niedriger Sockel bleibt).
+- Teilstücke einer geraden Wand (Naht zwischen zwei Raumteilen) werden zu einer Wand zusammengefasst.
+- **Nur Ansicht:** keine Mengen für die Wände – die rechnet weiterhin der Wand-Planer je Wand. Gerechnet wird das Modell erst beim Aufklappen.
+- Grenzen: Zeichenreihenfolge nach Entfernung – bei stark verwinkelten Räumen können sich Wände im Bild falsch überdecken. Öffnungen sind flach dargestellt (ohne Laibung).
+- Geprüft: Typprüfung, automatische Tests, Bildschirmfotos im Browser (Maus). Nicht geprüft: EXE unter Windows, Touch-Bedienung.
