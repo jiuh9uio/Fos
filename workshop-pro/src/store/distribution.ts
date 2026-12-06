@@ -1,5 +1,5 @@
 /** Verteiler mit ihren Stromkreislisten (unabhängig vom Projekt, wie Inventar und Messprotokolle). */
-import { PHASES, type Board, type BoardPlan, type DbCircuit } from '../calc/distribution';
+import { EXTRA_IDS, PHASES, RISK_KEYS, type Board, type BoardPlan, type BoardRisk, type DbCircuit, type RcdInfo } from '../calc/distribution';
 import { USES } from '../calc/boardPlan';
 import { LAYING_METHODS } from '../data/cableData';
 import { uid } from '../core/num';
@@ -15,6 +15,8 @@ export function cleanCircuit(raw: unknown): DbCircuit | null {
   if (typeof r.length === 'number' && Number.isFinite(r.length) && r.length > 0) more.length = r.length;
   if (r.afdd === true) more.afdd = true;
   if (r.sleep === true) more.sleep = true;
+  if (r.rcbo === true) more.rcbo = true;
+  if (r.built === true) more.built = true;
   return {
     ...more,
     id: r.id, nr: str(r.nr, 20), name: str(r.name), kind: r.kind === '3' ? '3' : '1',
@@ -40,7 +42,11 @@ export function cleanBoards(raw: unknown): { boards: Board[] } {
     const plan = cleanPlan(x.plan);
     const rcds = Array.isArray(x.rcds) ? [...new Set(x.rcds.map((v) => str(v, 40).trim()).filter(Boolean))].slice(0, 24) : [];
     const rowTe = [12, 14, 18, 24].includes(x.rowTe as number) ? (x.rowTe as number) : undefined;
-    return [{ id: x.id, name: str(x.name, 60) || 'Verteiler', circuits: Array.isArray(x.circuits) ? x.circuits.map(cleanCircuit).filter((c): c is DbCircuit => !!c) : [], ...(plan ? { plan } : {}), ...(rcds.length ? { rcds } : {}), ...(rowTe ? { rowTe } : {}) }];
+    const extras = Array.isArray(x.extras) ? EXTRA_IDS.filter((e) => (x.extras as unknown[]).includes(e)) : [];
+    const risk: BoardRisk = {}; if (x.risk && typeof x.risk === 'object') for (const k of RISK_KEYS) if ((x.risk as BoardRisk)[k] === true) risk[k] = true;
+    const rcdInfo: Record<string, RcdInfo> = {};
+    if (x.rcdInfo && typeof x.rcdInfo === 'object') for (const [k, v] of Object.entries(x.rcdInfo as Record<string, RcdInfo>)) { if (!rcds.includes(k) || !v || typeof v !== 'object') continue; const i: RcdInfo = {}; if (v.type === 'A' || v.type === 'F' || v.type === 'B') i.type = v.type; if ([25, 40, 63].includes(v.rated as number)) i.rated = v.rated; if (i.type || i.rated) rcdInfo[k] = i; }
+    return [{ id: x.id, name: str(x.name, 60) || 'Verteiler', circuits: Array.isArray(x.circuits) ? x.circuits.map(cleanCircuit).filter((c): c is DbCircuit => !!c) : [], ...(plan ? { plan } : {}), ...(rcds.length ? { rcds } : {}), ...(rowTe ? { rowTe } : {}), ...(extras.length ? { extras } : {}), ...(Object.keys(risk).length ? { risk } : {}), ...(Object.keys(rcdInfo).length ? { rcdInfo } : {}) }];
   }) : [];
   return { boards };
 }

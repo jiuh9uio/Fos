@@ -5,7 +5,7 @@ import { balance, circuitCurrent, fixAssignment, rcdGroups, type DbCircuit, type
 import { addBoard, newCircuit, removeBoard, updateBoard, useDistribution } from '../store/distribution';
 import { Card, Field, Notice, NumInput, Stat } from '../ui/components';
 import { PrintDialog, pageApi } from '../ui/PrintDialog';
-import { BoardBuilder } from './ElektroBoardBuilder';
+import { BoardBuilder, BoardCheckCard } from './ElektroBoardBuilder';
 import { BoardPlanCard, BoardSupply, BoardWizard, ExtraCell, UseCell } from './ElektroBoardPlan';
 
 const RATED = [6, 10, 13, 16, 20, 25, 32, 40, 50, 63];
@@ -41,6 +41,7 @@ export function ElektroBoard() {
       </Card>
       <BoardWizard key={board.id} board={board} />
       <BoardBuilder key={`bb-${board.id}`} board={board} />
+      <BoardCheckCard board={board} />
       <Card title={`Stromkreise (${board.circuits.length})`} actions={<span className="row-actions no-print">{autoCount > 0 && <button type="button" className="btn small" data-fix-phases title="Die automatisch berechnete Verteilung fest eintragen" onClick={() => updateBoard(board.id, (x) => ({ ...x, circuits: fixAssignment(x.circuits) }))}><Pin size={15} /> Verteilung festschreiben</button>}<button type="button" className="btn small" data-add-circuit onClick={() => updateBoard(board.id, (x) => ({ ...x, circuits: [...x.circuits, newCircuit(x.circuits.length + 1)] }))}><Plus size={15} /> Stromkreis</button></span>}>
         <div className="table-wrap">
           <table className="grid board-table" data-board-table>

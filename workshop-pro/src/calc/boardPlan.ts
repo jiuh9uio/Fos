@@ -15,9 +15,11 @@
  * Der Plan ersetzt keine Planung und Prüfung durch die Elektrofachkraft.
  */
 import { AMPACITY, CROSS_SECTIONS, type LayingMethod } from '../data/cableData';
-import { circuitCurrent, type Board, type CircuitUse, type DbCircuit } from './distribution';
+import { circuitCurrent, type Board, type CircuitUse, type DbCircuit, type ExtraId } from './distribution';
 
 export const KAPPA_CU = 56;
+/** Planungswert: höchstens so viele Endstromkreise je 4-poligem RCD (Herstellerunterlage zur DIN 18015 – nicht am Normtext geprüft) */
+export const RCD_MAX_CIRCUITS = 6;
 export const DROP_LIMIT = 3;
 export interface UseDef { id: CircuitUse; label: string; kind: '1' | '3'; rated: number; /** RCD 30 mA: gefordert (laut Hinweistext) oder nur prüfen */ rcd: 'ja' | 'pruefen'; name: string }
 export const USES: UseDef[] = [
@@ -98,14 +100,16 @@ export function planHints(board: Board): PlanHint[] {
     const du = dropPercent(c);
     if (isNum(du) && du > DROP_LIMIT + 1e-9) out.push({ id: c.id, kind: 'warn', text: `${label}: Spannungsfall etwa ${de(du)} % bei ${de(c.length!)} m – über dem Richtwert von ${DROP_LIMIT} %. Größeren Querschnitt wählen oder mit dem Rechner „Leitung“ prüfen.` });
     const u = useOf(c.use);
-    if (u && !c.rcd.trim()) out.push(u.rcd === 'ja'
+    if (u && !c.rcd.trim() && !c.rcbo) out.push(u.rcd === 'ja'
       ? { id: c.id, kind: 'warn', text: `${label}: kein RCD eingetragen. Für ${u.label} ist zusätzlicher Schutz durch RCD mit höchstens 30 mA vorzusehen (DIN VDE 0100-410, siehe Hinweis bei den RCD-Gruppen).` }
       : { id: c.id, kind: 'info', text: `${label}: kein RCD eingetragen – prüfen, ob hier einer nötig oder sinnvoll ist (Herstellerangabe des Geräts, Raumart).` });
-    if (afddAdvised(c, wood) && !c.afdd) out.push({ id: c.id, kind: 'info', text: `${label}: Fehlerlichtbogen-Schutzeinrichtung (AFDD) prüfen – ${c.sleep ? 'der Stromkreis versorgt Schlafräume' : 'Gebäude aus brennbaren Baustoffen'}. DIN VDE 0100-420 empfiehlt sie dort für einphasige Endstromkreise bis 16 A (Angabe nicht gegen die aktuelle Ausgabe geprüft; Entscheidung trifft die Elektrofachkraft).`, fix: { afdd: true } });
+    if (afddAdvised(c, wood) && !c.afdd) out.push({ id: c.id, kind: 'info', text: `${label}: Fehlerlichtbogen-Schutzeinrichtung (AFDD) prüfen – ${c.sleep ? 'der Stromkreis versorgt Schlafräume' : 'Gebäude aus brennbaren Baustoffen'}. DIN VDE 0100-420 (Ausgabe 2022-06) verlangt dafür eine Risikobewertung und empfiehlt den AFDD dort – eine Einbaupflicht gibt es nicht (Angabe aus Fachartikeln zur Norm, Normtext nicht eingesehen; Entscheidung trifft die Elektrofachkraft).`, fix: { afdd: true } });
     if (c.afdd && !afddApplies(c)) out.push({ id: c.id, kind: 'info', text: `${label}: AFDD ist angekreuzt, der Stromkreis ist aber ${c.kind === '3' ? 'dreiphasig' : 'über 16 A'} – übliche AFDD sind für einphasige Stromkreise bis 16 A gebaut. Herstellerangabe prüfen.` });
   }
-  const used = new Set(board.circuits.map((c) => c.rcd.trim()).filter(Boolean));
-  if (used.size === 1 && board.circuits.filter((c) => c.rcd.trim()).length > 3) out.push({ id: 'rcd-einer', kind: 'info', text: 'Alle Stromkreise hängen an einem einzigen RCD: Löst er aus, ist alles dunkel. Licht und Steckdosen besser auf mindestens zwei RCDs verteilen.' });
+  const behind = board.circuits.filter((c) => c.rcd.trim() && !c.rcbo);
+  const used = new Set(behind.map((c) => c.rcd.trim()));
+  for (const r of used) { const k = behind.filter((c) => c.rcd.trim() === r).length; if (k > RCD_MAX_CIRCUITS) out.push({ id: `rcd-voll-${r}`, kind: 'info', text: `${r}: ${k} Stromkreise hinter einem RCD. Als Planungswert gelten höchstens ${RCD_MAX_CIRCUITS} Endstromkreise je 4-poligem RCD (Angabe aus einer Herstellerunterlage zur DIN 18015, nicht am Normtext geprüft) – besser aufteilen oder FI/LS-Schalter nehmen.` }); }
+  if (used.size === 1 && behind.length > 3 && !board.circuits.some((c) => c.rcbo)) out.push({ id: 'rcd-einer', kind: 'info', text: 'Alle Stromkreise hängen an einem einzigen RCD: Löst er aus, ist alles dunkel. Licht und Steckdosen besser auf mindestens zwei RCDs verteilen.' });
   const p = board.plan;
   if (p && isNum(p.supplyFuse)) {
     const big = board.circuits.filter((c) => isNum(c.rated) && c.rated > p.supplyFuse);
@@ -115,6 +119,12 @@ export function planHints(board: Board): PlanHint[] {
   return out;
 }
 
+/** Zusatzgeräte im Einspeisefeld. Breiten sind Annahmen fürs Bild – je Hersteller verschieden. */
+export const EXTRAS: Record<ExtraId, { label: string; hint: string; material: string; te: number; note: string }> = {
+  haupt: { label: 'Hauptschalter', hint: 'alles auf einmal aus', material: 'Hauptschalter (Lasttrennschalter) 3-polig', te: 3, note: 'Bemessungsstrom passend zur Vorsicherung' },
+  spd: { label: 'Überspannungsschutz', hint: 'SPD', material: 'Überspannungsschutz (SPD)', te: 4, note: 'Typ und Ausführung nach Netzform und Einspeisung – legt die Elektrofachkraft fest' },
+  loesch: { label: 'Löschmodul', hint: 'löscht im Kasten', material: 'Löschmodul für die Hutschiene (Aerosol)', te: 2, note: 'Eignung, Zulassung und geschütztes Volumen laut Datenblatt' },
+};
 export interface MaterialLine { qty: number; unit: string; name: string; note?: string }
 /** Materialliste: Schutzgeräte nach Bauart, Leitung nach Aderzahl und Querschnitt (nur Stromkreise mit Länge), Platzbedarf */
 export function boardMaterial(board: Board): { lines: MaterialLine[]; units: number; cableMissing: number } {
@@ -124,11 +134,13 @@ export function boardMaterial(board: Board): { lines: MaterialLine[]; units: num
   for (const c of board.circuits) {
     if (!isNum(c.rated)) continue;
     const poles = c.kind === '3' ? 3 : 1;
-    if (c.afdd && afddApplies(c)) add(`AFDD mit Leitungsschutz ${c.characteristic}${c.rated}`, 1, 'Stück', 'Breite je nach Hersteller');
+    if (c.rcbo) { add(`FI/LS-Schalter ${c.characteristic}${c.rated} / 30 mA${c.kind === '3' ? ', 4-polig' : ''}${c.afdd && afddApplies(c) ? ' mit AFDD' : ''}`, 1, 'Stück', 'Breite je nach Hersteller'); units += c.kind === '3' ? 4 : 2; }
+    else if (c.afdd && afddApplies(c)) add(`AFDD mit Leitungsschutz ${c.characteristic}${c.rated}`, 1, 'Stück', 'Breite je nach Hersteller');
     else { add(`Leitungsschutzschalter ${c.characteristic}${c.rated}, ${poles}-polig`, 1, 'Stück'); units += poles; }
   }
-  const rcds = [...new Set([...(board.rcds ?? []), ...board.circuits.map((c) => c.rcd.trim())].filter(Boolean))];
-  if (rcds.length) { add('RCD (FI-Schutzschalter) 30 mA', rcds.length, 'Stück', `${rcds.join(', ')} – Bemessungsstrom und Typ passend zur Vorsicherung und zu den Geräten wählen`); units += rcds.length * 4; }
+  const rcds = [...new Set([...(board.rcds ?? []), ...board.circuits.filter((c) => !c.rcbo).map((c) => c.rcd.trim())].filter(Boolean))];
+  for (const r of rcds) { const i = board.rcdInfo?.[r]; add(`RCD (FI-Schutzschalter) 30 mA${i?.type ? `, Typ ${i.type}` : ''}${i?.rated ? `, ${i.rated} A` : ''}`, 1, 'Stück', i?.type && i?.rated ? undefined : 'Bemessungsstrom und Typ passend zur Vorsicherung und zu den Geräten wählen'); units += 4; }
+  for (const e of board.extras ?? []) { const x = EXTRAS[e]; add(x.material, 1, 'Stück', x.note); units += x.te; }
   for (const c of board.circuits) {
     if (!isNum(c.area)) continue;
     if (!isNum(c.length) || c.length <= 0) { missing++; continue; }

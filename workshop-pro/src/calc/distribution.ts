@@ -25,6 +25,8 @@ export interface DbCircuit {
   /** einfache Leitungslänge in m */ length?: number;
   /** Fehlerlichtbogen-Schutzeinrichtung eingeplant */ afdd?: boolean;
   /** versorgt Schlafräume (Hotelzimmer, Schlafzimmer, Heim) – für den AFDD-Hinweis */ sleep?: boolean;
+  /** FI/LS-Schalter (RCBO): eigener 30-mA-Fehlerstromschutz im Gerät, hängt nicht hinter einem gemeinsamen RCD */ rcbo?: boolean;
+  /** im Baukasten gesetzt – unterscheidet das Gerät von der leeren Startzeile eines neuen Verteilers */ built?: boolean;
 }
 export type CircuitUse = 'steckdosen' | 'licht' | 'herd' | 'geraet' | 'bad' | 'aussen' | 'sonstiges';
 /** Angaben zum ganzen Verteiler für den Verlegeplan. Anzugsmomente trägt der Nutzer vom Aufdruck der Geräte ein – das Programm gibt keine vor. */
@@ -34,7 +36,13 @@ export interface BoardPlan {
   /** Gebäude überwiegend aus brennbaren Baustoffen (Holzbau) – für den AFDD-Hinweis */ wood: boolean;
   torqueLs: string; torqueRcd: string; torqueClamp: string;
 }
-export interface Board { id: string; name: string; circuits: DbCircuit[]; plan?: BoardPlan; /** im Baukasten angelegte RCDs (auch noch ohne Stromkreis) */ rcds?: string[]; /** Teilungseinheiten je Reihe im Baukasten */ rowTe?: number }
+export interface Board { id: string; name: string; circuits: DbCircuit[]; plan?: BoardPlan; /** im Baukasten angelegte RCDs (auch noch ohne Stromkreis) */ rcds?: string[]; /** Teilungseinheiten je Reihe im Baukasten */ rowTe?: number; /** Zusatzgeräte im Einspeisefeld */ extras?: ExtraId[]; /** Typ und Bemessungsstrom je RCD (vom Nutzer gewählt) */ rcdInfo?: Record<string, RcdInfo>; /** Risikofragen für den Meister-Check */ risk?: BoardRisk }
+export type ExtraId = 'haupt' | 'spd' | 'loesch';
+export const EXTRA_IDS: ExtraId[] = ['haupt', 'spd', 'loesch'];
+export type RcdType = 'A' | 'F' | 'B';
+export interface RcdInfo { type?: RcdType; rated?: number }
+export interface BoardRisk { /** Neuanlage oder wesentliche Änderung/Erweiterung */ neu?: boolean; /** Einspeisung über Freileitung */ freileitung?: boolean; /** Räume mit Schlafgelegenheiten */ schlaf?: boolean; /** Gebäude/Räume aus brennbaren Baustoffen */ brennbar?: boolean; /** feuergefährdete Betriebsstätte (Holzstaub, Heu, brennbare Lagerstoffe) */ feuer?: boolean; /** unersetzbare Güter (Archiv, Sammlung) */ gueter?: boolean; /** Verteiler unbeaufsichtigt, schwer erreichbar oder im Fluchtweg */ unbeaufsichtigt?: boolean; /** Wallbox, PV-Wechselrichter, Wärmepumpe oder Frequenzumrichter angeschlossen */ dc?: boolean }
+export const RISK_KEYS: (keyof BoardRisk)[] = ['neu', 'freileitung', 'schlaf', 'brennbar', 'feuer', 'gueter', 'unbeaufsichtigt', 'dc'];
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 /** Strom je belastetem Außenleiter. */
@@ -87,10 +95,12 @@ export function balance(circuits: DbCircuit[]): Balance {
 }
 const fmt = (v: number) => String(Math.round(v * 10) / 10).replace('.', ',');
 
+/** Gruppenname für Stromkreise mit eigenem FI/LS-Schalter */
+export const RCBO_GROUP = 'FI/LS (eigener Fehlerstromschutz)';
 /** RCD-Gruppen: welche Stromkreise hängen an welchem RCD, und welche haben keinen. */
 export function rcdGroups(circuits: DbCircuit[]): { rcd: string; circuits: DbCircuit[] }[] {
   const map = new Map<string, DbCircuit[]>();
-  for (const c of circuits) { const k = c.rcd.trim(); map.set(k, [...(map.get(k) ?? []), c]); }
+  for (const c of circuits) { const k = c.rcbo ? RCBO_GROUP : c.rcd.trim(); map.set(k, [...(map.get(k) ?? []), c]); }
   return [...map.entries()].sort((a, b) => (a[0] === '' ? 1 : b[0] === '' ? -1 : a[0].localeCompare(b[0], 'de'))).map(([rcd, list]) => ({ rcd, circuits: list }));
 }
 

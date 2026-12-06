@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.183.0 (Netzwerk & IT, Baukasten-Optik). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.184.0 (Meister-Baukasten, Meister-Check). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1380,3 +1380,21 @@ Grenzen: Schema zum Planen, kein Stromlaufplan nach Norm. Außenleiter je Gerät
 Nicht geprüft: Der WLAN-QR-Code wurde nicht mit einem Handy gescannt. Sonderzeichen ; , : \ " in Name oder Passwort werden nicht maskiert (Hinweis an der Vorlage).
 
 **Baukasten**: Gehäuse, Hutschiene, Schalthebel, Klemmschrauben, freie Plätze gestrichelt, Leitungen mit hellem Saum an Kreuzungen, neue Geräte erscheinen mit kurzer Bewegung (aus bei „Bewegung reduzieren“). Keine Änderung an der Logik.
+
+## 0.184.0 – Meister-Baukasten und Meister-Check
+
+**Baukasten in Aufbau-Reihenfolge** (`src/modules/ElektroBoardBuilder.tsx`): 1 · Einspeisung (Hauptschalter, Überspannungsschutz, Löschmodul), 2 · Fehlerstromschutz (RCD mit Typ A/F/B und 25/40/63 A), 3 · Sicherungen (B10, B16, C16, 3-polig B16/B32, FI/LS, AFDD-Kombination, dazu „Andere Sicherung“ mit Charakteristik B/C/D, 6–63 A, 1-/3-polig, wahlweise als FI/LS). Die Einspeise-Bausteine stehen in einer eigenen obersten Reihe; der Hauptschalter liegt in Reihe, der Überspannungsschutz zweigt ab (mit PE), das Löschmodul hat keinen Anschluss.
+
+**Meister-Check** (`src/calc/boardCheck.ts`, getestet in `src/test/verteiler-meister.test.tsx`): acht Risikofragen (neue Anlage, Freileitung, Schlafräume, brennbare Baustoffe, feuergefährdeter Betrieb, unersetzbare Güter, Verteiler unbeaufsichtigt/im Fluchtweg, Wallbox/Solar/Umrichter) und eine Liste: Abschalten, Überspannung, Fehlerstromschutz, Aufteilung, FI-Typ, Brandschutzschalter, Löschmodul, Platzreserve, Beschriftung. Jeder Punkt nennt seine Herkunft (Norm über Fachartikel / Herstellerangabe / übliche Praxis).
+
+**Quellenlage – wichtig:** Kein Normtext wurde eingesehen. Alle Normaussagen stammen aus Fachartikeln und Herstellerunterlagen (Suchergebnis-Zusammenfassungen):
+
+- AFDD: DIN VDE 0100-420, Ausgabe 2022-06 – Risikobewertung und Empfehlung, keine Einbaupflicht. Die Grenze „einphasig bis 16 A“ ist nur für ältere Ausgaben belegt und hier als Annahme übernommen.
+- Überspannungsschutz: DIN VDE 0100-443/-534, in neuen Anlagen gefordert (Übergangsfrist bis 14.12.2018), keine Nachrüstforderung; Typ 1 bei Freileitung.
+- Aufteilung/Reserve: DIN 18015-2 – ein auslösender RCD darf nicht alles abschalten; rund 20 % Reserve und höchstens 6 Stromkreise je 4-poligem RCD stammen aus Herstellerunterlagen, nicht aus dem Normtext.
+- Löschmodul: nur Herstellerangaben (thermischer Auslöser um 175 °C, ohne Strom). Keine Norm fordert es; die App nennt es nie „fehlt“, nur „prüfen“ oder „Hinweis“.
+- Breiten in TE (Hauptschalter 3, SPD 4, Löschmodul 2, FI/LS 2) sind Annahmen fürs Bild.
+
+„passt“ bedeutet: Baustein ist eingeplant – nicht: Anlage erfüllt die Norm.
+
+**Fehler behoben:** Ein einzelnes Gerät aus dem Baukasten (ohne Namen) wurde wie die leere Startzeile behandelt und verschwand beim nächsten Knopfdruck. Baukasten-Geräte tragen jetzt das Kennzeichen `built`.
