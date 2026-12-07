@@ -1,5 +1,5 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
-import { Thermometer, Printer, Crosshair, Car, Zap, Spline, Rows3, Trophy, BookMarked, CalendarCheck, Gauge, KeyRound, DoorOpen, Footprints, Wifi, Axe, Bot, Calculator, Globe, Hammer, Package, Stethoscope, Anvil, Boxes, Cog, Drill, LayoutGrid, Wrench, FolderKanban, Grid2x2, LayoutDashboard, Puzzle, Ruler, Settings, Shapes, Star, Table2, type LucideIcon, ListChecks, PanelsTopLeft, ShoppingCart, BatteryCharging, DraftingCompass, Heater } from 'lucide-react';
+import { Siren, Thermometer, Printer, Crosshair, Car, Zap, Spline, Rows3, Trophy, BookMarked, CalendarCheck, Gauge, KeyRound, DoorOpen, Footprints, Wifi, Axe, Bot, Calculator, Globe, Hammer, Package, Stethoscope, Anvil, Boxes, Cog, Drill, LayoutGrid, Wrench, FolderKanban, Grid2x2, LayoutDashboard, Puzzle, Ruler, Settings, Shapes, Star, Table2, type LucideIcon, ListChecks, PanelsTopLeft, ShoppingCart, BatteryCharging, DraftingCompass, Heater } from 'lucide-react';
 
 /**
  * Zentrale Modulregistrierung. Ein neues Modul benötigt nur einen Eintrag hier
@@ -75,6 +75,7 @@ export const MODULES: ModuleDef[] = [
   { id: 'inventar', section: 'Geräte, Lager & Betrieb', path: '/inventar', title: 'Werkstatt & Lager', icon: Package, status: 'fertig', description: 'Werkstattverwaltung: Werkzeuge, Maschinen mit Grenzwerten, Messgeräte, Anlagen mit Wartungsfristen und QR-Codes – dazu Material, Bestände, Mindestbestand und Bestellliste', component: lazy(() => import('./InventoryPage')) },
   { id: 'thermostat', section: 'Sanitär & Heizung', path: '/thermostat', title: 'Thermostatventile', icon: Heater, status: 'fertig', description: 'Heizkörperventil erkennen: alle Anschlüsse mit Skizze und Maßen (M30 × 1,5, M28, Danfoss RA/RAV/RAVL …), passender Thermostatkopf und Adapter', component: lazy(() => import('./ThermostatPage')) },
   { id: 'zaehler', section: 'Sanitär & Heizung', path: '/zaehler', title: 'Zählerstände', icon: Gauge, status: 'fertig', description: 'Strom, Wasser, Gas, Wärme, Öl ablesen – Ablese-Runde, Verbrauch je Monat, Vorjahresvergleich, CSV-Export', component: lazy(() => import('./MetersPage')) },
+  { id: 'notfall', section: 'Geräte, Lager & Betrieb', path: '/notfall', title: 'Notfallkarte', icon: Siren, status: 'fertig', description: 'Wo wird Wasser, Gas und Strom abgestellt, wo hängt der Feuerlöscher, wen ruft man an – eine Seite zum Aufhängen', component: lazy(() => import('./EmergencyPage')) },
   { id: 'ausleihe', section: 'Geräte, Lager & Betrieb', path: '/ausleihe', title: 'Schlüssel & Ausleihe', icon: KeyRound, status: 'fertig', description: 'Schlüssel, Transponder, Werkzeug und Geräte ausgeben und zurücknehmen: wer hat was bis wann, Quittung, Schlüsselbuch', component: lazy(() => import('./LoansPage')) },
   { id: 'anleitungen', section: 'Haus & Renovierung', path: '/anleitungen', title: 'Arbeitsanleitungen', icon: BookMarked, status: 'fertig', description: 'Tausch- und Renovierungsarbeiten Schritt für Schritt: Sanitär, Heizung, Elektro, Wand, Boden, Türen', component: lazy(() => import('./GuidesPage')) },
   { id: 'diagnose', section: 'Haus & Renovierung', path: '/diagnose', title: 'Fehlersuche', icon: Stethoscope, status: 'fertig', description: 'Was ist kaputt? Strom, Wasser, Bad, Zimmergeräte, WLAN, Türen – Schritt für Schritt zur Ursache', component: lazy(() => import('./DiagnosisPage')) },
@@ -191,10 +192,11 @@ export const TASKS: TaskDef[] = [
     { module: 'laser', label: 'Laser verbinden', text: 'Entfernungsmesser und Kreuzlinienlaser verbinden und einrichten.' },
     { module: 'obd', label: 'Auto auslesen (OBD2)', text: 'Fehlerspeicher lesen und verstehen, Live-Werte, Prüfbereitschaft – mit USB-Adapter.' },
   ] },
-  { id: 'protokolle', title: 'Protokolle', hint: 'Kühlprotokoll fürs Hygieneamt', icon: Thermometer, tone: 'betrieb', goals: [
+  { id: 'protokolle', title: 'Protokolle & Aushänge', hint: 'Kühlprotokoll, Notfallkarte', icon: Thermometer, tone: 'betrieb', goals: [
     { module: 'kuehlprotokoll', label: 'Kühlschränke messen', text: 'Temperatur jedes Kühlgeräts eintippen – Abweichungen mit Maßnahme, alles mit Uhrzeit und Kürzel.' },
     { module: 'kuehlprotokoll', path: '/kuehlprotokoll?ansicht=bogen', label: 'Monatsbogen drucken', text: 'Das Kühlprotokoll eines Monats je Gerät – zum Abheften oder als PDF fürs Hygieneamt.' },
     { module: 'kuehlprotokoll', path: '/kuehlprotokoll?ansicht=uebertragen', label: 'Tablet und Rechner abgleichen', text: 'Messungen vom Tablet als Datei auf den Rechner bringen – ohne Cloud, nichts doppelt.' },
+    { module: 'notfall', label: 'Notfallkarte ausfüllen', text: 'Haupthahn, Sicherungen, Feuerlöscher und Notdienste auf einer Seite – ausfüllen, drucken, aufhängen.' },
   ] },
   { id: 'einkauf', title: 'Einkaufen & Lager', hint: 'Einkaufszettel, Bestand, Kosten', icon: ShoppingCart, tone: 'betrieb', goals: [
     { module: 'thermostat', label: 'Welcher Thermostat passt?', text: 'Heizkörperventil erkennen – mit Skizze und Maßen, dazu der passende Adapter.' },

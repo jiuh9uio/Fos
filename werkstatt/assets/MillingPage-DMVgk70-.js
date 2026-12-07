@@ -1,1 +1,0 @@
-export{t as default}from"./MachiningPage-B1-_zCtq.js";

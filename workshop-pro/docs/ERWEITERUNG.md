@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.211.0 (geheimer Katzenmodus). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.212.0 (QR-Aufkleber je Raum, Verbrauch je Jahr, Notfallkarte). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1656,3 +1656,10 @@ Die drei Punkte, die im Vergleich mit der Herstellersoftware noch fehlten – je
 
 - `CatLayer.tsx` (`catMode`, `useCatMode`, Schlüssel `wp.katzenmodus`): Ein/Aus durch Tippen von „katzenmodus" (außerhalb von Eingabefeldern) oder zehnmal schnell aufs Logo. Bleibt über Neustarts gemerkt.
 - Im Modus: oranger Akzent, Pfotenmuster im Hintergrund, Pfotenabdruck bei jedem Tippen/Klicken, Klops wohnt wach in der Seitenleiste (nachts schlafend) und läuft alle drei Minuten durchs Bild. Reine Zierde, nur Bildschirm, kein Einfluss auf Daten oder Druck.
+
+## 0.212.0 – Mängel per QR-Aufkleber, Verbrauch je Jahr, Notfallkarte
+
+- **QR-Aufkleber je Raum** (Einstellungen → Handy-Erfassung, nur im Windows-Programm): pro Raum ein Aufkleber zum Ausdrucken. Wer ihn scannt, landet auf der vorhandenen Handy-Seite – der Raum ist schon gewählt, die Mängel-Meldung offen. Die Handy-Seite (`electron/phone-core.cjs`) liest dafür `#raum=<id>`. Kein neuer Server, keine neue Schnittstelle. Hinweis im Programm: Der Aufkleber enthält den Zugangs-Schlüssel; „Zugang erneuern“ macht alte Aufkleber ungültig. Funktioniert nur im selben WLAN, solange das Programm läuft.
+- **Verbrauch je Jahr** (Zählerstände): Tabelle je Zähler mit Jahresverbrauch, Vergleich zum Vorjahr (nur wenn beide Jahre vollständig abgelesen sind) und Kosten mit dem selbst eingetragenen Preis. Rechenlogik `yearly()` in `src/calc/meters.ts`, getestet. Monatswerte, Vorjahresstrich und „auffällig“ gab es schon.
+- **Notfallkarte** (neues Modul `/notfall`, Speicher `wp.notfall`): Adresse, „Wo ist was?“ (Wasser-Haupthahn, Gas, Strom, Heizungs-Notschalter, Feuerlöscher, Verbandskasten, Sammelplatz, Schlüssel, eigene Stellen), „Wen anrufen?“ – als A4-Blatt zum Aushängen. Nichts ist vorausgefüllt; leere Zeilen erscheinen nicht. Fest gedruckt sind nur Notruf 112 und Polizei 110. Die Karte ersetzt keine Brandschutzordnung und keinen Flucht- und Rettungsplan (steht auf der Seite).
+- Nicht geprüft: Scan mit einem echten Handy, gedruckter Aufkleberbogen, EXE unter Windows.

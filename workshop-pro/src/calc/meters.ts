@@ -192,6 +192,21 @@ export function monthly(ivs: Interval[]): MonthAmount[] {
   });
 }
 
+export interface YearAmount { year: string; amount: number; /** Tage des Jahres, die durch Ablesungen abgedeckt sind */ days: number; daysInYear: number; complete: boolean }
+/** Verbrauch je Kalenderjahr aus den Monatswerten. „complete" nur, wenn jeder Tag des Jahres durch Ablesungen abgedeckt ist. */
+export function yearly(months: MonthAmount[]): YearAmount[] {
+  const map = new Map<string, { amount: number; days: number; full: number }>();
+  for (const m of months) {
+    const y = m.month.slice(0, 4), e = map.get(y) ?? { amount: 0, days: 0, full: 0 };
+    e.amount += m.amount; e.days += m.days; if (m.complete) e.full += 1;
+    map.set(y, e);
+  }
+  return [...map.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([year, e]) => {
+    const diy = Number(year) % 4 === 0 && (Number(year) % 100 !== 0 || Number(year) % 400 === 0) ? 366 : 365;
+    return { year, amount: e.amount, days: e.days, daysInYear: diy, complete: e.full === 12 };
+  });
+}
+
 export const prevYearMonth = (ym: string) => `${Number(ym.slice(0, 4)) - 1}-${ym.slice(5, 7)}`;
 
 /** Vergleich mit dem Vorjahresmonat – nur wenn beide Monate vollständig durch Ablesungen abgedeckt sind. */

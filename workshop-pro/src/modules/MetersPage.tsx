@@ -5,8 +5,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Check, Download, Droplet, Droplets, Flame, Fuel, Gauge, Heater, ListChecks, Plus, Repeat, RotateCcw, SkipForward, Trash2, Zap, type LucideIcon } from 'lucide-react';
 import {
   anomaly, checkReading, compareYear, daysBetween, defaultUnit, fmtDate, intervals, kindLabel, lastCompleteMonth, METER_KINDS, monthLong, monthly, monthShort, nextDue,
-  prevYearMonth, READ_INTERVALS, readingsCsv, sortReadings, todayIso, type MeterKind, type MonthAmount, type PlausiIssue, type ReadInterval, type Reading,
-} from '../calc/meters';
+  prevYearMonth, READ_INTERVALS, readingsCsv, sortReadings, todayIso, type MeterKind, type MonthAmount, type PlausiIssue, type ReadInterval, type Reading, yearly } from '../calc/meters';
 import { fmt } from '../core/num';
 import { readJson, writeJson } from '../store/storage';
 import { addMeter, addReading, DEFAULT_FACTOR, dueMeters, removeMeter, removeReading, setFactor, updateMeter, useMeters, type Meter } from '../store/meters';
@@ -375,6 +374,7 @@ function Evaluation({ meter, factor }: { meter: Meter; factor: number }) {
   const knownDays = known.reduce((a, iv) => a + iv.days, 0);
   const u = meter.unit;
   const price = meter.price;
+  const years = yearly(months);
   if (meter.readings.length < 2) {
     return <Card title="Auswertung"><p className="muted">{meter.readings.length === 0 ? 'Noch keine Ablesung. Trage oben den aktuellen Stand ein.' : 'Ein Stand ist erfasst. Ab der nächsten Ablesung siehst du hier den Verbrauch.'}</p></Card>;
   }
@@ -407,6 +407,19 @@ function Evaluation({ meter, factor }: { meter: Meter; factor: number }) {
           </table>
         </div>
       </details>
+      <h3 className="sub-h">Verbrauch je Jahr</h3>
+      <div className="table-wrap">
+        <table className="list" data-meter-years>
+          <thead><tr><th>Jahr</th><th>Verbrauch</th><th>zum Vorjahr</th>{price !== undefined && <th>Kosten</th>}<th>abgelesen</th></tr></thead>
+          <tbody>{[...years].reverse().map((y) => {
+            const p = years.find((x) => Number(x.year) === Number(y.year) - 1);
+            const both = y.complete && p?.complete && p.amount > 0;
+            const pct = both ? ((y.amount - p.amount) / p.amount) * 100 : null;
+            return <tr key={y.year} data-meter-year={y.year}><td>{y.year}</td><td>{num(y.amount, u)}</td><td>{pct !== null ? `${pct >= 0 ? '+' : ''}${fmt(pct, 1)} %` : '–'}</td>{price !== undefined && <td>{(y.amount * price).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €</td>}<td>{y.complete ? 'ganzes Jahr' : `${y.days} von ${y.daysInYear} Tagen`}</td></tr>;
+          })}</tbody>
+        </table>
+      </div>
+      <p className="muted small">Der Vergleich zum Vorjahr erscheint nur, wenn beide Jahre vollständig abgelesen sind – sonst wäre er irreführend.{price !== undefined ? ' Kosten mit deinem heutigen Preis gerechnet, auch für frühere Jahre.' : ''}</p>
       <h3 className="sub-h">Zwischen den Ablesungen</h3>
       <div className="table-wrap">
         <table className="list meter-iv">

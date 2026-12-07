@@ -2664,3 +2664,31 @@ button.led-choice:hover { border-color: var(--accent); }
   html[data-katze] .brand b { color: #f08a24; }
 }
 @media (prefers-color-scheme: dark) { :root:root[data-katze]:not([data-theme='light']) { --accent: #ffa94d; --accent-bg: #40280f; --accent-text: #2a1603; } }
+/* QR-Aufkleber je Raum (Handy-Erfassung): am Bildschirm nur die Vorschau, im Druck nur der Bogen */
+.qr-preview { display: flex; gap: 1rem; align-items: center; margin: 0.6rem 0; }
+.qr-sheet { display: none; }
+@media print {
+  html.print-qr, html.print-qr body { margin: 0; padding: 0; background: #fff; color: #000; }
+  html.print-qr #root { display: none !important; }
+  html.print-qr .qr-sheet { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5mm; padding: 8mm; font: 9pt Arial, Helvetica, sans-serif; }
+  html.print-qr .qr-tag { display: flex; flex-direction: column; align-items: center; gap: 1.2mm; text-align: center; padding: 4mm 3mm; border: 0.3mm dashed #666; break-inside: avoid; page-break-inside: avoid; }
+  html.print-qr .qr-tag strong { font-size: 12pt; }
+}
+/* Notfallkarte */
+.em-row { display: grid; grid-template-columns: 1fr; gap: 0.2rem 0.9rem; padding: 0.35rem 0; border-top: 1px solid var(--border); }
+.em-row:first-of-type { border-top: 0; }
+@media (min-width: 720px) { .em-row { grid-template-columns: 2fr 1fr; } .em-row.em-contact { grid-template-columns: 1.4fr 1fr; } }
+.em-extra { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin: 0.2rem 0; }
+.em-card { background: #fff; color: #000; border: 2px solid #b3261e; border-radius: 10px; padding: 1.1rem 1.3rem; max-width: 720px; margin: 1rem 0; }
+.em-card h2.em-title { font-size: 1.6rem; margin: 0 0 0.5rem; color: #b3261e; font-family: inherit; }
+.em-card h3 { margin: 0.9rem 0 0.3rem; font-size: 1.05rem; }
+.em-112 { display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; align-items: baseline; background: #b3261e; color: #fff; padding: 0.55rem 0.8rem; border-radius: 6px; }
+.em-112 strong { font-size: 1.35rem; } .em-112 span { flex: 1; }
+.em-address { margin: 0.6rem 0 0; font-size: 1.05rem; white-space: pre-line; }
+.em-table { width: 100%; border-collapse: collapse; }
+.em-table th, .em-table td { text-align: left; vertical-align: top; padding: 0.3rem 0.4rem 0.3rem 0; border-bottom: 1px solid #ccc; }
+.em-table th { width: 38%; font-weight: 700; } .em-phone { white-space: nowrap; font-weight: 700; }
+.em-foot { margin: 0.8rem 0 0; font-size: 0.8rem; color: #444; }
+@media print { .em-card { border-width: 1.2mm; max-width: none; margin: 0; break-inside: avoid; } [data-emergency] .page-head { display: none; } }
+/* Telefonfelder sehen aus wie alle anderen Eingabefelder. */
+input[type='tel'] { width: 100%; min-height: 46px; font: inherit; color: var(--text); background: var(--surface-2); border-radius: 14px; padding: 0.45rem 0.7rem; }

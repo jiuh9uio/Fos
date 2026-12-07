@@ -69,6 +69,8 @@ button.pri{background:var(--pri);border-color:var(--pri);color:#fff}button:disab
 <p class="muted">Diese Seite kommt vom Rechner mit FacilityOS im Hausnetz. Ohne Empfang (z. B. im Keller) merkt sie sich deine Meldungen auf diesem Handy und sendet sie, sobald der Rechner wieder erreichbar ist – die Seite dafür offen lassen oder später im WLAN noch einmal öffnen. Tipp: „Teilen → Zum Home-Bildschirm“.</p>
 </main><script>
 const base=location.pathname.replace(/\\/$/,'');const $=(id)=>document.getElementById(id);let ctx={rooms:[],meters:[]};
+// QR-Aufkleber an einem Raum: der Link endet auf #raum=<Kennung> – dieser Raum wird vorgewählt
+let want=(location.hash.match(/raum=([A-Za-z0-9_-]{1,60})/)||[])[1]||'';
 function say(t,c){$('msg').className=c||'';$('msg').textContent=t}
 function tab(k){['M','R','Z'].forEach(x=>{$('c'+x).classList.toggle('hide',x!==k);$('t'+x).classList.toggle('on',x===k)});say('');if(k==='R')round()}
 $('tM').onclick=()=>tab('M');$('tR').onclick=()=>tab('R');$('tZ').onclick=()=>tab('Z');
@@ -79,6 +81,7 @@ const groups={};items.forEach(i=>{(groups[i.area||'']=groups[i.area||'']||[]).pu
 Object.keys(groups).forEach(g=>{const host=g?document.createElement('optgroup'):sel;if(g){host.label=g;sel.append(host)}groups[g].forEach(i=>{const o=document.createElement('option');o.value=i.id;o.textContent=label(i);host.append(o)})})}
 function last(){const m=ctx.meters.find(x=>x.id===$('zMeter').value);$('zLast').textContent=m?(m.last!=null?'Letzter Stand: '+num(m.last)+' '+m.unit+(m.lastDate?' am '+m.lastDate.split('-').reverse().join('.'):''):'Noch kein Stand eingetragen. Einheit: '+m.unit):''}
 function show(){overlay();const keep=$('mRoom').value,keepZ=$('zMeter').value;fill($('mRoom'),ctx.rooms||[],i=>i.name,'Am Rechner sind noch keine Räume angelegt');if(keep&&(ctx.rooms||[]).some(r=>r.id===keep))$('mRoom').value=keep;
+if(want){const wr=(ctx.rooms||[]).find(r=>r.id===want);if(wr){$('mRoom').value=want;want='';tab('M');say('Meldung für: '+wr.name,'ok')}}
 fill($('zMeter'),ctx.meters||[],i=>i.name+(i.number?' ('+i.number+')':''),'Am Rechner sind noch keine Zähler angelegt');if(keepZ&&(ctx.meters||[]).some(m=>m.id===keepZ))$('zMeter').value=keepZ;last();areas();if(!$('cR').classList.contains('hide'))round()}
 async function load(){try{const r=await fetch(base+'/ctx',{cache:'no-store'});ctx=await r.json();if(!ctx.ready){say('Der Rechner ist noch nicht bereit – FacilityOS dort öffnen.','err')}else{try{localStorage.setItem('fosCtx',JSON.stringify(ctx))}catch(e){}}show();flush()}
 catch(e){if(!(ctx.rooms||[]).length&&!(ctx.meters||[]).length){try{ctx=JSON.parse(localStorage.getItem('fosCtx')||'null')||ctx}catch(x){}show()}

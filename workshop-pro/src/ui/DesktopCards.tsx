@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
-import { Check, FolderOpen, RotateCcw, Save, Smartphone } from 'lucide-react';
+import { Check, FolderOpen, Printer, RotateCcw, Save, Smartphone } from 'lucide-react';
 import { folderApi, folderHealth, restoreFolderPhotos, restoreFromFolder, runFolderBackup, WARN_DAYS, type FolderState } from '../store/folderBackup';
 import { drainPhoneInbox, phoneApi, usePhoneLog, type PhoneView } from '../store/phone';
+import { roundOrder, useRooms } from '../store/rooms';
 import { Card, Field, Notice } from './components';
 import { QrCode } from './QrCode';
 
@@ -91,6 +93,48 @@ export function PhoneLink() {
   return <p className="no-print phone-hint"><Link className="btn small" to="/einstellungen?zeige=handy" data-phone-linkbtn><Smartphone size={15} /> Mit dem Handy erfassen</Link></p>;
 }
 
+/** Link der Handy-Seite mit vorgewähltem Raum (die Seite liest „#raum=…"). */
+export const roomQrUrl = (url: string, roomId: string) => `${url.split('#')[0]}#raum=${encodeURIComponent(roomId)}`;
+
+/** QR-Aufkleber je Raum: scannen → Handy-Seite öffnet sich mit diesem Raum, Mangel melden. Druckt nur den Bogen (html.print-qr). */
+export function RoomQrStickers({ url }: { url: string }) {
+  const rooms = roundOrder(useRooms());
+  const print = () => {
+    const root = document.documentElement;
+    root.classList.add('print-qr');
+    const done = () => { root.classList.remove('print-qr'); window.removeEventListener('afterprint', done); };
+    window.addEventListener('afterprint', done);
+    window.print();
+  };
+  return (
+    <details className="guide-more" data-room-qr>
+      <summary>QR-Aufkleber für die Räume drucken</summary>
+      <p className="small muted">Ein Aufkleber je Raum – zum Beispiel innen an die Tür. Wer ihn mit dem Handy scannt, landet direkt bei „Mangel melden“ für genau diesen Raum.</p>
+      <Notice kind="warn">Der Aufkleber enthält den Zugang zur Handy-Seite. Wer ihn <strong>im Haus-WLAN</strong> scannt, kann Mängel und Zählerstände melden und sieht die Namen der Räume, offene Mängel und die letzten Zählerstände. Nur dort aufkleben, wo das in Ordnung ist. „Zugang erneuern“ macht alle gedruckten Aufkleber ungültig.</Notice>
+      {rooms.length === 0 ? <p className="small muted" data-room-qr-none>Noch keine Räume angelegt – erst unter „Räume &amp; Mängel“ Räume anlegen.</p> : (
+        <>
+          <div className="qr-preview" data-room-qr-preview>
+            <QrCode text={roomQrUrl(url, rooms[0].id)} sizeMm={28} />
+            <p className="small">So sieht ein Aufkleber aus (hier: <strong>{rooms[0].name}</strong>). Gedruckt werden {rooms.length === 1 ? 'ein Aufkleber' : `${rooms.length} Aufkleber`}, neun auf einer Seite – auf Etikettenbogen oder Papier zum Ausschneiden.</p>
+          </div>
+          <button type="button" className="btn primary" data-room-qr-print onClick={print}><Printer size={16} /> Aufkleber drucken</button>
+          {createPortal(
+            <div className="qr-sheet" data-room-qr-sheet>
+              {rooms.map((r) => (
+                <div className="qr-tag" key={r.id} data-room-qr-tag={r.id}>
+                  <QrCode text={roomQrUrl(url, r.id)} sizeMm={36} />
+                  <strong>{r.name}</strong>
+                  {r.area && <span>{r.area}</span>}
+                  <span>Etwas kaputt? Mit dem Handy scannen (im Haus-WLAN) und melden.</span>
+                </div>
+              ))}
+            </div>, document.body)}
+        </>
+      )}
+    </details>
+  );
+}
+
 /** Erfassen mit dem Handy im Hausnetz – geführt in drei Schritten. */
 export function PhoneCaptureCard() {
   const api = phoneApi();
@@ -128,6 +172,7 @@ export function PhoneCaptureCard() {
           {arrived ? <p data-phone-arrived><strong>Es funktioniert.</strong> Was vom Handy kommt, steht hier und gleich an der richtigen Stelle im Programm.</p> : <p className="small muted">Melde am Handy zur Probe einen Mangel. Er erscheint nach ein paar Sekunden hier.</p>}
           {log.length > 0 && <ul className="plain-list small" data-phone-log>{log.slice(-6).reverse().map((e) => <li key={e.id}><span><strong>{e.at ? when(e.at) : ''}</strong>{e.ok ? '' : ' · nicht übernommen'}<br /><span className={e.ok ? 'muted' : 'err-text'}>{e.text}</span></span></li>)}</ul>}
         </Step>
+        {ready && <RoomQrStickers url={url} />}
         {on && <details className="guide-more" data-phone-more>
           <summary>Es klappt nicht?</summary>
           <ol className="pre-list">
