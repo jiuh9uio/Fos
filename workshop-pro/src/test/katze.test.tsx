@@ -1,9 +1,11 @@
-import { describe, it, expect } from 'vitest';
-import { render, fireEvent, act } from '@testing-library/react';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { render, fireEvent, act, cleanup } from '@testing-library/react';
 import type { CatSceneId } from '../ui/CatLayer';
-import { CatLayer, CatScene, NightCat, isCatNight, CAT_SCENES, catSceneFor } from '../ui/CatLayer';
+import { CAT_MODE_KEY, catMode, CatLayer, CatScene, NightCat, isCatNight, CAT_SCENES, catSceneFor } from '../ui/CatLayer';
 
 describe('Katzen-Überraschungen', () => {
+  afterEach(() => cleanup());
+  beforeEach(() => { localStorage.clear(); document.documentElement.removeAttribute('data-katze'); });
   it('„miau" tippen lässt die Katze laufen – aber nicht, wenn man in ein Feld schreibt', () => {
     const { container } = render(<><input data-f /><span className="brand">Logo</span><CatLayer /></>);
     const field = container.querySelector('[data-f]')!;
@@ -65,6 +67,33 @@ describe('Katzen-Überraschungen', () => {
     expect([wear('wissen'), wear('fahrzeug'), wear('boden'), wear('heizung'), wear('holz')]).toEqual(['brille', 'sonnenbrille', 'helm', 'muetze', undefined]);
     expect(catSceneFor('Elektro')?.id).toBe('elektro');
     expect(catSceneFor('System')).toBeUndefined();
+  });
+
+  it('geheimer Katzenmodus: „katzenmodus" tippen schaltet ein und wieder aus, bleibt gemerkt', () => {
+    const { container } = render(<><CatLayer /><NightCat now={new Date(2026, 0, 1, 12)} /></>);
+    expect(container.querySelector('[data-cat="home"]')).toBeNull();
+    act(() => { for (const k of 'katzenmodus') fireEvent.keyDown(document.body, { key: k }); });
+    expect(document.documentElement.hasAttribute('data-katze')).toBe(true);
+    expect(localStorage.getItem(CAT_MODE_KEY)).toBe('1');
+    expect(container.querySelector('[data-cat-note]')!.textContent).toMatch(/Katzenmodus an/);
+    expect(container.querySelector('[data-cat="home"]')).toBeTruthy(); // Klops wohnt in der Seitenleiste
+    // jedes Tippen hinterlässt einen Pfotenabdruck
+    act(() => { document.dispatchEvent(new MouseEvent('pointerdown', { clientX: 50, clientY: 60 })); });
+    expect(container.querySelectorAll('[data-cat-paw]').length).toBe(1);
+    act(() => { for (const k of 'katzenmodus') fireEvent.keyDown(document.body, { key: k }); });
+    expect(document.documentElement.hasAttribute('data-katze')).toBe(false);
+    expect(localStorage.getItem(CAT_MODE_KEY)).toBeNull();
+    expect(container.querySelectorAll('[data-cat-paw]').length).toBe(0);
+  });
+
+  it('Katzenmodus auch ohne Tastatur: zehnmal schnell aufs Logo', () => {
+    const { container } = render(<><span className="brand">Logo</span><CatLayer /></>);
+    const logo = container.querySelector('.brand')!;
+    act(() => { for (let i = 0; i < 9; i++) fireEvent.click(logo); });
+    expect(catMode.get()).toBe(false);
+    act(() => { fireEvent.click(logo); });
+    expect(catMode.get()).toBe(true);
+    act(() => { catMode.set(false); });
   });
 
   it('schläft nur spät abends in der Seitenleiste', () => {

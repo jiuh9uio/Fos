@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.210.0 (Design „Handgemacht“ als Standard). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.211.0 (geheimer Katzenmodus). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1651,3 +1651,8 @@ Die drei Punkte, die im Vergleich mit der Herstellersoftware noch fehlten – je
 - Überschriften in einer Handschrift, **die das System mitbringt** (Windows: Segoe Print / Ink Free, Apple: Noteworthy); sonst die normale Schrift. Keine Schriftdatei mitgeliefert.
 - Standard: neue Installationen starten mit „Handgemacht"; wer noch beim alten Standard „Professionell" war, wird einmalig umgestellt (`pickLook`, Merker `lookSeen: 2`). Alle anderen Designs bleiben wählbar (Einstellungen → Darstellung).
 - Geprüft: Tests (`designs.test.tsx`, Kontrast ≥ 4,5:1) und Sichtprüfung hell/dunkel im Browser unter Linux – dort ohne die Windows-Handschrift. Nicht geprüft: Aussehen mit Segoe Print unter Windows, EXE.
+
+## 0.211.0 – Geheimer Katzenmodus
+
+- `CatLayer.tsx` (`catMode`, `useCatMode`, Schlüssel `wp.katzenmodus`): Ein/Aus durch Tippen von „katzenmodus" (außerhalb von Eingabefeldern) oder zehnmal schnell aufs Logo. Bleibt über Neustarts gemerkt.
+- Im Modus: oranger Akzent, Pfotenmuster im Hintergrund, Pfotenabdruck bei jedem Tippen/Klicken, Klops wohnt wach in der Seitenleiste (nachts schlafend) und läuft alle drei Minuten durchs Bild. Reine Zierde, nur Bildschirm, kein Einfluss auf Daten oder Druck.

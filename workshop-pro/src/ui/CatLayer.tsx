@@ -1,15 +1,27 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 /**
  * Kleine Überraschungen mit der orangen Katze Klops – reine Zierde, ohne Einfluss auf Daten oder Rechnungen.
  *  1. „miau", „katze" oder „klops" tippen (außerhalb von Eingabefeldern): die Katze läuft unten durchs Bild.
  *  2. Fünfmal schnell auf das Logo tippen: die Katze schaut unten rechts hervor; antippen = schnurren.
  *  4. Fünfmal schnell auf einen Bereich der Seitenleiste tippen (Heizung, Elektro, Holz …): Klops macht dort etwas Passendes.
+ *  5. Geheimer Katzenmodus: „katzenmodus" tippen oder zehnmal schnell aufs Logo – Pfotenabdrücke, Pfotenmuster, Klops wohnt in der Seitenleiste.
  *  3. Spät abends (22–5 Uhr) schläft sie unten in der Seitenleiste.
  * Im Druck unsichtbar; bei „weniger Bewegung" im System ohne Animation.
  */
 export const CAT_NAME = 'Klops';
 export const CAT_WORDS = ['miau', 'katze', 'klops'];
+/** Geheimer Katzenmodus: „katzenmodus" tippen oder zehnmal schnell aufs Logo. Bleibt gemerkt, bis man ihn genauso wieder ausschaltet. */
+export const CAT_MODE_KEY = 'wp.katzenmodus';
+const modeSubs = new Set<() => void>();
+const readMode = () => { try { return localStorage.getItem(CAT_MODE_KEY) === '1'; } catch { return false; } };
+export const catMode = {
+  get: readMode,
+  set(on: boolean) { try { if (on) localStorage.setItem(CAT_MODE_KEY, '1'); else localStorage.removeItem(CAT_MODE_KEY); } catch { /* nur für diese Sitzung nicht merkbar */ } modeSubs.forEach((f) => f()); },
+  subscribe(f: () => void) { modeSubs.add(f); return () => { modeSubs.delete(f); }; },
+};
+export const useCatMode = () => useSyncExternalStore(catMode.subscribe, catMode.get, () => false);
+
 export const isCatNight = (d: Date) => d.getHours() >= 22 || d.getHours() < 5;
 
 const FUR = '#f08a24', DARK = '#c9641a', LIGHT = '#ffe3c2';
@@ -170,13 +182,31 @@ export function CatLayer() {
   const [walk, setWalk] = useState(0), [peek, setPeek] = useState(false), [purr, setPurr] = useState(false), [scene, setScene] = useState<(typeof CAT_SCENES)[number] | null>(null);
   const navClicks = useRef<{ id: string; at: number[] }>({ id: '', at: [] });
   const typed = useRef(''), clicks = useRef<number[]>([]);
+  const mode = useCatMode(), [note, setNote] = useState(''), [paws, setPaws] = useState<{ id: number; x: number; y: number; r: number }[]>([]);
+  const pawId = useRef(0);
+  const toggleMode = () => { const on = !catMode.get(); catMode.set(on); setNote(on ? `Katzenmodus an – ${CAT_NAME} übernimmt.` : `Katzenmodus aus. ${CAT_NAME} geht schlafen.`); if (on) setWalk((n) => n + 1); };
+  // Katzenmodus: Kennzeichen am Dokument (für Farben und Pfotenmuster), Pfotenabdruck bei jedem Tippen, Klops läuft ab und zu vorbei
+  useEffect(() => {
+    document.documentElement.toggleAttribute('data-katze', mode);
+    if (!mode) { setPaws([]); return; }
+    const down = (e: PointerEvent) => {
+      const id = ++pawId.current;
+      setPaws((p) => [...p.slice(-11), { id, x: e.clientX, y: e.clientY, r: (id * 37) % 50 - 25 }]);
+      setTimeout(() => setPaws((p) => p.filter((q) => q.id !== id)), 1400);
+    };
+    const stroll = setInterval(() => setWalk((n) => n + 1), 180000);
+    document.addEventListener('pointerdown', down);
+    return () => { document.removeEventListener('pointerdown', down); clearInterval(stroll); };
+  }, [mode]);
+  useEffect(() => { if (!note) return; const t = setTimeout(() => setNote(''), 4000); return () => clearTimeout(t); }, [note]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
       if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
       if (e.key.length !== 1 || e.ctrlKey || e.metaKey || e.altKey) return;
-      typed.current = (typed.current + e.key.toLowerCase()).slice(-8);
-      if (CAT_WORDS.some((w) => typed.current.endsWith(w))) { typed.current = ''; setWalk((n) => n + 1); }
+      typed.current = (typed.current + e.key.toLowerCase()).slice(-12);
+      if (typed.current.endsWith('katzenmodus')) { typed.current = ''; toggleMode(); return; }
+      if (CAT_WORDS.some((w) => typed.current.endsWith(w))) setWalk((n) => n + 1);
     };
     const click = (e: MouseEvent) => {
       const el = e.target as HTMLElement | null, now = Date.now();
@@ -190,8 +220,9 @@ export function CatLayer() {
         return;
       }
       if (!el?.closest?.('.brand')) return;
-      clicks.current = [...clicks.current.filter((t) => now - t < 2500), now];
-      if (clicks.current.length >= 5) { clicks.current = []; setPurr(false); setPeek(true); }
+      clicks.current = [...clicks.current.filter((t) => now - t < 4000), now];
+      if (clicks.current.length === 5) { setPurr(false); setPeek(true); }
+      if (clicks.current.length >= 10) { clicks.current = []; setPeek(false); toggleMode(); }
     };
     document.addEventListener('keydown', key); document.addEventListener('click', click);
     return () => { document.removeEventListener('keydown', key); document.removeEventListener('click', click); };
@@ -201,6 +232,12 @@ export function CatLayer() {
   useEffect(() => { if (!scene) return; const t = setTimeout(() => setScene(null), 8000); return () => clearTimeout(t); }, [scene]);
   return (
     <div className="cat-layer no-print">
+      {paws.map((p) => (
+        <svg key={p.id} className="cat-paw" data-cat-paw viewBox="0 0 24 24" style={{ left: p.x - 12, top: p.y - 12, transform: `rotate(${p.r}deg)` }} aria-hidden>
+          <ellipse cx="12" cy="15.5" rx="5.5" ry="4.5" /><circle cx="5.5" cy="9.5" r="2.3" /><circle cx="10" cy="6" r="2.3" /><circle cx="14.5" cy="6" r="2.3" /><circle cx="18.5" cy="9.5" r="2.3" />
+        </svg>
+      ))}
+      {note && <div className="cat-note" role="status" data-cat-note>{note}</div>}
       {walk > 0 && <div key={walk} className="cat-walk" data-cat="walk"><Cat pose="walk" /></div>}
       {scene && (
         <button type="button" className="cat-scene" data-cat="scene" aria-label={`${CAT_NAME} wegschicken`} onClick={() => setScene(null)}>
@@ -220,6 +257,9 @@ export function CatLayer() {
 
 /** Schlafende Katze für die Seitenleiste – nur spät abends zu sehen. */
 export function NightCat({ now = new Date() }: { now?: Date }) {
+  const mode = useCatMode();
+  // Im Katzenmodus wohnt Klops dauerhaft in der Seitenleiste: tagsüber wach, nachts schlafend
+  if (mode && !isCatNight(now)) return <div className="cat-night cat-home no-print" data-cat="home" title={`${CAT_NAME} passt auf.`}><Cat pose="peek" /></div>;
   if (!isCatNight(now)) return null;
   return <div className="cat-night no-print" data-cat="sleep" title={`Psst … ${CAT_NAME} schläft. Feierabend?`}><Cat pose="sleep" /></div>;
 }

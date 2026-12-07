@@ -2651,3 +2651,16 @@ button.led-choice:hover { border-color: var(--accent); }
   html[data-look='hand'] :is(.task.on, .pick.on, .choice.on, .choice.active, .pick.active) { border-color: var(--accent) !important; border-width: 2.5px !important; }
   html[data-look='hand'] :is(.quick-search, .progress-card, .pw-tile) { border: 1.5px solid var(--ink) !important; border-radius: 9px 7px 10px 6px / 7px 10px 6px 9px !important; }
 }
+/* Geheimer Katzenmodus (html[data-katze]) – nur Bildschirm */
+.cat-paw { position: absolute; width: 24px; height: 24px; fill: #f08a24; opacity: 0; animation: cat-paw 1.4s ease-out; pointer-events: none; }
+@keyframes cat-paw { 0% { opacity: 0.85; scale: 0.6; } 25% { opacity: 0.75; scale: 1; } 100% { opacity: 0; scale: 1; } }
+[data-lite] .cat-paw { animation: none !important; opacity: 0.6; }
+.cat-note { position: absolute; left: 50%; bottom: 96px; transform: translateX(-50%); padding: 8px 16px; border-radius: 999px; background: #f08a24; color: #2a1603; font-weight: 700; box-shadow: 0 6px 20px rgba(0,0,0,.2); white-space: nowrap; }
+.cat-home { width: 64px; }
+@media screen {
+  :root:root[data-katze] { --accent: #b3560c; --accent-bg: #ffe2bf; --accent-text: #ffffff; }
+  :root:root[data-katze][data-theme='dark'] { --accent: #ffa94d; --accent-bg: #40280f; --accent-text: #2a1603; }
+  html[data-katze] body { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' fill='%23f08a24' fill-opacity='0.09'%3E%3Cg transform='rotate(-18 30 30)'%3E%3Cellipse cx='30' cy='35' rx='8' ry='6.5'/%3E%3Ccircle cx='20' cy='26' r='3.2'/%3E%3Ccircle cx='27' cy='21' r='3.2'/%3E%3Ccircle cx='34' cy='21' r='3.2'/%3E%3Ccircle cx='41' cy='26' r='3.2'/%3E%3C/g%3E%3Cg transform='rotate(14 90 88)'%3E%3Cellipse cx='90' cy='93' rx='8' ry='6.5'/%3E%3Ccircle cx='80' cy='84' r='3.2'/%3E%3Ccircle cx='87' cy='79' r='3.2'/%3E%3Ccircle cx='94' cy='79' r='3.2'/%3E%3Ccircle cx='101' cy='84' r='3.2'/%3E%3C/g%3E%3C/svg%3E") !important; background-size: 120px 120px !important; }
+  html[data-katze] .brand b { color: #f08a24; }
+}
+@media (prefers-color-scheme: dark) { :root:root[data-katze]:not([data-theme='light']) { --accent: #ffa94d; --accent-bg: #40280f; --accent-text: #2a1603; } }
