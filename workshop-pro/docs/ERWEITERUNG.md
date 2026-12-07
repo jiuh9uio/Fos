@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.208.0 (Klops-Auftritte je Bereich). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.209.0 (Klops trägt Brille, Helm, Mütze). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1640,3 +1640,7 @@ Die drei Punkte, die im Vergleich mit der Herstellersoftware noch fehlten – je
 
 - `CatLayer.tsx`: fünfmal schnell auf einen Bereich der Seitenleiste tippen (Überschrift oder Eintrag darunter) → Klops erscheint unten rechts mit passendem Bild und Spruch; antippen schickt ihn weg, sonst verschwindet er nach 8 s.
 - Sieben Auftritte (`CAT_SCENES`): Sanitär & Heizung (auf dem Heizkörper), Elektro (statisch aufgeladen), Holz (in der Kiste), Boden/Wand/Decke (Pfotenabdrücke), Metall & Fahrzeug (auf der Motorhaube), Geräte & Lager (schiebt Becher vom Regal), Wissen (liegt auf dem Buch). Reine Zierde, im Druck unsichtbar.
+
+## 0.209.0 – Klops trägt etwas Passendes
+
+- `CatLayer.tsx` (`CAT_WEAR`, `Wear`): Lesebrille bei „Wissen", Sonnenbrille auf der Motorhaube, gelber Bauhelm bei „Boden, Wand & Decke", Schlafmütze auf dem Heizkörper. Reine Zierde.

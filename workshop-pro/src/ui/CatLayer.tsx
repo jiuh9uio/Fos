@@ -62,15 +62,26 @@ export const CAT_SCENES = [
   { id: 'heizung', match: /Heizung|Sanitär/, say: 'Schön warm hier oben.' },
   { id: 'elektro', match: /Elektro/, say: 'Bzzt! Keine Sorge – nur statisch.' },
   { id: 'holz', match: /Holz/, say: 'Die Kiste passt. Gekauft.' },
-  { id: 'boden', match: /Boden|Wand|Decke/, say: 'War der Boden etwa noch frisch? Ups.' },
+  { id: 'boden', match: /Boden|Wand|Decke/, say: 'Boden noch frisch? Ups. Helm sitzt.' },
   { id: 'fahrzeug', match: /Fahrzeug|Metall/, say: 'Die Motorhaube ist auch schön warm.' },
   { id: 'lager', match: /Lager|Geräte/, say: 'Das lag im Weg.' },
-  { id: 'wissen', match: /Wissen/, say: 'Ich lese mit.' },
+  { id: 'wissen', match: /Wissen/, say: 'Ich lese mit. Mit Brille geht’s besser.' },
 ] as const;
 export type CatSceneId = (typeof CAT_SCENES)[number]['id'];
 export const catSceneFor = (text: string) => CAT_SCENES.find((c) => c.match.test(text));
 
-const Head = ({ x, y, s = 0.42, closed }: { x: number; y: number; s?: number; closed?: boolean }) => (
+export type CatWear = 'brille' | 'sonnenbrille' | 'helm' | 'muetze';
+/** Was Klops bei welchem Auftritt trägt */
+export const CAT_WEAR: Partial<Record<CatSceneId, CatWear>> = { wissen: 'brille', fahrzeug: 'sonnenbrille', boden: 'helm', heizung: 'muetze' };
+const Wear = ({ kind }: { kind: CatWear }) => (
+  <g data-cat-wear={kind}>
+    {kind === 'brille' && <g fill="#ffffff" fillOpacity="0.3" stroke="#3a2a1a" strokeWidth="3"><circle cx="42" cy="53" r="13" /><circle cx="78" cy="53" r="13" /><path d="M55 51q5-4 10 0M29 50l-11-5M91 50l11-5" fill="none" strokeLinecap="round" /></g>}
+    {kind === 'sonnenbrille' && <g><path d="M27 44h28v10q-2 10-14 10t-14-10zM65 44h28v10q-2 10-14 10t-14-10z" fill="#1c1f24" /><path d="M55 47h10M27 46l-10-3M93 46l10-3" stroke="#1c1f24" strokeWidth="3" strokeLinecap="round" /><path d="M32 48l8 0M70 48l8 0" stroke="#fff" strokeOpacity="0.5" strokeWidth="2" strokeLinecap="round" /></g>}
+    {kind === 'helm' && <g><path d="M20 34q2-32 40-32t40 32z" fill="#f2c200" stroke="#b98f00" strokeWidth="2" /><rect x="12" y="31" width="96" height="8" rx="4" fill="#f2c200" stroke="#b98f00" strokeWidth="2" /><path d="M60 3v28" stroke="#b98f00" strokeWidth="3" /></g>}
+    {kind === 'muetze' && <g><path d="M24 32q8-30 40-28q34 2 46 34q-14-14-22-6z" fill="#3f6fb5" /><path d="M22 34q38-16 68-2" stroke="#fff" strokeWidth="8" fill="none" strokeLinecap="round" /><circle cx="110" cy="40" r="8" fill="#fff" stroke="#d5d9de" strokeWidth="1" /></g>}
+  </g>
+);
+const Head = ({ x, y, s = 0.42, closed, wear }: { x: number; y: number; s?: number; closed?: boolean; wear?: CatWear }) => (
   <g transform={`translate(${x} ${y}) scale(${s})`}>
     <path d="M22 40L16 8l26 16zM98 40l6-32-26 16z" fill={FUR} /><path d="M25 32l-3-16 14 9zM95 32l3-16-14 9z" fill={LIGHT} />
     <ellipse cx="60" cy="56" rx="44" ry="36" fill={FUR} />
@@ -81,25 +92,26 @@ const Head = ({ x, y, s = 0.42, closed }: { x: number; y: number; s?: number; cl
       : <><ellipse cx="42" cy="52" rx="7" ry="9" fill="#fff" /><ellipse cx="78" cy="52" rx="7" ry="9" fill="#fff" /><ellipse cx="42" cy="53" rx="3" ry="7" fill="#22301c" className="cat-eye" /><ellipse cx="78" cy="53" rx="3" ry="7" fill="#22301c" className="cat-eye" /></>}
     <path d="M56 63h8l-4 5z" fill="#e8718a" /><path d="M60 68q-5 6-10 2M60 68q5 6 10 2" stroke="#3a2a1a" strokeWidth="2" fill="none" strokeLinecap="round" />
     <path d="M36 66H12M36 71l-22 6M84 66h24M84 71l22 6" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" />
+    {wear && <Wear kind={wear} />}
   </g>
 );
 /** liegende Katze („Brot"), Unterkante bei y, Mitte bei x */
-const Loaf = ({ x, y, closed }: { x: number; y: number; closed?: boolean }) => (
+const Loaf = ({ x, y, closed, wear }: { x: number; y: number; closed?: boolean; wear?: CatWear }) => (
   <g>
     <path d={`M${x + 34} ${y - 6}c16 0 18 8 4 8h-30`} stroke={FUR} strokeWidth="7" fill="none" strokeLinecap="round" />
     <ellipse cx={x} cy={y - 14} rx="40" ry="15" fill={FUR} />
     <path d={`M${x - 2} ${y - 28}q3 7 0 14M${x + 12} ${y - 27}q3 7 0 13M${x + 25} ${y - 24}q2 5 0 9`} stroke={DARK} strokeWidth="3" fill="none" strokeLinecap="round" />
-    <Head x={x - 62} y={y - 46} closed={closed} />
+    <Head x={x - 62} y={y - 46} closed={closed} wear={wear} />
   </g>
 );
 /** sitzende Katze, Unterkante bei y, Mitte bei x */
-const Sit = ({ x, y }: { x: number; y: number }) => (
+const Sit = ({ x, y, wear }: { x: number; y: number; wear?: CatWear }) => (
   <g>
     <path d={`M${x + 16} ${y - 6}c22 2 24-16 14-26`} stroke={FUR} strokeWidth="7" fill="none" strokeLinecap="round" className="cat-tail" />
     <ellipse cx={x} cy={y - 26} rx="21" ry="27" fill={FUR} />
     <ellipse cx={x} cy={y - 22} rx="10" ry="16" fill={LIGHT} />
     <rect x={x - 12} y={y - 12} width="9" height="12" rx="4" fill={DARK} /><rect x={x + 3} y={y - 12} width="9" height="12" rx="4" fill={DARK} />
-    <Head x={x - 25} y={y - 84} />
+    <Head x={x - 25} y={y - 84} wear={wear} />
   </g>
 );
 
@@ -109,7 +121,7 @@ export function CatScene({ id }: { id: CatSceneId }) {
     <svg viewBox="0 0 220 140" className="cat-svg" aria-hidden data-cat-scene={id}>
       {id === 'heizung' && <>
         {[150, 164, 178].map((x, k) => <path key={x} d={`M${x} 40q-6-8 0-16t0-16`} stroke="#e8718a" strokeWidth="2.5" fill="none" strokeLinecap="round" className={`cat-wave w${k}`} />)}
-        <Loaf x={108} y={72} closed />
+        <Loaf x={108} y={72} closed wear={CAT_WEAR.heizung} />
         <rect x="30" y="70" width="160" height="62" rx="8" fill="#eef0f3" stroke="#aeb4bc" strokeWidth="2" />
         {[50, 70, 90, 110, 130, 150, 170].map((x) => <path key={x} d={`M${x} 76v50`} stroke="#aeb4bc" strokeWidth="2" strokeLinecap="round" />)}
         <rect x="190" y="78" width="12" height="12" rx="3" fill="#8d949d" /><path d="M36 132v8M184 132v8" stroke="#8d949d" strokeWidth="4" />
@@ -130,10 +142,10 @@ export function CatScene({ id }: { id: CatSceneId }) {
         <path d="M0 96h220v44H0z" fill="#d9dde2" />
         {[0, 44, 88, 132, 176].map((x) => <path key={x} d={`M${x} 96v44`} stroke="#b9bfc7" strokeWidth="1.5" />)}<path d="M0 118h220" stroke="#b9bfc7" strokeWidth="1.5" />
         {[[18, 128], [40, 110], [64, 130], [88, 112], [112, 128]].map(([x, y]) => paw(x, y))}
-        <Sit x={168} y={124} />
+        <Sit x={168} y={124} wear={CAT_WEAR.boden} />
       </>}
       {id === 'fahrzeug' && <>
-        <Loaf x={96} y={74} closed />
+        <Loaf x={96} y={74} closed wear={CAT_WEAR.fahrzeug} />
         <path d="M14 112c0-24 10-38 40-38h84c26 0 40 8 54 22l14 4c6 2 8 6 8 12v6H14z" fill="#4b7bb5" />
         <path d="M150 78c14 2 24 8 34 18h-34z" fill="#cfe3f5" />
         <circle cx="58" cy="118" r="17" fill="#2b2f36" /><circle cx="58" cy="118" r="7" fill="#aeb4bc" /><circle cx="170" cy="118" r="17" fill="#2b2f36" /><circle cx="170" cy="118" r="7" fill="#aeb4bc" />
@@ -148,7 +160,7 @@ export function CatScene({ id }: { id: CatSceneId }) {
       {id === 'wissen' && <>
         <path d="M110 92c-24-10-56-10-88-2v40c32-8 64-8 88 2 24-10 56-10 88-2V90c-32-8-64-8-88 2z" fill="#fff" stroke="#8d949d" strokeWidth="2" />
         <path d="M110 92v40M34 102c22-4 44-4 64 2M34 114c22-4 44-4 64 2M124 104c20-6 42-6 64-2M124 116c20-6 42-6 64-2" stroke="#b9bfc7" strokeWidth="2" fill="none" />
-        <Loaf x={116} y={94} />
+        <Loaf x={116} y={94} wear={CAT_WEAR.wissen} />
       </>}
     </svg>
   );

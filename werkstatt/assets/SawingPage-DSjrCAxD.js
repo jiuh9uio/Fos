@@ -1,0 +1,1 @@
+export{n as default}from"./MachiningPage-Vhwrni_b.js";

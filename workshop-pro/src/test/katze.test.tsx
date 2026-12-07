@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { render, fireEvent, act } from '@testing-library/react';
+import type { CatSceneId } from '../ui/CatLayer';
 import { CatLayer, CatScene, NightCat, isCatNight, CAT_SCENES, catSceneFor } from '../ui/CatLayer';
 
 describe('Katzen-Überraschungen', () => {
@@ -59,6 +60,9 @@ describe('Katzen-Überraschungen', () => {
       expect(container.querySelector(`[data-cat-scene="${c.id}"]`)!.children.length).toBeGreaterThan(1);
       expect(c.say.length).toBeGreaterThan(5);
     }
+    // Klops trägt etwas Passendes: Brille beim Lesen, Sonnenbrille auf der Motorhaube, Helm auf der Baustelle, Schlafmütze auf der Heizung
+    const wear = (id: CatSceneId) => render(<CatScene id={id} />).container.querySelector('[data-cat-wear]')?.getAttribute('data-cat-wear');
+    expect([wear('wissen'), wear('fahrzeug'), wear('boden'), wear('heizung'), wear('holz')]).toEqual(['brille', 'sonnenbrille', 'helm', 'muetze', undefined]);
     expect(catSceneFor('Elektro')?.id).toBe('elektro');
     expect(catSceneFor('System')).toBeUndefined();
   });
