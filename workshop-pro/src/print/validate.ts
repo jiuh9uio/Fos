@@ -13,6 +13,7 @@ import { QL_DPI } from './brotherQl';
 import type { PrinterProfile } from './printers';
 import { printableMm, ptTape, safeMm } from './ptouch';
 import { codeModules } from './renderSvg';
+import { isPictogramSrc } from './ghsData';
 
 export type Level = 'fehler' | 'warnung' | 'hinweis';
 export interface Issue { level: Level; text: string }
@@ -121,5 +122,7 @@ export function validateDoc(doc: LabelDoc, p: PrinterProfile, c?: Consumable): I
 export function validateJob(docs: LabelDoc[], p: PrinterProfile, c?: Consumable): Issue[] {
   const out: Issue[] = [];
   for (const d of docs) for (const i of validateDoc(d, p, c)) if (!out.some((o) => o.text === i.text)) out.push(i);
+  // Gefahrenpiktogramme dürfen nie stillschweigend wegfallen: ZPL und TSPL drucken hier keine Bilder.
+  if (/^(zpl|tspl)-/.test(p.adapter) && docs.some((d) => d.elements.some((e) => e.type === 'image' && isPictogramSrc(e.src)))) out.push({ level: 'fehler', text: 'Dieser Druckweg (ZPL/TSPL direkt) druckt keine Bilder – die Gefahrenzeichen würden fehlen. Bitte einen Drucker über den Windows-Treiber oder PDF wählen.' });
   return out.sort((a, b) => ['fehler', 'warnung', 'hinweis'].indexOf(a.level) - ['fehler', 'warnung', 'hinweis'].indexOf(b.level));
 }

@@ -1,0 +1,103 @@
+/** Gefahrstoff-Etikett aus den abgeschriebenen Angaben aufbauen (reine Rechnung, keine Oberfläche). */
+import { PT, textWidthMm, type LabelDoc, type LabelEl } from './model';
+import { HAZARD_SIZES, pictogramOf, pictogramSrc, type HazardSize, type SignalWord } from './ghsData';
+
+export interface HazardInput {
+  name: string;
+  pictograms: string[];
+  signal: SignalWord;
+  /** Gefahrenhinweise – der gedruckte Text (vom Original abgeschrieben) */
+  hazards: string[];
+  /** Sicherheitshinweise */
+  precautions: string[];
+  /** freie Zusatzzeilen, z. B. Hersteller, Menge, „abgefüllt am …" */
+  extra: string[];
+  sizeId: string;
+  /** nur bei „Eigenes Maß" */
+  w?: number; h?: number;
+  /** Rand der Raute schwarz statt rot (Schwarz-Weiß-Drucker) */
+  mono?: boolean;
+}
+export const EMPTY_HAZARD: HazardInput = { name: '', pictograms: [], signal: '', hazards: [], precautions: [], extra: [], sizeId: 'bis3' };
+
+export function sizeOf(i: Pick<HazardInput, 'sizeId' | 'w' | 'h'>): HazardSize {
+  const s = HAZARD_SIZES.find((x) => x.id === i.sizeId) ?? HAZARD_SIZES[0];
+  if (s.clp) return s;
+  const w = Math.min(300, Math.max(20, Number.isFinite(i.w) ? (i.w as number) : s.w)), h = Math.min(400, Math.max(12, Number.isFinite(i.h) ? (i.h as number) : s.h));
+  return { ...s, w, h };
+}
+
+/** Text an Wortgrenzen auf eine Breite umbrechen (gleiche Zeichenbreiten wie der Druck). Überlange Wörter bleiben in einer eigenen Zeile. */
+export function wrapText(text: string, sizePt: number, widthMm: number, bold = false): string[] {
+  const out: string[] = [];
+  for (const para of text.split('\n')) {
+    let line = '';
+    // Wörter mit Schrägstrichen (Schutzhandschuhe/Schutzkleidung/…) dürfen nach dem Schrägstrich umbrechen, wenn sie allein zu breit sind
+    const words = para.split(/\s+/).filter(Boolean).flatMap((w) => (textWidthMm(w, sizePt, bold) > widthMm && w.includes('/') ? w.split(/(?<=\/)/) : [w]));
+    let glue = true;
+    for (const word of words) {
+      const next = line ? `${line}${glue ? ' ' : ''}${word}` : word;
+      if (line && textWidthMm(next, sizePt, bold) > widthMm) { out.push(line); line = word; } else line = next;
+      glue = !word.endsWith('/');
+    }
+    if (line) out.push(line);
+  }
+  return out;
+}
+
+export interface HazardLayout { doc: LabelDoc; /** Schriftgröße des Fließtexts in pt */ bodyPt: number; /** Kantenlänge der Raute in mm */ pictoSide: number; /** passt nicht alles aufs Etikett */ overflow: boolean; /** Piktogramm kleiner als das Mindestmaß der gewählten Größe */ pictoSmall: boolean }
+
+const LINE = 1.22;
+const r2 = (n: number) => Math.round(n * 100) / 100;
+/** Kleinste Schrift, die noch gedruckt wird – eigene Festlegung zur Lesbarkeit, kein Normwert. */
+export const MIN_BODY_PT = 5;
+
+export function hazardLayout(input: HazardInput): HazardLayout {
+  const size = sizeOf(input);
+  const W = size.w, H = size.h, m = Math.max(1.5, Math.min(5, W * 0.05)), inner = W - 2 * m;
+  const pics = input.pictograms.map(pictogramOf).filter((p): p is NonNullable<typeof p> => !!p);
+  const clean = (a: string[]) => a.map((s) => s.trim()).filter(Boolean);
+  const hazards = clean(input.hazards), precautions = clean(input.precautions), extra = clean(input.extra);
+  const name = input.name.trim();
+
+  const build = (bodyPt: number, side: number) => {
+    const els: LabelEl[] = [];
+    let y = m, n = 0;
+    const id = (p: string) => `${p}${++n}`;
+    const lines = (text: string, pt: number, bold: boolean, align: 'left' | 'center') => {
+      for (const l of wrapText(text, pt, inner, bold)) { els.push({ id: id('t'), type: 'text', x: m, y: r2(y), w: r2(inner), text: l, size: pt, bold, align }); y += pt * PT * LINE; }
+    };
+    if (name) { lines(name, Math.max(bodyPt * 1.6, bodyPt + 2), true, 'center'); y += bodyPt * PT * 0.4; }
+    if (pics.length) {
+      const box = side * Math.SQRT2, gap = Math.max(0.8, box * 0.06), perRow = Math.max(1, Math.floor((inner + gap) / (box + gap)));
+      for (let r = 0; r * perRow < pics.length; r++) {
+        const row = pics.slice(r * perRow, (r + 1) * perRow), rw = row.length * box + (row.length - 1) * gap;
+        row.forEach((p, c) => els.push({ id: id('p'), type: 'image', x: r2(m + (inner - rw) / 2 + c * (box + gap)), y: r2(y), w: r2(box), h: r2(box), src: pictogramSrc(p, !!input.mono) }));
+        y += box + gap;
+      }
+    }
+    if (input.signal) { lines(input.signal, Math.max(bodyPt * 1.7, bodyPt + 3), true, 'center'); y += bodyPt * PT * 0.3; }
+    const gapY = bodyPt * PT * 0.45;
+    if (hazards.length) { lines(hazards.join(' '), bodyPt, true, 'left'); y += gapY; }
+    if (precautions.length) { lines(precautions.join(' '), bodyPt, false, 'left'); y += gapY; }
+    for (const e of extra) lines(e, bodyPt, false, 'left');
+    return { els, bottom: y };
+  };
+
+  // Erst die Schrift verkleinern, dann – nur wenn nötig – die Piktogramme (nie unter 10 mm Rautenkante bzw. was die Breite hergibt).
+  const maxSide = Math.max(4, (inner / Math.SQRT2));
+  const wantSide = Math.min(size.picto, maxSide);
+  let best = build(MIN_BODY_PT, wantSide), bodyPt = MIN_BODY_PT, side = wantSide, fits = false;
+  outer: for (const s of [wantSide, wantSide * 0.85, wantSide * 0.7, wantSide * 0.6]) {
+    for (let pt = Math.min(14, Math.max(7, H / 9)); pt >= MIN_BODY_PT; pt -= 0.5) {
+      const b = build(pt, s);
+      if (b.bottom <= H - m + 0.05) { best = b; bodyPt = pt; side = s; fits = true; break outer; }
+    }
+    if (!pics.length) break;
+  }
+  if (!fits) { best = build(MIN_BODY_PT, wantSide * 0.6); bodyPt = MIN_BODY_PT; side = wantSide * 0.6; }
+  return { doc: { w: W, h: H, elements: best.els }, bodyPt, pictoSide: r2(side), overflow: !fits, pictoSmall: pics.length > 0 && side < size.picto - 0.01 };
+}
+
+/** Ist genug eingetragen, um zu drucken? Ohne Produktname kein Etikett. */
+export const hazardReady = (i: HazardInput) => i.name.trim().length > 0 && (i.pictograms.length > 0 || i.hazards.some((h) => h.trim()) || !!i.signal);

@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.213.0 (Rohrbruch-Melder: Leck-Prüfung am Wasserzähler). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.214.0 (Gefahrstoff-Etiketten). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1671,3 +1671,16 @@ Die drei Punkte, die im Vergleich mit der Herstellersoftware noch fehlten – je
 - **Keine Grenzwerte:** Jede Bewegung des Zählers wird gemeldet. Die Wartezeiten (mindestens 15 Minuten, empfohlen 2 Stunden) sind eine eigene Festlegung, kein Normwert.
 - In der Zählerliste: „Leck-Prüfung läuft" bzw. „Leck-Verdacht", wenn die letzte Prüfung Wasserfluss gezeigt hat. Beim Hinweis „auffällig hoch" verweist ein Wasserzähler auf die Leck-Prüfung.
 - **Grenze, steht auch im Programm:** Es wird keine Leitung überwacht und kein Sensor angesprochen. Das Programm schlägt nicht von selbst Alarm; es sieht nur, was abgelesen wird.
+
+## 0.214.0 – Gefahrstoff-Etiketten (Gefahrenpiktogramme, Signalwort, H- und P-Sätze)
+
+- Neuer Reiter **„Gefahrstoff-Etikett"** unter Drucken & Etiketten (`/drucken?reiter=gefahr`): in sieben Schritten Name, Zeichen (alle neun GHS01–GHS09), Signalwort, Gefahrenhinweise, Sicherheitshinweise, Zusatzzeilen und Behältergröße eintragen; Vorschau; Druck über die vorhandene Druckstrecke; Speichern zum Wiederdrucken (`wp.gefahrstoffe`).
+- **Grundsatz: abschreiben, nicht raten.** Das Programm ordnet keinem Produkt Zeichen oder Sätze zu. Es wird übertragen, was auf dem Originalgebinde bzw. im Sicherheitsdatenblatt steht.
+- Aufbau des Etiketts in `src/print/ghs.ts` (getestet): Umbruch mit den Druck-Zeichenbreiten, nichts fällt weg; passt es nicht, wird der Druck gesperrt statt gekürzt. Zeichen kleiner als das Mindestmaß → Warnung.
+- Druckprüfung: ZPL/TSPL-Direktdruck wird für diese Etiketten gesperrt, weil dort keine Bilder gedruckt werden und die Zeichen fehlen würden.
+- **Quellenlage – ausdrücklich nicht verifiziert** (EUR-Lex, BAuA, Wikimedia waren beim Bau nicht erreichbar):
+  - Piktogramme: eigene, vereinfachte Zeichnungen, nicht die amtlichen Bilddateien.
+  - H-/EUH-Sätze (90) und eine Auswahl häufiger P-Sätze (45): Wortlaut ohne Abgleich mit CLP-Verordnung (EG) Nr. 1272/2008 Anhang III/IV hinterlegt; unsichere Sätze fehlen bewusst (eigener Text möglich). Jeder Satz ist im Feld änderbar.
+  - Etikettengrößen/Mindestmaß der Piktogramme je Fassungsvermögen (Anhang I 1.2.1): Richtwert, nicht abgeglichen.
+  - Schwarz-Weiß-Druck: Hinweis, dass ein roter Rand vorgeschrieben ist; ob Schwarz-Weiß innerbetrieblich genügt (TRGS 201), wurde nicht geprüft.
+- Offen: amtliche Piktogramm-Dateien und Wortlaut-Abgleich, sobald eine offizielle Quelle erreichbar ist.

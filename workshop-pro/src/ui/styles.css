@@ -2692,3 +2692,16 @@ button.led-choice:hover { border-color: var(--accent); }
 @media print { .em-card { border-width: 1.2mm; max-width: none; margin: 0; break-inside: avoid; } [data-emergency] .page-head { display: none; } }
 /* Telefonfelder sehen aus wie alle anderen Eingabefelder. */
 input[type='tel'] { width: 100%; min-height: 46px; font: inherit; color: var(--text); background: var(--surface-2); border-radius: 14px; padding: 0.45rem 0.7rem; }
+/* Gefahrstoff-Etikett */
+.ghs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0.6rem; margin-bottom: 0.6rem; }
+.ghs-tile { display: grid; justify-items: center; gap: 0.2rem; padding: 0.7rem 0.5rem; text-align: center; background: var(--surface); color: var(--text); border: 2px solid var(--border); border-radius: 14px; cursor: pointer; font: inherit; }
+.ghs-tile img { background: #fff; border-radius: 8px; padding: 2px; }
+.ghs-tile.active { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+.ghs-hits { margin: 0.4rem 0; display: grid; gap: 0.3rem; }
+.ghs-hit { width: 100%; text-align: left; white-space: normal; height: auto; justify-content: flex-start; }
+.ghs-chosen { display: grid; gap: 0.4rem; margin-top: 0.5rem; }
+.ghs-chosen li { display: flex; gap: 0.4rem; align-items: flex-start; }
+.ghs-chosen textarea { flex: 1; }
+.ghs-saved-row { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; }
+.ghs-about { margin-top: 1rem; } .ghs-about li { margin: 0.3rem 0; }
+.ghs-form .sub-h { margin-top: 1.1rem; }
