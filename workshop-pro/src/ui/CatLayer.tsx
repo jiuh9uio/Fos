@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
  * Kleine Überraschungen mit der orangen Katze Klops – reine Zierde, ohne Einfluss auf Daten oder Rechnungen.
  *  1. „miau", „katze" oder „klops" tippen (außerhalb von Eingabefeldern): die Katze läuft unten durchs Bild.
  *  2. Fünfmal schnell auf das Logo tippen: die Katze schaut unten rechts hervor; antippen = schnurren.
+ *  4. Fünfmal schnell auf einen Bereich der Seitenleiste tippen (Heizung, Elektro, Holz …): Klops macht dort etwas Passendes.
  *  3. Spät abends (22–5 Uhr) schläft sie unten in der Seitenleiste.
  * Im Druck unsichtbar; bei „weniger Bewegung" im System ohne Animation.
  */
@@ -55,8 +56,107 @@ export function Cat({ pose }: { pose: 'walk' | 'peek' | 'sleep' }) {
   );
 }
 
+
+/** Klops' Auftritte je Bereich: fünfmal schnell auf einen Bereich in der Seitenleiste tippen. */
+export const CAT_SCENES = [
+  { id: 'heizung', match: /Heizung|Sanitär/, say: 'Schön warm hier oben.' },
+  { id: 'elektro', match: /Elektro/, say: 'Bzzt! Keine Sorge – nur statisch.' },
+  { id: 'holz', match: /Holz/, say: 'Die Kiste passt. Gekauft.' },
+  { id: 'boden', match: /Boden|Wand|Decke/, say: 'War der Boden etwa noch frisch? Ups.' },
+  { id: 'fahrzeug', match: /Fahrzeug|Metall/, say: 'Die Motorhaube ist auch schön warm.' },
+  { id: 'lager', match: /Lager|Geräte/, say: 'Das lag im Weg.' },
+  { id: 'wissen', match: /Wissen/, say: 'Ich lese mit.' },
+] as const;
+export type CatSceneId = (typeof CAT_SCENES)[number]['id'];
+export const catSceneFor = (text: string) => CAT_SCENES.find((c) => c.match.test(text));
+
+const Head = ({ x, y, s = 0.42, closed }: { x: number; y: number; s?: number; closed?: boolean }) => (
+  <g transform={`translate(${x} ${y}) scale(${s})`}>
+    <path d="M22 40L16 8l26 16zM98 40l6-32-26 16z" fill={FUR} /><path d="M25 32l-3-16 14 9zM95 32l3-16-14 9z" fill={LIGHT} />
+    <ellipse cx="60" cy="56" rx="44" ry="36" fill={FUR} />
+    <path d="M60 22v12M48 24l2 10M72 24l-2 10" stroke={DARK} strokeWidth="4" strokeLinecap="round" />
+    <ellipse cx="60" cy="70" rx="20" ry="14" fill={LIGHT} />
+    {closed
+      ? <path d="M34 54q8 6 16 0M70 54q8 6 16 0" stroke="#3a2a1a" strokeWidth="3" fill="none" strokeLinecap="round" />
+      : <><ellipse cx="42" cy="52" rx="7" ry="9" fill="#fff" /><ellipse cx="78" cy="52" rx="7" ry="9" fill="#fff" /><ellipse cx="42" cy="53" rx="3" ry="7" fill="#22301c" className="cat-eye" /><ellipse cx="78" cy="53" rx="3" ry="7" fill="#22301c" className="cat-eye" /></>}
+    <path d="M56 63h8l-4 5z" fill="#e8718a" /><path d="M60 68q-5 6-10 2M60 68q5 6 10 2" stroke="#3a2a1a" strokeWidth="2" fill="none" strokeLinecap="round" />
+    <path d="M36 66H12M36 71l-22 6M84 66h24M84 71l22 6" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" />
+  </g>
+);
+/** liegende Katze („Brot"), Unterkante bei y, Mitte bei x */
+const Loaf = ({ x, y, closed }: { x: number; y: number; closed?: boolean }) => (
+  <g>
+    <path d={`M${x + 34} ${y - 6}c16 0 18 8 4 8h-30`} stroke={FUR} strokeWidth="7" fill="none" strokeLinecap="round" />
+    <ellipse cx={x} cy={y - 14} rx="40" ry="15" fill={FUR} />
+    <path d={`M${x - 2} ${y - 28}q3 7 0 14M${x + 12} ${y - 27}q3 7 0 13M${x + 25} ${y - 24}q2 5 0 9`} stroke={DARK} strokeWidth="3" fill="none" strokeLinecap="round" />
+    <Head x={x - 62} y={y - 46} closed={closed} />
+  </g>
+);
+/** sitzende Katze, Unterkante bei y, Mitte bei x */
+const Sit = ({ x, y }: { x: number; y: number }) => (
+  <g>
+    <path d={`M${x + 16} ${y - 6}c22 2 24-16 14-26`} stroke={FUR} strokeWidth="7" fill="none" strokeLinecap="round" className="cat-tail" />
+    <ellipse cx={x} cy={y - 26} rx="21" ry="27" fill={FUR} />
+    <ellipse cx={x} cy={y - 22} rx="10" ry="16" fill={LIGHT} />
+    <rect x={x - 12} y={y - 12} width="9" height="12" rx="4" fill={DARK} /><rect x={x + 3} y={y - 12} width="9" height="12" rx="4" fill={DARK} />
+    <Head x={x - 25} y={y - 84} />
+  </g>
+);
+
+export function CatScene({ id }: { id: CatSceneId }) {
+  const paw = (x: number, y: number) => <g key={`${x}-${y}`} fill={DARK} opacity="0.55"><ellipse cx={x} cy={y} rx="4" ry="3.2" /><circle cx={x - 4} cy={y - 5} r="1.6" /><circle cx={x} cy={y - 6.5} r="1.6" /><circle cx={x + 4} cy={y - 5} r="1.6" /></g>;
+  return (
+    <svg viewBox="0 0 220 140" className="cat-svg" aria-hidden data-cat-scene={id}>
+      {id === 'heizung' && <>
+        {[150, 164, 178].map((x, k) => <path key={x} d={`M${x} 40q-6-8 0-16t0-16`} stroke="#e8718a" strokeWidth="2.5" fill="none" strokeLinecap="round" className={`cat-wave w${k}`} />)}
+        <Loaf x={108} y={72} closed />
+        <rect x="30" y="70" width="160" height="62" rx="8" fill="#eef0f3" stroke="#aeb4bc" strokeWidth="2" />
+        {[50, 70, 90, 110, 130, 150, 170].map((x) => <path key={x} d={`M${x} 76v50`} stroke="#aeb4bc" strokeWidth="2" strokeLinecap="round" />)}
+        <rect x="190" y="78" width="12" height="12" rx="3" fill="#8d949d" /><path d="M36 132v8M184 132v8" stroke="#8d949d" strokeWidth="4" />
+      </>}
+      {id === 'elektro' && <>
+        <path d="M70 78l-14-6M68 98l-16 2M74 60l-10-12M150 78l14-6M152 98l16 2M146 60l10-12M110 30v-14M92 36l-6-12M128 36l6-12" stroke={FUR} strokeWidth="4" strokeLinecap="round" />
+        <Sit x={110} y={134} />
+        {[[36, 30], [176, 24], [186, 92]].map(([x, y], k) => <path key={k} d={`M${x} ${y}l-8 14h7l-4 12 11-16h-7z`} fill="#f2c200" stroke="#b98f00" strokeWidth="1" className={`cat-wave w${k}`} />)}
+      </>}
+      {id === 'holz' && <>
+        <path d="M168 104c22 0 26-18 16-30" stroke={FUR} strokeWidth="7" fill="none" strokeLinecap="round" className="cat-tail" />
+        <Head x={85} y={22} s={0.46} />
+        <path d="M48 66h124l-8 68H56z" fill="#c99a5b" stroke="#8a6230" strokeWidth="2" />
+        <path d="M48 66l-16 14h28zM172 66l16 14h-28z" fill="#b78646" stroke="#8a6230" strokeWidth="2" />
+        <path d="M96 66v68M124 66v68" stroke="#8a6230" strokeWidth="1.5" opacity="0.5" />
+      </>}
+      {id === 'boden' && <>
+        <path d="M0 96h220v44H0z" fill="#d9dde2" />
+        {[0, 44, 88, 132, 176].map((x) => <path key={x} d={`M${x} 96v44`} stroke="#b9bfc7" strokeWidth="1.5" />)}<path d="M0 118h220" stroke="#b9bfc7" strokeWidth="1.5" />
+        {[[18, 128], [40, 110], [64, 130], [88, 112], [112, 128]].map(([x, y]) => paw(x, y))}
+        <Sit x={168} y={124} />
+      </>}
+      {id === 'fahrzeug' && <>
+        <Loaf x={96} y={74} closed />
+        <path d="M14 112c0-24 10-38 40-38h84c26 0 40 8 54 22l14 4c6 2 8 6 8 12v6H14z" fill="#4b7bb5" />
+        <path d="M150 78c14 2 24 8 34 18h-34z" fill="#cfe3f5" />
+        <circle cx="58" cy="118" r="17" fill="#2b2f36" /><circle cx="58" cy="118" r="7" fill="#aeb4bc" /><circle cx="170" cy="118" r="17" fill="#2b2f36" /><circle cx="170" cy="118" r="7" fill="#aeb4bc" />
+      </>}
+      {id === 'lager' && <>
+        <Sit x={84} y={86} />
+        <rect x="10" y="86" width="150" height="8" rx="2" fill="#c99a5b" stroke="#8a6230" strokeWidth="1.5" /><path d="M30 94v16M140 94v16" stroke="#8a6230" strokeWidth="4" />
+        <rect x="108" y="76" width="14" height="6" rx="3" fill={DARK} />
+        <g className="cat-drop"><path d="M150 96h22l-3 22h-16z" fill="#fff" stroke="#8d949d" strokeWidth="2" transform="rotate(24 161 107)" /></g>
+        <path d="M176 100l8-4M178 112l9 1" stroke="#8d949d" strokeWidth="2" strokeLinecap="round" />
+      </>}
+      {id === 'wissen' && <>
+        <path d="M110 92c-24-10-56-10-88-2v40c32-8 64-8 88 2 24-10 56-10 88-2V90c-32-8-64-8-88 2z" fill="#fff" stroke="#8d949d" strokeWidth="2" />
+        <path d="M110 92v40M34 102c22-4 44-4 64 2M34 114c22-4 44-4 64 2M124 104c20-6 42-6 64-2M124 116c20-6 42-6 64-2" stroke="#b9bfc7" strokeWidth="2" fill="none" />
+        <Loaf x={116} y={94} />
+      </>}
+    </svg>
+  );
+}
+
 export function CatLayer() {
-  const [walk, setWalk] = useState(0), [peek, setPeek] = useState(false), [purr, setPurr] = useState(false);
+  const [walk, setWalk] = useState(0), [peek, setPeek] = useState(false), [purr, setPurr] = useState(false), [scene, setScene] = useState<(typeof CAT_SCENES)[number] | null>(null);
+  const navClicks = useRef<{ id: string; at: number[] }>({ id: '', at: [] });
   const typed = useRef(''), clicks = useRef<number[]>([]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -67,8 +167,17 @@ export function CatLayer() {
       if (CAT_WORDS.some((w) => typed.current.endsWith(w))) { typed.current = ''; setWalk((n) => n + 1); }
     };
     const click = (e: MouseEvent) => {
-      if (!(e.target as HTMLElement | null)?.closest?.('.brand')) return;
-      const now = Date.now();
+      const el = e.target as HTMLElement | null, now = Date.now();
+      // Bereich in der Seitenleiste (Überschrift oder ein Eintrag darunter)
+      const sec = el?.closest?.('.nav-section');
+      const hit = sec && el?.closest?.('.nav-heading, a') ? catSceneFor(sec.querySelector('.nav-heading')?.textContent ?? '') : undefined;
+      if (hit) {
+        const c = navClicks.current;
+        c.at = c.id === hit.id ? [...c.at.filter((t) => now - t < 2500), now] : [now]; c.id = hit.id;
+        if (c.at.length >= 5) { c.at = []; setPeek(false); setScene(hit); }
+        return;
+      }
+      if (!el?.closest?.('.brand')) return;
       clicks.current = [...clicks.current.filter((t) => now - t < 2500), now];
       if (clicks.current.length >= 5) { clicks.current = []; setPurr(false); setPeek(true); }
     };
@@ -77,10 +186,17 @@ export function CatLayer() {
   }, []);
   useEffect(() => { if (!walk) return; const t = setTimeout(() => setWalk(0), 9000); return () => clearTimeout(t); }, [walk]);
   useEffect(() => { if (!peek) return; const t = setTimeout(() => setPeek(false), purr ? 5000 : 7000); return () => clearTimeout(t); }, [peek, purr]);
+  useEffect(() => { if (!scene) return; const t = setTimeout(() => setScene(null), 8000); return () => clearTimeout(t); }, [scene]);
   return (
     <div className="cat-layer no-print">
       {walk > 0 && <div key={walk} className="cat-walk" data-cat="walk"><Cat pose="walk" /></div>}
-      {peek && (
+      {scene && (
+        <button type="button" className="cat-scene" data-cat="scene" aria-label={`${CAT_NAME} wegschicken`} onClick={() => setScene(null)}>
+          <span className="cat-say" data-cat-say>{scene.say}</span>
+          <CatScene id={scene.id} />
+        </button>
+      )}
+      {peek && !scene && (
         <button type="button" className="cat-peek" data-cat="peek" aria-label={`${CAT_NAME} streicheln`} onClick={() => setPurr(true)}>
           <span className="cat-say" data-cat-say>{purr ? `${CAT_NAME} schnurrt … 🧡` : `Miau! Ich bin ${CAT_NAME}.`}</span>
           <Cat pose="peek" />

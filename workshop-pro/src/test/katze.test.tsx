@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { render, fireEvent, act } from '@testing-library/react';
-import { CatLayer, NightCat, isCatNight } from '../ui/CatLayer';
+import { CatLayer, CatScene, NightCat, isCatNight, CAT_SCENES, catSceneFor } from '../ui/CatLayer';
 
 describe('Katzen-Überraschungen', () => {
   it('„miau" tippen lässt die Katze laufen – aber nicht, wenn man in ein Feld schreibt', () => {
@@ -31,6 +31,36 @@ describe('Katzen-Überraschungen', () => {
     const { container } = render(<CatLayer />);
     for (const k of 'klops') fireEvent.keyDown(document.body, { key: k });
     expect(container.querySelector('[data-cat="walk"]')).toBeTruthy();
+  });
+
+  it('fünfmal auf einen Bereich der Seitenleiste: Klops macht dort etwas Passendes', () => {
+    const { container } = render(<>
+      <div className="nav-section"><button className="nav-heading">Sanitär & Heizung</button><ul><li><a href="#x">Heizkörper</a></li></ul></div>
+      <div className="nav-section"><button className="nav-heading">Protokolle</button></div>
+      <CatLayer />
+    </>);
+    const heads = container.querySelectorAll('.nav-heading');
+    for (let i = 0; i < 5; i++) fireEvent.click(heads[1]);
+    expect(container.querySelector('[data-cat="scene"]')).toBeNull(); // Bereich ohne Auftritt
+    for (let i = 0; i < 4; i++) fireEvent.click(heads[0]);
+    expect(container.querySelector('[data-cat="scene"]')).toBeNull();
+    fireEvent.click(container.querySelector('a')!); // Eintrag im Bereich zählt mit
+    const sc = container.querySelector('[data-cat="scene"]')!;
+    expect(sc.querySelector('[data-cat-scene="heizung"]')).toBeTruthy();
+    expect(sc.textContent).toMatch(/warm/);
+    fireEvent.click(sc);
+    expect(container.querySelector('[data-cat="scene"]')).toBeNull();
+  });
+
+  it('jeder Auftritt hat ein eigenes Bild und einen Spruch', () => {
+    expect(CAT_SCENES.length).toBe(7);
+    for (const c of CAT_SCENES) {
+      const { container } = render(<CatScene id={c.id} />);
+      expect(container.querySelector(`[data-cat-scene="${c.id}"]`)!.children.length).toBeGreaterThan(1);
+      expect(c.say.length).toBeGreaterThan(5);
+    }
+    expect(catSceneFor('Elektro')?.id).toBe('elektro');
+    expect(catSceneFor('System')).toBeUndefined();
   });
 
   it('schläft nur spät abends in der Seitenleiste', () => {

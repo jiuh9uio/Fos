@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.207.0 (Katze heißt Klops). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.208.0 (Klops-Auftritte je Bereich). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1635,3 +1635,8 @@ Die drei Punkte, die im Vergleich mit der Herstellersoftware noch fehlten – je
 ## 0.207.0 – Die Katze heißt Klops
 
 - `CatLayer.tsx`: Name „Klops" in Sprechblase („Miau! Ich bin Klops." / „Klops schnurrt …"), Beschriftung und Hinweistext; „klops" tippen ruft sie ebenfalls.
+
+## 0.208.0 – Klops-Auftritte je Bereich
+
+- `CatLayer.tsx`: fünfmal schnell auf einen Bereich der Seitenleiste tippen (Überschrift oder Eintrag darunter) → Klops erscheint unten rechts mit passendem Bild und Spruch; antippen schickt ihn weg, sonst verschwindet er nach 8 s.
+- Sieben Auftritte (`CAT_SCENES`): Sanitär & Heizung (auf dem Heizkörper), Elektro (statisch aufgeladen), Holz (in der Kiste), Boden/Wand/Decke (Pfotenabdrücke), Metall & Fahrzeug (auf der Motorhaube), Geräte & Lager (schiebt Becher vom Regal), Wissen (liegt auf dem Buch). Reine Zierde, im Druck unsichtbar.

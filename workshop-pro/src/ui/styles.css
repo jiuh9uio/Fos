@@ -2584,3 +2584,8 @@ button.led-choice:hover { border-color: var(--accent); }
   .cat-walk { animation: none; left: 45vw; } .cat-walk .cat-leg, .cat-walk .cat-tail, .cat-peek, .cat-eye, .cat-z { animation: none; }
 }
 [data-lite] .cat-walk { animation: none !important; left: 45vw; }
+.cat-scene { position: absolute; right: 24px; bottom: 16px; width: 248px; padding: 8px 8px 4px; border: 1px solid var(--line, #d5d9de); border-radius: 16px; background: var(--card, #fff); box-shadow: 0 6px 24px rgba(0,0,0,.16); cursor: pointer; pointer-events: auto; animation: cat-up 0.5s ease-out; }
+.cat-wave { animation: cat-zz 1.8s ease-in-out infinite; } .cat-wave.w1 { animation-delay: 0.6s; } .cat-wave.w2 { animation-delay: 1.2s; }
+.cat-drop { animation: cat-fall 1.6s ease-in infinite; }
+@keyframes cat-fall { 0% { transform: translateY(-14px); } 70%, 100% { transform: translateY(14px); } }
+@media (prefers-reduced-motion: reduce) { .cat-scene, .cat-wave, .cat-drop { animation: none; } }
