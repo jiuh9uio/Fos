@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.212.0 (QR-Aufkleber je Raum, Verbrauch je Jahr, Notfallkarte). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.213.0 (Rohrbruch-Melder: Leck-Prüfung am Wasserzähler). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1663,3 +1663,11 @@ Die drei Punkte, die im Vergleich mit der Herstellersoftware noch fehlten – je
 - **Verbrauch je Jahr** (Zählerstände): Tabelle je Zähler mit Jahresverbrauch, Vergleich zum Vorjahr (nur wenn beide Jahre vollständig abgelesen sind) und Kosten mit dem selbst eingetragenen Preis. Rechenlogik `yearly()` in `src/calc/meters.ts`, getestet. Monatswerte, Vorjahresstrich und „auffällig“ gab es schon.
 - **Notfallkarte** (neues Modul `/notfall`, Speicher `wp.notfall`): Adresse, „Wo ist was?“ (Wasser-Haupthahn, Gas, Strom, Heizungs-Notschalter, Feuerlöscher, Verbandskasten, Sammelplatz, Schlüssel, eigene Stellen), „Wen anrufen?“ – als A4-Blatt zum Aushängen. Nichts ist vorausgefüllt; leere Zeilen erscheinen nicht. Fest gedruckt sind nur Notruf 112 und Polizei 110. Die Karte ersetzt keine Brandschutzordnung und keinen Flucht- und Rettungsplan (steht auf der Seite).
 - Nicht geprüft: Scan mit einem echten Handy, gedruckter Aufkleberbogen, EXE unter Windows.
+
+## 0.213.0 – Rohrbruch-Melder (Leck-Prüfung am Wasserzähler)
+
+- Bei jedem Wasserzähler (kalt/warm) gibt es die Karte **„Rohrbruch-Melder (Leck-Prüfung)"**: Stand eintippen → Prüfung starten → eine Weile kein Wasser benutzen → Stand wieder eintippen. Hat sich der Zähler bewegt, meldet das Programm „Es ist Wasser geflossen" mit Menge, Hochrechnung auf 24 Stunden, Kosten (nur mit selbst eingetragenem Preis) und was jetzt zu tun ist. Der Haupthahn-Ort kommt aus der Notfallkarte, wenn er dort eingetragen ist.
+- Rechenlogik `src/calc/leak.ts` (getestet), Speicher `src/store/leak.ts` (Schlüssel `wp.lecktest`, in der Datensicherung). Laufende Prüfung übersteht einen Neustart.
+- **Keine Grenzwerte:** Jede Bewegung des Zählers wird gemeldet. Die Wartezeiten (mindestens 15 Minuten, empfohlen 2 Stunden) sind eine eigene Festlegung, kein Normwert.
+- In der Zählerliste: „Leck-Prüfung läuft" bzw. „Leck-Verdacht", wenn die letzte Prüfung Wasserfluss gezeigt hat. Beim Hinweis „auffällig hoch" verweist ein Wasserzähler auf die Leck-Prüfung.
+- **Grenze, steht auch im Programm:** Es wird keine Leitung überwacht und kein Sensor angesprochen. Das Programm schlägt nicht von selbst Alarm; es sieht nur, was abgelesen wird.

@@ -59,3 +59,7 @@
   .meter-tile-go { display: none; }
   .meters table.list { font-size: 0.85rem; }
 }
+/* Leck-Prüfung */
+.leak-steps { margin: 0.4rem 0 0.9rem; padding-left: 1.3rem; display: grid; gap: 0.35rem; }
+.leak-row { display: flex; flex-wrap: wrap; gap: 0.7rem; align-items: flex-end; margin-bottom: 0.7rem; }
+.leak-row > :first-child { flex: 1 1 240px; max-width: 360px; }

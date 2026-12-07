@@ -13,6 +13,9 @@ import { useRooms, type HotelRoom } from '../store/rooms';
 import { Card, Field, Notice, NumInput, PageHeader, SelectField, Stat, Tabs } from '../ui/components';
 import { Photos } from '../ui/Photos';
 import { reward } from '../ui/reward';
+import { isWaterMeter, LeakCard } from './LeakCard';
+import { leakResult } from '../calc/leak';
+import { lastLeakTest, useLeak } from '../store/leak';
 import './meters.css';
 
 export const METER_MODULE = 'zaehler';
@@ -76,6 +79,7 @@ export default function MetersPage() {
 
 function MeterList({ meters, rooms, factor, onOpen, onNew, onRound }: { meters: Meter[]; rooms: HotelRoom[]; factor: number; onOpen: (id: string) => void; onNew: () => void; onRound: () => void }) {
   const due = dueMeters(meters);
+  const leak = useLeak();
   if (meters.length === 0) {
     return (
       <Card>
@@ -113,6 +117,8 @@ function MeterList({ meters, rooms, factor, onOpen, onNew, onRound }: { meters: 
                   {d && d.overdueDays < 0 && <span className="badge">nächste am {fmtDate(d.due)}</span>}
                   {an?.flag === 'hoch' && <span className="badge bad">auffällig hoch</span>}
                   {an?.flag === 'niedrig' && <span className="badge warn">auffällig niedrig</span>}
+                  {leak.running[m.id] && <span className="badge">Leck-Prüfung läuft</span>}
+                  {(() => { const t = lastLeakTest(leak, m.id); return t && leakResult(t.start, t.end).verdict === 'fluss' ? <span className="badge bad" data-leak-badge>Leck-Verdacht</span> : null; })()}
                 </span>
               </span>
               <ArrowRight size={20} aria-hidden className="meter-tile-go" />
@@ -388,7 +394,7 @@ function Evaluation({ meter, factor }: { meter: Meter; factor: number }) {
         <Stat label="Erfasster Verbrauch gesamt" value={num(total, u)} sub={`über ${knownDays} Tage`} />
         {price !== undefined && lastIv && <Stat label="Kosten letzter Zeitraum" value={`${fmt((lastIv.amount as number) * price, 2)} €`} sub={`mit deinem Preis ${fmt(price, 4)} € / ${u || 'Einheit'}`} />}
       </div>
-      {an?.flag === 'hoch' && <Notice kind="warn"><strong>Auffällig hoch:</strong> {num(an.latest.perDay as number, u)} pro Tag – {Number.isFinite(an.ratio) ? `das ${fmt(an.ratio, 2)}-fache` : 'vorher gab es keinen Verbrauch,'} des bisherigen Durchschnitts dieses Zählers ({num(an.avgPerDay, u)} pro Tag). Grenze: {fmt(factor, 2)}-fach (eigene Festlegung). Mögliche Gründe: Leck, Gerät läuft durch, mehr Belegung.</Notice>}
+      {an?.flag === 'hoch' && <Notice kind="warn"><strong>Auffällig hoch:</strong> {num(an.latest.perDay as number, u)} pro Tag – {Number.isFinite(an.ratio) ? `das ${fmt(an.ratio, 2)}-fache` : 'vorher gab es keinen Verbrauch,'} des bisherigen Durchschnitts dieses Zählers ({num(an.avgPerDay, u)} pro Tag). Grenze: {fmt(factor, 2)}-fach (eigene Festlegung). Mögliche Gründe: Leck, Gerät läuft durch, mehr Belegung.{isWaterMeter(meter) ? ' Ob Wasser unbemerkt läuft, zeigt die Leck-Prüfung weiter unten.' : ''}</Notice>}
       {an?.flag === 'niedrig' && <Notice kind="warn"><strong>Auffällig niedrig:</strong> {num(an.latest.perDay as number, u)} pro Tag – nur {fmt(an.ratio * 100, 0)} % des bisherigen Durchschnitts ({num(an.avgPerDay, u)} pro Tag). Läuft der Zähler noch? Ablesefehler?</Notice>}
       {an && !an.flag && <Notice kind="ok">Im Rahmen der eigenen Historie (Faktor {fmt(factor, 2)}, eigene Festlegung).</Notice>}
       {!an && <p className="muted small">Ob ein Verbrauch auffällig ist, zeigt sich ab drei Ablesungen – verglichen wird nur mit diesem Zähler.</p>}
@@ -462,6 +468,7 @@ function MeterDetail({ meter, rooms, factor, onBack }: { meter: Meter; rooms: Ho
       </Card>
       <ReadingForm meter={meter} />
       <Evaluation meter={meter} factor={factor} />
+      {isWaterMeter(meter) && <LeakCard meter={meter} />}
       {rs.length > 0 && (
         <Card title={`Ablesungen (${rs.length})`} actions={<button className="btn small" onClick={() => exportCsv([meter], rooms, `zaehler-${fileSafe(meter.name)}-${todayIso()}.csv`)}><Download size={14} /> CSV</button>}>
           <div className="table-wrap">
