@@ -2589,3 +2589,65 @@ button.led-choice:hover { border-color: var(--accent); }
 .cat-drop { animation: cat-fall 1.6s ease-in infinite; }
 @keyframes cat-fall { 0% { transform: translateY(-14px); } 70%, 100% { transform: translateY(14px); } }
 @media (prefers-reduced-motion: reduce) { .cat-scene, .cat-wave, .cat-drop { animation: none; } }
+
+/* ===== Design „Handgemacht": Papier, Tinte, Handschrift-Überschriften, gezeichnete Ränder =====
+   Schrift: nur Schriften, die das System mitbringt (Windows: Segoe Print / Ink Free; Apple: Noteworthy) – sonst die normale Schrift. */
+@media screen {
+  :root[data-look='hand'] {
+    --bg: #f5efe2; --surface: #fffdf7; --surface-2: #f4ecdb; --border: #cdbfa3; --text: #23211d; --muted: #5d574c;
+    --accent: #1f5a9e; --accent-bg: #fff0a8; --accent-text: #ffffff; --danger: #b3261e; --ok: #1f6f3d; --warn: #7d5200;
+    --grad: var(--accent); --grad-ink: var(--accent); --glow: transparent; --glass: var(--surface); --glass-border: var(--border); --blob-op: 0;
+    --field-border: #857a64; --shadow: 3px 4px 0 rgb(35 33 29 / 0.1); --sheet: #f4ecdb; --waste: #f4ecdb;
+    --radius: 12px; --r-card: 12px; --r-ctl: 9px; --r-ico: 12px;
+    --hand: 'Segoe Print', 'Ink Free', 'Bradley Hand', 'Noteworthy', var(--font); --ink: #23211d; --grid: rgb(31 90 158 / 0.07);
+  }
+}
+@media screen and (prefers-color-scheme: dark) {
+  :root[data-look='hand']:not([data-theme='light']) {
+    --bg: #1c221f; --surface: #252d29; --surface-2: #2d3631; --border: #4a564e; --text: #f2efe4; --muted: #aab4a9;
+    --accent: #f2c14e; --accent-bg: #3d3618; --accent-text: #1f1a05; --danger: #ff8a7a; --ok: #6fd695; --warn: #f2c14e;
+    --grad: var(--accent); --grad-ink: var(--accent); --glow: transparent; --glass: var(--surface); --glass-border: var(--border); --blob-op: 0;
+    --field-border: #7f8c82; --shadow: 3px 4px 0 rgb(0 0 0 / 0.35); --sheet: #2d3631; --waste: #2d3631;
+    --radius: 12px; --r-card: 12px; --r-ctl: 9px; --r-ico: 12px;
+    --ink: #f2efe4; --grid: rgb(242 239 228 / 0.045);
+  }
+}
+@media screen {
+  :root[data-look='hand'][data-theme='dark'] {
+    --bg: #1c221f; --surface: #252d29; --surface-2: #2d3631; --border: #4a564e; --text: #f2efe4; --muted: #aab4a9;
+    --accent: #f2c14e; --accent-bg: #3d3618; --accent-text: #1f1a05; --danger: #ff8a7a; --ok: #6fd695; --warn: #f2c14e;
+    --grad: var(--accent); --grad-ink: var(--accent); --glow: transparent; --glass: var(--surface); --glass-border: var(--border); --blob-op: 0;
+    --field-border: #7f8c82; --shadow: 3px 4px 0 rgb(0 0 0 / 0.35); --sheet: #2d3631; --waste: #2d3631;
+    --radius: 12px; --r-card: 12px; --r-ctl: 9px; --r-ico: 12px;
+    --ink: #f2efe4; --grid: rgb(242 239 228 / 0.045);
+  }
+  /* Kariertes Papier als Hintergrund */
+  html[data-look='hand'] body { background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px) !important; background-size: 22px 22px !important; }
+  /* Überschriften wie mit dem Stift geschrieben, die Seitenüberschrift mit Marker unterstrichen */
+  html[data-look='hand'] :is(h1, h2, .brand, .nav-heading, .tile strong, .task strong, .pick strong) { font-family: var(--hand); letter-spacing: 0; }
+  html[data-look='hand'] h1 { font-size: 1.7rem; font-weight: 700; line-height: 1.25; display: inline; padding: 0 0.15em; background: linear-gradient(transparent 62%, var(--accent-bg) 62%, var(--accent-bg) 92%, transparent 92%); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+  html[data-look='hand'] h2 { font-size: 1.12rem; }
+  /* Karten: leicht ungleiche Ecken und ein fester, versetzter Schatten statt weicher Wolke */
+  html[data-look='hand'] :is(.card, .tile, .task, .pick, .choice) { border: 1.5px solid var(--ink) !important; border-radius: 14px 9px 16px 8px / 9px 15px 8px 16px !important; box-shadow: var(--shadow) !important; }
+  html[data-look='hand'] :is(.card, .tile, .task, .pick, .choice):nth-child(even) { border-radius: 8px 16px 9px 15px / 15px 8px 16px 9px !important; }
+  html[data-look='hand'] :is(.tile, .task, .pick):hover { transform: translate(-1px, -2px) rotate(-0.4deg); box-shadow: 5px 6px 0 rgb(35 33 29 / 0.14) !important; }
+  html[data-look='hand'] .notice { border: 1.5px dashed var(--field-border); border-radius: 9px 12px 8px 13px; }
+  /* Knöpfe wie Stempel: klare Kante, fester Schatten, beim Drücken „eingedrückt" */
+  html[data-look='hand'] .btn { border: 1.5px solid var(--ink); border-radius: 9px 7px 10px 6px / 7px 10px 6px 9px; box-shadow: 2px 2px 0 rgb(35 33 29 / 0.18) !important; }
+  html[data-look='hand'] .btn.primary { border-color: var(--ink); }
+  html[data-look='hand'] .btn:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: none !important; }
+  html[data-look='hand'] .btn.ghost { border-color: transparent; box-shadow: none !important; }
+  html[data-look='hand'] :is(input, select, textarea) { border-radius: 7px 9px 6px 10px; }
+  /* Aktiver Menüpunkt: mit Textmarker angestrichen */
+  html[data-look='hand'] .sidebar a.active { background: linear-gradient(100deg, transparent 1.5%, var(--accent-bg) 3.5%, var(--accent-bg) 96%, transparent 98.5%); color: var(--text); border-radius: 3px; font-weight: 700; }
+  html[data-look='hand'] .sidebar { border-right: 1.5px solid var(--ink); }
+  html[data-look='hand'] .tabs button.active { border-bottom: 3px solid var(--accent); border-radius: 0; }
+  html[data-look='hand'] :is(.tile-icon, .task-icon) { border-radius: 50% 46% 52% 44% / 46% 52% 44% 50%; border: 1.5px solid var(--ink); }
+  /* Zustände behalten ihre Farbe: Mangel/gesperrt rot, in Arbeit gelb; eingerückte Karten ohne Schatten */
+  html[data-look='hand'] :is(.tile.room-mangel, .tile.room-gesperrt) { border-color: var(--danger) !important; }
+  html[data-look='hand'] .tile.room-arbeit { border-color: var(--warn) !important; }
+  html[data-look='hand'] .card.inset { box-shadow: none !important; border-style: dashed !important; }
+  /* Auswahl bleibt deutlich: dicker Rand in Akzentfarbe */
+  html[data-look='hand'] :is(.task.on, .pick.on, .choice.on, .choice.active, .pick.active) { border-color: var(--accent) !important; border-width: 2.5px !important; }
+  html[data-look='hand'] :is(.quick-search, .progress-card, .pw-tile) { border: 1.5px solid var(--ink) !important; border-radius: 9px 7px 10px 6px / 7px 10px 6px 9px !important; }
+}

@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import App from '../App';
 import { LOOKS, applyLook, contrast, isLook, logoUrl } from '../ui/looks';
 import { existsSync } from 'node:fs';
-import { settingsStore } from '../store/settings';
+import { pickLook, settingsStore } from '../store/settings';
 
 const css = readFileSync(join(process.cwd(), 'src/ui/styles.css'), 'utf8');
 /** Token-Block eines Designs (hell oder dunkel) aus styles.css */
@@ -20,11 +20,16 @@ const token = (b: string, name: string) => new RegExp(`--${name}: (#[0-9a-f]{6})
 describe('Designs', () => {
   afterEach(() => { cleanup(); window.location.hash = ''; document.documentElement.removeAttribute('data-look'); localStorage.clear(); });
 
-  it('Einstellung wird geprüft gespeichert; Standard ist „Professionell“', () => {
+  it('Einstellung wird geprüft gespeichert; Standard ist „Handgemacht“', () => {
     expect(isLook('werkstatt')).toBe(true);
     expect(isLook('pink')).toBe(false);
     localStorage.setItem('wp.settings', JSON.stringify({ look: 'pink' }));
-    expect(settingsStore.get().look).toBe('profi');
+    expect(settingsStore.get().look).toBe('hand');
+    // einmalige Umstellung: alter Standard wird „Handgemacht", eine spätere bewusste Wahl von „Professionell" bleibt
+    expect(pickLook('profi', undefined)).toBe('hand');
+    expect(pickLook('profi', 2)).toBe('profi');
+    expect(pickLook('werkstatt', undefined)).toBe('werkstatt');
+    expect(pickLook(undefined, 2)).toBe('hand');
     applyLook('ozean');
     expect(document.documentElement.getAttribute('data-look')).toBe('ozean');
     applyLook('profi');
@@ -74,7 +79,7 @@ describe('Designs', () => {
     const a = render(<App />);
     const tile = await waitFor(() => { const t = a.container.querySelector('[data-look-pick="werkstatt"]'); expect(t).toBeTruthy(); return t!; }, { timeout: 5000 });
     expect(a.container.querySelectorAll('[data-look-pick]')).toHaveLength(LOOKS.length);
-    expect(a.container.querySelector('[data-look-pick="profi"]')!.getAttribute('aria-checked')).toBe('true');
+    expect(a.container.querySelector('[data-look-pick="hand"]')!.getAttribute('aria-checked')).toBe('true');
     fireEvent.click(tile);
     expect(document.documentElement.getAttribute('data-look')).toBe('werkstatt');
     expect(settingsStore.get().look).toBe('werkstatt');

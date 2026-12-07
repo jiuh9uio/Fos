@@ -10,6 +10,8 @@ export interface Settings {
   theme: Theme;
   /** Design (Erscheinungsbild), unabhängig von Hell/Dunkel */
   look: Look;
+  /** 2 = die einmalige Umstellung auf das Design „Handgemacht" ist erledigt */
+  lookSeen?: number;
   lengthUnit: LengthUnit;
   activeProjectId: string | null;
   favorites: string[];
@@ -64,13 +66,18 @@ export const GITHUB_TOKEN_KEY = 'wpsecret.githubToken';
 export const readGithubToken = (): string => { try { return localStorage.getItem(GITHUB_TOKEN_KEY) ?? ''; } catch { return ''; } };
 export const writeGithubToken = (t: string) => { try { if (t) localStorage.setItem(GITHUB_TOKEN_KEY, t); else localStorage.removeItem(GITHUB_TOKEN_KEY); } catch { /* nur für diese Sitzung */ } };
 
-const DEFAULTS: Settings = { theme: 'system', look: 'profi', lengthUnit: 'mm', activeProjectId: null, favorites: [], showSteps: false, appUrl: '', autoUpdate: true, effects: true, sounds: true, updateUrl: GITHUB_UPDATE_URL, company: NO_COMPANY, performance: 'auto', laser: LASER_DEFAULTS };
+/** Gespeichertes Design prüfen. Wer noch beim alten Standard „Professionell" war (ohne Merker), bekommt einmalig „Handgemacht". */
+export const pickLook = (look: unknown, seen: unknown): Look => (isLook(look) && !(look === 'profi' && seen !== 2) ? look : 'hand');
+
+const DEFAULTS: Settings = { theme: 'system', look: 'hand', lookSeen: 2, lengthUnit: 'mm', activeProjectId: null, favorites: [], showSteps: false, appUrl: '', autoUpdate: true, effects: true, sounds: true, updateUrl: GITHUB_UPDATE_URL, company: NO_COMPANY, performance: 'auto', laser: LASER_DEFAULTS };
 
 export const settingsStore = createStore<Settings>('wp.settings', DEFAULTS, (raw) => {
   const r = (raw ?? {}) as Partial<Settings>;
   return {
     theme: r.theme === 'light' || r.theme === 'dark' ? r.theme : 'system',
-    look: isLook(r.look) ? r.look : 'profi',
+    // Ab 0.210.0 ist „Handgemacht" der Standard: wer noch beim alten Standard war, wird einmalig umgestellt (lookSeen merkt das).
+    look: pickLook(r.look, r.lookSeen),
+    lookSeen: 2,
     lengthUnit: LENGTH_UNITS.includes(r.lengthUnit as LengthUnit) ? (r.lengthUnit as LengthUnit) : 'mm',
     activeProjectId: typeof r.activeProjectId === 'string' ? r.activeProjectId : null,
     favorites: Array.isArray(r.favorites) ? r.favorites.filter((x) => typeof x === 'string') : [],

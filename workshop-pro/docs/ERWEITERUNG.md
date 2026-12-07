@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.209.0 (Klops trägt Brille, Helm, Mütze). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.210.0 (Design „Handgemacht“ als Standard). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1644,3 +1644,10 @@ Die drei Punkte, die im Vergleich mit der Herstellersoftware noch fehlten – je
 ## 0.209.0 – Klops trägt etwas Passendes
 
 - `CatLayer.tsx` (`CAT_WEAR`, `Wear`): Lesebrille bei „Wissen", Sonnenbrille auf der Motorhaube, gelber Bauhelm bei „Boden, Wand & Decke", Schlafmütze auf dem Heizkörper. Reine Zierde.
+
+## 0.210.0 – Design „Handgemacht" (neuer Standard)
+
+- Siebtes Design `hand` in `looks.ts` / `styles.css` (Abschnitt am Dateiende): kariertes Papier, Tinte-Ränder mit leicht ungleichen Ecken, fester versetzter Schatten, Knöpfe wie Stempel, Textmarker für Seitenüberschrift und aktiven Menüpunkt; dunkel als Tafel mit Kreidegelb. Eigenes Logo `public/logos/hand.svg`, Symbole `electron/icons/hand.{png,ico}`.
+- Überschriften in einer Handschrift, **die das System mitbringt** (Windows: Segoe Print / Ink Free, Apple: Noteworthy); sonst die normale Schrift. Keine Schriftdatei mitgeliefert.
+- Standard: neue Installationen starten mit „Handgemacht"; wer noch beim alten Standard „Professionell" war, wird einmalig umgestellt (`pickLook`, Merker `lookSeen: 2`). Alle anderen Designs bleiben wählbar (Einstellungen → Darstellung).
+- Geprüft: Tests (`designs.test.tsx`, Kontrast ≥ 4,5:1) und Sichtprüfung hell/dunkel im Browser unter Linux – dort ohne die Windows-Handschrift. Nicht geprüft: Aussehen mit Segoe Print unter Windows, EXE.

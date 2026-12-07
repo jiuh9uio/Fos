@@ -3,7 +3,7 @@
  * Die Farben stehen in styles.css (html[data-look=…]); hier nur Name, Beschreibung und die Farbproben für die Vorschau-Kacheln.
  * Ein Test prüft, dass die Farbproben mit styles.css übereinstimmen und Schrift/Hintergrund mindestens 4,5:1 Kontrast haben.
  */
-export type Look = 'profi' | 'glas' | 'original' | 'werkstatt' | 'kontrast' | 'ozean';
+export type Look = 'profi' | 'glas' | 'original' | 'werkstatt' | 'kontrast' | 'ozean' | 'hand';
 
 export interface Swatch { bg: string; surface: string; border: string; text: string; muted: string; accent: string; accentText: string }
 export interface LookInfo { id: Look; name: string; text: string; light: Swatch; dark: Swatch }
@@ -24,6 +24,9 @@ export const LOOKS: LookInfo[] = [
   { id: 'kontrast', name: 'Hoher Kontrast', text: 'Neu: Schwarz auf Weiß, größere Schrift – gut bei Sonne und für müde Augen.',
     light: { bg: '#ffffff', surface: '#ffffff', border: '#000000', text: '#000000', muted: '#2b2b2b', accent: '#003fb3', accentText: '#ffffff' },
     dark: { bg: '#000000', surface: '#0a0a0a', border: '#ffffff', text: '#ffffff', muted: '#e0e0e0', accent: '#ffd60a', accentText: '#000000' } },
+  { id: 'hand', name: 'Handgemacht', text: 'Neu: kariertes Papier, Überschriften wie von Hand, gezeichnete Ränder, Textmarker.',
+    light: { bg: '#f5efe2', surface: '#fffdf7', border: '#cdbfa3', text: '#23211d', muted: '#5d574c', accent: '#1f5a9e', accentText: '#ffffff' },
+    dark: { bg: '#1c221f', surface: '#252d29', border: '#4a564e', text: '#f2efe4', muted: '#aab4a9', accent: '#f2c14e', accentText: '#1f1a05' } },
   { id: 'ozean', name: 'Ozean', text: 'Neu: Blau und Petrol, weich gerundet, viel Luft.',
     light: { bg: '#eef5f8', surface: '#ffffff', border: '#d3e2ea', text: '#0e2a3a', muted: '#4d6676', accent: '#0a6680', accentText: '#ffffff' },
     dark: { bg: '#071a24', surface: '#0d2633', border: '#1f4254', text: '#e6f3f8', muted: '#93b3c2', accent: '#4cc9e6', accentText: '#04161d' } },

@@ -144,7 +144,7 @@ ipcMain.handle('printers', async (event) => (fromApp(event) ? (await event.sende
 // ── Logo je Design: Fenster-/Taskleistensymbol und Desktop-Verknüpfung ────────────────────────────────
 // Dokumentierte Electron-Schnittstellen: BrowserWindow.setIcon (Windows/Linux), shell.readShortcutLink / writeShortcutLink (nur Windows).
 // Die EXE-Datei selbst behält ihr Symbol (Windows liest es aus der Datei; eine laufende EXE lässt sich nicht ändern).
-const LOOK_IDS = ['profi', 'glas', 'original', 'werkstatt', 'kontrast', 'ozean'];
+const LOOK_IDS = ['profi', 'glas', 'original', 'werkstatt', 'kontrast', 'hand', 'ozean'];
 const lookId = (v) => (LOOK_IDS.includes(v) ? v : 'profi');
 const SHORTCUT_NAME = 'FacilityOS.lnk';
 const shortcutPath = () => path.join(app.getPath('desktop'), SHORTCUT_NAME);
