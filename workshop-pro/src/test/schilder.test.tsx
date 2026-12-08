@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { isPictogramSrc } from '../print/ghsData';
 import { outside } from '../print/model';
 import { emptyProfile } from '../print/printers';
-import { prepareSvg, SIGN_KINDS, signDoc, SIGNS, signSrc } from '../print/signs';
+import { pngSize, prepareSvg, SIGN_KINDS, signDoc, SIGNS, signSrc, wrapPng } from '../print/signs';
 import { validateJob } from '../print/validate';
 import { PrintSigns } from '../modules/print/PrintSigns';
 
@@ -27,11 +27,26 @@ describe('Sicherheitszeichen – Daten', () => {
     for (const s of SIGNS) {
       expect(s.svg.startsWith('<svg'), s.code).toBe(true);
       expect(s.svg, s.code).toMatch(/viewBox="/);
-      expect(s.svg, s.code).not.toMatch(/<script|<foreignObject|<html|javascript:|<image/i);
+      expect(s.svg, s.code).not.toMatch(/<script|<foreignObject|<html|javascript:/i);
+      // Vektorzeichen enthalten kein eingebettetes Bild; gerasterte Zeichen bestehen aus genau einem PNG-Bild.
+      if (s.raster) expect(s.svg, s.code).toMatch(/^<svg data-ghs="1" xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 \d+ \d+"><image width="\d+" height="\d+" href="data:image\/png;base64,[A-Za-z0-9+/=]+"\/><\/svg>$/);
+      else expect(s.svg, s.code).not.toMatch(/<image/i);
       expect(s.ratio, s.code).toBeGreaterThan(0.5);
       expect(s.ratio, s.code).toBeLessThan(2.5);
       expect(isPictogramSrc(signSrc(s)), s.code).toBe(true);
     }
+  });
+  it('Verbots- und Gebotszeichen sind dabei', () => {
+    for (const c of ['P001', 'P002', 'P003', 'M001', 'M003', 'M004', 'M008', 'M009', 'M014']) expect(SIGNS.some((s) => s.code === c), c).toBe(true);
+    expect(SIGN_KINDS.map((k) => k.id)).toEqual(expect.arrayContaining(['verbot', 'gebot']));
+  });
+  it('pngSize liest Breite und Höhe; wrapPng lehnt alles andere ab', () => {
+    const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+    expect(pngSize(png)).toEqual({ w: 1, h: 1 });
+    expect(wrapPng(png)!.ratio).toBe(1);
+    expect(pngSize('data:image/png;base64,' + btoa('<html>Fehlerseite</html>......'))).toBeNull();
+    expect(wrapPng('data:image/svg+xml;base64,AAAA')).toBeNull();
+    expect(wrapPng('data:image/png;base64,AAAA" onload="x')).toBeNull();
   });
   it('prepareSvg ergänzt den viewBox aus Breite und Höhe', () => {
     const p = prepareSvg('<?xml version="1.0"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="600" height="525"><path d="M0 0"/></svg>');

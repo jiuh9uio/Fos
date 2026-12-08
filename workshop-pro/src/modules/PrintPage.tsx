@@ -48,7 +48,7 @@ export default function PrintPage() {
         <>
           <div className="variants" data-hazard-switch>
             <button type="button" className={`btn ${params.get('art') !== 'schild' ? 'active' : ''}`} aria-pressed={params.get('art') !== 'schild'} onClick={() => setParams({ reiter: 'gefahr' }, { replace: true })}>Flasche oder Kanister beschriften</button>
-            <button type="button" className={`btn ${params.get('art') === 'schild' ? 'active' : ''}`} aria-pressed={params.get('art') === 'schild'} data-hazard-signs onClick={() => setParams({ reiter: 'gefahr', art: 'schild' }, { replace: true })}>Warnschild, Brandschutz, Rettung</button>
+            <button type="button" className={`btn ${params.get('art') === 'schild' ? 'active' : ''}`} aria-pressed={params.get('art') === 'schild'} data-hazard-signs onClick={() => setParams({ reiter: 'gefahr', art: 'schild' }, { replace: true })}>Schild: Warnung, Verbot, Gebot, Rettung</button>
           </div>
           {params.get('art') === 'schild' ? <PrintSigns /> : <PrintHazard />}
         </>

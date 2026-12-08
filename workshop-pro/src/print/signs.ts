@@ -79,7 +79,10 @@ const META: Meta[] = [
 const FILES = import.meta.glob('./iso7010/*.svg', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 const kindOf = (code: string): SignKind => (code[0] === 'W' ? 'warn' : code[0] === 'P' ? 'verbot' : code[0] === 'M' ? 'gebot' : code[0] === 'F' ? 'brand' : 'rettung');
 
-export interface Sign { code: string; kind: SignKind; name: string; own: boolean; svg: string; /** Breite : Höhe */ ratio: number }
+/** Gerasterte Zeichen (PNG, 1200 Punkte breit) – nur dort, wo die Vektordatei nicht zu bekommen war. */
+const RASTER = import.meta.glob('./iso7010/*.png', { query: '?inline', import: 'default', eager: true }) as Record<string, string>;
+
+export interface Sign { code: string; kind: SignKind; name: string; own: boolean; svg: string; /** Breite : Höhe */ ratio: number; /** true = Bild aus Punkten statt Vektorgrafik */ raster?: boolean }
 /** SVG-Datei für die Einbettung: ohne XML-Vorspann, mit viewBox (falls nur Breite/Höhe angegeben war) und Markierung für die Druckprüfung. */
 export function prepareSvg(raw: string): { svg: string; ratio: number } {
   let svg = raw.slice(raw.indexOf('<svg'));
@@ -93,11 +96,31 @@ export function prepareSvg(raw: string): { svg: string; ratio: number } {
   svg = newTag + svg.slice(tag.length);
   return { svg, ratio: w > 0 && h > 0 ? w / h : 1 };
 }
-/** Alle Zeichen, deren Bilddatei vorhanden ist. */
+/** Breite und Höhe aus dem Kopf einer PNG-Datei (als data:-Adresse, base64). null, wenn es keine PNG-Datei ist. */
+export function pngSize(dataUrl: string): { w: number; h: number } | null {
+  const m = /^data:image\/png;base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
+  if (!m) return null;
+  let b: string;
+  try { b = atob(m[1].slice(0, 44)); } catch { return null; }
+  if (b.length < 24 || b.slice(0, 8) !== '\x89PNG\r\n\x1a\n' || b.slice(12, 16) !== 'IHDR') return null;
+  const u = (o: number) => ((b.charCodeAt(o) << 24) | (b.charCodeAt(o + 1) << 16) | (b.charCodeAt(o + 2) << 8) | b.charCodeAt(o + 3)) >>> 0;
+  const w = u(16), h = u(20);
+  return w > 0 && h > 0 ? { w, h } : null;
+}
+/** Verpackt ein PNG-Bild in eine SVG-Hülle, damit es denselben Weg nimmt wie die Vektorzeichen. */
+export function wrapPng(dataUrl: string): { svg: string; ratio: number } | null {
+  const d = pngSize(dataUrl);
+  if (!d) return null;
+  return { svg: `<svg data-ghs="1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${d.w} ${d.h}"><image width="${d.w}" height="${d.h}" href="${dataUrl}"/></svg>`, ratio: d.w / d.h };
+}
+/** Alle Zeichen, deren Bilddatei vorhanden ist. Die Vektordatei hat Vorrang vor dem gerasterten Bild. */
 export const SIGNS: Sign[] = META.flatMap((m) => {
+  const base = { code: m.code, kind: kindOf(m.code), name: m.name, own: !!m.own };
   const raw = FILES[`./iso7010/${m.code}.svg`];
-  if (!raw || !raw.includes('<svg')) return [];
-  return [{ code: m.code, kind: kindOf(m.code), name: m.name, own: !!m.own, ...prepareSvg(raw) }];
+  if (raw && raw.includes('<svg')) return [{ ...base, ...prepareSvg(raw) }];
+  const png = RASTER[`./iso7010/${m.code}.png`];
+  const wrapped = png ? wrapPng(png) : null;
+  return wrapped ? [{ ...base, ...wrapped, raster: true }] : [];
 });
 /** Gruppen zur Auswahl – nur solche, für die mindestens eine Bilddatei vorhanden ist. */
 export const SIGN_KINDS = ALL_KINDS.filter((k) => SIGNS.some((s) => s.kind === k.id));

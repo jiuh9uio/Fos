@@ -17,7 +17,7 @@ export function PrintSigns() {
   const doc = sign ? signDoc({ code, text, width }) : null;
   const pick = (c: string) => { const s = SIGNS.find((x) => x.code === c); setCode(c); setText(s?.name ?? ''); };
   return (
-    <Card title="Warnschild, Brandschutz- oder Rettungszeichen">
+    <Card title="Warn-, Verbots-, Gebots-, Brandschutz- oder Rettungszeichen">
       <div className="print-quick">
         <div className="ghs-form">
           <h3 className="sub-h">1. Welches Zeichen brauchst du?</h3>
@@ -52,6 +52,7 @@ export function PrintSigns() {
             <>
               <div className="label-stage"><LabelPreview doc={doc} zoom={Math.min(4, 70 / doc.w)} /></div>
               <p className="small muted">Vorschau. Gedruckt wird {doc.w.toLocaleString('de-DE')} × {doc.h.toLocaleString('de-DE')} mm.</p>
+              {sign?.raster && <p className="small muted" data-sign-raster>Dieses Zeichen liegt als Bild aus Punkten vor (1200 Punkte breit). Bis etwa 10 cm Breite ist es scharf, bei sehr großen Schildern werden die Kanten etwas weicher.</p>}
             </>
           ) : <p className="lib-example" data-sign-empty>Links ein Zeichen antippen – hier erscheint die Vorschau.</p>}
           <PrinterPanel docs={doc ? [doc] : []} title={`Schild ${sign?.name ?? ''}`.trim()} waitText={!doc ? 'Erst links ein Zeichen antippen' : undefined} goLabel="Schild drucken" />
@@ -61,7 +62,7 @@ export function PrintSigns() {
       <details className="ghs-about">
         <summary>Was du über diese Schilder wissen musst</summary>
         <ul>
-          <li>Die Bilder sind unverändert von Wikimedia Commons übernommen (dort als gemeinfrei ausgewiesen). Es sind Zeichen nach ISO 7010 – aber nicht alle, die es gibt, sondern nur die hier gezeigten.</li>
+          <li>Die Bilder stammen von Wikimedia Commons (dort als gemeinfrei ausgewiesen). Die meisten sind die Originaldateien, ein Teil ist die von Wikimedia daraus berechnete Bildfassung. Es sind Zeichen nach ISO 7010 – aber nicht alle, die es gibt, sondern nur die hier gezeigten.</li>
           <li>Nicht geprüft: ob Bild, Name und Größe genau der Norm (DIN EN ISO 7010) und der Arbeitsstättenregel ASR A1.3 entsprechen.</li>
           <li>Für <strong>vorgeschriebene</strong> Schilder – Fluchtwege, Feuerlöscher, Notausgänge – gelten Regeln zu Größe, Material (oft nachleuchtend) und Anbringung. Ein Papierausdruck ist dafür kein Ersatz, sondern eine Übergangslösung oder ein zusätzlicher Hinweis.</li>
         </ul>

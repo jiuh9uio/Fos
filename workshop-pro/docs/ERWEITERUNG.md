@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.218.0 (Gefahrstoff-Etikett auf Schriftband). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.219.0 (Verbots- und Gebotszeichen, fehlende Schilder nachgeladen). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1718,3 +1718,22 @@ Die drei Punkte, die im Vergleich mit der Herstellersoftware noch fehlten – je
 - Zeichen auf Band immer einfarbig (ein Schriftband hat nur eine Druckfarbe) und kleiner als der Richtwert von 16 mm; die Oberfläche
   kennzeichnet das Band als Behelf für den eigenen Betrieb (TRGS 201 nicht geprüft).
 - Tests: `src/test/gefahrstoff.test.tsx` (+4). Nur im Browser und in Tests geprüft, kein echter Druck.
+
+## 0.219.0 – Verbots- und Gebotszeichen, fehlende Schilder nachgeladen
+
+- Neue Gruppen im Reiter „Gefahr & Schilder" → „Schild: Warnung, Verbot, Gebot, Rettung": **Verbot (rund, rot)** mit 73 Zeichen
+  (P001–P074 ohne P035) und **Gebot (rund, blau)** mit 34 Zeichen (M001, M003–M026, M055–M063).
+- Nachgeladen: E004, E008, E009, E011, E013, E019, E020, E022, E023, E057, E058, F003, F007, W007, W019, W022, W024, W029.
+  Damit sind es 166 Zeichen (vorher 41).
+- **Zwei Arten von Bilddateien** (`src/print/iso7010/`, Liste in `QUELLE.md`): 43 Originaldateien (SVG, unverändert) und
+  123 gerasterte Bilder (PNG). Grund: Wikimedia hat den Abruf der Originaldateien stark gedrosselt (HTTP 429). Die PNG stammen aus
+  Wikimedias eigener Bildausgabe (`thumb.php`, 1200 Punkte breit) und wurden hier auf 48 Farben reduziert (zusammen 2,7 MB).
+  `signs.ts` verpackt sie in eine SVG-Hülle (`wrapPng`, Größe aus dem PNG-Kopf, `pngSize`), damit Vorschau, Druck und Druckprüfung
+  unverändert bleiben. Die Vektordatei hat Vorrang, falls später beide vorliegen. Am Schild steht bei diesen Zeichen ein Hinweis
+  (scharf bis etwa 10 cm Breite; 1200 Punkte auf 190 mm sind rund 160 dpi).
+- Nicht enthalten: P035, M002, W030, W035, W039 (auf Commons nur CC BY-SA); M027–M054 (unter dem üblichen Dateinamen nicht gefunden).
+- Deutsche Namen der P- und M-Zeichen stammen aus den Beschreibungen auf Wikimedia Commons; wo dort keiner stand, ist es eine
+  eigene Übersetzung (`own`). **Nicht geprüft:** Abgleich von Bildern und Namen mit DIN EN ISO 7010 / ASR A1.3.
+- Tests: `schilder.test.tsx` (Verbots-/Gebotszeichen vorhanden, gerasterte Zeichen bestehen aus genau einem PNG-Bild,
+  `pngSize`/`wrapPng` lehnen Fehlerseiten und fremde Inhalte ab).
+- Nicht geprüft: Start der EXE unter Windows, echter Ausdruck.
