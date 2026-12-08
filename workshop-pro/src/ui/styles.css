@@ -2705,3 +2705,5 @@ input[type='tel'] { width: 100%; min-height: 46px; font: inherit; color: var(--t
 .ghs-saved-row { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; }
 .ghs-about { margin-top: 1rem; } .ghs-about li { margin: 0.3rem 0; }
 .ghs-form .sub-h { margin-top: 1.1rem; }
+.ghs-tile strong { overflow-wrap: anywhere; hyphens: auto; max-width: 100%; font-size: 0.95rem; line-height: 1.25; }
+.ghs-tile { min-width: 0; }

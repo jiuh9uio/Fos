@@ -14,6 +14,7 @@ import { PrintMatrix } from './print/PrintMatrix';
 import { PrintPrinters } from './print/PrintPrinters';
 import { PrintQuick } from './print/PrintQuick';
 import { PrintHazard } from './print/PrintHazard';
+import { PrintSigns } from './print/PrintSigns';
 
 type Tab = 'drucken' | 'gefahr' | 'bibliothek' | 'material' | 'editor' | 'drucker' | 'auftraege' | 'geraete';
 const TABS: Tab[] = ['drucken', 'gefahr', 'bibliothek', 'material', 'editor', 'drucker', 'auftraege', 'geraete'];
@@ -32,7 +33,7 @@ export default function PrintPage() {
       <Tabs menu="Was möchtest du machen?" value={tab} onChange={go} tabs={[
         { id: 'drucken', label: 'Etikett drucken', hint: 'In wenigen Schritten zum fertigen Etikett', icon: Printer },
         { id: 'bibliothek', label: 'Fertige Etiketten', hint: 'Aussuchen statt selbst gestalten', icon: Library },
-        { id: 'gefahr', label: 'Gefahrstoff-Etikett', hint: 'Warnzeichen für Reiniger, Farben, Kanister', icon: FlaskConical },
+        { id: 'gefahr', label: 'Gefahr & Schilder', hint: 'Gefahrstoff-Etiketten, Warn-, Brandschutz- und Rettungszeichen', icon: FlaskConical },
         { id: 'editor', label: 'Selbst gestalten', hint: 'Ein eigenes Etikett zeichnen', icon: PenLine },
         { id: 'drucker', label: 'Mein Drucker', hint: 'Einrichten und Probedruck', icon: Settings2 },
         { id: 'material', label: 'Bänder & Rollen', hint: 'Was eingelegt ist und was noch da ist', icon: Tag },
@@ -43,7 +44,15 @@ export default function PrintPage() {
       {tab === 'drucken' && !params.get('geraet') && <><PrintQuick key={params.toString()} initialTemplate={params.get('vorlage') ?? undefined} initialRecord={params.get('satz') ?? undefined} initialRecords={params.get('saetze')?.split(',').filter(Boolean)} initialPrinter={params.get('drucker') ?? undefined} initialFree={Object.fromEntries([...params].filter(([k]) => k.startsWith('feld.')).map(([k, v]) => [k.slice(5), v]))} libOptions={{ head: params.get('kopf') ?? undefined, bandLen: params.has('laenge') ? Number(params.get('laenge')) : undefined, icon: params.get('zeichen') ?? undefined }} />
         <Card title="Weitere Druckwege"><ul className="plain-list"><li><Link to="/gewinde?teil=etiketten">Schrauben- und Sortierkasten-Etiketten (Bögen und Rollen)</Link></li><li><span>Listen, Protokolle und Pläne druckt der Drucker-Knopf oben rechts auf jeder Seite.</span></li></ul></Card></>}
       {tab === 'bibliothek' && <PrintLibrary key={`${params.get('kat') ?? ''}|${params.get('unter') ?? ''}`} initialCat={params.get('kat') ?? ''} initialSub={params.get('unter') ?? ''} />}
-      {tab === 'gefahr' && <PrintHazard />}
+      {tab === 'gefahr' && (
+        <>
+          <div className="variants" data-hazard-switch>
+            <button type="button" className={`btn ${params.get('art') !== 'schild' ? 'active' : ''}`} aria-pressed={params.get('art') !== 'schild'} onClick={() => setParams({ reiter: 'gefahr' }, { replace: true })}>Flasche oder Kanister beschriften</button>
+            <button type="button" className={`btn ${params.get('art') === 'schild' ? 'active' : ''}`} aria-pressed={params.get('art') === 'schild'} data-hazard-signs onClick={() => setParams({ reiter: 'gefahr', art: 'schild' }, { replace: true })}>Warnschild, Brandschutz, Rettung</button>
+          </div>
+          {params.get('art') === 'schild' ? <PrintSigns /> : <PrintHazard />}
+        </>
+      )}
       {tab === 'material' && <PrintMaterial />}
       {tab === 'editor' && <LabelEditor />}
       {tab === 'drucker' && <PrintPrinters />}

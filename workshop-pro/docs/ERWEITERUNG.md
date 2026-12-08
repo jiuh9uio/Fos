@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.215.0 (Gefahrstoff-Etiketten mit GHS-Piktogrammen). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.216.0 (Warnschilder, Brandschutz- und Rettungszeichen). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1691,3 +1691,12 @@ Die drei Punkte, die im Vergleich mit der Herstellersoftware noch fehlten – je
 - Für Schwarz-Weiß-Drucker wird nur das Rot des Rands durch Schwarz ersetzt; das Symbol bleibt unverändert.
 - Damit überholt: der Hinweis „eigene, vereinfachte Zeichnungen" aus 0.214.0.
 - Weiter nicht verifiziert: Bild-für-Bild-Abgleich mit Anhang V der CLP-Verordnung; Wortlaut der H-/EUH-/P-Sätze; Etikettengrößen (Richtwert); Schwarz-Weiß innerbetrieblich (TRGS 201).
+
+## 0.216.0 – Warnschilder, Brandschutz- und Rettungszeichen (ISO 7010)
+
+- Reiter „Gefahr & Schilder" (vorher „Gefahrstoff-Etikett") mit Umschalter: **Flasche oder Kanister beschriften** (GHS, wie 0.215.0) und **Warnschild, Brandschutz, Rettung** (`/drucken?reiter=gefahr&art=schild`).
+- 41 Sicherheitszeichen nach ISO 7010: gelbe Warnzeichen (W), rote Brandschutzzeichen (F), grüne Rettungszeichen (E). Zeichen antippen, Text darunter (vorbelegt, änderbar oder leer), Breite 25–190 mm, Vorschau, Druck über die vorhandene Druckstrecke.
+- Bilddateien unverändert von Wikimedia Commons, nur Lizenz „Public domain"/CC0; Liste und Herkunft in `src/print/iso7010/QUELLE.md`. Namen aus den deutschen Commons-Beschreibungen; wo keine stand, eigene Benennung (`own` in `src/print/signs.ts`).
+- **Unvollständig:** 18 vorgesehene Zeichen konnten nicht geladen werden (Wikimedia drosselt die Abrufe), u. a. W007, W019, W024, W029, E004, E011, F003 – stehen in QUELLE.md. Verbots- (P) und Gebotszeichen (M) sind nicht enthalten.
+- Nicht geprüft: Abgleich mit DIN EN ISO 7010 / ASR A1.3 (Bild, Benennung, Größe, Erkennungsweite, Material). Hinweis im Programm: Für vorgeschriebene Schilder ist ein Papierausdruck kein Ersatz.
+- ZPL/TSPL-Direktdruck bleibt für diese Schilder gesperrt (Bild würde fehlen).
