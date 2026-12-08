@@ -2717,3 +2717,12 @@ input[type='tel'] { width: 100%; min-height: 46px; font: inherit; color: var(--t
 /* Gelbes Schriftband in der Vorschau: Weiß im Druckbild ist unbedruckt, also bandfarben. */
 .label-stage.ghs-tape-yellow .label-preview { background: #ffd500; }
 .label-stage.ghs-tape-yellow .label-preview svg { mix-blend-mode: multiply; }
+
+/* Zeichen auf Schriftband: Vorschau in Schrift- und Bandfarbe (Filter wird in PrintSigns erzeugt). */
+.label-stage.sign-tape-stage .label-preview svg { filter: url(#wp-tape-tint); }
+.ink-dot { display: inline-block; width: 0.8em; height: 0.8em; border-radius: 50%; border: 1px solid rgb(0 0 0 / 0.35); vertical-align: -0.05em; }
+
+/* Raum: Gerät per Scan anlegen */
+.room-device-add { border-top: 1px solid var(--border); margin-top: 0.8rem; padding-top: 0.4rem; display: grid; gap: 0.5rem; }
+.room-device-add .row { display: flex; gap: 0.5rem; align-items: stretch; }
+.room-device-add .row input { flex: 1; min-width: 0; }

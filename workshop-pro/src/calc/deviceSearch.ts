@@ -26,3 +26,6 @@ export function deviceSearches(d: DeviceQuery): DeviceSearch[] {
   if (m) out.push({ key: 'kundendienst', label: 'Kundendienst des Herstellers', hint: 'Servicenummer, Ersatzteil-Portal', url: google(`${m} Kundendienst Ersatzteile Seriennummer eingeben`) });
   return out;
 }
+
+/** Suche nach einer einzelnen Nummer (z. B. Strichcode-Nummer vom Karton) – öffnet erst beim Antippen die Suchmaschine. */
+export const codeSearchUrl = (code: string) => google(`"${clean(code)}"`);

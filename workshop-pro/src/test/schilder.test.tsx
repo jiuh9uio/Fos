@@ -4,7 +4,9 @@ import { MemoryRouter } from 'react-router-dom';
 import { isPictogramSrc } from '../print/ghsData';
 import { outside } from '../print/model';
 import { emptyProfile } from '../print/printers';
-import { pngSize, prepareSvg, SIGN_KINDS, signDoc, SIGNS, signSrc, wrapPng } from '../print/signs';
+import { inkLighter, pngSize, prepareSvg, SIGN_KINDS, signDoc, SIGNS, signSrc, signTapeDoc, wrapPng } from '../print/signs';
+import { labelSvg } from '../print/renderSvg';
+import { ptTape, safeMm } from '../print/ptouch';
 import { validateJob } from '../print/validate';
 import { PrintSigns } from '../modules/print/PrintSigns';
 
@@ -53,6 +55,50 @@ describe('Sicherheitszeichen – Daten', () => {
     expect(p.svg).toContain('viewBox="0 0 600 525"');
     expect(p.ratio).toBeCloseTo(600 / 525, 6);
     expect(prepareSvg('<svg viewBox="0 0 10 20"></svg>').ratio).toBe(0.5);
+  });
+});
+
+describe('Sicherheitszeichen – Schriftband', () => {
+  it('Zeichen links in Bandhöhe, Text rechts, alles im gesicherten Druckbereich', () => {
+    for (const mm of [24, 18, 12]) for (const lines of [1, 2, 3]) {
+      const d = signTapeDoc({ code: 'W012', text: 'Elektrische Spannung', tapeMm: mm, lines })!;
+      expect(d).toMatchObject({ h: mm, continuous: true });
+      expect(outside(d)).toEqual([]);
+      const m = (mm - safeMm(ptTape(mm)!)) / 2;
+      const img = d.elements[0] as { x: number; w: number; h: number; y: number };
+      const txt = d.elements.filter((e) => e.type === 'text') as { x: number; y: number; size: number }[];
+      expect(txt.length).toBeGreaterThan(0); expect(txt.length).toBeLessThanOrEqual(lines);
+      expect(img.y).toBeGreaterThanOrEqual(m); expect(img.y + img.h).toBeLessThanOrEqual(mm - m + 1e-6);
+      for (const t of txt) { expect(t.x).toBeGreaterThan(img.x + img.w); expect(t.y).toBeGreaterThanOrEqual(m - 1e-6); expect(t.y + t.size * 0.3528 * 1.2).toBeLessThanOrEqual(mm - m + 1e-6); }
+      expect(validateJob([d], emptyProfile({ adapter: 'ptouch-win', deviceName: 'PT', model: 'PT-E560BT', ptTape: mm, device: 'pt-e560bt' })).filter((i) => i.level === 'fehler')).toEqual([]);
+    }
+    const one = signTapeDoc({ code: 'E003', text: 'Erste Hilfe', tapeMm: 24, lines: 1 })!, two = signTapeDoc({ code: 'E003', text: 'Erste Hilfe', tapeMm: 24, lines: 2 })!;
+    expect(two.w).toBeLessThan(one.w);
+    expect(signTapeDoc({ code: 'E003', text: ' ', tapeMm: 24, lines: 1 })!.elements).toHaveLength(1);
+    expect(signTapeDoc({ code: 'X999', text: '', tapeMm: 24, lines: 1 })).toBeNull();
+  });
+  it('helle Schrift auf dunklem Band: Zeichen wird umgekehrt', () => {
+    expect(inkLighter('gelb', 'schwarz')).toBe(true);
+    expect(inkLighter('weiss', 'gruen')).toBe(true);
+    expect(inkLighter('schwarz', 'gelb')).toBe(false);
+    expect(inkLighter('gruen', 'weiss')).toBe(false);
+    const inv = labelSvg(signTapeDoc({ code: 'W012', text: 'x', tapeMm: 24, lines: 1, invert: true })!), norm = labelSvg(signTapeDoc({ code: 'W012', text: 'x', tapeMm: 24, lines: 1 })!);
+    expect(inv).toContain('filter id="wp-invert"'); expect(inv).toContain('filter="url(#wp-invert)"');
+    expect(norm).not.toContain('wp-invert');
+  });
+  it('Oberfläche: Band wählen zeigt Länge, Hinweis und Farbwahl; gleiche Farben werden gemeldet', () => {
+    const { container } = render(<MemoryRouter><PrintSigns /></MemoryRouter>);
+    fireEvent.click(container.querySelector('[data-sign="W012"]')!);
+    fireEvent.click(container.querySelector('[data-sign-tape]')!);
+    expect(container.querySelector('[data-sign-tape-len]')!.textContent).toMatch(/cm/);
+    expect(container.querySelector('[data-sign-tape-note]')!.textContent).toContain('kein Sicherheitsschild');
+    expect(container.querySelector('[data-sign-stage]')!.getAttribute('data-sign-stage')).toBe('schwarz-auf-weiss');
+    const btn = (sel: string, label: string) => [...container.querySelectorAll(`${sel} button`)].find((b) => b.textContent!.includes(label))!;
+    fireEvent.click(btn('[data-sign-tapecol]', 'Schwarz'));
+    expect(container.querySelector('[data-sign-samecol]')).not.toBeNull();
+    fireEvent.click(btn('[data-sign-ink]', 'Gelb'));
+    expect(container.querySelector('[data-sign-samecol]')).toBeNull();
+    expect(container.querySelector('[data-sign-invert]')).not.toBeNull();
   });
 });
 

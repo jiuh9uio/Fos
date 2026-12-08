@@ -7,7 +7,8 @@
  * Nicht geprüft: Abgleich mit DIN EN ISO 7010 bzw. ASR A1.3 (Bild, Benennung, Größe, Erkennungsweite, Material).
  * Es sind nur Zeichen enthalten, deren Datei beim Bau geladen werden konnte – die Liste ist nicht die vollständige Norm.
  */
-import { PT, type LabelDoc, type LabelEl } from './model';
+import { PT, textWidthMm, type LabelDoc, type LabelEl } from './model';
+import { ptTape, safeMm } from './ptouch';
 import { wrapText } from './ghs';
 
 export type SignKind = 'warn' | 'verbot' | 'gebot' | 'brand' | 'rettung';
@@ -146,4 +147,49 @@ export function signDoc(input: SignInput): LabelDoc | null {
     y += m * 0.5;
   }
   return { w: r2(W), h: r2(y), elements: els };
+}
+
+/** Farben, die als Schrift- oder Bandfarbe zur Auswahl stehen (nur für die Vorschau – die Farbe kommt von der Kassette). */
+export type TapeInk = 'schwarz' | 'weiss' | 'rot' | 'blau' | 'gruen' | 'gelb';
+export const TAPE_INKS: { id: TapeInk; label: string; rgb: [number, number, number] }[] = [
+  { id: 'schwarz', label: 'Schwarz', rgb: [0, 0, 0] }, { id: 'weiss', label: 'Weiß', rgb: [255, 255, 255] }, { id: 'gelb', label: 'Gelb', rgb: [255, 213, 0] },
+  { id: 'gruen', label: 'Grün', rgb: [0, 140, 70] }, { id: 'rot', label: 'Rot', rgb: [200, 20, 30] }, { id: 'blau', label: 'Blau', rgb: [0, 80, 160] },
+];
+export const inkRgb = (id: TapeInk) => TAPE_INKS.find((c) => c.id === id)?.rgb ?? [0, 0, 0];
+const lum = (c: number[]) => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
+/** Ist die Schrift heller als das Band? Dann wird das Zeichen umgekehrt gedruckt (helle Flächen bekommen Farbe). */
+export const inkLighter = (ink: TapeInk, tape: TapeInk) => lum(inkRgb(ink)) > lum(inkRgb(tape));
+
+export interface SignTapeInput { code: string; text: string; /** Bandbreite in mm */ tapeMm: number; /** Textzeilen neben dem Zeichen: 1 (größte Schrift) bis 3 */ lines: number; invert?: boolean }
+export const SIGN_TAPES = [24, 18, 12];
+const TAPE_HEAD_MAX_PT = 40;
+/**
+ * Zeichen auf Schriftband: links das Zeichen in Bandhöhe, rechts der Text in großer, fetter Schrift.
+ * Gedruckt wird einfarbig – dunkle Flächen des Zeichens bekommen die Schriftfarbe, helle bleiben bandfarben (bei `invert` umgekehrt).
+ */
+export function signTapeDoc(input: SignTapeInput): LabelDoc | null {
+  const s = signOf(input.code);
+  if (!s) return null;
+  const tape = ptTape(input.tapeMm), H = input.tapeMm, band = (tape ? safeMm(tape) : H - 2) - 0.3, top = (H - band) / 2, pad = 1, gap = 2;
+  const imgW = band * s.ratio;
+  const els: LabelEl[] = [{ id: 'sign', type: 'image', x: pad, y: r2(top), w: r2(imgW), h: r2(band), src: signSrc(s), ...(input.invert ? { invert: true } : {}) }];
+  let x = pad + imgW;
+  const text = input.text.trim().replace(/\s+/g, ' ');
+  if (text) {
+    const want = Math.max(1, Math.min(3, Math.round(input.lines) || 1));
+    // So schmal umbrechen, dass höchstens die gewünschte Zeilenzahl entsteht; weniger Zeilen = größere Schrift.
+    let lines = [text], pt = TAPE_HEAD_MAX_PT;
+    for (let n = want; n >= 1; n--) {
+      const p = Math.min(TAPE_HEAD_MAX_PT, Math.floor((band / (n * PT * 1.2)) * 2) / 2);
+      let found: string[] | null = null;
+      for (let w = 8; w <= 1000 && !found; w += 2) { const l = wrapText(text, p, w, true); if (l.length <= n && l.every((t) => textWidthMm(t, p, true) <= w + 0.01)) found = l; }
+      if (found) { lines = found; pt = Math.min(TAPE_HEAD_MAX_PT, Math.floor((band / (found.length * PT * 1.2)) * 2) / 2); break; }
+    }
+    const lh = pt * PT * 1.2, tw = Math.max(...lines.map((t) => textWidthMm(t, pt, true)));
+    let y = top + (band - lines.length * lh) / 2;
+    x += gap;
+    lines.forEach((t, i) => { els.push({ id: `t${i + 1}`, type: 'text', x: r2(x), y: r2(y), w: r2(tw + 0.3), text: t, size: pt, bold: true, align: 'left' }); y += lh; });
+    x += tw;
+  }
+  return { w: Math.max(10, r2(x + pad)), h: H, continuous: true, elements: els };
 }

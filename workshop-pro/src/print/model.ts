@@ -12,7 +12,7 @@ export interface LineEl extends Base { type: 'line'; w: number; thickness: numbe
 export interface RectEl extends Base { type: 'rect'; w: number; h: number; thickness: number }
 /** Kreis bzw. Ellipse (Kreis: w = h) */
 export interface EllipseEl extends Base { type: 'ellipse'; w: number; h: number; thickness: number; fill?: boolean }
-export interface ImageEl extends Base { type: 'image'; src: string; w: number; h: number }
+export interface ImageEl extends Base { type: 'image'; src: string; w: number; h: number; /** Hell und Dunkel tauschen – für helle Schrift auf dunklem Band */ invert?: boolean }
 export interface TableEl extends Base { type: 'table'; rows: string[][]; w: number; rowH: number; size: number; /** erste Zeile ist die Kopfzeile (fett) */ head?: boolean }
 export type LabelEl = TextEl | CodeEl | BarcodeEl | LineEl | RectEl | EllipseEl | ImageEl | TableEl;
 export type ElType = LabelEl['type'];

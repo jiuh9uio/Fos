@@ -1,3 +1,4 @@
+import { RoomDeviceAdd } from './rooms/RoomDeviceAdd';
 import { AlertTriangle as TiAlertTriangle, DoorOpen as TiDoorOpen, Layers as TiLayers, Plus as TiPlus, Tag as TiTag } from 'lucide-react';
 import { PhoneLink } from '../ui/DesktopCards';
 import { useEffect, useMemo, useState } from 'react';
@@ -82,7 +83,7 @@ function RoomAssets({ room }: { room: HotelRoom }) {
           </select>
         </label>
       )}
-      <p className="muted small">Neue Geräte legst du in <Link to="/inventar">Werkstatt & Lager</Link> an und wählst dort den Raum.</p>
+      <RoomDeviceAdd room={room} />
     </Card>
   );
 }

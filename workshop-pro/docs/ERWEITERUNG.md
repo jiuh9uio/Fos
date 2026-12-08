@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.220.0 (Gefahrstoff-Schriftband: gelbes Band, großes Wort). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.221.0 (Schilder auf farbigem Schriftband, Gerät im Raum per Scan). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1750,3 +1750,28 @@ Die drei Punkte, die im Vergleich mit der Herstellersoftware noch fehlten – je
   bandfarben). Gedruckt wird unverändert einfarbig schwarz.
 - Tests: `gefahrstoff.test.tsx` (20 Tests). Nicht geprüft: echter Druck auf gelbem Band, Lesbarkeit der 4-pt-Schrift,
   Start der EXE unter Windows, ob das Band als Kennzeichnung nach TRGS 201 genügt.
+
+## 0.221.0 – Schilder auf farbigem Schriftband, Gerät im Raum per Scan anlegen
+
+**Sicherheitszeichen auf Schriftband** (`signTapeDoc` in `print/signs.ts`, Oberfläche in `PrintSigns.tsx`)
+- Neuer Schritt „Worauf druckst du?": Blatt/Etikett (farbig, wie bisher) oder **Schriftband** (24/18/12 mm). Auf dem Band steht
+  links das Zeichen in Bandhöhe, rechts der Text fett in 1, 2 oder 3 Zeilen (höchstens 40 pt). Länge nach Inhalt.
+- **Farbe der Schrift und Farbe des Bands** wählbar (Schwarz, Weiß, Gelb, Grün, Rot, Blau). Das ändert nur die Vorschau
+  (SVG-Filter `wp-tape-tint`, gleiche Schwelle wie der Rasterdruck: 150 von 255). Gedruckt wird einfarbig; die Farbe kommt
+  von der Kassette. Welche Kassetten es zu kaufen gibt, behauptet das Programm nicht.
+- Ist die Schrift heller als das Band (z. B. Gelb auf Schwarz, Weiß auf Grün), wird das Zeichen **umgekehrt** gedruckt
+  (`ImageEl.invert`, SVG-Filter `wp-invert` in `renderSvg.ts`), damit die hellen Flächen Farbe bekommen.
+- Hinweis im Programm: einfarbige Beschriftung, kein Sicherheitsschild in den vorgeschriebenen Farben.
+
+**Gerät direkt im Raum anlegen** (`modules/rooms/RoomDeviceAdd.tsx`, eingehängt in „Geräte in diesem Raum")
+- Name wählen (Vorschläge: Fernseher, Minibar …), Etikett mit dem **Handscanner** in das Scan-Feld scannen oder Nummer abtippen,
+  anlegen. Das Gerät wird im Inventar angelegt (`addAsset`, Kategorie „Sonstiges") und dem Raum zugeordnet.
+- Zuordnung der gescannten Nummer (`calc/gtin.ts`): gültiger Handels-Strichcode (8/12/13/14 Ziffern, Prüfziffer nach GS1) → EAN
+  (wird in den Notizen abgelegt), sonst Seriennummer, dann Modell. Vorschlag, bleibt änderbar.
+- **Kein automatisches Nachschlagen:** Es gibt keine eingebaute Gerätedatenbank und keine angebundene Online-Schnittstelle.
+  Nach dem Anlegen erscheint die vorhandene Gerätesuche (`DeviceLookup`: Suchknöpfe für den Browser, wahlweise die
+  KI-Recherche mit eigenem Schlüssel) und ein Suchknopf für die EAN (`codeSearchUrl`).
+- **Nicht umgesetzt:** Strichcodes mit der Kamera lesen. Der eingebaute Kamera-Scanner liest nur QR-Codes; für Strichcodes
+  wäre ein zusätzliches Programmpaket nötig.
+- Tests: `schilder.test.tsx` (Band, Umkehrung, Farbwahl), `raum-geraet-scan.test.tsx`. Nicht geprüft: echter Druck auf
+  farbigem Band (auch die Umkehrung), Handscanner am Gerät, Start der EXE unter Windows.

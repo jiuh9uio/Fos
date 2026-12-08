@@ -40,7 +40,7 @@ function el(e: LabelEl): string {
     case 'line': return g(`<rect width="${e.w}" height="${e.thickness}" fill="#000"/>`);
     case 'ellipse': return g(`<ellipse cx="${e.w / 2}" cy="${e.h / 2}" rx="${Math.max(0, (e.w - (e.fill ? 0 : e.thickness)) / 2)}" ry="${Math.max(0, (e.h - (e.fill ? 0 : e.thickness)) / 2)}" fill="${e.fill ? '#000' : 'none'}" stroke="${e.fill ? 'none' : '#000'}" stroke-width="${e.thickness}"/>`);
     case 'rect': return g(`<rect x="${e.thickness / 2}" y="${e.thickness / 2}" width="${Math.max(0, e.w - e.thickness)}" height="${Math.max(0, e.h - e.thickness)}" fill="none" stroke="#000" stroke-width="${e.thickness}"/>`);
-    case 'image': return g(e.src ? `<image href="${esc(e.src)}" width="${e.w}" height="${e.h}" preserveAspectRatio="xMidYMid meet"/>` : `<rect width="${e.w}" height="${e.h}" fill="none" stroke="#999" stroke-width="0.2" stroke-dasharray="1 1"/>`);
+    case 'image': return g(e.src ? `<image href="${esc(e.src)}" width="${e.w}" height="${e.h}" preserveAspectRatio="xMidYMid meet"${e.invert ? ' filter="url(#wp-invert)"' : ''}/>` : `<rect width="${e.w}" height="${e.h}" fill="none" stroke="#999" stroke-width="0.2" stroke-dasharray="1 1"/>`);
     case 'table': {
       const cols = Math.max(1, ...e.rows.map((r) => r.length)), cw = e.w / cols, fs = e.size * PT, h = e.rows.length * e.rowH;
       let s = `<rect width="${e.w}" height="${h}" fill="none" stroke="#000" stroke-width="0.2"/>`;
@@ -53,8 +53,10 @@ function el(e: LabelEl): string {
   }
 }
 /** Vollständiges SVG; width/height in mm → druckt in Originalgröße. */
+/** Hell und Dunkel tauschen (Deckkraft bleibt): für Bilder mit `invert`. */
+const INVERT_FILTER = '<defs><filter id="wp-invert" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="table" tableValues="1 0"/><feFuncG type="table" tableValues="1 0"/><feFuncB type="table" tableValues="1 0"/></feComponentTransfer></filter></defs>';
 export function labelSvg(doc: LabelDoc, opts: { frame?: boolean } = {}): string {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${doc.w}mm" height="${doc.h}mm" viewBox="0 0 ${doc.w} ${doc.h}">${opts.frame ? `<rect width="${doc.w}" height="${doc.h}" fill="#fff" stroke="#bbb" stroke-width="0.2"/>` : `<rect width="${doc.w}" height="${doc.h}" fill="#fff"/>`}${doc.elements.map(el).join('')}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${doc.w}mm" height="${doc.h}mm" viewBox="0 0 ${doc.w} ${doc.h}">${opts.frame ? `<rect width="${doc.w}" height="${doc.h}" fill="#fff" stroke="#bbb" stroke-width="0.2"/>` : `<rect width="${doc.w}" height="${doc.h}" fill="#fff"/>`}${doc.elements.some((e) => e.type === 'image' && e.invert) ? INVERT_FILTER : ''}${doc.elements.map(el).join('')}</svg>`;
 }
 /** Druckseite(n) als HTML: je Etikett eine Seite in Etikettengröße, ohne Ränder. */
 export function labelsHtml(docs: LabelDoc[]): string {
