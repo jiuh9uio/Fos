@@ -2709,3 +2709,7 @@ input[type='tel'] { width: 100%; min-height: 46px; font: inherit; color: var(--t
 .ghs-tile { min-width: 0; }
 .ghs-suggest { margin: 0.4rem 0 0.7rem; padding: 0.6rem 0.7rem; border: 1px dashed var(--border); border-radius: 12px; }
 .ghs-suggest p { margin: 0 0 0.3rem; }
+
+/* Gefahrstoff-Etikett auf Schriftband (0.218): lange Vorschau zum Schieben */
+.label-stage.ghs-tape-stage { justify-content: flex-start; }
+.label-stage.ghs-tape-stage .label-preview { flex: none; }

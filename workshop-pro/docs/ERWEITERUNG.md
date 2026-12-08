@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.217.0 (Gefahrstoff-Etikett mit Satz-Vorschlägen). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.218.0 (Gefahrstoff-Etikett auf Schriftband). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1706,3 +1706,15 @@ Die drei Punkte, die im Vergleich mit der Herstellersoftware noch fehlten – je
 - Sobald ein Gefahrenzeichen angetippt ist, erscheinen bei Schritt 4 die **dazu passenden Gefahrenhinweise** als Vorschläge (z. B. Ätzwirkung → H290, H314, H318) und bei Schritt 5 sieben **Sicherheitshinweise, die häufig auf Reinigern stehen**. Antippen übernimmt den Satz ins Etikett; übernommene Vorschläge verschwinden aus der Liste.
 - Es bleibt beim Grundsatz: Das Programm trägt nichts von selbst ein. Übernommen wird, was auch auf dem Original steht.
 - Zuordnung Zeichen → Sätze (`PICTO_HAZARDS` in `src/print/ghsData.ts`) nach der Systematik der CLP-Verordnung, aus dem Gedächtnis hinterlegt, nicht mit dem Verordnungstext abgeglichen. Die Auswahl der häufigen Sicherheitshinweise ist eine eigene Auswahl.
+
+## 0.218.0 – Gefahrstoff-Etikett auf Schriftband (Endlosband)
+
+- Schritt 7 heißt jetzt „Worauf druckst du?": Etikett (Bogen oder Rolle) oder Schriftband (z. B. P-touch) mit 24, 18 oder 12 mm.
+- Band-Layout (`tapeLayout` in `src/print/ghs.ts`): Zeichen links nebeneinander, Text daneben über die ganze bedruckbare Höhe
+  (gesicherter Druckbereich aus `ptouch.ts`), bei viel Text in mehreren Spalten (höchstens 60 mm breit). Die Länge ergibt sich aus dem Inhalt,
+  Grenze 1 m.
+- Schrift wählbar: 4 pt (Vorgabe), 5 pt, 6 pt. Eigene Auswahl, kein Normwert. 4 pt ist bei 180 dpi etwa 5 Druckpunkte Buchstabenhöhe und
+  am Gerät **nicht erprobt** – die Oberfläche sagt das und rät zum Probedruck.
+- Zeichen auf Band immer einfarbig (ein Schriftband hat nur eine Druckfarbe) und kleiner als der Richtwert von 16 mm; die Oberfläche
+  kennzeichnet das Band als Behelf für den eigenen Betrieb (TRGS 201 nicht geprüft).
+- Tests: `src/test/gefahrstoff.test.tsx` (+4). Nur im Browser und in Tests geprüft, kein echter Druck.

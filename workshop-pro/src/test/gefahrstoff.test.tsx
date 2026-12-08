@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { EMPTY_HAZARD, hazardLayout, hazardReady, sizeOf, wrapText, type HazardInput } from '../print/ghs';
+import { EMPTY_HAZARD, hazardLayout, hazardReady, sizeOf, tapePtOf, wrapText, type HazardInput } from '../print/ghs';
 import { COMMON_PRECAUTIONS, hazardSuggestions, PICTO_HAZARDS, H_STATEMENTS, HAZARD_SIZES, isPictogramSrc, P_STATEMENTS, PICTOGRAMS, pictogramSrc, pictogramSvg } from '../print/ghsData';
 import { outside, textWidthMm } from '../print/model';
+import { ptTape, safeMm } from '../print/ptouch';
 import { emptyProfile } from '../print/printers';
 import { validateJob } from '../print/validate';
 import { hazardStore, normalizeHazard, saveHazard } from '../store/hazardLabels';
@@ -74,7 +75,7 @@ describe('Gefahrstoff – Etikett aufbauen', () => {
     expect(wrapText('a b\nc', 8, 100)).toEqual(['a b', 'c']);
   });
   it('alles liegt auf dem Etikett; Piktogramme in Mindestgröße, wenn Platz ist', () => {
-    for (const s of HAZARD_SIZES.filter((x) => x.clp)) {
+    for (const s of HAZARD_SIZES.filter((x) => x.clp && !x.tape)) {
       const lay = hazardLayout({ ...full, sizeId: s.id });
       expect(lay.overflow, s.id).toBe(false);
       expect(outside(lay.doc), s.id).toEqual([]);
@@ -130,5 +131,56 @@ describe('Gefahrstoff – Speicher und Oberfläche', () => {
     expect(hazardStore.get().map((h) => h.name)).toEqual(['Entkalker']);
     expect(a.container.querySelector('[data-ghs-saved]')?.textContent).toMatch(/Entkalker/);
     expect(a.container.textContent).toMatch(/Wikimedia Commons/);
+  });
+});
+
+describe('Gefahrstoff – Schriftband (Endlosband)', () => {
+  const PT = (mm: number) => emptyProfile({ adapter: 'ptouch-win', deviceName: 'PT', model: 'PT-E560BT', ptTape: mm, device: 'pt-e560bt' });
+  const texts = (i: HazardInput) => hazardLayout(i).doc.elements.filter((e) => e.type === 'text') as { text: string; size: number; y: number; x: number }[];
+  it('Band in Bandbreite, Länge nach Inhalt, alles im gesicherten Druckbereich', () => {
+    for (const mm of [24, 18, 12]) {
+      const lay = hazardLayout({ ...full, sizeId: `band${mm}` });
+      expect(lay.doc).toMatchObject({ h: mm, continuous: true });
+      expect(lay.overflow).toBe(false);
+      expect(outside(lay.doc), String(mm)).toEqual([]);
+      const m = (mm - safeMm(ptTape(mm)!)) / 2;
+      for (const e of lay.doc.elements) { const h = e.type === 'image' ? e.h : (e as { size: number }).size * 0.3528 * 1.22; expect(e.y, `${mm}`).toBeGreaterThanOrEqual(m); expect(e.y + h, `${mm}`).toBeLessThanOrEqual(mm - m + 1e-6); }
+      const r = validateJob([lay.doc], PT(mm));
+      expect(r.filter((x) => x.level === 'fehler'), String(mm)).toEqual([]);
+      expect(r.filter((x) => /Randbereich|Druckkopf/.test(x.text))).toEqual([]);
+    }
+  });
+  it('nichts fällt weg, Zeichen einfarbig, Schrift winzig als Vorgabe', () => {
+    const i = { ...full, sizeId: 'band24' }, lay = hazardLayout(i);
+    const text = texts(i).map((e) => e.text).join(' ').replace(/\s+/g, '');
+    for (const t of [full.name, 'Gefahr', ...full.hazards, ...full.precautions, ...full.extra]) expect(text).toContain(t.replace(/\s+/g, ''));
+    const imgs = lay.doc.elements.filter((e) => e.type === 'image') as { src: string }[];
+    expect(imgs).toHaveLength(2);
+    for (const im of imgs) expect(decodeURIComponent(im.src)).not.toMatch(/fill="red"|#f00|#ff0000/i);
+    expect(lay.bodyPt).toBe(4);
+    expect(tapePtOf({ tapePt: 99 })).toBe(4);
+    expect(lay.pictoSmall).toBe(true);
+  });
+  it('kleinere Schrift und breiteres Band machen das Etikett kürzer; viel Text läuft in Spalten', () => {
+    const many = { ...full, hazards: Array(6).fill(full.hazards[0]), precautions: Array(6).fill(full.precautions[1]) };
+    const len = (sizeId: string, tapePt: number) => hazardLayout({ ...many, sizeId, tapePt }).doc.w;
+    expect(len('band24', 4)).toBeLessThan(len('band24', 6));
+    expect(len('band24', 4)).toBeLessThan(len('band12', 4));
+    const xs = new Set(texts({ ...many, sizeId: 'band12', tapePt: 4 }).map((e) => e.x));
+    expect(xs.size).toBeGreaterThan(1);
+    expect(hazardLayout({ ...many, sizeId: 'band12', tapePt: 4 }).overflow).toBe(false);
+  });
+  it('Oberfläche: Schriftband wählen, Breite und Schrift, Länge wird genannt', () => {
+    const { container } = render(<MemoryRouter><PrintHazard /></MemoryRouter>);
+    fireEvent.click(container.querySelector('[data-ghs-tape]')!);
+    expect(container.querySelector('[data-ghs-size]')).toBeNull();
+    expect(container.querySelectorAll('[data-ghs-tape-width] button')).toHaveLength(3);
+    expect(container.querySelector('[data-ghs-tape-len]')!.textContent).toMatch(/cm Länge \(24 mm breit, Schrift 4 pt\)/);
+    expect(container.querySelector('[data-ghs-tape-note]')!.textContent).toMatch(/Behelf[\s\S]*nicht erprobt/);
+    fireEvent.click(container.querySelectorAll('[data-ghs-tape-pt] button')[1]);
+    expect(container.querySelector('[data-ghs-tape-len]')!.textContent).toMatch(/Schrift 5 pt/);
+    expect(container.querySelector('[data-ghs-tape-note]')!.textContent).not.toMatch(/nicht erprobt/);
+    expect(normalizeHazard({ name: 'X', sizeId: 'band18', tapePt: 5 })).toMatchObject({ sizeId: 'band18', tapePt: 5 });
+    expect(normalizeHazard({ name: 'X', tapePt: 3 }).tapePt).toBeUndefined();
   });
 });

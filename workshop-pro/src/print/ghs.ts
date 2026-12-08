@@ -1,5 +1,6 @@
 /** Gefahrstoff-Etikett aus den abgeschriebenen Angaben aufbauen (reine Rechnung, keine Oberfläche). */
 import { PT, textWidthMm, type LabelDoc, type LabelEl } from './model';
+import { ptTape, safeMm } from './ptouch';
 import { HAZARD_SIZES, pictogramOf, pictogramSrc, type HazardSize, type SignalWord } from './ghsData';
 
 export interface HazardInput {
@@ -17,6 +18,8 @@ export interface HazardInput {
   w?: number; h?: number;
   /** Rand der Raute schwarz statt rot (Schwarz-Weiß-Drucker) */
   mono?: boolean;
+  /** nur Schriftband: Schriftgröße in pt (TAPE_PTS) */
+  tapePt?: number;
 }
 export const EMPTY_HAZARD: HazardInput = { name: '', pictograms: [], signal: '', hazards: [], precautions: [], extra: [], sizeId: 'bis3' };
 
@@ -52,8 +55,66 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
 /** Kleinste Schrift, die noch gedruckt wird – eigene Festlegung zur Lesbarkeit, kein Normwert. */
 export const MIN_BODY_PT = 5;
 
+/** Schriftgrößen fürs Schriftband. Eigene Auswahl, kein Normwert: Bei 180 dpi ist ein Buchstabe in 4 pt nur etwa 5 Druckpunkte hoch. */
+export const TAPE_PTS = [4, 5, 6] as const;
+export const TAPE_PT_DEFAULT = 4;
+export const tapePtOf = (i: Pick<HazardInput, 'tapePt'>) => (TAPE_PTS.includes(i.tapePt as never) ? (i.tapePt as number) : TAPE_PT_DEFAULT);
+/** Breiteste Textspalte auf dem Band – darüber wird eine neue Spalte begonnen (Lesbarkeit; eigene Festlegung). */
+const TAPE_COL = 60;
+const TAPE_MAX_LEN = 1000;
+
+/**
+ * Schriftband (Endlosband, z. B. Brother TZe): Zeichen links nebeneinander, daneben der Text in kleiner Schrift über die ganze
+ * bedruckbare Höhe, bei viel Text in mehreren Spalten. Die Länge ergibt sich aus dem Inhalt. Die Zeichen sind immer einfarbig,
+ * weil ein Schriftband nur eine Druckfarbe hat.
+ */
+function tapeLayout(input: HazardInput, tapeMm: number): HazardLayout {
+  const tape = ptTape(tapeMm), H = tapeMm, band = (tape ? safeMm(tape) : H - 2) - 0.3, top = (H - band) / 2, pad = 1, gap = 1.5;
+  const pt = tapePtOf(input);
+  const pics = input.pictograms.map(pictogramOf).filter((p): p is NonNullable<typeof p> => !!p);
+  const clean = (a: string[]) => a.map((s) => s.trim()).filter(Boolean);
+  const hazards = clean(input.hazards), precautions = clean(input.precautions), extra = clean(input.extra), name = input.name.trim();
+  const items: { text: string; pt: number; bold: boolean }[] = [];
+  if (name) items.push({ text: name, pt: pt + 2, bold: true });
+  if (input.signal) items.push({ text: input.signal, pt: pt + 1.5, bold: true });
+  if (hazards.length) items.push({ text: hazards.join(' '), pt, bold: false });
+  if (precautions.length) items.push({ text: precautions.join(' '), pt, bold: false });
+  for (const e of extra) items.push({ text: e, pt, bold: false });
+
+  type Ln = { text: string; pt: number; bold: boolean; h: number };
+  const flow = (colW: number): Ln[][] => {
+    const cols: Ln[][] = [[]];
+    let y = 0;
+    for (const it of items) for (const text of wrapText(it.text, it.pt, colW, it.bold)) {
+      const h = it.pt * PT * LINE;
+      if (y + h > band + 0.01 && cols[cols.length - 1].length) { cols.push([]); y = 0; }
+      cols[cols.length - 1].push({ text, pt: it.pt, bold: it.bold, h }); y += h;
+    }
+    return cols;
+  };
+  // Passt alles in eine Spalte, dann so schmal wie möglich (spart Band); sonst mehrere Spalten in voller Breite.
+  let cols = flow(TAPE_COL);
+  if (cols.length === 1) for (let w = 16; w < TAPE_COL; w += 2) { const c = flow(w); if (c.length === 1 && c[0].every((l) => textWidthMm(l.text, l.pt, l.bold) <= w + 0.01)) { cols = c; break; } }
+
+  const els: LabelEl[] = [];
+  let x = pad, n = 0;
+  for (const p of pics) { els.push({ id: `p${++n}`, type: 'image', x: r2(x), y: r2(top), w: r2(band), h: r2(band), src: pictogramSrc(p, true) }); x += band + (gap * 0.6); }
+  if (pics.length && cols[0].length) x += gap * 0.4;
+  for (const col of cols) {
+    if (!col.length) continue;
+    const cw = Math.max(...col.map((l) => textWidthMm(l.text, l.pt, l.bold)));
+    let y = top;
+    for (const l of col) { els.push({ id: `t${++n}`, type: 'text', x: r2(x), y: r2(y), w: r2(cw + 0.2), text: l.text, size: l.pt, bold: l.bold, align: 'left' }); y += l.h; }
+    x += cw + gap;
+  }
+  const W = Math.max(10, r2(x - gap + pad + (els.length ? 0 : gap)));
+  const side = r2(band / Math.SQRT2);
+  return { doc: { w: W, h: H, continuous: true, elements: els }, bodyPt: pt, pictoSide: side, overflow: W > TAPE_MAX_LEN, pictoSmall: pics.length > 0 };
+}
+
 export function hazardLayout(input: HazardInput): HazardLayout {
   const size = sizeOf(input);
+  if (size.tape) return tapeLayout(input, size.tape);
   const W = size.w, H = size.h, m = Math.max(1.5, Math.min(5, W * 0.05)), inner = W - 2 * m;
   const pics = input.pictograms.map(pictogramOf).filter((p): p is NonNullable<typeof p> => !!p);
   const clean = (a: string[]) => a.map((s) => s.trim()).filter(Boolean);

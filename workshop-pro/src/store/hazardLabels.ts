@@ -1,6 +1,6 @@
 /** Gespeicherte Gefahrstoff-Etiketten zum Wiederdrucken. Schlüssel „wp.gefahrstoffe" → automatisch in der Datensicherung. */
 import { uid } from '../core/num';
-import { EMPTY_HAZARD, type HazardInput } from '../print/ghs';
+import { EMPTY_HAZARD, TAPE_PTS, type HazardInput } from '../print/ghs';
 import { HAZARD_SIZES, PICTOGRAMS, type SignalWord } from '../print/ghsData';
 import { createStore, useStore } from './storage';
 
@@ -19,6 +19,7 @@ export function normalizeHazard(raw: unknown): HazardInput {
   if (typeof r.w === 'number' && Number.isFinite(r.w)) out.w = r.w;
   if (typeof r.h === 'number' && Number.isFinite(r.h)) out.h = r.h;
   if (r.mono === true) out.mono = true;
+  if (typeof r.tapePt === 'number' && TAPE_PTS.includes(r.tapePt as never)) out.tapePt = r.tapePt;
   return out;
 }
 const normalize = (raw: unknown): SavedHazard[] =>

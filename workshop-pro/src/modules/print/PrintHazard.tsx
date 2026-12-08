@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Plus, Save, Trash2, X } from 'lucide-react';
-import { EMPTY_HAZARD, hazardLayout, hazardReady, MIN_BODY_PT, sizeOf, type HazardInput } from '../../print/ghs';
+import { EMPTY_HAZARD, hazardLayout, hazardReady, MIN_BODY_PT, sizeOf, TAPE_PTS, tapePtOf, type HazardInput } from '../../print/ghs';
 import { COMMON_PRECAUTIONS, hazardSuggestions, H_STATEMENTS, HAZARD_SIZES, P_STATEMENTS, PICTOGRAMS, pictogramSrc, SIGNAL_WORDS, type Statement } from '../../print/ghsData';
 import { removeHazard, saveHazard, useHazardLabels } from '../../store/hazardLabels';
 import { Card, Field, Notice, NumInput } from '../../ui/components';
@@ -55,7 +55,8 @@ export function PrintHazard() {
   const size = sizeOf(d);
   const ready = hazardReady(d);
   const toggle = (id: string) => set({ pictograms: d.pictograms.includes(id) ? d.pictograms.filter((p) => p !== id) : PICTOGRAMS.filter((p) => p.id === id || d.pictograms.includes(p.id)).map((p) => p.id) });
-  const example = hazardLayout({ ...EMPTY_HAZARD, name: 'Sanitärreiniger (Beispiel)', pictograms: ['acid'], signal: 'Gefahr', hazards: ['Verursacht schwere Verätzungen der Haut und schwere Augenschäden.'], precautions: ['Darf nicht in die Hände von Kindern gelangen.'], sizeId: d.sizeId, w: d.w, h: d.h, mono: d.mono });
+  const example = hazardLayout({ ...EMPTY_HAZARD, name: 'Sanitärreiniger (Beispiel)', pictograms: ['acid'], signal: 'Gefahr', hazards: ['Verursacht schwere Verätzungen der Haut und schwere Augenschäden.'], precautions: ['Darf nicht in die Hände von Kindern gelangen.'], sizeId: d.sizeId, w: d.w, h: d.h, mono: d.mono, tapePt: d.tapePt });
+  const tape = !!size.tape, de = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 1 });
   const shown = ready ? lay : example;
 
   return (
@@ -110,25 +111,47 @@ export function PrintHazard() {
             <h3 className="sub-h">6. Zusatz (freiwillig)</h3>
             <Field label="Weitere Zeilen" help="eine Zeile je Angabe, z. B. Hersteller und Telefon, Menge, „abgefüllt am 07.12.2026“"><textarea rows={3} data-ghs-extra value={d.extra.join('\n')} onChange={(e) => set({ extra: e.target.value.split('\n') })} /></Field>
 
-            <h3 className="sub-h">7. Wie groß ist der Behälter?</h3>
-            <Field label="Etikettengröße"><select aria-label="Etikettengröße" data-ghs-size value={d.sizeId} onChange={(e) => set({ sizeId: e.target.value })}>{HAZARD_SIZES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select></Field>
-            {!size.clp && (
-              <div className="form-grid">
-                <Field label="Breite (mm)"><NumInput ariaLabel="Etikett Breite in mm" value={d.w ?? size.w} onChange={(v) => set({ w: v })} unit="mm" /></Field>
-                <Field label="Höhe (mm)"><NumInput ariaLabel="Etikett Höhe in mm" value={d.h ?? size.h} onChange={(v) => set({ h: v })} unit="mm" /></Field>
-              </div>
+            <h3 className="sub-h">7. Worauf druckst du?</h3>
+            <div className="variants" data-ghs-medium>
+              <button type="button" className={`btn ${tape ? '' : 'active'}`} aria-pressed={!tape} onClick={() => set({ sizeId: 'bis3' })}>Etikett (Bogen oder Rolle)</button>
+              <button type="button" className={`btn ${tape ? 'active' : ''}`} aria-pressed={tape} data-ghs-tape onClick={() => set({ sizeId: 'band24' })}>Schriftband (z. B. P-touch)</button>
+            </div>
+            {tape ? (
+              <>
+                <Field label="Breite des Bands" help="steht auf der Kassette, z. B. 24 mm">
+                  <div className="variants" data-ghs-tape-width>{HAZARD_SIZES.filter((s) => s.tape).map((s) => <button key={s.id} type="button" className={`btn ${d.sizeId === s.id ? 'active' : ''}`} aria-pressed={d.sizeId === s.id} onClick={() => set({ sizeId: s.id })}>{s.tape} mm</button>)}</div>
+                </Field>
+                <Field label="Schrift" help="je kleiner, desto kürzer wird das Band">
+                  <div className="variants" data-ghs-tape-pt>{TAPE_PTS.map((p) => <button key={p} type="button" className={`btn ${tapePtOf(d) === p ? 'active' : ''}`} aria-pressed={tapePtOf(d) === p} onClick={() => set({ tapePt: p })}>{p === 4 ? 'Winzig' : p === 5 ? 'Klein' : 'Gut lesbar'} ({p} pt)</button>)}</div>
+                </Field>
+                <p className="muted small">Das Band wird so lang, wie der Text es braucht. Breiteres Band = mehr Zeilen = kürzeres Etikett.</p>
+              </>
+            ) : (
+              <>
+                <Field label="Wie groß ist der Behälter?"><select aria-label="Etikettengröße" data-ghs-size value={d.sizeId} onChange={(e) => set({ sizeId: e.target.value })}>{HAZARD_SIZES.filter((s) => !s.tape).map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select></Field>
+                {!size.clp && (
+                  <div className="form-grid">
+                    <Field label="Breite (mm)"><NumInput ariaLabel="Etikett Breite in mm" value={d.w ?? size.w} onChange={(v) => set({ w: v })} unit="mm" /></Field>
+                    <Field label="Höhe (mm)"><NumInput ariaLabel="Etikett Höhe in mm" value={d.h ?? size.h} onChange={(v) => set({ h: v })} unit="mm" /></Field>
+                  </div>
+                )}
+                <label className="check"><input type="checkbox" data-ghs-mono checked={!!d.mono} onChange={(e) => set({ mono: e.target.checked })} /> Mein Drucker druckt nur Schwarz (Rand der Zeichen schwarz statt rot)</label>
+              </>
             )}
-            <label className="check"><input type="checkbox" data-ghs-mono checked={!!d.mono} onChange={(e) => set({ mono: e.target.checked })} /> Mein Drucker druckt nur Schwarz (Rand der Zeichen schwarz statt rot)</label>
           </div>
 
           <div className="print-side">
-            <div className="label-stage"><LabelPreview doc={shown.doc} zoom={Math.min(4, 70 / shown.doc.w)} /></div>
+            <div className={`label-stage ${tape ? 'ghs-tape-stage' : ''}`}><LabelPreview doc={shown.doc} zoom={tape ? 3 : Math.min(4, 70 / shown.doc.w)} /></div>
             {!ready && <p className="lib-example" data-ghs-example>Beispiel – gedruckt wird nur, was du einträgst.</p>}
-            <p className="small muted">Vorschau. Gedruckt wird {size.w} × {size.h} mm, Zeichen mit {shown.pictoSide.toLocaleString('de-DE')} mm Kantenlänge.</p>
-            {ready && lay.overflow && <Notice kind="error"><span data-ghs-overflow>Das passt nicht alles auf dieses Etikett (kleinste Schrift {MIN_BODY_PT} pt). Bitte ein größeres Etikett wählen – Sätze weglassen darfst du nur, wenn sie auch auf dem Original fehlen.</span></Notice>}
-            {ready && !lay.overflow && lay.pictoSmall && <Notice kind="warn"><span data-ghs-small>Die Zeichen sind kleiner als für diese Behältergröße vorgesehen ({size.picto} mm). Besser ein größeres Etikett wählen.</span></Notice>}
-            {d.mono && <Notice kind="warn">Vorgeschrieben ist ein <strong>roter</strong> Rand. Ein schwarz-weißes Etikett ist deshalb höchstens eine Kennzeichnung für den eigenen Betrieb – ob das bei euch ausreicht, regelt die TRGS 201; das hat das Programm nicht geprüft. Für alles, was das Haus verlässt, in Farbe drucken.</Notice>}
-            <PrinterPanel docs={ready && !lay.overflow ? [lay.doc] : []} title={`Gefahrstoff-Etikett ${d.name}`.trim()} waitText={!ready ? 'Erst den Namen und mindestens ein Zeichen oder einen Gefahrenhinweis eintragen' : undefined} blockText={ready && lay.overflow ? 'Passt nicht aufs Etikett – größeres Etikett wählen' : undefined} />
+            {tape
+              ? <p className="small muted" data-ghs-tape-len>Vorschau, dreifach vergrößert – zur Seite schieben, um alles zu sehen. Gedruckt wird ein Band von <strong>{de(shown.doc.w / 10)} cm</strong> Länge ({size.tape} mm breit, Schrift {shown.bodyPt} pt).</p>
+              : <p className="small muted">Vorschau. Gedruckt wird {size.w} × {size.h} mm, Zeichen mit {shown.pictoSide.toLocaleString('de-DE')} mm Kantenlänge.</p>}
+            {ready && lay.overflow && tape && <Notice kind="error"><span data-ghs-overflow>Das Band würde länger als 1 Meter. Bitte ein breiteres Band nehmen.</span></Notice>}
+            {ready && lay.overflow && !tape && <Notice kind="error"><span data-ghs-overflow>Das passt nicht alles auf dieses Etikett (kleinste Schrift {MIN_BODY_PT} pt). Bitte ein größeres Etikett wählen – Sätze weglassen darfst du nur, wenn sie auch auf dem Original fehlen.</span></Notice>}
+            {tape && <Notice kind="warn"><span data-ghs-tape-note>Ein Schriftband ist ein <strong>Behelf für den eigenen Betrieb</strong>: Es druckt nur eine Farbe (kein roter Rand), und die Zeichen sind mit {de(shown.pictoSide)} mm Kantenlänge kleiner als die für Etiketten vorgesehenen 16 mm (Richtwert). Ob das bei euch ausreicht, regelt die TRGS 201 – das hat das Programm nicht geprüft.{shown.bodyPt <= 4 ? ' Die winzige Schrift ist am Drucker nicht erprobt: erst ein Band drucken und prüfen, ob du es lesen kannst – sonst „Klein“ wählen.' : ''}</span></Notice>}
+            {ready && !tape && !lay.overflow && lay.pictoSmall && <Notice kind="warn"><span data-ghs-small>Die Zeichen sind kleiner als für diese Behältergröße vorgesehen ({size.picto} mm). Besser ein größeres Etikett wählen.</span></Notice>}
+            {d.mono && !tape && <Notice kind="warn">Vorgeschrieben ist ein <strong>roter</strong> Rand. Ein schwarz-weißes Etikett ist deshalb höchstens eine Kennzeichnung für den eigenen Betrieb – ob das bei euch ausreicht, regelt die TRGS 201; das hat das Programm nicht geprüft. Für alles, was das Haus verlässt, in Farbe drucken.</Notice>}
+            <PrinterPanel docs={ready && !lay.overflow ? [lay.doc] : []} title={`Gefahrstoff-Etikett ${d.name}`.trim()} waitText={!ready ? 'Erst den Namen und mindestens ein Zeichen oder einen Gefahrenhinweis eintragen' : undefined} blockText={ready && lay.overflow ? (tape ? 'Band würde länger als 1 Meter – breiteres Band wählen' : 'Passt nicht aufs Etikett – größeres Etikett wählen') : undefined} />
             <p className="row-actions">
               <button type="button" className="btn" data-ghs-save disabled={!ready} onClick={() => { saveHazard(d); setMsg(`„${d.name.trim()}“ gespeichert – beim nächsten Mal oben antippen.`); }}><Save size={16} /> Für später speichern</button>
               <button type="button" className="btn ghost" onClick={() => { setD(EMPTY_HAZARD); setMsg(''); }}>Leeren</button>

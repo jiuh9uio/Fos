@@ -202,13 +202,16 @@ P501|Inhalt/Behälter … zuführen.
  * Verordnungstext abgeglichen (Richtwert). `picto` = Mindestmaß des Piktogramms in mm; hier als Kantenlänge der Raute umgesetzt
  * (also eher größer als nötig).
  */
-export interface HazardSize { id: string; label: string; w: number; h: number; picto: number; clp: boolean }
+export interface HazardSize { id: string; label: string; w: number; h: number; picto: number; clp: boolean; /** Schriftband (Endlosband): Bandbreite in mm – die Länge ergibt sich aus dem Text */ tape?: number }
 export const HAZARD_SIZES: HazardSize[] = [
   { id: 'bis3', label: 'bis 3 Liter – 52 × 74 mm', w: 52, h: 74, picto: 16, clp: true },
   { id: 'bis50', label: 'über 3 bis 50 Liter – 74 × 105 mm', w: 74, h: 105, picto: 23, clp: true },
   { id: 'bis500', label: 'über 50 bis 500 Liter – 105 × 148 mm', w: 105, h: 148, picto: 32, clp: true },
   { id: 'ueber500', label: 'über 500 Liter – 148 × 210 mm', w: 148, h: 210, picto: 46, clp: true },
   { id: 'eigen', label: 'Eigenes Maß (z. B. Etikettenrolle)', w: 62, h: 100, picto: 16, clp: false },
+  { id: 'band24', label: 'Schriftband 24 mm – Länge nach Text', w: 0, h: 24, picto: 16, clp: true, tape: 24 },
+  { id: 'band18', label: 'Schriftband 18 mm – Länge nach Text', w: 0, h: 18, picto: 16, clp: true, tape: 18 },
+  { id: 'band12', label: 'Schriftband 12 mm – Länge nach Text', w: 0, h: 12, picto: 16, clp: true, tape: 12 },
 ];
 
 /**
