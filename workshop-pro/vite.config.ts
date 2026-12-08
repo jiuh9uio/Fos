@@ -22,7 +22,8 @@ export default defineConfig({
         theme_color: '#14171c',
         icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' }],
       },
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,woff2,jpg}'] },
+      // Die Sicherheitszeichen stecken als Bilder im Druck-Teil (rund 4 MB) – der muss trotzdem für den Betrieb ohne Netz vorgehalten werden.
+      workbox: { globPatterns: ['**/*.{js,css,html,svg,woff2,jpg}'], maximumFileSizeToCacheInBytes: 8 * 1024 * 1024 },
     }),
   ],
   test: { environment: 'jsdom', include: ['src/**/*.test.{ts,tsx}'], // der Windows-Build-Rechner bei GitHub ist deutlich langsamer
