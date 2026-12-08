@@ -20,6 +20,10 @@ export interface HazardInput {
   mono?: boolean;
   /** nur Schriftband: Schriftgröße in pt (TAPE_PTS) */
   tapePt?: number;
+  /** nur Schriftband: großes Kurzwort neben dem Zeichen, z. B. „Ätzend" (eigener Text, kein amtlicher Wortlaut) */
+  headline?: string;
+  /** nur Schriftband: Farbe des Bands – ändert nur die Vorschau, gedruckt wird immer schwarz */
+  tapeColor?: TapeColor;
 }
 export const EMPTY_HAZARD: HazardInput = { name: '', pictograms: [], signal: '', hazards: [], precautions: [], extra: [], sizeId: 'bis3' };
 
@@ -60,6 +64,17 @@ export const TAPE_PTS = [4, 5, 6] as const;
 export const TAPE_PT_DEFAULT = 4;
 export const tapePtOf = (i: Pick<HazardInput, 'tapePt'>) => (TAPE_PTS.includes(i.tapePt as never) ? (i.tapePt as number) : TAPE_PT_DEFAULT);
 /** Breiteste Textspalte auf dem Band – darüber wird eine neue Spalte begonnen (Lesbarkeit; eigene Festlegung). */
+export type TapeColor = 'weiss' | 'gelb';
+export const TAPE_COLORS: { id: TapeColor; label: string }[] = [{ id: 'gelb', label: 'Gelb' }, { id: 'weiss', label: 'Weiß' }];
+export const HEADLINE_MAX = 30;
+/**
+ * Kurzwörter als Vorschlag für die große Zeile – eigene, umgangssprachliche Wörter, kein Wortlaut aus der Verordnung.
+ * Für „Ausrufezeichen" und „Gesundheitsgefahr" gibt es bewusst keinen Vorschlag: die Zeichen stehen für zu Verschiedenes.
+ */
+export const HEADLINE_HINTS: Record<string, string> = { explos: 'Explosiv', flamme: 'Entzündbar', rondflam: 'Brandfördernd', bottle: 'Gas unter Druck', acid: 'Ätzend', skull: 'Giftig', pollu: 'Umweltgefährlich' };
+export const headlineOf = (i: Pick<HazardInput, 'headline'>) => (i.headline ?? '').trim().slice(0, HEADLINE_MAX);
+/** Größte Schrift der großen Zeile auf dem Band (pt). */
+const HEAD_MAX_PT = 26;
 const TAPE_COL = 60;
 const TAPE_MAX_LEN = 1000;
 
@@ -76,7 +91,9 @@ function tapeLayout(input: HazardInput, tapeMm: number): HazardLayout {
   const hazards = clean(input.hazards), precautions = clean(input.precautions), extra = clean(input.extra), name = input.name.trim();
   const items: { text: string; pt: number; bold: boolean }[] = [];
   if (name) items.push({ text: name, pt: pt + 2, bold: true });
-  if (input.signal) items.push({ text: input.signal, pt: pt + 1.5, bold: true });
+  // Große Zeile: Signalwort und Kurzwort füllen zusammen die Bandhöhe. Ohne Kurzwort bleibt das Signalwort klein beim Text.
+  const head = headlineOf(input), big = head ? [input.signal, head].filter(Boolean) : [];
+  if (input.signal && !head) items.push({ text: input.signal, pt: pt + 1.5, bold: true });
   if (hazards.length) items.push({ text: hazards.join(' '), pt, bold: false });
   if (precautions.length) items.push({ text: precautions.join(' '), pt, bold: false });
   for (const e of extra) items.push({ text: e, pt, bold: false });
@@ -99,7 +116,14 @@ function tapeLayout(input: HazardInput, tapeMm: number): HazardLayout {
   const els: LabelEl[] = [];
   let x = pad, n = 0;
   for (const p of pics) { els.push({ id: `p${++n}`, type: 'image', x: r2(x), y: r2(top), w: r2(band), h: r2(band), src: pictogramSrc(p, true) }); x += band + (gap * 0.6); }
-  if (pics.length && cols[0].length) x += gap * 0.4;
+  if (big.length) {
+    if (pics.length) x += gap * 0.4;
+    const bpt = Math.min(HEAD_MAX_PT, Math.floor((band / (big.length * PT * LINE)) * 2) / 2), lh = bpt * PT * LINE;
+    const bw = Math.max(...big.map((t) => textWidthMm(t, bpt, true)));
+    let y = top + (band - big.length * lh) / 2;
+    for (const t of big) { els.push({ id: `h${++n}`, type: 'text', x: r2(x), y: r2(y), w: r2(bw + 0.3), text: t, size: bpt, bold: true, align: 'left' }); y += lh; }
+    x += bw + gap * 1.5;
+  } else if (pics.length && cols[0].length) x += gap * 0.4;
   for (const col of cols) {
     if (!col.length) continue;
     const cw = Math.max(...col.map((l) => textWidthMm(l.text, l.pt, l.bold)));

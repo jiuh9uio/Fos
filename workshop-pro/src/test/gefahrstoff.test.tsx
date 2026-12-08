@@ -137,6 +137,39 @@ describe('Gefahrstoff – Speicher und Oberfläche', () => {
 describe('Gefahrstoff – Schriftband (Endlosband)', () => {
   const PT = (mm: number) => emptyProfile({ adapter: 'ptouch-win', deviceName: 'PT', model: 'PT-E560BT', ptTape: mm, device: 'pt-e560bt' });
   const texts = (i: HazardInput) => hazardLayout(i).doc.elements.filter((e) => e.type === 'text') as { text: string; size: number; y: number; x: number }[];
+  it('großes Wort: Signalwort und Kurzwort füllen das Band, bleiben im Druckbereich; ohne Kurzwort wie bisher', () => {
+    for (const mm of [24, 18, 12]) {
+      const lay = hazardLayout({ ...full, sizeId: `band${mm}`, headline: '  Ätzend ' });
+      const big = (lay.doc.elements.filter((e) => e.id.startsWith('h')) as unknown as { text: string; size: number; y: number; x: number }[]);
+      expect(big.map((b) => b.text)).toEqual([full.signal, 'Ätzend']);
+      expect(big[0].size).toBeGreaterThan(8);
+      expect(big[0].size).toBe(big[1].size);
+      // Signalwort steht nicht noch einmal klein im Text
+      expect(texts({ ...full, sizeId: `band${mm}`, headline: 'Ätzend' }).filter((t) => t.text === full.signal)).toHaveLength(1);
+      const m = (mm - safeMm(ptTape(mm)!)) / 2;
+      for (const b of big) { expect(b.y).toBeGreaterThanOrEqual(m - 1e-6); expect(b.y + b.size * 0.3528 * 1.22).toBeLessThanOrEqual(mm - m + 1e-6); }
+      expect(outside(lay.doc)).toEqual([]);
+      expect(validateJob([lay.doc], PT(mm)).filter((x) => x.level === 'fehler')).toEqual([]);
+      // die große Zeile steht rechts vom Zeichen und links vom Kleingedruckten
+      const img = lay.doc.elements.filter((e) => e.type === 'image').pop() as { x: number; w: number };
+      const small = texts({ ...full, sizeId: `band${mm}`, headline: 'Ätzend' }).filter((t) => t.size < 8);
+      expect(big[0].x).toBeGreaterThan(img.x + img.w);
+      expect(Math.min(...small.map((t) => t.x))).toBeGreaterThan(big[0].x);
+    }
+    expect(hazardLayout({ ...full, sizeId: 'band24' }).doc.elements.some((e) => e.id.startsWith('h'))).toBe(false);
+    expect(hazardLayout({ ...full, sizeId: 'band24', headline: '   ' }).doc).toEqual(hazardLayout({ ...full, sizeId: 'band24' }).doc);
+    // ohne Signalwort nur das Kurzwort – größer, weil nur eine Zeile
+    const one = hazardLayout({ ...full, signal: '', sizeId: 'band24', headline: 'Ätzend' }).doc.elements.filter((e) => e.id.startsWith('h')) as unknown as { size: number }[];
+    expect(one).toHaveLength(1);
+    // auf dem Etikett (kein Band) hat das Kurzwort keine Wirkung
+    expect(hazardLayout({ ...full, headline: 'Ätzend' }).doc).toEqual(hazardLayout(full).doc);
+  });
+  it('Speichern: Kurzwort gekürzt, Bandfarbe nur Gelb oder Weiß', () => {
+    expect(normalizeHazard({ headline: ' Ätzend ', tapeColor: 'gelb' })).toMatchObject({ headline: 'Ätzend', tapeColor: 'gelb' });
+    expect(normalizeHazard({ headline: 'x'.repeat(80) }).headline).toHaveLength(30);
+    const n = normalizeHazard({ headline: 5, tapeColor: 'rot' });
+    expect(n.headline).toBeUndefined(); expect(n.tapeColor).toBeUndefined();
+  });
   it('Band in Bandbreite, Länge nach Inhalt, alles im gesicherten Druckbereich', () => {
     for (const mm of [24, 18, 12]) {
       const lay = hazardLayout({ ...full, sizeId: `band${mm}` });

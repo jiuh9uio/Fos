@@ -2713,3 +2713,7 @@ input[type='tel'] { width: 100%; min-height: 46px; font: inherit; color: var(--t
 /* Gefahrstoff-Etikett auf Schriftband (0.218): lange Vorschau zum Schieben */
 .label-stage.ghs-tape-stage { justify-content: flex-start; }
 .label-stage.ghs-tape-stage .label-preview { flex: none; }
+
+/* Gelbes Schriftband in der Vorschau: Weiß im Druckbild ist unbedruckt, also bandfarben. */
+.label-stage.ghs-tape-yellow .label-preview { background: #ffd500; }
+.label-stage.ghs-tape-yellow .label-preview svg { mix-blend-mode: multiply; }

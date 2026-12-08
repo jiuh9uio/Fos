@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.219.0 (Verbots- und Gebotszeichen, fehlende Schilder nachgeladen). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.220.0 (Gefahrstoff-Schriftband: gelbes Band, großes Wort). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1737,3 +1737,16 @@ Die drei Punkte, die im Vergleich mit der Herstellersoftware noch fehlten – je
 - Tests: `schilder.test.tsx` (Verbots-/Gebotszeichen vorhanden, gerasterte Zeichen bestehen aus genau einem PNG-Bild,
   `pngSize`/`wrapPng` lehnen Fehlerseiten und fremde Inhalte ab).
 - Nicht geprüft: Start der EXE unter Windows, echter Ausdruck.
+
+## 0.220.0 – Gefahrstoff-Schriftband: gelbes Band und großes Wort
+
+- Schriftband-Etikett (0.218.0) erweitert: **Zeichen – große Zeile – Kleingedrucktes**. Die große Zeile besteht aus dem
+  Signalwort und einem frei wählbaren Kurzwort (`HazardInput.headline`, höchstens 30 Zeichen), z. B. „Achtung / Ätzend".
+  Beide Zeilen füllen zusammen die bedruckbare Bandhöhe (höchstens 26 pt). Ohne Kurzwort bleibt alles wie in 0.218.0.
+- Vorschläge für das Kurzwort je gewähltem Zeichen (`HEADLINE_HINTS`): Explosiv, Entzündbar, Brandfördernd, Gas unter Druck,
+  Ätzend, Giftig, Umweltgefährlich. **Eigene, umgangssprachliche Wörter – kein Wortlaut aus der CLP-Verordnung.** Für
+  „Ausrufezeichen" und „Gesundheitsgefahr" gibt es bewusst keinen Vorschlag. Der Hinweis steht auch im Programm.
+- **Farbe des Bands** (`tapeColor`: Gelb oder Weiß, Vorgabe Gelb): ändert nur die Vorschau (Weiß im Druckbild erscheint
+  bandfarben). Gedruckt wird unverändert einfarbig schwarz.
+- Tests: `gefahrstoff.test.tsx` (20 Tests). Nicht geprüft: echter Druck auf gelbem Band, Lesbarkeit der 4-pt-Schrift,
+  Start der EXE unter Windows, ob das Band als Kennzeichnung nach TRGS 201 genügt.

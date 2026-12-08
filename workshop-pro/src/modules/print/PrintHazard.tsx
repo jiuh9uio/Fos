@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Plus, Save, Trash2, X } from 'lucide-react';
-import { EMPTY_HAZARD, hazardLayout, hazardReady, MIN_BODY_PT, sizeOf, TAPE_PTS, tapePtOf, type HazardInput } from '../../print/ghs';
+import { EMPTY_HAZARD, hazardLayout, hazardReady, HEADLINE_HINTS, HEADLINE_MAX, MIN_BODY_PT, sizeOf, TAPE_COLORS, TAPE_PTS, tapePtOf, type HazardInput } from '../../print/ghs';
 import { COMMON_PRECAUTIONS, hazardSuggestions, H_STATEMENTS, HAZARD_SIZES, P_STATEMENTS, PICTOGRAMS, pictogramSrc, SIGNAL_WORDS, type Statement } from '../../print/ghsData';
 import { removeHazard, saveHazard, useHazardLabels } from '../../store/hazardLabels';
 import { Card, Field, Notice, NumInput } from '../../ui/components';
@@ -55,9 +55,11 @@ export function PrintHazard() {
   const size = sizeOf(d);
   const ready = hazardReady(d);
   const toggle = (id: string) => set({ pictograms: d.pictograms.includes(id) ? d.pictograms.filter((p) => p !== id) : PICTOGRAMS.filter((p) => p.id === id || d.pictograms.includes(p.id)).map((p) => p.id) });
-  const example = hazardLayout({ ...EMPTY_HAZARD, name: 'Sanitärreiniger (Beispiel)', pictograms: ['acid'], signal: 'Gefahr', hazards: ['Verursacht schwere Verätzungen der Haut und schwere Augenschäden.'], precautions: ['Darf nicht in die Hände von Kindern gelangen.'], sizeId: d.sizeId, w: d.w, h: d.h, mono: d.mono, tapePt: d.tapePt });
+  const example = hazardLayout({ ...EMPTY_HAZARD, name: 'Sanitärreiniger (Beispiel)', pictograms: ['acid'], signal: 'Gefahr', hazards: ['Verursacht schwere Verätzungen der Haut und schwere Augenschäden.'], precautions: ['Darf nicht in die Hände von Kindern gelangen.'], sizeId: d.sizeId, headline: d.headline, w: d.w, h: d.h, mono: d.mono, tapePt: d.tapePt });
   const tape = !!size.tape, de = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 1 });
   const shown = ready ? lay : example;
+  const tapeColor = d.tapeColor ?? 'gelb';
+  const headHints = d.pictograms.map((id) => HEADLINE_HINTS[id]).filter((h): h is string => !!h);
 
   return (
     <>
@@ -125,6 +127,14 @@ export function PrintHazard() {
                   <div className="variants" data-ghs-tape-pt>{TAPE_PTS.map((p) => <button key={p} type="button" className={`btn ${tapePtOf(d) === p ? 'active' : ''}`} aria-pressed={tapePtOf(d) === p} onClick={() => set({ tapePt: p })}>{p === 4 ? 'Winzig' : p === 5 ? 'Klein' : 'Gut lesbar'} ({p} pt)</button>)}</div>
                 </Field>
                 <p className="muted small">Das Band wird so lang, wie der Text es braucht. Breiteres Band = mehr Zeilen = kürzeres Etikett.</p>
+                <Field label="Farbe des Bands" help="steht auf der Kassette – ändert nur die Vorschau, gedruckt wird immer schwarz">
+                  <div className="variants" data-ghs-tape-color>{TAPE_COLORS.map((c) => <button key={c.id} type="button" className={`btn ${tapeColor === c.id ? 'active' : ''}`} aria-pressed={tapeColor === c.id} onClick={() => set({ tapeColor: c.id })}>{c.label}</button>)}</div>
+                </Field>
+                <Field label="Großes Wort neben dem Zeichen (freiwillig)" help="ein Wort, das man von Weitem liest, z. B. Ätzend. Es steht groß unter dem Signalwort.">
+                  <input type="text" data-ghs-headline maxLength={HEADLINE_MAX} value={d.headline ?? ''} onChange={(e) => set({ headline: e.target.value })} placeholder="z. B. Ätzend" />
+                </Field>
+                {headHints.length > 0 && <div className="variants" data-ghs-headline-hints>{headHints.map((h) => <button key={h} type="button" className={`btn small ${(d.headline ?? '').trim() === h ? 'active' : ''}`} onClick={() => set({ headline: h })}>{h}</button>)}</div>}
+                <p className="muted small">Das große Wort ist dein eigenes Kurzwort, kein Text aus der Vorschrift. Die Gefahren- und Sicherheitshinweise vom Original gehören trotzdem klein dahinter.</p>
               </>
             ) : (
               <>
@@ -141,7 +151,7 @@ export function PrintHazard() {
           </div>
 
           <div className="print-side">
-            <div className={`label-stage ${tape ? 'ghs-tape-stage' : ''}`}><LabelPreview doc={shown.doc} zoom={tape ? 3 : Math.min(4, 70 / shown.doc.w)} /></div>
+            <div className={`label-stage ${tape ? `ghs-tape-stage ${tapeColor === 'gelb' ? 'ghs-tape-yellow' : ''}` : ''}`} data-ghs-stage={tape ? tapeColor : undefined}><LabelPreview doc={shown.doc} zoom={tape ? 3 : Math.min(4, 70 / shown.doc.w)} /></div>
             {!ready && <p className="lib-example" data-ghs-example>Beispiel – gedruckt wird nur, was du einträgst.</p>}
             {tape
               ? <p className="small muted" data-ghs-tape-len>Vorschau, dreifach vergrößert – zur Seite schieben, um alles zu sehen. Gedruckt wird ein Band von <strong>{de(shown.doc.w / 10)} cm</strong> Länge ({size.tape} mm breit, Schrift {shown.bodyPt} pt).</p>
