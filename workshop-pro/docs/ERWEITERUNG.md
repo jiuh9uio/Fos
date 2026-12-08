@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.214.0 (Gefahrstoff-Etiketten). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.215.0 (Gefahrstoff-Etiketten mit GHS-Piktogrammen). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1684,3 +1684,10 @@ Die drei Punkte, die im Vergleich mit der Herstellersoftware noch fehlten – je
   - Etikettengrößen/Mindestmaß der Piktogramme je Fassungsvermögen (Anhang I 1.2.1): Richtwert, nicht abgeglichen.
   - Schwarz-Weiß-Druck: Hinweis, dass ein roter Rand vorgeschrieben ist; ob Schwarz-Weiß innerbetrieblich genügt (TRGS 201), wurde nicht geprüft.
 - Offen: amtliche Piktogramm-Dateien und Wortlaut-Abgleich, sobald eine offizielle Quelle erreichbar ist.
+
+## 0.215.0 – Gefahrstoff-Etiketten mit den richtigen Piktogrammen
+
+- Die neun selbst gezeichneten Zeichen sind ersetzt durch die **GHS-Piktogramme der Vereinten Nationen** (GHS01–GHS09), unverändert übernommen von Wikimedia Commons, dort als gemeinfrei (Public domain) ausgewiesen. Dateien und Herkunft: `src/print/ghs-pictograms/` mit `QUELLE.md`.
+- Für Schwarz-Weiß-Drucker wird nur das Rot des Rands durch Schwarz ersetzt; das Symbol bleibt unverändert.
+- Damit überholt: der Hinweis „eigene, vereinfachte Zeichnungen" aus 0.214.0.
+- Weiter nicht verifiziert: Bild-für-Bild-Abgleich mit Anhang V der CLP-Verordnung; Wortlaut der H-/EUH-/P-Sätze; Etikettengrößen (Richtwert); Schwarz-Weiß innerbetrieblich (TRGS 201).

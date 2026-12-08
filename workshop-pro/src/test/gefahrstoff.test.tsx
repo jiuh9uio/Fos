@@ -14,14 +14,18 @@ beforeEach(() => hazardStore.set(() => []));
 afterEach(() => cleanup());
 
 describe('Gefahrstoff – Daten', () => {
-  it('neun Piktogramme GHS01–GHS09, jedes mit eigener Zeichnung', () => {
+  it('neun Piktogramme GHS01–GHS09, jedes mit eigener Bilddatei', () => {
     expect(PICTOGRAMS.map((p) => p.code)).toEqual(['GHS01', 'GHS02', 'GHS03', 'GHS04', 'GHS05', 'GHS06', 'GHS07', 'GHS08', 'GHS09']);
     expect(new Set(PICTOGRAMS.map((p) => p.id)).size).toBe(9);
-    for (const p of PICTOGRAMS) { expect(p.symbol.length).toBeGreaterThan(40); expect(p.name && p.plain).toBeTruthy(); }
+    for (const p of PICTOGRAMS) { expect(p.svg).toContain('<svg'); expect(p.svg).not.toMatch(/<script|<foreignObject|href="http/i); expect(p.name && p.plain).toBeTruthy(); }
+    expect(new Set(PICTOGRAMS.map((p) => p.svg)).size).toBe(9);
   });
   it('Raute rot, auf Wunsch schwarz; als Piktogramm erkennbar', () => {
-    expect(pictogramSvg(PICTOGRAMS[0])).toContain('stroke="#d40000"');
-    expect(pictogramSvg(PICTOGRAMS[0], true)).not.toContain('#d40000');
+    for (const p of PICTOGRAMS) {
+      expect(pictogramSvg(p), p.id).toMatch(/fill="(red|#f00)"|fill:#ff0000/i);
+      expect(pictogramSvg(p, true), p.id).not.toMatch(/fill="(red|#f00)"|fill:#ff0000/i);
+      expect(pictogramSvg(p).startsWith('<svg data-ghs="1"'), p.id).toBe(true);
+    }
     expect(isPictogramSrc(pictogramSrc(PICTOGRAMS[4]))).toBe(true);
     expect(isPictogramSrc('data:image/png;base64,AAAA')).toBe(false);
   });
@@ -98,6 +102,6 @@ describe('Gefahrstoff – Speicher und Oberfläche', () => {
     fireEvent.click(a.container.querySelector('[data-ghs-save]')!);
     expect(hazardStore.get().map((h) => h.name)).toEqual(['Entkalker']);
     expect(a.container.querySelector('[data-ghs-saved]')?.textContent).toMatch(/Entkalker/);
-    expect(a.container.textContent).toMatch(/nicht die amtlichen Bilddateien/);
+    expect(a.container.textContent).toMatch(/Wikimedia Commons/);
   });
 });

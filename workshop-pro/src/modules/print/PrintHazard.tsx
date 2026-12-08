@@ -130,7 +130,7 @@ export function PrintHazard() {
         <details className="ghs-about">
           <summary>Was du über diese Etiketten wissen musst</summary>
           <ul>
-            <li>Die Zeichen sind <strong>eigene, vereinfachte Zeichnungen</strong> nach Art der amtlichen Gefahrenpiktogramme – nicht die amtlichen Bilddateien.</li>
+            <li>Die Zeichen sind die Gefahrenpiktogramme des weltweiten GHS-Systems der Vereinten Nationen, unverändert übernommen von Wikimedia Commons (dort als gemeinfrei ausgewiesen).</li>
             <li>Die hinterlegten Sätze wurden <strong>nicht mit dem aktuellen Text der CLP-Verordnung (EG) Nr. 1272/2008 abgeglichen</strong>. Der Wortlaut ändert sich gelegentlich. Vergleiche jeden Satz mit dem Original und ändere ihn im Feld, wenn er abweicht.</li>
             <li>Die Etikettengrößen und Mindestmaße der Zeichen je Behältergröße sind ein Richtwert nach Anhang I der Verordnung, ebenfalls nicht abgeglichen.</li>
             <li>Für den eigenen Betrieb gedacht (umgefüllte Flaschen, Kanister, Sprühflaschen). Wer Gefahrstoffe an andere abgibt oder verkauft, braucht ein vollständiges Etikett vom Hersteller bzw. eine fachkundige Prüfung.</li>

@@ -2,42 +2,43 @@
  * Gefahrstoff-Kennzeichnung (GHS/CLP): die neun Gefahrenpiktogramme, Signalwörter, Gefahrenhinweise (H-/EUH-Sätze) und Sicherheitshinweise (P-Sätze).
  *
  * WICHTIG – Herkunft und Grenzen (steht auch im Programm):
- *  - Die PIKTOGRAMME sind eigene, vereinfachte Zeichnungen nach Art der GHS-Symbole. Es sind NICHT die amtlichen Bilddateien
- *    (die konnten beim Bau nicht geladen werden). Gegen die CLP-Verordnung (EG) Nr. 1272/2008, Anhang V, wurde nichts abgeglichen.
+ *  - Die PIKTOGRAMME sind die GHS-Piktogramme der Vereinten Nationen, unverändert von Wikimedia Commons übernommen (dort als gemeinfrei
+ *    ausgewiesen, siehe ghs-pictograms/QUELLE.md). Ein Abgleich Bild für Bild mit Anhang V der CLP-Verordnung (EG) Nr. 1272/2008 fand nicht statt.
  *  - Der WORTLAUT der H-, EUH- und P-Sätze ist ohne Abgleich mit dem aktuellen Verordnungstext hinterlegt (Anhang III und IV ändern sich
  *    mit den Anpassungen, z. B. bei den P-Sätzen zu ärztlicher Hilfe). Sätze, bei denen der Wortlaut unsicher war, fehlen bewusst –
  *    sie lassen sich als eigener Text eintragen. Maßgeblich ist immer das Originaletikett bzw. das Sicherheitsdatenblatt.
  *  - Das Programm entscheidet NICHT, welches Piktogramm oder welcher Satz zu einem Produkt gehört. Es wird abgeschrieben, was auf dem Original steht.
  */
-export interface Pictogram { id: string; code: string; name: string; plain: string; /** schwarzes Symbol, viewBox 0 0 100 100, liegt in der Raute */ symbol: string }
-const K = 'fill="#000"';
-const L = 'fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round"';
+import explos from './ghs-pictograms/explos.svg?raw';
+import flamme from './ghs-pictograms/flamme.svg?raw';
+import rondflam from './ghs-pictograms/rondflam.svg?raw';
+import bottle from './ghs-pictograms/bottle.svg?raw';
+import acid from './ghs-pictograms/acid.svg?raw';
+import skull from './ghs-pictograms/skull.svg?raw';
+import exclam from './ghs-pictograms/exclam.svg?raw';
+import silhouette from './ghs-pictograms/silhouette.svg?raw';
+import pollu from './ghs-pictograms/pollu.svg?raw';
+export interface Pictogram { id: string; code: string; name: string; plain: string; /** vollständige SVG-Datei (Raute mit rotem Rand und Symbol) */ svg: string }
+const P = (id: string, code: string, name: string, plain: string, svg: string): Pictogram => ({ id, code, name, plain, svg });
 export const PICTOGRAMS: Pictogram[] = [
-  { id: 'explos', code: 'GHS01', name: 'Explodierende Bombe', plain: 'kann explodieren',
-    symbol: `<circle cx="50" cy="56" r="9" ${K}/><g ${K}><path d="M50 40 l-3.5 -14 l7 0 z"/><path d="M61 45 l7 -12 l5 5 z"/><path d="M66 56 l14 -3.5 l0 7 z"/><path d="M39 45 l-7 -12 l-5 5 z"/><path d="M34 56 l-14 -3.5 l0 7 z"/><path d="M60 66 l9 8 l-5 4 z"/><path d="M40 66 l-9 8 l5 4 z"/><rect x="47" y="70" width="6" height="8"/><rect x="72" y="40" width="5" height="5" transform="rotate(20 74 42)"/><rect x="23" y="40" width="5" height="5" transform="rotate(-20 25 42)"/><rect x="58" y="24" width="4" height="4"/></g>` },
-  { id: 'flamme', code: 'GHS02', name: 'Flamme', plain: 'brennt leicht',
-    symbol: `<path ${K} fill-rule="evenodd" d="M50 22 C54 33 67 39 67 54 C67 64 59 71 50 71 C41 71 33 64 33 54 C33 46 38 42 40 35 C42 41 44 43 47 43 C46 35 47 29 50 22 Z M50 66 C45 66 42 62 42 58 C42 53 46 51 47 47 C50 51 57 53 57 59 C57 63 54 66 50 66 Z"/><rect x="30" y="74" width="40" height="4" ${K}/>` },
-  { id: 'rondflam', code: 'GHS03', name: 'Flamme über einem Kreis', plain: 'facht Feuer an (brandfördernd)',
-    symbol: `<path ${K} d="M50 18 C53 27 63 32 63 44 C63 47 62 50 60 52 A13 13 0 0 0 40 52 C38 50 37 47 37 44 C37 38 41 35 42 29 C44 33 46 35 48 35 C47 29 48 23 50 18 Z"/><circle cx="50" cy="61" r="9" ${L} stroke-width="4.5"/><rect x="30" y="75" width="40" height="4" ${K}/>` },
-  { id: 'bottle', code: 'GHS04', name: 'Gasflasche', plain: 'Gas unter Druck',
-    symbol: `<g ${K} transform="rotate(-30 50 50)"><rect x="24" y="42" width="40" height="16" rx="7"/><path d="M63 45 h5 l3 2 v6 l-3 2 h-5 z"/><rect x="71" y="44" width="4" height="12" rx="1"/></g>` },
-  { id: 'acid', code: 'GHS05', name: 'Ätzwirkung', plain: 'ätzt Haut, Augen oder Metall',
-    symbol: `<g ${K}><rect x="27" y="22" width="16" height="6" rx="2" transform="rotate(25 35 25)"/><rect x="57" y="22" width="16" height="6" rx="2" transform="rotate(-25 65 25)"/><path d="M38 34 c-2.5 4 -3.5 5.5 -3.5 7.5 a3.5 3.5 0 0 0 7 0 c0 -2 -1 -3.5 -3.5 -7.5 z"/><path d="M62 34 c-2.5 4 -3.5 5.5 -3.5 7.5 a3.5 3.5 0 0 0 7 0 c0 -2 -1 -3.5 -3.5 -7.5 z"/><path d="M38 47 c-1.6 2.6 -2.3 3.6 -2.3 5 a2.3 2.3 0 0 0 4.6 0 c0 -1.4 -.7 -2.4 -2.3 -5 z"/><path d="M62 47 c-1.6 2.6 -2.3 3.6 -2.3 5 a2.3 2.3 0 0 0 4.6 0 c0 -1.4 -.7 -2.4 -2.3 -5 z"/><path d="M24 62 h9 l2 -3 l3 3 l3 -4 l2 4 h5 v7 h-24 z"/><path d="M52 66 c0 -4 3 -6 7 -6 l1.500 -3 l3 3.500 l3 -3.500 l2 3 h6 c3 0 4 2 4 4 s-1 3 -3 3 h-7 l-4 5 h-8 c-3 0 -5 -3 -5 -6 z"/></g>` },
-  { id: 'skull', code: 'GHS06', name: 'Totenkopf mit gekreuzten Knochen', plain: 'giftig – schon kleine Mengen',
-    symbol: `<g ${L} stroke-width="5.5"><path d="M30 58 L70 76 M70 58 L30 76"/></g><g ${K}><circle cx="28" cy="56" r="3.6"/><circle cx="30.500" cy="60" r="3.6"/><circle cx="72" cy="56" r="3.6"/><circle cx="69.500" cy="60" r="3.6"/><circle cx="28" cy="78" r="3.6"/><circle cx="30.500" cy="74" r="3.6"/><circle cx="72" cy="78" r="3.6"/><circle cx="69.500" cy="74" r="3.6"/><path d="M50 22 c-10 0 -16 7 -16 15 c0 5 2 8 5 10 v8 h22 v-8 c3 -2 5 -5 5 -10 c0 -8 -6 -15 -16 -15 z"/></g><g fill="#fff"><circle cx="43.500" cy="38" r="4.2"/><circle cx="56.500" cy="38" r="4.2"/><path d="M50 43 l-2.500 5 h5 z"/><rect x="44.500" y="50" width="1.6" height="5"/><rect x="49.200" y="50" width="1.6" height="5"/><rect x="53.900" y="50" width="1.6" height="5"/></g>` },
-  { id: 'exclam', code: 'GHS07', name: 'Ausrufezeichen', plain: 'reizt, macht krank oder allergisch',
-    symbol: `<path ${K} d="M43.500 24 h13 l-3.200 34 h-6.600 z"/><circle cx="50" cy="69" r="6.500" ${K}/>` },
-  { id: 'silhouette', code: 'GHS08', name: 'Gesundheitsgefahr', plain: 'schadet dem Körper auf Dauer',
-    symbol: `<g ${K}><circle cx="50" cy="29" r="8.500"/><path d="M29 78 V58 C29 48 37 41 50 41 C63 41 71 48 71 58 V78 Z"/></g><path fill="#fff" d="M50 46 l3 7.500 l7.500 -3 l-3 7.500 l7.500 3 l-7.500 3 l3 7.500 l-7.500 -3 l-3 7.500 l-3 -7.500 l-7.500 3 l3 -7.500 l-7.500 -3 l7.500 -3 l-3 -7.500 l7.500 3 z"/>` },
-  { id: 'pollu', code: 'GHS09', name: 'Umwelt', plain: 'schadet Gewässern, Fischen und Pflanzen',
-    symbol: `<g ${L} stroke-width="3.2"><path d="M36 72 V34"/><path d="M36 52 L27 42 M36 46 L45 36 M36 40 L30 31 M36 58 L46 50 M27 42 L23 43 M45 36 L49 37"/></g><g ${K}><path d="M22 72 h56 v3.500 h-56 z"/><path d="M50 62 c5 -5 14 -5 20 0 l6 -4 v10 l-6 -3 c-6 4 -15 4 -20 -3 z"/></g><circle cx="56" cy="61.500" r="1.300" fill="#fff"/>` },
+  P('explos', 'GHS01', 'Explodierende Bombe', 'kann explodieren', explos),
+  P('flamme', 'GHS02', 'Flamme', 'brennt leicht', flamme),
+  P('rondflam', 'GHS03', 'Flamme über einem Kreis', 'facht Feuer an (brandfördernd)', rondflam),
+  P('bottle', 'GHS04', 'Gasflasche', 'Gas unter Druck', bottle),
+  P('acid', 'GHS05', 'Ätzwirkung', 'ätzt Haut, Augen oder Metall', acid),
+  P('skull', 'GHS06', 'Totenkopf mit gekreuzten Knochen', 'giftig – schon kleine Mengen', skull),
+  P('exclam', 'GHS07', 'Ausrufezeichen', 'reizt, macht krank oder allergisch', exclam),
+  P('silhouette', 'GHS08', 'Gesundheitsgefahr', 'schadet dem Körper auf Dauer', silhouette),
+  P('pollu', 'GHS09', 'Umwelt', 'schadet Gewässern, Fischen und Pflanzen', pollu),
 ];
 export const pictogramOf = (id: string) => PICTOGRAMS.find((p) => p.id === id);
-/** Rot der Raute – eigene Wahl eines kräftigen Rots; die Verordnung nennt nur „rot". */
-export const GHS_RED = '#d40000';
-/** Piktogramm als SVG: auf der Spitze stehendes Quadrat, weiß mit rotem Rand (oder schwarz für Schwarz-Weiß-Drucker), schwarzes Symbol. */
+/**
+ * Piktogramm als SVG. Die Datei bleibt, wie sie ist; nur für Schwarz-Weiß-Drucker wird das Rot des Rands durch Schwarz ersetzt.
+ * `data-ghs` markiert das Bild für die Druckprüfung.
+ */
 export function pictogramSvg(p: Pictogram, mono = false): string {
-  return `<svg xmlns="http://www.w3.org/2000/svg" data-ghs="1" viewBox="0 0 100 100"><path d="M50 4 L96 50 L50 96 L4 50 Z" fill="#fff" stroke="${mono ? '#000' : GHS_RED}" stroke-width="6" stroke-linejoin="miter"/>${p.symbol}</svg>`;
+  const svg = p.svg.slice(p.svg.indexOf('<svg')).replace(/<svg\b/, '<svg data-ghs="1"');
+  return mono ? svg.replace(/fill="(red|#f00)"/gi, 'fill="#000"').replace(/fill:#ff0000/gi, 'fill:#000000') : svg;
 }
 /** Ist dieses Bild ein Gefahrenpiktogramm? (für die Druckprüfung: darf nie stillschweigend wegfallen) */
 export const isPictogramSrc = (src: string) => src.startsWith('data:image/svg+xml') && src.includes('data-ghs');
