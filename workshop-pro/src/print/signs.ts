@@ -1,5 +1,6 @@
 /**
- * Sicherheitszeichen nach ISO 7010: gelbe Warnzeichen (W), rote Brandschutzzeichen (F) und grüne Rettungszeichen (E).
+ * Sicherheitszeichen nach ISO 7010: gelbe Warnzeichen (W), rote Brandschutzzeichen (F), grüne Rettungszeichen (E),
+ * runde Verbotszeichen (P, rot durchgestrichen) und runde Gebotszeichen (M, blau).
  *
  * Herkunft: Die Bilddateien sind unverändert von Wikimedia Commons übernommen (dort als gemeinfrei bzw. CC0 ausgewiesen), siehe iso7010/QUELLE.md.
  * Die Namen stammen aus den deutschen Beschreibungen auf Wikimedia Commons; wo dort keiner stand, ist es eine eigene Benennung (`own`).
@@ -9,9 +10,11 @@
 import { PT, type LabelDoc, type LabelEl } from './model';
 import { wrapText } from './ghs';
 
-export type SignKind = 'warn' | 'brand' | 'rettung';
-export const SIGN_KINDS: { id: SignKind; label: string; hint: string }[] = [
+export type SignKind = 'warn' | 'verbot' | 'gebot' | 'brand' | 'rettung';
+const ALL_KINDS: { id: SignKind; label: string; hint: string }[] = [
   { id: 'warn', label: 'Warnung (gelb)', hint: 'gelbes Dreieck: Vorsicht, hier droht eine Gefahr' },
+  { id: 'verbot', label: 'Verbot (rund, rot)', hint: 'roter Kreis mit Schrägstrich: Das darfst du hier nicht' },
+  { id: 'gebot', label: 'Gebot (rund, blau)', hint: 'blauer Kreis: Das musst du hier tun oder tragen' },
   { id: 'brand', label: 'Brandschutz (rot)', hint: 'rotes Viereck: hier ist etwas zum Löschen oder Melden' },
   { id: 'rettung', label: 'Rettung (grün)', hint: 'grünes Viereck: Fluchtweg, Erste Hilfe, Notfall-Einrichtung' },
 ];
@@ -35,10 +38,46 @@ const META: Meta[] = [
   M('E010', 'Automatisierter Externer Defibrillator (AED)'), M('E011', 'Augenspüleinrichtung'), M('E012', 'Notdusche'), M('E013', 'Krankentrage'),
   M('E016', 'Notausstieg mit Fluchtleiter'), M('E017', 'Rettungsausstieg'), M('E018', 'Öffnung durch Linksdrehung'), M('E019', 'Öffnung durch Rechtsdrehung'),
   M('E020', 'Not-Halt-Taster', true), M('E022', 'Tür öffnet durch Drücken links', true), M('E023', 'Tür öffnet durch Drücken rechts', true),
+  M('P001', 'Allgemeines Verbotszeichen'), M('P002', 'Rauchen verboten'), M('P003', 'Keine offene Flamme; Feuer, offene Zündquelle und Rauchen verboten'),
+  M('P004', 'Für Fußgänger verboten'), M('P005', 'Kein Trinkwasser'), M('P006', 'Für Flurförderzeuge verboten'),
+  M('P007', 'Kein Zutritt für Personen mit Herzschrittmachern oder implantierten Defibrillatoren'), M('P008', 'Mitführen von Metallteilen oder Uhren verboten'), M('P009', 'Aufsteigen verboten'),
+  M('P010', 'Berühren verboten'), M('P011', 'Mit Wasser löschen verboten'), M('P012', 'Keine schwere Last'),
+  M('P013', 'Eingeschaltete Mobiltelefone verboten'), M('P014', 'Kein Zutritt für Personen mit Implantaten aus Metall'), M('P015', 'Hineinfassen verboten'),
+  M('P016', 'Mit Wasser spritzen verboten'), M('P017', 'Schieben verboten'), M('P018', 'Sitzen verboten'),
+  M('P019', 'Aufsteigen verboten', true), M('P020', 'Aufzug im Brandfall nicht benutzen'), M('P021', 'Mitführen von Hunden verboten'),
+  M('P022', 'Essen und Trinken verboten'), M('P023', 'Abstellen oder Lagern verboten'), M('P024', 'Betreten der Fläche verboten'),
+  M('P025', 'Benutzen des unvollständigen Gerüstes verboten'), M('P026', 'Verbot, dieses Gerät in der Badewanne, Dusche oder über mit Wasser gefülltem Becken zu benutzen'), M('P027', 'Personenbeförderung verboten'),
+  M('P028', 'Benutzen von Handschuhen verboten'), M('P029', 'Fotografieren verboten'), M('P030', 'Knoten von Seilen verboten'),
+  M('P031', 'Schalten verboten'), M('P032', 'Nicht zulässig für Seitenschleifen'), M('P033', 'Nicht zulässig für Nassschleifen'),
+  M('P034', 'Nicht zulässig für Freihand- und handgeführtes Schleifen'), M('P036', 'Kein Zutritt für Kinder'), M('P037', 'Schleppspur verlassen verboten'),
+  M('P038', 'Schaukeln im Sessel verboten'), M('P039', 'Heißarbeiten verboten'), M('P040', 'Feuerwerk zünden verboten'),
+  M('P041', 'Gegenlehnen verboten'), M('P042', 'Für schwangere Frauen verboten'), M('P043', 'Für Personen im Rauschzustand verboten'),
+  M('P044', 'Nutzung von Smartglasses verboten'), M('P045', 'Lagerfeuer verboten'), M('P046', 'Nicht aus Rodelschlitten herausstrecken'),
+  M('P047', 'Andere Schlitten rammen verboten'), M('P048', 'Laufen verboten'), M('P049', 'Schwimmen verboten'),
+  M('P050', 'Schnorcheln verboten'), M('P051', 'Geräte-Tauchen verboten'), M('P052', 'Kopfsprung verboten'),
+  M('P053', 'Segeln verboten'), M('P054', 'Windsurfen verboten'), M('P055', 'Muskelbetriebene Boote verboten'),
+  M('P056', 'Maschinenbetriebene Boote verboten'), M('P057', 'Jet-Ski verboten'), M('P058', 'Wasserski-Aktivitäten verboten'),
+  M('P059', 'Surfen verboten'), M('P060', 'Tragen von Straßenschuhe verboten'), M('P061', 'In das Wasser springen verboten'),
+  M('P062', 'In das Wasser schubsen verboten'), M('P063', 'Body-Boarding verboten'), M('P064', 'Surfen zwischen den rot-gelben Flaggen verboten'),
+  M('P065', 'Kitesurfen verboten'), M('P066', 'Parasailing verboten'), M('P067', 'Strandsegeln verboten'),
+  M('P068', 'Nicht der direkten Sonneneinstrahlung oder einer heißen Oberfläche aussetzen'), M('P069', 'Nicht von Benutzern zu warten'), M('P070', 'Finger nicht in die Hydromassagedüse stecken'),
+  M('P071', 'Barriere übersteigen verboten'), M('P072', 'Abspringen verboten'), M('P073', 'Deckel nicht schließen, solange die Brenner an sind', true),
+  M('P074', 'Einbau eines Kindersitzes verboten', true), M('M001', 'Allgemeines Gebotszeichen'), M('M003', 'Gehörschutz benutzen'),
+  M('M004', 'Augenschutz benutzen'), M('M005', 'Vor Benutzung erden'), M('M006', 'Netzstecker ziehen'),
+  M('M007', 'Weitgehend lichtundurchlässigen Augenschutz benutzen'), M('M008', 'Fußschutz benutzen'), M('M009', 'Handschutz benutzen'),
+  M('M010', 'Schutzkleidung benutzen'), M('M011', 'Hände waschen'), M('M012', 'Handlauf benutzen'),
+  M('M013', 'Gesichtsschutz benutzen'), M('M014', 'Kopfschutz benutzen'), M('M015', 'Warnweste benutzen'),
+  M('M016', 'Maske benutzen'), M('M017', 'Atemschutz benutzen'), M('M018', 'Auffanggurt benutzen'),
+  M('M019', 'Schweißmaske benutzen'), M('M020', 'Rückhaltesystem benutzen'), M('M021', 'Vor Wartung und Reparatur freischalten'),
+  M('M022', 'Hautschutzmittel benutzen'), M('M023', 'Übergang benutzen'), M('M024', 'Fußgängerweg benutzen'),
+  M('M025', 'Kleinkinder durch weitgehend lichtundurchlässige Augenabschirmung schützen'), M('M026', 'Schutzschürze benutzen'), M('M055', 'Außerhalb der Reichweite von Kindern aufbewahren'),
+  M('M056', 'Vor und während des Betretens lüften', true), M('M057', 'Für dauernde Lüftung sorgen', true), M('M058', 'Zutritt nur mit Aufsicht', true),
+  M('M059', 'Laborkittel tragen', true), M('M060', 'Griff des Wagens festhalten', true), M('M061', 'Hände desinfizieren', true),
+  M('M062', 'Oberfläche desinfizieren', true), M('M063', 'Skistockschlaufe vom Handgelenk nehmen', true),
   M('E057', 'Tür öffnet durch Ziehen links', true), M('E058', 'Tür öffnet durch Ziehen rechts', true), M('E059', 'Rettungsleiter'), M('E060', 'Evakuierungsstuhl', true),
 ];
 const FILES = import.meta.glob('./iso7010/*.svg', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
-const kindOf = (code: string): SignKind => (code[0] === 'W' ? 'warn' : code[0] === 'F' ? 'brand' : 'rettung');
+const kindOf = (code: string): SignKind => (code[0] === 'W' ? 'warn' : code[0] === 'P' ? 'verbot' : code[0] === 'M' ? 'gebot' : code[0] === 'F' ? 'brand' : 'rettung');
 
 export interface Sign { code: string; kind: SignKind; name: string; own: boolean; svg: string; /** Breite : Höhe */ ratio: number }
 /** SVG-Datei für die Einbettung: ohne XML-Vorspann, mit viewBox (falls nur Breite/Höhe angegeben war) und Markierung für die Druckprüfung. */
@@ -60,6 +99,8 @@ export const SIGNS: Sign[] = META.flatMap((m) => {
   if (!raw || !raw.includes('<svg')) return [];
   return [{ code: m.code, kind: kindOf(m.code), name: m.name, own: !!m.own, ...prepareSvg(raw) }];
 });
+/** Gruppen zur Auswahl – nur solche, für die mindestens eine Bilddatei vorhanden ist. */
+export const SIGN_KINDS = ALL_KINDS.filter((k) => SIGNS.some((s) => s.kind === k.id));
 export const signOf = (code: string) => SIGNS.find((s) => s.code === code);
 export const signSrc = (s: Sign) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(s.svg)}`;
 

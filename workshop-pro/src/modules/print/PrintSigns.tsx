@@ -55,7 +55,7 @@ export function PrintSigns() {
             </>
           ) : <p className="lib-example" data-sign-empty>Links ein Zeichen antippen – hier erscheint die Vorschau.</p>}
           <PrinterPanel docs={doc ? [doc] : []} title={`Schild ${sign?.name ?? ''}`.trim()} waitText={!doc ? 'Erst links ein Zeichen antippen' : undefined} goLabel="Schild drucken" />
-          <Notice kind="warn">Diese Zeichen leben von ihrer Farbe (Gelb, Rot, Grün). Ein Etikettendrucker, der nur Schwarz kann, macht daraus kein richtiges Schild – dafür einen Farbdrucker nehmen.</Notice>
+          <Notice kind="warn">Diese Zeichen leben von ihrer Farbe (Gelb, Rot, Blau, Grün). Ein Etikettendrucker, der nur Schwarz kann, macht daraus kein richtiges Schild – dafür einen Farbdrucker nehmen.</Notice>
         </div>
       </div>
       <details className="ghs-about">

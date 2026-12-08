@@ -15,8 +15,8 @@ describe('Sicherheitszeichen – Daten', () => {
     expect(new Set(SIGNS.map((s) => s.code)).size).toBe(SIGNS.length);
     for (const k of SIGN_KINDS) expect(SIGNS.filter((s) => s.kind === k.id).length, k.id).toBeGreaterThan(3);
     for (const s of SIGNS) {
-      expect(s.code).toMatch(/^[WFE]\d{3}$/);
-      expect(s.kind).toBe(s.code[0] === 'W' ? 'warn' : s.code[0] === 'F' ? 'brand' : 'rettung');
+      expect(s.code).toMatch(/^[WFEPM]\d{3}$/);
+      expect(s.kind).toBe(({ W: 'warn', F: 'brand', E: 'rettung', P: 'verbot', M: 'gebot' } as Record<string, string>)[s.code[0]]);
       expect(s.name.length, s.code).toBeGreaterThan(3);
     }
   });
