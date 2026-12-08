@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.216.0 (Warnschilder, Brandschutz- und Rettungszeichen). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.217.0 (Gefahrstoff-Etikett mit Satz-Vorschlägen). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1700,3 +1700,9 @@ Die drei Punkte, die im Vergleich mit der Herstellersoftware noch fehlten – je
 - **Unvollständig:** 18 vorgesehene Zeichen konnten nicht geladen werden (Wikimedia drosselt die Abrufe), u. a. W007, W019, W024, W029, E004, E011, F003 – stehen in QUELLE.md. Verbots- (P) und Gebotszeichen (M) sind nicht enthalten.
 - Nicht geprüft: Abgleich mit DIN EN ISO 7010 / ASR A1.3 (Bild, Benennung, Größe, Erkennungsweite, Material). Hinweis im Programm: Für vorgeschriebene Schilder ist ein Papierausdruck kein Ersatz.
 - ZPL/TSPL-Direktdruck bleibt für diese Schilder gesperrt (Bild würde fehlen).
+
+## 0.217.0 – Gefahrstoff-Etikett: passende Sätze zum Zeichen vorschlagen
+
+- Sobald ein Gefahrenzeichen angetippt ist, erscheinen bei Schritt 4 die **dazu passenden Gefahrenhinweise** als Vorschläge (z. B. Ätzwirkung → H290, H314, H318) und bei Schritt 5 sieben **Sicherheitshinweise, die häufig auf Reinigern stehen**. Antippen übernimmt den Satz ins Etikett; übernommene Vorschläge verschwinden aus der Liste.
+- Es bleibt beim Grundsatz: Das Programm trägt nichts von selbst ein. Übernommen wird, was auch auf dem Original steht.
+- Zuordnung Zeichen → Sätze (`PICTO_HAZARDS` in `src/print/ghsData.ts`) nach der Systematik der CLP-Verordnung, aus dem Gedächtnis hinterlegt, nicht mit dem Verordnungstext abgeglichen. Die Auswahl der häufigen Sicherheitshinweise ist eine eigene Auswahl.

@@ -1,20 +1,29 @@
 import { useMemo, useState } from 'react';
 import { Plus, Save, Trash2, X } from 'lucide-react';
 import { EMPTY_HAZARD, hazardLayout, hazardReady, MIN_BODY_PT, sizeOf, type HazardInput } from '../../print/ghs';
-import { H_STATEMENTS, HAZARD_SIZES, P_STATEMENTS, PICTOGRAMS, pictogramSrc, SIGNAL_WORDS, type Statement } from '../../print/ghsData';
+import { COMMON_PRECAUTIONS, hazardSuggestions, H_STATEMENTS, HAZARD_SIZES, P_STATEMENTS, PICTOGRAMS, pictogramSrc, SIGNAL_WORDS, type Statement } from '../../print/ghsData';
 import { removeHazard, saveHazard, useHazardLabels } from '../../store/hazardLabels';
 import { Card, Field, Notice, NumInput } from '../../ui/components';
 import { LabelPreview } from './LabelPreview';
 import { PrinterPanel } from './PrinterPanel';
 
 /** Sätze aussuchen (nach Nummer oder Wort suchen), Text bleibt änderbar – gedruckt wird, was im Feld steht. */
-function StatementPicker({ kind, all, value, onChange, example }: { kind: 'h' | 'p'; all: Statement[]; value: string[]; onChange: (v: string[]) => void; example: string }) {
+function StatementPicker({ kind, all, value, onChange, example, suggest, suggestTitle }: { kind: 'h' | 'p'; all: Statement[]; value: string[]; onChange: (v: string[]) => void; example: string; suggest: Statement[]; suggestTitle: string }) {
   const [q, setQ] = useState('');
   const needle = q.trim().toLowerCase().replace(/\s+/g, '');
   const hits = needle ? all.filter((s) => `${s.code}${s.text}`.toLowerCase().replace(/\s+/g, '').includes(needle)).slice(0, 12) : [];
   const add = (t: string) => { if (t.trim() && !value.includes(t)) onChange([...value, t]); setQ(''); };
+  const open = suggest.filter((s) => !value.includes(s.text));
   return (
     <div data-ghs-statements={kind}>
+      {open.length > 0 && (
+        <div className="ghs-suggest" data-ghs-suggest={kind}>
+          <p className="small"><strong>{suggestTitle}</strong> Antippen, was auch auf dem Original steht:</p>
+          <ul className="plain-list ghs-hits">
+            {open.map((s) => <li key={s.code}><button type="button" className="btn small ghs-hit" data-ghs-suggestion={s.code} onClick={() => add(s.text)}><strong>{s.code}</strong> {s.text}</button></li>)}
+          </ul>
+        </div>
+      )}
       <input type="search" aria-label={kind === 'h' ? 'Gefahrenhinweis suchen' : 'Sicherheitshinweis suchen'} placeholder={`Nummer oder Wort eintippen, ${example}`} value={q} onChange={(e) => setQ(e.target.value)} />
       {needle && (
         <ul className="plain-list ghs-hits">
@@ -92,11 +101,11 @@ export function PrintHazard() {
 
             <h3 className="sub-h">4. Gefahrenhinweise (was passieren kann)</h3>
             <p className="muted small">Auf dem Original oft mit „H" und einer Nummer, z. B. H314.</p>
-            <StatementPicker kind="h" all={H_STATEMENTS} value={d.hazards} onChange={(v) => set({ hazards: v })} example="z. B. H314 oder „Verätzungen“" />
+            <StatementPicker kind="h" all={H_STATEMENTS} value={d.hazards} onChange={(v) => set({ hazards: v })} example="z. B. H314 oder „Verätzungen“" suggest={hazardSuggestions(d.pictograms)} suggestTitle="Passend zu deinen Zeichen." />
 
             <h3 className="sub-h">5. Sicherheitshinweise (was man tun soll)</h3>
             <p className="muted small">Auf dem Original oft mit „P" und einer Nummer, z. B. P102. Hier ist nur eine Auswahl häufiger Sätze hinterlegt – fehlt einer, als eigenen Text eintippen.</p>
-            <StatementPicker kind="p" all={P_STATEMENTS} value={d.precautions} onChange={(v) => set({ precautions: v })} example="z. B. P102 oder „Kinder“" />
+            <StatementPicker kind="p" all={P_STATEMENTS} value={d.precautions} onChange={(v) => set({ precautions: v })} example="z. B. P102 oder „Kinder“" suggest={d.pictograms.length ? COMMON_PRECAUTIONS : []} suggestTitle="Steht häufig auf Reinigern." />
 
             <h3 className="sub-h">6. Zusatz (freiwillig)</h3>
             <Field label="Weitere Zeilen" help="eine Zeile je Angabe, z. B. Hersteller und Telefon, Menge, „abgefüllt am 07.12.2026“"><textarea rows={3} data-ghs-extra value={d.extra.join('\n')} onChange={(e) => set({ extra: e.target.value.split('\n') })} /></Field>

@@ -210,3 +210,27 @@ export const HAZARD_SIZES: HazardSize[] = [
   { id: 'ueber500', label: 'über 500 Liter – 148 × 210 mm', w: 148, h: 210, picto: 46, clp: true },
   { id: 'eigen', label: 'Eigenes Maß (z. B. Etikettenrolle)', w: 62, h: 100, picto: 16, clp: false },
 ];
+
+/**
+ * Welche Gefahrenhinweise stehen üblicherweise bei welchem Piktogramm? Nur als VORSCHLAG zum Antippen – übernommen wird, was auf dem
+ * Original steht. Zuordnung nach der Systematik der CLP-Verordnung, aus dem Gedächtnis hinterlegt und nicht mit dem Verordnungstext abgeglichen.
+ */
+export const PICTO_HAZARDS: Record<string, string[]> = {
+  explos: ['H200', 'H201', 'H202', 'H203', 'H204', 'H240', 'H241'],
+  flamme: ['H220', 'H222', 'H223', 'H224', 'H225', 'H226', 'H228', 'H242', 'H250', 'H251', 'H252', 'H260', 'H261'],
+  rondflam: ['H270', 'H271', 'H272'],
+  bottle: ['H280', 'H281'],
+  acid: ['H290', 'H314', 'H318'],
+  skull: ['H300', 'H301', 'H310', 'H311', 'H330', 'H331'],
+  exclam: ['H302', 'H312', 'H332', 'H315', 'H317', 'H319', 'H335', 'H336'],
+  silhouette: ['H304', 'H334', 'H340', 'H341', 'H350', 'H351', 'H360', 'H361', 'H370', 'H371', 'H372', 'H373'],
+  pollu: ['H400', 'H410', 'H411'],
+};
+/** Vorschläge für die gewählten Piktogramme, in der Reihenfolge der Piktogramme, ohne Doppelte. */
+export function hazardSuggestions(pictograms: string[]): Statement[] {
+  const codes = [...new Set(pictograms.flatMap((p) => PICTO_HAZARDS[p] ?? []))];
+  return codes.flatMap((c) => { const s = H_STATEMENTS.find((x) => x.code === c); return s ? [s] : []; });
+}
+/** Sicherheitshinweise, die auf Reinigern und ähnlichen Produkten häufig stehen – eigene Auswahl als Vorschlag, keine Vorgabe. */
+export const COMMON_PRECAUTIONS: Statement[] = ['P101', 'P102', 'P280', 'P305+P351+P338', 'P301+P330+P331', 'P303+P361+P353', 'P501']
+  .flatMap((c) => { const s = P_STATEMENTS.find((x) => x.code === c); return s ? [s] : []; });

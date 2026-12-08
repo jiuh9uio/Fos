@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { EMPTY_HAZARD, hazardLayout, hazardReady, sizeOf, wrapText, type HazardInput } from '../print/ghs';
-import { H_STATEMENTS, HAZARD_SIZES, isPictogramSrc, P_STATEMENTS, PICTOGRAMS, pictogramSrc, pictogramSvg } from '../print/ghsData';
+import { COMMON_PRECAUTIONS, hazardSuggestions, PICTO_HAZARDS, H_STATEMENTS, HAZARD_SIZES, isPictogramSrc, P_STATEMENTS, PICTOGRAMS, pictogramSrc, pictogramSvg } from '../print/ghsData';
 import { outside, textWidthMm } from '../print/model';
 import { emptyProfile } from '../print/printers';
 import { validateJob } from '../print/validate';
@@ -35,6 +35,33 @@ describe('Gefahrstoff – Daten', () => {
       for (const s of all) { expect(s.code, s.code).toMatch(re); expect(s.text.length, s.code).toBeGreaterThan(5); }
     }
     expect(H_STATEMENTS.find((s) => s.code === 'H314')?.text).toBe('Verursacht schwere Verätzungen der Haut und schwere Augenschäden.');
+  });
+});
+
+describe('Gefahrstoff – Vorschläge', () => {
+  it('jedes Piktogramm hat Vorschläge, alle Nummern gibt es in der Liste', () => {
+    for (const p of PICTOGRAMS) {
+      expect(PICTO_HAZARDS[p.id]?.length, p.id).toBeGreaterThan(0);
+      for (const c of PICTO_HAZARDS[p.id]) expect(H_STATEMENTS.some((s) => s.code === c), c).toBe(true);
+    }
+    expect(COMMON_PRECAUTIONS.length).toBe(7);
+  });
+  it('Vorschläge folgen den gewählten Zeichen, ohne Doppelte', () => {
+    expect(hazardSuggestions([])).toEqual([]);
+    expect(hazardSuggestions(['acid']).map((s) => s.code)).toEqual(['H290', 'H314', 'H318']);
+    const both = hazardSuggestions(['acid', 'acid', 'pollu']).map((s) => s.code);
+    expect(both).toEqual(['H290', 'H314', 'H318', 'H400', 'H410', 'H411']);
+  });
+  it('Oberfläche: Zeichen antippen → Vorschlag antippen → Satz steht im Etikett, Vorschlag verschwindet', () => {
+    const a = render(<MemoryRouter><PrintHazard /></MemoryRouter>);
+    expect(a.container.querySelector('[data-ghs-suggest]')).toBeNull();
+    fireEvent.click(a.container.querySelector('[data-ghs-pic="acid"]')!);
+    expect(a.container.querySelectorAll('[data-ghs-suggest="h"] [data-ghs-suggestion]')).toHaveLength(3);
+    fireEvent.click(a.container.querySelector('[data-ghs-suggestion="H314"]')!);
+    expect((a.container.querySelector('[data-ghs-statements="h"] textarea') as HTMLTextAreaElement).value).toMatch(/Verätzungen/);
+    expect(a.container.querySelector('[data-ghs-suggest="h"] [data-ghs-suggestion="H314"]')).toBeNull();
+    fireEvent.click(a.container.querySelector('[data-ghs-suggestion="P102"]')!);
+    expect((a.container.querySelector('[data-ghs-statements="p"] textarea') as HTMLTextAreaElement).value).toMatch(/Kindern/);
   });
 });
 
