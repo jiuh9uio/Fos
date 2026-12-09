@@ -4,8 +4,9 @@ import type { LabelDoc } from './model';
 import { createStore, useStore } from '../store/storage';
 import { qlLabel, qlModel } from './brotherQl';
 import { ptTape, tapesFor } from './ptouch';
+import { bonWidth } from './escpos';
 
-export type AdapterId = 'windows' | 'pdf' | 'png' | 'zpl-tcp' | 'tspl-tcp' | 'zpl-win' | 'tspl-win' | 'zpl-serial' | 'tspl-serial' | 'makeid' | 'brother-tcp' | 'brother-win' | 'ptouch-win' | 'ptouch-serial';
+export type AdapterId = 'windows' | 'pdf' | 'png' | 'zpl-tcp' | 'tspl-tcp' | 'zpl-win' | 'tspl-win' | 'zpl-serial' | 'tspl-serial' | 'makeid' | 'brother-tcp' | 'brother-win' | 'ptouch-win' | 'ptouch-serial' | 'escpos-win' | 'escpos-tcp' | 'escpos-serial';
 export type DocKind = 'etikett' | 'dokument' | 'plan';
 export interface Media { w: number; h: number; continuous: boolean; gap: number; material: string; ribbon: string }
 export interface PrinterProfile {
@@ -17,12 +18,13 @@ export interface PrinterProfile {
   /** Brother QL: Modell (z. B. „QL-820NWB“), eingelegte Rolle (Kennung aus der Rollenliste), Schwarz/Rot-Rolle */ model: string; qlLabel: string; redTape: boolean;
   /** Brother P-touch: eingelegte Bandbreite in mm (TZe) */ ptTape: number;
   /** Druckauflösung in dpi (für ZPL/TSPL maßgeblich) */ dpi: number;
+  /** Epson-Bondrucker: Papier nach jedem Zettel abschneiden (Vorgabe: ja); ausschalten bei Druckern ohne Messer */ bonCut?: boolean;
   /** eingelegtes Material – von Hand gepflegt, solange der Drucker es nicht selbst meldet */ media: Media;
   /** Gerät aus der Geräteliste (devices.ts), falls bekannt */ device?: string;
   /** eingelegte Kassette/Rolle aus der Materialliste (consumables.ts) – für Passung, Kosten und Restmenge */ consumable?: string;
   /** Testetikett vom Nutzer als sauber gedruckt bestätigt (Datum ISO) – die einzige Hardware-Bestätigung, die FacilityOS kennt */ confirmedAt?: string;
 }
-export const ADAPTERS: { id: AdapterId; label: string; text: string; needs: ('deviceName' | 'host' | 'serial' | 'makeid' | 'brother' | 'ptouch')[]; native: boolean; verified: string }[] = [
+export const ADAPTERS: { id: AdapterId; label: string; text: string; needs: ('deviceName' | 'host' | 'serial' | 'makeid' | 'brother' | 'ptouch' | 'epson')[]; native: boolean; verified: string }[] = [
   { id: 'windows', label: 'Windows-Druckertreiber', text: 'Jeder in Windows eingerichtete Drucker: A4/A3, Etikettendrucker, virtuelle Drucker. Druckt das Etikett als Grafik in Originalgröße.', needs: ['deviceName'], native: false, verified: 'Druckweg von Chromium/Windows; Bildschirmvorschau und PDF geprüft, an Hardware noch nicht.' },
   { id: 'png', label: 'Bilddatei (PNG) für die Hersteller-App', text: 'Speichert jedes Etikett als PNG in Originalgröße bei der Druckauflösung des Profils (z. B. 300 dpi). Für Drucker ohne Windows-Treiber (z. B. MakeID EP71): Bild in der MakeID-App öffnen und dort drucken.', needs: [], native: false, verified: 'Bilderzeugung im Programm geprüft; Druck aus der Hersteller-App liegt außerhalb von FacilityOS.' },
   { id: 'pdf', label: 'PDF-Datei', text: 'Speichert das Etikett oder Dokument als PDF in Originalgröße.', needs: [], native: false, verified: 'Im Programm geprüft.' },
@@ -37,6 +39,9 @@ export const ADAPTERS: { id: AdapterId; label: string; text: string; needs: ('de
   { id: 'brother-win', label: 'Brother QL – über Windows (USB)', text: 'Sendet dieselben Rasterdaten als Rohdaten an den in Windows eingerichteten Brother QL. Auf diesem Weg kommt keine Rückmeldung vom Drucker – die Rolle wird von Hand gewählt.', needs: ['deviceName', 'brother'], native: true, verified: 'Wie oben; Spooler-Weg unter Windows noch nicht ausgeführt.' },
   { id: 'ptouch-win', label: 'Brother P-touch (PT-E560BT, PT-E310BT) – über den Brother-Treiber (Bluetooth oder Kabel)', text: 'Für das orange P-touch-Gerät aus der L-BOXX: Sendet das Etikett als Rasterbild an den in Windows eingerichteten Drucker (Brother-Treiber installiert; Verbindung per Bluetooth oder Kabel, wie in Windows eingerichtet). Auf diesem Weg meldet das Gerät nichts zurück – die Bandbreite wird von Hand gewählt.', needs: ['deviceName', 'ptouch'], native: true, verified: 'Befehlsfolge wie im offenen Werkzeug ptouch-print (dort für PT-E560BT geführt); an diesem Gerät noch nicht erprobt.' },
   { id: 'ptouch-serial', label: 'Brother P-touch (PT-E560BT, PT-E310BT) – Bluetooth direkt', text: 'Gerät in Windows per Bluetooth koppeln; den dabei angelegten COM-Anschluss hier eintragen. Auf diesem Weg kann FacilityOS das eingelegte Band und Störungen abfragen.', needs: ['serial', 'ptouch'], native: true, verified: 'Wie oben; ob das Gerät sich als COM-Anschluss koppeln lässt, ist nicht geprüft.' },
+  { id: 'escpos-win', label: 'Epson-Bondrucker (TM-Reihe) – über Windows (USB)', text: 'Für Kassenbon-Drucker von Epson: Sendet den Zettel als Bild (ESC/POS) an den in Windows eingerichteten Drucker. Auf diesem Weg meldet der Drucker nichts zurück.', needs: ['deviceName', 'epson'], native: true, verified: 'Befehle laut Epsons ESC/POS-Befehlsreferenz (ESC @, GS v 0, GS V); Druckdaten im Programm geprüft, an einem Epson-Drucker noch nicht erprobt. Ob der Epson-Treiber Rohdaten durchreicht, ist nicht geprüft.' },
+  { id: 'escpos-tcp', label: 'Epson-Bondrucker (TM-Reihe) – Netzwerk (LAN/WLAN)', text: 'Sendet den Zettel als Bild (ESC/POS) direkt an den Drucker (üblich Anschluss 9100).', needs: ['host', 'epson'], native: true, verified: 'Befehle laut Epsons ESC/POS-Befehlsreferenz (ESC @, GS v 0, GS V); Druckdaten im Programm geprüft, an einem Epson-Drucker noch nicht erprobt.' },
+  { id: 'escpos-serial', label: 'Epson-Bondrucker (TM-Reihe) – Bluetooth/seriell (COM)', text: 'Drucker in Windows per Bluetooth koppeln; den dabei angelegten COM-Anschluss hier eintragen.', needs: ['serial', 'epson'], native: true, verified: 'Befehle laut Epsons ESC/POS-Befehlsreferenz (ESC @, GS v 0, GS V); Druckdaten im Programm geprüft, an einem Epson-Drucker noch nicht erprobt. Ob sich das Gerät als COM-Anschluss koppeln lässt, hängt vom Modell ab und ist nicht geprüft.' },
 ];
 export const adapterOf = (id: AdapterId) => ADAPTERS.find((a) => a.id === id) ?? ADAPTERS[0];
 export const isRaw = (a: AdapterId) => a !== 'windows' && a !== 'pdf' && a !== 'png';
@@ -118,6 +123,7 @@ export function profileError(p: PrinterProfile): string | null {
   if (a.needs.includes('brother') && (!qlModel(p.model) || !qlLabel(p.qlLabel))) return 'Bitte Brother-Modell und eingelegte Rolle wählen.';
   if (a.needs.includes('ptouch') && !ptTape(p.ptTape)) return 'Bitte die eingelegte Bandbreite wählen.';
   if (a.needs.includes('ptouch') && p.model === 'PT-E310BT' && !tapesFor(p.model).includes(ptTape(p.ptTape)!)) return `Das ${ptTape(p.ptTape)!.kind === 'hse' ? 'Material' : 'Band'} ${ptTape(p.ptTape)!.name} ist für den PT-E310BT nicht freigegeben (Band 3,5–18 mm).`;
+  if (a.needs.includes('epson') && !bonWidth(p)) return 'Bitte Papierbreite und Auflösung des Bondruckers wählen.';
   if (a.needs.includes('host') && !/^\d{1,3}(\.\d{1,3}){3}$/.test(p.host.trim())) return 'Bitte die Netzwerkadresse des Druckers eintragen, z. B. 192.168.178.40.';
   if (a.needs.includes('serial') && !p.serial.trim()) return 'Bitte den COM-Anschluss eintragen, z. B. COM5.';
   if (isRaw(p.adapter) && !(p.dpi >= 100 && p.dpi <= 1200)) return 'Bitte die Druckauflösung eintragen (üblich 203, 300 oder 600 dpi).';

@@ -1,4 +1,4 @@
-import { ClipboardList, FlaskConical, Library, ListChecks, PenLine, Printer, Settings2, Tag } from 'lucide-react';
+import { ClipboardList, FlaskConical, Library, ListChecks, PenLine, Printer, ReceiptText, Settings2, Tag } from 'lucide-react';
 import { useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { usePrinters } from '../print/printers';
@@ -18,9 +18,10 @@ import { PrintPrinters } from './print/PrintPrinters';
 import { PrintQuick } from './print/PrintQuick';
 import { PrintHazard } from './print/PrintHazard';
 import { PrintSigns } from './print/PrintSigns';
+import { PrintSlips } from './print/PrintSlips';
 
-type Tab = 'drucken' | 'gefahr' | 'bibliothek' | 'material' | 'editor' | 'drucker' | 'auftraege' | 'geraete';
-const TABS: Tab[] = ['drucken', 'gefahr', 'bibliothek', 'material', 'editor', 'drucker', 'auftraege', 'geraete'];
+type Tab = 'drucken' | 'gefahr' | 'bibliothek' | 'zettel' | 'material' | 'editor' | 'drucker' | 'auftraege' | 'geraete';
+const TABS: Tab[] = ['drucken', 'gefahr', 'bibliothek', 'zettel', 'material', 'editor', 'drucker', 'auftraege', 'geraete'];
 /** Zentrales Druckmodul: Etiketten drucken, Vorlagen gestalten, Drucker verwalten, Aufträge nachsehen. */
 export default function PrintPage() {
   const [params, setParams] = useSearchParams();
@@ -38,6 +39,7 @@ export default function PrintPage() {
         { id: 'drucken', label: 'Etikett drucken', hint: 'In wenigen Schritten zum fertigen Etikett', icon: Printer },
         { id: 'bibliothek', label: 'Fertige Etiketten', hint: 'Aussuchen statt selbst gestalten', icon: Library },
         { id: 'gefahr', label: 'Gefahr & Schilder', hint: 'Gefahrstoff-Etiketten, Warn-, Brandschutz- und Rettungszeichen', icon: FlaskConical },
+        { id: 'zettel', label: 'Zettel (Bondrucker)', hint: 'Notiz, Einkaufszettel, Aufgaben, Hinweis – auf dem Epson-Bondrucker', icon: ReceiptText },
         { id: 'editor', label: 'Selbst gestalten', hint: 'Ein eigenes Etikett zeichnen', icon: PenLine },
         { id: 'drucker', label: 'Mein Drucker', hint: 'Einrichten und Probedruck', icon: Settings2 },
         { id: 'material', label: 'Bänder & Rollen', hint: 'Was eingelegt ist und was noch da ist', icon: Tag },
@@ -59,6 +61,7 @@ export default function PrintPage() {
           {params.get('art') === 'schild' ? <PrintSigns /> : <PrintHazard />}
         </>
       )}
+      {tab === 'zettel' && <PrintSlips />}
       {tab === 'material' && <PrintMaterial />}
       {tab === 'editor' && <LabelEditor />}
       {tab === 'drucker' && <PrintPrinters />}

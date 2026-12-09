@@ -8,6 +8,7 @@
 import type { LabelDoc } from './model';
 import { labelsFor, qlLabel, qlModel, qlPlan } from './brotherQl';
 import type { PrinterProfile } from './printers';
+import { bonWidth, isBon } from './escpos';
 import { PT_MODELS, PT_TAPES, ptPlan, ptTape, tapesFor } from './ptouch';
 
 export type Fit = 'passt' | 'material' | 'nein';
@@ -48,6 +49,11 @@ export function fitFor(doc: LabelDoc, p: PrinterProfile): { fit: Fit; why: strin
     const alt = labelsFor(model).find((l) => !('error' in qlPlan(doc, l, model)));
     return alt ? { fit: 'material', why: `Braucht Rolle ${alt.name}` } : { fit: 'nein', why: 'Keine QL-Rolle passt.' };
   }
+  if (isBon(p)) {
+    const w = bonWidth(p);
+    if (!w) return { fit: 'nein', why: 'Papierbreite fehlt im Profil.' };
+    return doc.w <= w.mm + 0.5 ? { fit: 'passt', why: `Bonpapier ${w.paper} mm eingelegt` } : { fit: 'nein', why: `Zu breit für das Bonpapier: ${mm(doc.w)} mm, bedruckbar sind ${mm(w.mm)} mm.` };
+  }
   // MakeID, Windows-Treiber, Zebra, TSC: eingelegtes Material laut Profil
   const m = p.media;
   const ok = m.continuous ? near(doc.h, m.w) || near(doc.w, m.w) : (near(doc.w, m.w) && near(doc.h, m.h)) || (near(doc.w, m.h) && near(doc.h, m.w));
@@ -69,7 +75,7 @@ export async function checkOnline(profiles: PrinterProfile[], win: WinPrinter[] 
   let makeidList: string[] | null = null;
   for (const p of profiles) {
     if (p.adapter === 'pdf' || p.adapter === 'png') { out[p.id] = 'ja'; continue; }
-    if (['windows', 'zpl-win', 'tspl-win', 'brother-win', 'ptouch-win'].includes(p.adapter)) {
+    if (['windows', 'zpl-win', 'tspl-win', 'brother-win', 'ptouch-win', 'escpos-win'].includes(p.adapter)) {
       if (!win) { out[p.id] = 'unbekannt'; continue; }
       const w = win.find((x) => x.name === p.deviceName);
       out[p.id] = !w || (typeof w.status === 'number' && (w.status & WIN_OFFLINE)) ? 'nein' : 'ja';

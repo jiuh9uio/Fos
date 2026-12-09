@@ -6,6 +6,7 @@
 import { fromLatin1, parseQlStatus, qlFit, qlJob, qlLabel, qlModel, qlPlan, sameMedia, toBase64, type Bits } from './brotherQl';
 import { isTubeMedia, parsePtStatus, ptJob, ptLines, ptPlan, ptRotate, ptStatusRequest, ptTape, type Bits as PtBits } from './ptouch';
 import { dotsPerMm, pngWithDpi, rasterBits, rasterPng, type BitRaster, type Raster } from './raster';
+import { bonCenter, bonJob, bonWidth } from './escpos';
 import { uid } from '../core/num';
 import { createStore, useStore } from '../store/storage';
 import { jobUsage, recordUsage } from './consumables';
@@ -91,6 +92,21 @@ export async function ptouchData(docs: LabelDoc[], p: PrinterProfile, copies: nu
   return { data: ptJob(labels, tape), labels: labels.length };
 }
 
+/** Epson-Bondrucker: Druckdaten (oder eine verständliche Absage, wenn der Zettel zu breit ist). Kopien werden als eigene Zettel gesendet. */
+export async function bonData(docs: LabelDoc[], p: PrinterProfile, copies: number): Promise<{ error: string } | { data: Uint8Array; pages: number }> {
+  const width = bonWidth(p);
+  if (!width) return { error: 'Im Druckerprofil fehlen Papierbreite und Auflösung.' };
+  const pages: Bits[] = [], per = dotsPerMm(width.dpi), n = Math.max(1, Math.min(20, Math.round(copies)));
+  for (const d of docs) {
+    const w = Math.round(d.w * per), h = Math.round(d.h * per);
+    if (w > width.dots + 4) return { error: `Der Zettel ist ${d.w} mm breit, der Drucker bedruckt höchstens ${String(width.mm).replace('.', ',')} mm.` };
+    const fit = Math.min(w, width.dots), img = bonCenter({ w: fit, h, px: await bitRaster(d, fit, h) }, width.dots);
+    if ('error' in img) return img;
+    for (let c = 0; c < n; c++) pages.push(img);
+  }
+  return { data: bonJob(pages, { cut: p.bonCut !== false }), pages: pages.length };
+}
+
 /** Druckdaten eines Auftrags für einen Rohdaten-Drucker. Kopien zählt der Drucker selbst – es wird nichts mehrfach gesendet. */
 export function rawData(docs: LabelDoc[], p: PrinterProfile, copies: number): string {
   return langOf(p.adapter) === 'zpl' ? docs.map((d) => toZpl(d, p.dpi, copies)).join('\n') : docs.map((d) => toTspl(d, p.dpi, copies, p.media.gap)).join('');
@@ -99,7 +115,7 @@ export function jobNotes(docs: LabelDoc[], p: PrinterProfile): string[] {
   const lang = langOf(p.adapter), out = new Set<string>();
   for (const d of docs) for (const n of lang === 'zpl' ? zplNotes(d) : lang === 'tspl' ? tsplNotes(d) : []) out.add(n);
   const d = docs[0];
-  if (d && !p.adapter.startsWith('brother') && !p.adapter.startsWith('ptouch') && (Math.abs(d.w - p.media.w) > 0.5 || (!d.continuous && Math.abs(d.h - p.media.h) > 0.5))) out.add(`Die Vorlage ist ${d.w} × ${d.h} mm, im Drucker liegt laut Profil ${p.media.w} × ${p.media.h} mm.`);
+  if (d && !p.adapter.startsWith('brother') && !p.adapter.startsWith('ptouch') && !p.adapter.startsWith('escpos') && (Math.abs(d.w - p.media.w) > 0.5 || (!d.continuous && Math.abs(d.h - p.media.h) > 0.5))) out.add(`Die Vorlage ist ${d.w} × ${d.h} mm, im Drucker liegt laut Profil ${p.media.w} × ${p.media.h} mm.`);
   return [...out];
 }
 
@@ -186,6 +202,17 @@ export async function execute(job: PrintJob, p: PrinterProfile, api: PrintApi | 
       else if (st.width !== tape.statusWidth || isTubeMedia(st.mediaType) !== (tape.kind === 'hse') || (isTubeMedia(st.mediaType) && !st.tape)) return { status: 'fehler', message: `Im Gerät liegt ${st.tape ? (st.tape.kind === 'hse' ? st.tape.name : `Band ${st.tape.name}`) : isTubeMedia(st.mediaType) ? `ein Schrumpfschlauch (${st.width} mm), der nicht freigegeben ist` : `ein ${st.width}-mm-Band`}, im Profil steht ${tape.kind === 'hse' ? tape.name : `Band ${tape.name}`}. Es wurde nichts gesendet – Material wechseln oder im Druckerprofil „Band vom Gerät lesen“.` };
       const r = await serialExchange(p.serial, p.baud, built.data);
       return r.state === 'gesendet' ? { status: 'uebergeben', message: `Über Bluetooth übergeben (${built.labels} Etikett${built.labels === 1 ? '' : 'en'}).${note}` } : fail(r);
+    }
+    case 'escpos-win': case 'escpos-tcp': case 'escpos-serial': {
+      let built;
+      try { built = await bonData(job.docs, p, job.copies); } catch (e) { return { status: 'fehler', message: `Der Zettel ließ sich nicht als Bild erzeugen (${e instanceof Error ? e.message : e}). Es wurde nichts gesendet.` }; }
+      if ('error' in built) return { status: 'fehler', message: `${built.error} Es wurde nichts gesendet.` };
+      const none = 'Der Drucker meldet auf diesem Weg nicht zurück, ob der Zettel herauskam.';
+      if (p.adapter === 'escpos-win') { const r = await api.rawWin({ deviceName: p.deviceName, data: toBase64(built.data), b64: true }); return r.state === 'uebergeben' ? { status: 'uebergeben', message: `An Windows übergeben (Rohdaten). ${none}` } : fail(r); }
+      if (p.adapter === 'escpos-tcp') { const r = await api.rawTcp({ jobId: job.id, host: p.host, port: p.port, data: toBase64(built.data), b64: true }); return r.state === 'gesendet' ? { status: 'uebergeben', message: `Daten übergeben. ${none}` } : fail(r); }
+      if (!serialExchange) return { status: 'fehler', message: 'Der serielle Anschluss ist hier nicht verfügbar.' };
+      const r = await serialExchange(p.serial, p.baud, built.data);
+      return r.state === 'gesendet' ? { status: 'uebergeben', message: `Über den COM-Anschluss übergeben. ${none}` } : fail(r);
     }
     case 'zpl-win': case 'tspl-win': { const r = await api.rawWin({ deviceName: p.deviceName, data: rawData(job.docs, p, job.copies) }); return r.state === 'uebergeben' ? { status: 'uebergeben', message: 'An Windows übergeben (Rohdaten).' } : fail(r); }
     case 'zpl-serial': case 'tspl-serial': { if (!serialSend) return { status: 'fehler', message: 'Der serielle Anschluss ist hier nicht verfügbar.' }; const r = await serialSend(p.serial, p.baud, rawData(job.docs, p, job.copies)); return r.state === 'gesendet' ? { status: 'uebergeben', message: 'Daten über den COM-Anschluss übergeben.' } : fail(r); }

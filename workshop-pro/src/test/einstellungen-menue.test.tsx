@@ -22,7 +22,7 @@ describe('Einstellungen als geführte Übersicht', () => {
     window.location.hash = '#/drucken';
     const a = render(<App />);
     const menu = await waitFor(() => { const m = a.container.querySelector('[data-area-menu]'); expect(m).toBeTruthy(); return m!; }, { timeout: 5000 });
-    expect(menu.querySelectorAll('[role="tab"]').length).toBe(8);
+    expect(menu.querySelectorAll('[role="tab"]').length).toBe(9);
     fireEvent.click(menu.querySelector('[data-area="auftraege"]')!);
     await waitFor(() => expect(window.location.hash).toContain('reiter=auftraege'));
     expect(a.container.querySelector('[data-area-menu]')).toBeNull();

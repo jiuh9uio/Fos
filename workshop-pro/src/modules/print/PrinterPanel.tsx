@@ -16,15 +16,17 @@ import { Field, Notice, NumInput, useHiddenHint } from '../../ui/components';
  * Drucker wählen, Druck prüfen, drucken, Ergebnis zeigen – gemeinsam für den Schnelldruck und das Geräte-Etikett.
  * `prepare` liefert beim Antippen die endgültigen Etiketten (z. B. erst nach dem Speichern ins Inventar); null = abbrechen.
  */
-export function PrinterPanel({ docs, title, waitText, blockText, initialPrinter, prepare, goLabel, extraCheck }: {
+export function PrinterPanel({ docs, title, waitText, blockText, initialPrinter, prepare, goLabel, extraCheck, only, none }: {
   docs: LabelDoc[]; title: string; /** solange gesetzt: noch nicht druckbereit (Hinweis am Knopf) */ waitText?: string; blockText?: string;
   initialPrinter?: string; prepare?: () => LabelDoc[] | null; goLabel?: string; extraCheck?: ReactNode;
+  /** nur diese Drucker anbieten (z. B. Bondrucker für Zettel) */ only?: (p: PrinterProfile) => boolean; /** Anzeige, wenn keiner davon eingerichtet ist */ none?: ReactNode;
 }) {
   const db = usePrinters(), jobs = useJobs();
   const [printerId, setPrinterId] = useState(initialPrinter ?? ''), [lastJob, setLastJob] = useState(''), [copies, setCopies] = useState(1);
   const [online, setOnline] = useState<Online>('unbekannt'), [err, setErr] = useState(''), [offClosed, setOffClosed] = useState(''), [jobClosed, setJobClosed] = useState('');
   const [noPrinterHidden, hideNoPrinter] = useHiddenHint('keinDrucker');
-  const printer: PrinterProfile | null = db.profiles.find((p) => p.id === printerId) ?? printerFor('etikett', db);
+  const list = only ? db.profiles.filter(only) : db.profiles;
+  const printer: PrinterProfile | null = list.find((p) => p.id === printerId) ?? (only ? list[0] ?? null : printerFor('etikett', db));
   // Erreichbarkeit des gewählten Druckers prüfen (ohne zu drucken)
   useEffect(() => {
     let live = true;
@@ -54,10 +56,11 @@ export function PrinterPanel({ docs, title, waitText, blockText, initialPrinter,
     if (bad.length) { setErr(bad.map((b) => b.text).join(' ')); return; }
     setLastJob(enqueue({ title: `${title}${final.length > 1 ? ` (${final.length})` : ''}`, profile: printer, docs: final, copies }));
   };
+  if (only && list.length === 0) return <>{none}</>;
   if (db.profiles.length === 0) return noPrinterHidden ? <p className="small muted" data-no-printer>Kein Drucker eingerichtet · <Link to="/drucken?reiter=drucker">Drucker einrichten</Link></p> : <Notice kind="warn" onClose={hideNoPrinter}>Noch kein Drucker eingerichtet. <Link to="/drucken?reiter=drucker">Drucker einrichten</Link></Notice>;
   return (
     <>
-      <Field label="Drucker"><select aria-label="Drucker" value={printer?.id ?? ''} onChange={(e) => setPrinterId(e.target.value)}>{db.profiles.map((p) => <option key={p.id} value={p.id}>{p.name} – {adapterOf(p.adapter).label}</option>)}</select></Field>
+      <Field label="Drucker"><select aria-label="Drucker" value={printer?.id ?? ''} onChange={(e) => setPrinterId(e.target.value)}>{list.map((p) => <option key={p.id} value={p.id}>{p.name} – {adapterOf(p.adapter).label}</option>)}</select></Field>
       {isPt && printer && <>
         <CassetteButton row printer={printer} tube={!!first?.tube} help={printer.adapter === 'ptouch-win' ? 'Über den Brother-Treiber kann FacilityOS das Band nicht selbst auslesen – nach einem Kassettenwechsel hier antippen.' : '„Verbindung prüfen“ in der Einrichtung liest die Breite aus; die Farbe liest FacilityOS nicht aus.'} />
         {needTape && <Notice kind="warn"><span data-tape-need>Diese Vorlage ist für {needTape.kind === 'hse' ? needTape.name : `Band ${needTape.name}`}, eingestellt ist {curTape ? curTape.name : '–'}. </span><button type="button" className="btn small" data-tape-switch onClick={() => setCassette(printer, { mm: needTape.mm })}>{needTape.name} ist eingelegt – umstellen</button></Notice>}

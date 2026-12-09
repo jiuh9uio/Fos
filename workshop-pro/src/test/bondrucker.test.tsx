@@ -1,0 +1,115 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { BON_BAND, BON_WIDTHS, bonCenter, bonJob, bonMedia, bonRaster, bonWidth } from '../print/escpos';
+import { fitFor } from '../print/compat';
+import { emptyProfile, printerStore, profileError } from '../print/printers';
+import { bonData, execute, setBitRaster, type PrintApi, type PrintJob } from '../print/queue';
+import { slipDoc, SLIPS, wrapText } from '../print/slips';
+import { textWidthMm } from '../print/model';
+import PrintPage from '../modules/PrintPage';
+
+const bon = (x = {}) => emptyProfile({ id: 'bon1', name: 'Bondrucker', adapter: 'escpos-win', deviceName: 'EPSON TM-T20III Receipt', ...bonMedia(BON_WIDTHS[0]), ...x });
+beforeEach(() => { localStorage.clear(); printerStore.set({ profiles: [], defaults: {} }); setBitRaster(async (_d, w, h) => { const px = new Uint8Array(w * h); px[0] = 1; return px; }); });
+afterEach(() => { cleanup(); setBitRaster(null); });
+
+describe('ESC/POS-Druckdaten', () => {
+  it('Rasterbild: Kopf 1D 76 30 00, Bytes je Zeile und Zeilenzahl, höchstwertiges Bit links', () => {
+    const d = bonRaster({ w: 10, h: 2, px: Uint8Array.from([1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0]) });
+    expect([...d]).toEqual([0x1d, 0x76, 0x30, 0, 2, 0, 2, 0, 0x80, 0x40, 0x01, 0x00]);
+  });
+  it('lange Bilder werden in Blöcke geteilt', () => {
+    const h = BON_BAND + 5, d = bonRaster({ w: 8, h, px: new Uint8Array(8 * h) });
+    expect(d.length).toBe(2 * 8 + h);
+    expect([...d.subarray(BON_BAND + 8, BON_BAND + 16)]).toEqual([0x1d, 0x76, 0x30, 0, 1, 0, 5, 0]);
+  });
+  it('Auftrag beginnt mit ESC @ und endet mit Teilschnitt – oder mit Leerzeilen ohne Messer', () => {
+    const img = { w: 8, h: 1, px: new Uint8Array(8) };
+    const a = bonJob([img], { cut: true }), b = bonJob([img], { cut: false });
+    expect([...a.subarray(0, 2)]).toEqual([0x1b, 0x40]);
+    expect([...a.subarray(-4)]).toEqual([0x1d, 0x56, 66, 0]);
+    expect([...b.subarray(-4)]).toEqual([0x0a, 0x0a, 0x0a, 0x0a]);
+  });
+  it('schmale Bilder kommen mittig, zu breite werden abgelehnt', () => {
+    const c = bonCenter({ w: 2, h: 1, px: Uint8Array.from([1, 1]) }, 6);
+    expect('error' in c ? [] : [...c.px]).toEqual([0, 0, 1, 1, 0, 0]);
+    expect('error' in bonCenter({ w: 8, h: 1, px: new Uint8Array(8) }, 6)).toBe(true);
+  });
+  it('Druckbreite aus dem Profil: 576 Punkte bei 80 mm und 203 dpi', async () => {
+    expect(bonWidth(bon())?.dots).toBe(576);
+    const r = await bonData([slipDoc('notiz', { titel: 'Test', text: 'Hallo' }, 72)], bon(), 2);
+    if ('error' in r) throw new Error(r.error);
+    expect(r.pages).toBe(2);
+    expect([...r.data.subarray(2, 6)]).toEqual([0x1d, 0x76, 0x30, 0]);
+    expect(r.data[6] + r.data[7] * 256).toBe(72); // 576 Punkte = 72 Bytes je Zeile
+  });
+  it('zu breiter Zettel: Absage statt Beschnitt; Profil ohne Papier ist unvollständig', async () => {
+    const r = await bonData([{ w: 100, h: 20, continuous: true, elements: [] }], bon(), 1);
+    expect('error' in r).toBe(true);
+    expect(fitFor({ w: 100, h: 20, continuous: true, elements: [] }, bon()).fit).toBe('nein');
+    expect(fitFor(slipDoc('notiz', { text: 'a' }, 72), bon()).fit).toBe('passt');
+    expect(profileError(bon({ dpi: 300 }))).toMatch(/Papierbreite/);
+  });
+  it('senden: Rohdaten an Windows, ehrlich ohne Rückmeldung; Fehler vom Spooler wird nicht als Erfolg gemeldet', async () => {
+    const sent: { deviceName: string; data: string; b64?: boolean }[] = [];
+    const api = { rawWin: async (o: { deviceName: string; data: string; b64?: boolean }) => { sent.push(o); return { state: 'uebergeben' }; } } as unknown as PrintApi;
+    const job = { id: 'j', title: 't', profileId: 'bon1', printerName: '', docs: [slipDoc('notiz', { text: 'a' }, 72)], copies: 1, status: 'laeuft', message: '', notes: [], created: '', finished: '' } as PrintJob;
+    const ok = await execute(job, bon(), api);
+    expect(ok.status).toBe('uebergeben');
+    expect(ok.message).toMatch(/nicht zurück/);
+    expect(sent[0].b64).toBe(true);
+    expect(atob(sent[0].data).charCodeAt(0)).toBe(0x1b);
+    const bad = await execute(job, bon(), { rawWin: async () => ({ state: 'fehler', error: 'Drucker nicht gefunden.' }) } as unknown as PrintApi);
+    expect(bad.status).toBe('fehler');
+  });
+});
+
+describe('Zettel', () => {
+  it('Text wird auf die Breite umbrochen, überlange Wörter geteilt', () => {
+    const lines = wrapText('Das ist ein ziemlich langer Satz für einen schmalen Zettel Donaudampfschifffahrtsgesellschaftskapitänsmütze', 40, 12);
+    expect(lines.length).toBeGreaterThan(2);
+    for (const l of lines) expect(textWidthMm(l, 12)).toBeLessThanOrEqual(40);
+    expect(lines.join('').replace(/ /g, '')).toContain('Donaudampfschifffahrtsgesellschaftskapitänsmütze'.slice(0, 8));
+  });
+  it('jeder Zettel bleibt in der Breite, die Länge wächst mit dem Inhalt, leere Felder erfinden nichts', () => {
+    for (const s of SLIPS) for (const w of BON_WIDTHS) {
+      const d = slipDoc(s.id, Object.fromEntries(s.fields.map((f) => [f.id, f.example])), w.mm, { stamp: '09.12.2026, 10:00 Uhr' });
+      expect(d.w).toBe(w.mm); expect(d.continuous).toBe(true);
+      for (const e of d.elements) { expect(e.x).toBeGreaterThanOrEqual(0); expect(e.x + ('w' in e && e.w ? e.w : 0)).toBeLessThanOrEqual(w.mm + 0.01); expect(e.y).toBeLessThan(d.h); }
+    }
+    const short = slipDoc('einkauf', { titel: 'Einkaufen', text: 'Dübel' }, 72), long = slipDoc('einkauf', { titel: 'Einkaufen', text: 'Dübel\nSchrauben\nSilikon\nLeim' }, 72);
+    expect(long.h).toBeGreaterThan(short.h);
+    expect(long.elements.filter((e) => e.type === 'rect').length).toBe(4);
+    expect(slipDoc('notiz', {}, 72).elements.length).toBe(0);
+  });
+});
+
+describe('Reiter „Zettel (Bondrucker)“', () => {
+  const page = () => render(<MemoryRouter initialEntries={['/drucken?reiter=zettel']}><PrintPage /></MemoryRouter>);
+  it('ohne Bondrucker: Einrichtung in drei Angaben, speichert ein Epson-Profil', () => {
+    const { container } = page();
+    expect(container.querySelector('[data-bon-setup]')).not.toBeNull();
+    fireEvent.click(container.querySelector('[data-bon-way="escpos-tcp"]')!);
+    fireEvent.click(container.querySelector('[data-bon-save]')!);
+    expect(printerStore.get().profiles.length).toBe(0); // Adresse fehlt noch
+    fireEvent.change(screen.getByLabelText('Adresse des Druckers'), { target: { value: '192.168.178.40' } });
+    fireEvent.click(container.querySelector('[data-bon-paper="58-203"]')!);
+    fireEvent.click(container.querySelector('[data-bon-save]')!);
+    const p = printerStore.get().profiles[0];
+    expect(p.adapter).toBe('escpos-tcp'); expect(p.host).toBe('192.168.178.40'); expect(bonWidth(p)?.dots).toBe(420);
+    expect(container.querySelector('[data-bon-setup]')).toBeNull();
+  });
+  it('mit Bondrucker: Zettel wählen, ausfüllen, Knopf wird frei; P-touch wird für Zettel nicht angeboten', () => {
+    printerStore.set({ profiles: [bon(), emptyProfile({ id: 'pt', name: 'P-touch', adapter: 'ptouch-win', deviceName: 'Brother PT-E560BT', model: 'PT-E560BT', ptTape: 12, dpi: 180, media: { w: 60, h: 12, continuous: true, gap: 0, material: '', ribbon: '' } })], defaults: { etikett: 'pt' } });
+    const { container } = page();
+    expect(container.querySelectorAll('[data-slip]').length).toBe(5);
+    const go = container.querySelector('[data-print-go]') as HTMLButtonElement;
+    expect(go.disabled).toBe(true);
+    fireEvent.click(container.querySelector('[data-slip="hinweis"]')!);
+    fireEvent.click(container.querySelector('[data-slip-preset]')!);
+    expect((container.querySelector('[data-slip-field="titel"]') as HTMLInputElement).value).toBe('Defekt');
+    expect((container.querySelector('[data-print-go]') as HTMLButtonElement).disabled).toBe(false);
+    const options = [...(screen.getByLabelText('Drucker') as HTMLSelectElement).options].map((o) => o.textContent);
+    expect(options.length).toBe(1); expect(options[0]).toMatch(/Bondrucker/);
+  });
+});

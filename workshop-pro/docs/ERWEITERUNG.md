@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.229.0 (Kassetten-Knopf: Antippen öffnet ein kleines Fenster zum Umstellen). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.230.0 (Epson-Bondrucker über ESC/POS und Reiter „Zettel“). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1848,3 +1848,12 @@ Anlass: Foto eines echten Drucks (Kabelfahne am NYM-Kabel) – ein Teil des Text
 - Statt der aufklappbaren Zeile und der langen Knopfreihen gibt es einen Kassetten-Knopf (`CassetteButton` in `src/modules/print/CassetteBar.tsx`): Kassetten-Symbol in Band- und Schriftfarbe, daneben Breite und Farbe. Er steht oben rechts auf der Druckseite (Etikett drucken, Fertige Etiketten, Gefahr & Schilder) und im Druckdialog bei „Im Drucker eingelegt".
 - Antippen öffnet das Fenster „Welche Kassette ist drin?": Breite, farbige Knöpfe je Farbkombination, „Andere Farbe", Brother-Nummer. Schließen mit „Fertig", dem Kreuz, Esc oder einem Klick daneben.
 - Tests angepasst: `kassette-wechsel.test.tsx`, `formate-drucker.test.tsx`.
+
+## 0.230.0 – Epson-Bondrucker und Zettel
+
+- **Anbindung** (`src/print/escpos.ts`): Epson-Bondrucker der TM-Reihe über ESC/POS. Der Zettel wird als Schwarz-Weiß-Bild gesendet; verwendet werden nur `ESC @`, `GS v 0` (Rasterbild, in Blöcken zu 240 Zeilen) und `GS V 66 0` (Teilschnitt) aus Epsons ESC/POS-Befehlsreferenz. `GS v 0` führt Epson als veraltet (empfohlen: `GS ( L`), laut Referenz wird er weiter verstanden.
+- **Drei Wege** (`AdapterId` `escpos-win`, `escpos-tcp`, `escpos-serial`): Rohdaten über Windows (USB), Netzwerk Anschluss 9100, Bluetooth als COM-Anschluss. Es werden die vorhandenen Sendewege benutzt – am Windows-Programm (EXE) wurde nichts geändert. Keiner der Wege liefert eine Rückmeldung; der Auftrag endet ehrlich mit „an den Drucker übergeben“.
+- **Druckbreiten** (`BON_WIDTHS`): 80 mm/203 dpi = 576 Punkte und 58 mm/203 dpi = 420 Punkte (Epson TM-m30II/III), 80 mm/180 dpi = 512 Punkte (Epson TM-T83II). Für andere Modelle Richtwert. Zu breite Zettel werden abgelehnt, nie beschnitten.
+- **Zettel** (`src/print/slips.ts`, Reiter „Zettel (Bondrucker)“ in `PrintSlips.tsx`): Notiz, Einkaufszettel, Aufgaben, Hinweis-Zettel, Übergabe-Zettel. Text wird auf die Papierbreite umbrochen, die Länge ergibt sich aus dem Inhalt; Datum/Uhrzeit wahlweise. Vorschau in Originalgröße; solange nichts eingetragen ist, zeigt sie ein Beispiel und der Druckknopf bleibt gesperrt.
+- **Einrichtung**: direkt im Reiter in drei Angaben (Anschluss, Ziel, Papier), außerdem unter „Mein Drucker“. `PrinterPanel` bietet für Zettel nur passende Drucker an (`only`).
+- **Prüfstand**: Druckdaten und Zettel durch `bondrucker.test.tsx` (11 Tests) geprüft, Oberfläche im Browser angesehen. An einem Epson-Drucker und unter Windows NICHT erprobt; ob der Epson-Treiber Rohdaten durchreicht, ist offen.
