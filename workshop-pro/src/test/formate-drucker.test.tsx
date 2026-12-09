@@ -53,7 +53,10 @@ describe('Bandwechsel direkt beim Drucken', () => {
     const sel = () => v.getByLabelText('Etikettformat') as HTMLSelectElement;
     expect(sel().value).toBe('band24');
     expect(v.container.querySelector('[data-tape-row]')!.textContent).toContain('nicht selbst auslesen');
-    fireEvent.click(v.container.querySelector('[data-tape="12"]')!);
+    fireEvent.click(v.container.querySelector('[data-tape-row] [data-cassette-open]')!);
+    fireEvent.click(document.body.querySelector('[data-cassette-dialog] [data-tape="12"]')!);
+    fireEvent.click(document.body.querySelector('[data-cassette-done]')!);
+    expect(document.body.querySelector('[data-cassette-dialog]')).toBeNull();
     expect(printerStore.get().profiles[0]).toMatchObject({ ptTape: 12, media: { h: 12 } });
     expect(sel().value).toBe('band12');
     expect(v.container.querySelector('[data-tape-need]')).toBeNull();

@@ -5,7 +5,7 @@ import { usePrinters } from '../print/printers';
 import { printApi, setSerialExchange, setSerialSend, useJobs } from '../print/queue';
 import { serialExchange, serialSend } from '../print/serialSend';
 import { Card, PageHeader, Tabs } from '../ui/components';
-import { CassetteQuick } from './print/CassetteBar';
+import { CassetteButton } from './print/CassetteBar';
 import { loadedCassette } from '../print/cassette';
 import { PrintTube } from './print/PrintTube';
 import { DeviceLabel } from './print/DeviceLabel';
@@ -44,7 +44,7 @@ export default function PrintPage() {
         { id: 'auftraege', label: open ? `Druckaufträge (${open})` : 'Druckaufträge', hint: 'Was gedruckt wurde oder noch hängt', icon: ClipboardList },
         { id: 'geraete', label: 'Welche Drucker gehen?', hint: 'Liste der passenden Geräte', icon: ListChecks },
       ]} />
-      {pt && (tab === 'drucken' || tab === 'bibliothek' || tab === 'gefahr') && <CassetteQuick printer={pt} />}
+      {pt && (tab === 'drucken' || tab === 'bibliothek' || tab === 'gefahr') && <CassetteButton printer={pt} />}
       {tab === 'drucken' && params.get('geraet') && <DeviceLabel key={params.get('geraet')!} start={params.get('geraet')!} />}
       {tab === 'drucken' && !params.get('geraet') && params.get('kabel') && <PrintTube />}
       {tab === 'drucken' && !params.get('geraet') && !params.get('kabel') && <><PrintQuick key={params.toString()} initialTemplate={params.get('vorlage') ?? undefined} initialRecord={params.get('satz') ?? undefined} initialRecords={params.get('saetze')?.split(',').filter(Boolean)} initialPrinter={params.get('drucker') ?? undefined} initialFree={Object.fromEntries([...params].filter(([k]) => k.startsWith('feld.')).map(([k, v]) => [k.slice(5), v]))} libOptions={{ head: params.get('kopf') ?? undefined, bandLen: params.has('laenge') ? Number(params.get('laenge')) : undefined, icon: params.get('zeichen') ?? undefined }} />

@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.228.0 (Kabelfahne mit Wickelzone, Kassette mit einem Antippen wechseln, Vorschau in Bandfarbe). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.229.0 (Kassetten-Knopf: Antippen öffnet ein kleines Fenster zum Umstellen). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1842,3 +1842,9 @@ Anlass: Foto eines echten Drucks (Kabelfahne am NYM-Kabel) – ein Teil des Text
 - **Vorschau in Bandfarbe** (`LabelPreview`): Schriftband-Vorschauen (Endlos bis 24 mm, kein Schlauch) zeigen Band- und Schriftfarbe der eingelegten Kassette, sobald eine Farbe gewählt ist – auch in „Fertige Etiketten". Schilder und Gefahrstoff-Band behalten ihre eigene Farbwahl. Gedruckt wird unverändert einfarbig; die Farbe kommt von der Kassette.
 - Tests: `kabelschlauch.test.tsx` (6), `kassette-wechsel.test.tsx` (5).
 - Nicht geprüft: die neue Fahne an einem echten Kabel.
+
+## 0.229.0 – Kassetten-Knopf mit kleinem Fenster
+
+- Statt der aufklappbaren Zeile und der langen Knopfreihen gibt es einen Kassetten-Knopf (`CassetteButton` in `src/modules/print/CassetteBar.tsx`): Kassetten-Symbol in Band- und Schriftfarbe, daneben Breite und Farbe. Er steht oben rechts auf der Druckseite (Etikett drucken, Fertige Etiketten, Gefahr & Schilder) und im Druckdialog bei „Im Drucker eingelegt".
+- Antippen öffnet das Fenster „Welche Kassette ist drin?": Breite, farbige Knöpfe je Farbkombination, „Andere Farbe", Brother-Nummer. Schließen mit „Fertig", dem Kreuz, Esc oder einem Klick daneben.
+- Tests angepasst: `kassette-wechsel.test.tsx`, `formate-drucker.test.tsx`.

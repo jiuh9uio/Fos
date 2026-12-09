@@ -35,18 +35,20 @@ describe('Kassette schnell wechseln', () => {
   it('im Druckdialog: Breite und Farbe antippen, Kassette steht dabei', () => {
     pt();
     const v = render(<MemoryRouter initialEntries={['/drucken?vorlage=lib-fach-band12&feld.text=M8']}><PrintPage /></MemoryRouter>);
-    const c = v.container;
-    fireEvent.click(c.querySelector('[data-tape="12"]')!);
+    const c = v.container, d = document.body;
+    expect(d.querySelector('[data-cassette-dialog]')).toBeNull();
+    fireEvent.click(c.querySelector('[data-tape-row] [data-cassette-open]')!);
+    fireEvent.click(d.querySelector('[data-cassette-dialog] [data-tape="12"]')!);
     expect(c.querySelector('[data-cassette-now]')!.textContent).toBe('12 mm');
-    expect(c.querySelector('[data-cassette-code]')).toBeNull();
-    fireEvent.click(c.querySelector('[data-cassette-tape-col="gelb"]')!);
+    expect(d.querySelector('[data-cassette-code]')).toBeNull();
+    fireEvent.click(d.querySelector('[data-cassette-tape-col="gelb"]')!);
     expect(c.querySelector('[data-cassette-now]')!.textContent).toBe('12 mm · Schwarz auf Gelb');
-    expect(c.querySelector('[data-cassette-code]')!.textContent).toContain('TZe-631');
+    expect(d.querySelector('[data-cassette-code]')!.textContent).toContain('TZe-631');
     // Schrift in der Bandfarbe ist nicht wählbar; Band auf Schwarz stellt die Schrift auf Weiß
-    expect((c.querySelector('[data-cassette-ink-col="gelb"]') as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.click(c.querySelector('[data-cassette-tape-col="schwarz"]')!);
+    expect((d.querySelector('[data-cassette-ink-col="gelb"]') as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(d.querySelector('[data-cassette-tape-col="schwarz"]')!);
     expect(cassetteOf(now())).toMatchObject({ tape: 'schwarz', ink: 'weiss' });
-    expect(c.querySelector('[data-cassette-code]')!.textContent).toContain('TZe-335');
+    expect(d.querySelector('[data-cassette-code]')!.textContent).toContain('TZe-335');
   });
   it('Schilder auf Schriftband übernehmen Breite und Farben der eingelegten Kassette', () => {
     setCassette(pt(), { mm: 18, tape: 'weiss', ink: 'gruen' });
@@ -61,17 +63,23 @@ describe('Kassette schnell wechseln', () => {
   it('Schnellwahl: Farbe mit einem Antippen; oben auf der Druckseite; Vorschau in Bandfarbe', () => {
     pt();
     const v = render(<MemoryRouter initialEntries={['/drucken?vorlage=lib-fach-band12&feld.text=M8']}><PrintPage /></MemoryRouter>), c = v.container;
-    expect(c.querySelector('[data-cassette-quick]')).toBeTruthy();
-    fireEvent.click(c.querySelector('[data-tape="12"]')!);
+    const d = document.body;
+    // Kassetten-Knopf oben auf der Seite öffnet das kleine Fenster
+    fireEvent.click(c.querySelector('[data-cassette-quick] [data-cassette-open]')!);
+    expect(d.querySelector('[data-cassette-dialog]')!.getAttribute('aria-label')).toBe('Kassette wechseln');
+    fireEvent.click(d.querySelector('[data-cassette-dialog] [data-tape="12"]')!);
     expect(c.querySelector('[data-label-tint]')).toBeNull();
-    expect([...c.querySelectorAll('[data-tape-row] [data-cassette-combo]')].map((b) => b.getAttribute('data-cassette-combo'))).toContain('schwarz-auf-gelb');
-    fireEvent.click(c.querySelector('[data-cassette-combo="schwarz-auf-gelb"]')!);
+    expect([...d.querySelectorAll('[data-cassette-dialog] [data-cassette-combo]')].map((b) => b.getAttribute('data-cassette-combo'))).toContain('schwarz-auf-gelb');
+    fireEvent.click(d.querySelector('[data-cassette-combo="schwarz-auf-gelb"]')!);
+    expect(c.querySelector('[data-cassette-quick] [data-cassette-now]')!.textContent).toBe('12 mm · Schwarz auf Gelb');
     expect(cassetteOf(now())).toMatchObject({ mm: 12, tape: 'gelb', ink: 'schwarz' });
     expect(now().consumable).toBe('brother-tze-631');
     expect(c.querySelector('.print-side [data-label-tint]')!.getAttribute('data-label-tint')).toBe('schwarz-auf-gelb');
     // Schwarz auf Weiß braucht keine Einfärbung
-    fireEvent.click(c.querySelector('[data-cassette-combo="schwarz-auf-weiss"]')!);
+    fireEvent.click(d.querySelector('[data-cassette-combo="schwarz-auf-weiss"]')!);
     expect(c.querySelector('[data-label-tint]')).toBeNull();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(d.querySelector('[data-cassette-dialog]')).toBeNull();
     expect(cassetteCombos(12).every((x) => !!x.code)).toBe(true);
   });
 });

@@ -2750,3 +2750,11 @@ input[type='tel'] { width: 100%; min-height: 46px; font: inherit; color: var(--t
 .cassette-quick { padding: 0.6rem 0.9rem; margin-bottom: 0.8rem; }
 .cassette-quick > summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .cassette-quick[open] > summary { margin-bottom: 0.6rem; }
+
+.cassette-btn { display: inline-flex; align-items: center; gap: 0.6rem; font: inherit; text-align: left; padding: 0.45rem 0.8rem 0.45rem 0.5rem; border-radius: 10px; border: 2px solid var(--border); background: var(--card, #fff); color: inherit; cursor: pointer; }
+.cassette-btn:hover, .cassette-btn:focus-visible { border-color: var(--accent); }
+.cassette-btn > span { display: grid; line-height: 1.25; }
+.cassette-icon { flex: none; }
+.cassette-top { display: flex; justify-content: flex-end; margin-bottom: 0.6rem; }
+.cassette-row { display: grid; gap: 0.3rem; justify-items: start; }
+.cassette-dialog { width: min(560px, 100%); max-height: 86vh; }

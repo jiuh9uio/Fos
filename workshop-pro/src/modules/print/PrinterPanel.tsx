@@ -5,7 +5,7 @@ import { checkOnline, fitFor, type Online } from '../../print/compat';
 import { consumableOf } from '../../print/consumables';
 import type { LabelDoc } from '../../print/model';
 import { setCassette } from '../../print/cassette';
-import { CassetteBar } from './CassetteBar';
+import { CassetteButton } from './CassetteBar';
 import { adapterOf, printerFor, usePrinters, type PrinterProfile } from '../../print/printers';
 import { PT_MODELS, ptPlan, ptTape, tapesFor } from '../../print/ptouch';
 import { enqueue, printApi, STATUS_LABEL, useJobs } from '../../print/queue';
@@ -59,7 +59,7 @@ export function PrinterPanel({ docs, title, waitText, blockText, initialPrinter,
     <>
       <Field label="Drucker"><select aria-label="Drucker" value={printer?.id ?? ''} onChange={(e) => setPrinterId(e.target.value)}>{db.profiles.map((p) => <option key={p.id} value={p.id}>{p.name} – {adapterOf(p.adapter).label}</option>)}</select></Field>
       {isPt && printer && <>
-        <CassetteBar printer={printer} tube={!!first?.tube} help={printer.adapter === 'ptouch-win' ? 'Über den Brother-Treiber kann FacilityOS das Band nicht selbst auslesen – nach einem Kassettenwechsel hier antippen.' : '„Verbindung prüfen“ in der Einrichtung liest die Breite aus; die Farbe liest FacilityOS nicht aus.'} />
+        <CassetteButton row printer={printer} tube={!!first?.tube} help={printer.adapter === 'ptouch-win' ? 'Über den Brother-Treiber kann FacilityOS das Band nicht selbst auslesen – nach einem Kassettenwechsel hier antippen.' : '„Verbindung prüfen“ in der Einrichtung liest die Breite aus; die Farbe liest FacilityOS nicht aus.'} />
         {needTape && <Notice kind="warn"><span data-tape-need>Diese Vorlage ist für {needTape.kind === 'hse' ? needTape.name : `Band ${needTape.name}`}, eingestellt ist {curTape ? curTape.name : '–'}. </span><button type="button" className="btn small" data-tape-switch onClick={() => setCassette(printer, { mm: needTape.mm })}>{needTape.name} ist eingelegt – umstellen</button></Notice>}
       </>}
       <div className="print-check" data-print-check {...(fit && fit.fit !== 'passt' ? { 'data-print-fit': fit.fit } : {})}>
