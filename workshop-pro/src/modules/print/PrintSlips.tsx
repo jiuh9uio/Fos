@@ -4,21 +4,23 @@ import { BON_WIDTHS, bonMedia, bonWidth, isBon } from '../../print/escpos';
 import { emptyProfile, profileError, saveProfile, usePrinters, type AdapterId, type PrinterProfile } from '../../print/printers';
 import { slipDef, slipDoc, SLIPS, slipStamp, type SlipKind } from '../../print/slips';
 import { Card, Field, Notice } from '../../ui/components';
+import { customSlipDoc, newSlipTemplate, saveSlipTemplate, slipTemplateProblem, useSlipTemplates } from '../../print/slipCustom';
 import { LabelPreview } from './LabelPreview';
+import { SlipEditor } from './SlipEditor';
 import { PrinterPanel } from './PrinterPanel';
 
 /** Für Zettel taugen: der Epson-Bondrucker, die PDF-Ausgabe (zum Ansehen) und ein Windows-Drucker mit schmaler Endlosrolle. */
 const forSlips = (p: PrinterProfile) => isBon(p) || p.adapter === 'pdf' || (p.adapter === 'windows' && p.media.continuous && p.media.w >= 45 && p.media.w <= 85);
 const WAYS: { id: AdapterId; label: string; hint: string }[] = [
+  { id: 'escpos-tcp', label: 'Netzwerk – IP-Adresse eingeben', hint: 'Am einfachsten: Der Drucker hängt am Router (Kabel oder WLAN). Seine Adresse steht auf dem Statusblatt, das er beim Einschalten mit gedrückter Vorschubtaste druckt.' },
   { id: 'escpos-win', label: 'USB-Kabel', hint: 'Der Drucker ist in Windows eingerichtet (Epson-Treiber installiert).' },
-  { id: 'escpos-tcp', label: 'Netzwerk (LAN/WLAN)', hint: 'Der Drucker hängt am Router. Seine Adresse steht auf dem Statusblatt, das er beim Einschalten mit gedrückter Vorschubtaste druckt.' },
   { id: 'escpos-serial', label: 'Bluetooth', hint: 'Erst in Windows koppeln; dabei legt Windows einen COM-Anschluss an.' },
 ];
 interface WinPrinter { name: string; displayName?: string }
 
 /** Bondrucker in drei Angaben einrichten: Anschluss, Ziel, Papier. */
 function BonSetup() {
-  const [p, setP] = useState(() => emptyProfile({ name: 'Bondrucker', vendor: 'Epson', adapter: 'escpos-win', ...bonMedia(BON_WIDTHS[0]) }));
+  const [p, setP] = useState(() => emptyProfile({ name: 'Bondrucker', vendor: 'Epson', adapter: 'escpos-tcp', ...bonMedia(BON_WIDTHS[0]) }));
   const [win, setWin] = useState<WinPrinter[]>([]), [err, setErr] = useState('');
   const desktop = (window as unknown as { workshopDesktop?: { listPrinters?: () => Promise<WinPrinter[]> } }).workshopDesktop;
   useEffect(() => { void desktop?.listPrinters?.().then((l) => setWin(l ?? [])).catch(() => undefined); }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -33,7 +35,7 @@ function BonSetup() {
         <p className="small muted">{way.hint}</p>
         <div className="form-grid">
           {p.adapter === 'escpos-win' && <Field label="Drucker in Windows" help={win.length ? undefined : 'Die Liste gibt es nur im Windows-Programm.'}><select aria-label="Drucker in Windows" value={p.deviceName} onChange={(e) => setP({ ...p, deviceName: e.target.value })}><option value="">– wählen –</option>{win.map((w) => <option key={w.name} value={w.name}>{w.displayName || w.name}</option>)}</select></Field>}
-          {p.adapter === 'escpos-tcp' && <Field label="Adresse des Druckers" help="Vier Zahlen mit Punkten"><input type="text" inputMode="decimal" aria-label="Adresse des Druckers" placeholder="192.168.178.40" value={p.host} onChange={(e) => setP({ ...p, host: e.target.value })} /></Field>}
+          {p.adapter === 'escpos-tcp' && <Field label="IP-Adresse des Druckers" help="Vier Zahlen mit Punkten, z. B. 192.168.178.40"><input type="text" inputMode="decimal" aria-label="IP-Adresse des Druckers" placeholder="192.168.178.40" value={p.host} onChange={(e) => setP({ ...p, host: e.target.value })} /></Field>}
           {p.adapter === 'escpos-serial' && <Field label="COM-Anschluss" help="Steht in Windows unter Bluetooth › Weitere Einstellungen › COM-Anschlüsse (ausgehend)"><input type="text" aria-label="COM-Anschluss" placeholder="COM5" value={p.serial} onChange={(e) => setP({ ...p, serial: e.target.value })} /></Field>}
         </div>
         <h3 className="sub-h">2 · Welches Papier ist drin?</h3>
@@ -52,6 +54,8 @@ function BonSetup() {
 export function PrintSlips() {
   const db = usePrinters();
   const [kind, setKind] = useState<SlipKind>('notiz');
+  const own = useSlipTemplates(), [ownId, setOwnId] = useState('');
+  const mine = own.find((t) => t.id === ownId);
   const [data, setData] = useState<Record<string, string>>({});
   const [stamp, setStamp] = useState(true);
   const def = slipDef(kind), bon = db.profiles.find(isBon);
@@ -60,15 +64,21 @@ export function PrintSlips() {
   const filled = def.fields.some((f) => (data[key(f.id)] ?? '').trim());
   // Solange nichts eingetragen ist, zeigt die Vorschau das Beispiel – gedruckt wird nur, was eingetragen wurde
   const values = Object.fromEntries(def.fields.map((f) => [f.id, filled ? data[key(f.id)] ?? '' : f.example]));
-  const build = () => slipDoc(kind, values, width, { stamp: stamp ? slipStamp() : undefined });
+  const build = () => (mine ? customSlipDoc(mine, width, { stamp: stamp ? slipStamp() : undefined }) : slipDoc(kind, values, width, { stamp: stamp ? slipStamp() : undefined }));
+  const wait = mine ? slipTemplateProblem(mine) || undefined : filled ? undefined : 'Erst oben etwas eintragen.';
+  const addOwn = () => { const t = newSlipTemplate(own.length + 1); saveSlipTemplate(t); setOwnId(t.id); };
   const doc = build();
   return (
     <>
       <Card title="1 · Welcher Zettel?">
-        <div className="variants" data-slip-kinds>{SLIPS.map((s) => <button key={s.id} type="button" className={`btn ${kind === s.id ? 'active' : ''}`} aria-pressed={kind === s.id} data-slip={s.id} title={s.hint} onClick={() => setKind(s.id)}>{s.name}</button>)}</div>
-        <p className="small muted">{def.hint}</p>
+        <div className="variants" data-slip-kinds>{SLIPS.map((s) => <button key={s.id} type="button" className={`btn ${!mine && kind === s.id ? 'active' : ''}`} aria-pressed={!mine && kind === s.id} data-slip={s.id} title={s.hint} onClick={() => { setOwnId(''); setKind(s.id); }}>{s.name}</button>)}</div>
+        <h3 className="sub-h">Eigene Vorlagen</h3>
+        <div className="variants" data-slip-own>{own.map((t) => <button key={t.id} type="button" className={`btn ${ownId === t.id ? 'active' : ''}`} aria-pressed={ownId === t.id} data-slip-own-item onClick={() => setOwnId(t.id)}>{t.name || 'Ohne Namen'}</button>)}
+          <button type="button" className="btn" data-slip-own-new onClick={addOwn}>＋ Eigene Vorlage bauen</button></div>
+        <p className="small muted">{mine ? 'Eigene Vorlage: Text, QR-Code und Linien frei anordnen.' : def.hint}</p>
       </Card>
-      <Card title="2 · Was soll draufstehen?">
+      <Card title={mine ? '2 · Zettel bauen' : '2 · Was soll draufstehen?'}>
+        {mine ? <><SlipEditor key={mine.id} template={mine} widthMm={width} stamp={stamp ? slipStamp() : undefined} /><label className="check"><input type="checkbox" checked={stamp} onChange={(e) => setStamp(e.target.checked)} /> Datum und Uhrzeit unten andrucken</label></> : (
         <div className="slip-grid">
           <div>
             {def.presets && <div className="variants" data-slip-presets>{def.presets.map((t) => <button key={t} type="button" className="btn small" data-slip-preset onClick={() => setData((d) => ({ ...d, [key(def.fields[0].id)]: t }))}>{t}</button>)}</div>}
@@ -85,10 +95,11 @@ export function PrintSlips() {
             <p className="small muted">{filled ? `Originalgröße: ${String(doc.w).replace('.', ',')} mm breit, etwa ${doc.h} mm lang.` : 'Beispiel – oben eintragen, was draufstehen soll.'}</p>
           </div>
         </div>
+        )}
       </Card>
       {db.profiles.some(forSlips) ? (
         <Card title="3 · Drucken">
-          <PrinterPanel docs={[doc]} title={`Zettel ${def.name}`} only={forSlips} prepare={() => [build()]} goLabel="Zettel drucken" waitText={filled ? undefined : 'Erst oben etwas eintragen.'} />
+          <PrinterPanel docs={[doc]} title={`Zettel ${mine ? mine.name : def.name}`} only={forSlips} prepare={() => [build()]} goLabel="Zettel drucken" waitText={wait} />
           {!bon && <p className="small muted">Noch kein Bondrucker eingerichtet – das geht unten.</p>}
         </Card>
       ) : null}

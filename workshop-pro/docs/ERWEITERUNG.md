@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.231.0 (Zettel drucken als eigener Bereich). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.232.0 (Eigene Zettel-Vorlagen mit QR-Code, Bondrucker per IP-Adresse). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1861,3 +1861,10 @@ Anlass: Foto eines echten Drucks (Kabelfahne am NYM-Kabel) – ein Teil des Text
 ## 0.231.0 – „Zettel drucken" als eigener Bereich
 
 - Die Zettel für den Bondrucker sind kein Reiter mehr unter „Drucken & Etiketten", sondern ein eigener Menüpunkt „Zettel drucken" (`/zettel`, `src/modules/SlipPage.tsx`) unter „Geräte, Lager & Betrieb". Auf der Etikettenseite steht ein Verweis unter „Weitere Druckwege".
+
+## 0.232.0 – Eigene Zettel-Vorlagen mit QR-Code, Bondrucker per IP-Adresse
+
+- **Eigene Vorlagen** (`src/print/slipCustom.ts`, `src/modules/print/SlipEditor.tsx`): unter „Zettel drucken" „＋ Eigene Vorlage bauen". Bausteine Text, QR-Code und Linie; auf dem Zettel mit Finger oder Maus verschieben (auch Pfeiltasten), antippen und Inhalt eintragen. Bausteine bleiben immer auf dem Papier, Text bricht am rechten Rand um, die Zettellänge folgt den Bausteinen. Jede Änderung wird sofort gespeichert (`wp.sliptemplates`).
+- **QR-Code**: Inhalt frei eintragbar (Adresse, Telefonnummer, Text) und wird unverändert kodiert; drei Größen. Ein leerer QR-Code sperrt den Druck mit Hinweis. Neue Bausteine halten 5 mm Abstand zum QR-Code (Ruhezone 4 Module, ISO/IEC 18004).
+- **Einrichtung**: „Netzwerk – IP-Adresse eingeben" ist jetzt die erste und vorgewählte Anschlussart.
+- Geprüft durch `zettel-eigene.test.tsx` (5 Tests) und im Browser (Verschieben mit der Maus, Speichern über Neuladen). Nicht an einem Drucker.

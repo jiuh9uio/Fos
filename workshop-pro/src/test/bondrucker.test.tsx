@@ -92,7 +92,7 @@ describe('Bereich „Zettel drucken“', () => {
     fireEvent.click(container.querySelector('[data-bon-way="escpos-tcp"]')!);
     fireEvent.click(container.querySelector('[data-bon-save]')!);
     expect(printerStore.get().profiles.length).toBe(0); // Adresse fehlt noch
-    fireEvent.change(screen.getByLabelText('Adresse des Druckers'), { target: { value: '192.168.178.40' } });
+    fireEvent.change(screen.getByLabelText('IP-Adresse des Druckers'), { target: { value: '192.168.178.40' } });
     fireEvent.click(container.querySelector('[data-bon-paper="58-203"]')!);
     fireEvent.click(container.querySelector('[data-bon-save]')!);
     const p = printerStore.get().profiles[0];
