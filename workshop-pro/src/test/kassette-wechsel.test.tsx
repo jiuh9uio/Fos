@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import PrintPage from '../modules/PrintPage';
 import { PrintSigns } from '../modules/print/PrintSigns';
-import { cassetteMatch, cassetteOf, cassetteText, loadedCassette, setCassette } from '../print/cassette';
+import { cassetteCombos, cassetteMatch, cassetteOf, cassetteText, loadedCassette, setCassette } from '../print/cassette';
 import { emptyProfile, printerStore, saveProfile } from '../print/printers';
 
 afterEach(() => { cleanup(); localStorage.clear(); printerStore.set(() => ({ profiles: [], defaults: {} })); });
@@ -57,5 +57,21 @@ describe('Kassette schnell wechseln', () => {
     expect(on('[data-sign-tape-width]')).toBe('18 mm');
     expect(on('[data-sign-ink]')).toBe('Grün');
     expect(on('[data-sign-tapecol]')).toBe('Weiß');
+  });
+  it('Schnellwahl: Farbe mit einem Antippen; oben auf der Druckseite; Vorschau in Bandfarbe', () => {
+    pt();
+    const v = render(<MemoryRouter initialEntries={['/drucken?vorlage=lib-fach-band12&feld.text=M8']}><PrintPage /></MemoryRouter>), c = v.container;
+    expect(c.querySelector('[data-cassette-quick]')).toBeTruthy();
+    fireEvent.click(c.querySelector('[data-tape="12"]')!);
+    expect(c.querySelector('[data-label-tint]')).toBeNull();
+    expect([...c.querySelectorAll('[data-tape-row] [data-cassette-combo]')].map((b) => b.getAttribute('data-cassette-combo'))).toContain('schwarz-auf-gelb');
+    fireEvent.click(c.querySelector('[data-cassette-combo="schwarz-auf-gelb"]')!);
+    expect(cassetteOf(now())).toMatchObject({ mm: 12, tape: 'gelb', ink: 'schwarz' });
+    expect(now().consumable).toBe('brother-tze-631');
+    expect(c.querySelector('.print-side [data-label-tint]')!.getAttribute('data-label-tint')).toBe('schwarz-auf-gelb');
+    // Schwarz auf Weiß braucht keine Einfärbung
+    fireEvent.click(c.querySelector('[data-cassette-combo="schwarz-auf-weiss"]')!);
+    expect(c.querySelector('[data-label-tint]')).toBeNull();
+    expect(cassetteCombos(12).every((x) => !!x.code)).toBe(true);
   });
 });

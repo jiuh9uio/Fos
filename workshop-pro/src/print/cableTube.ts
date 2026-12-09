@@ -45,5 +45,10 @@ export const CABLE_TYPES: CableType[] = [
 export const tubesForRange = (lo: number, hi: number): TubeSize[] => (lo > 0 && hi >= lo ? TUBES.filter((t) => lo >= t.min && hi <= t.max) : []);
 /** Flexibles Band (Brother „Flexible ID", schwarz auf weiß) zum Umwickeln oder als Fahne – Kassette je Breite laut TZe-Liste. */
 export const FLEX_TAPES: { mm: number; code: string; format: string }[] = [
-  { mm: 9, code: 'TZe-FX221', format: 'band9' }, { mm: 12, code: 'TZe-FX231', format: 'band12' }, { mm: 18, code: 'TZe-FX241', format: 'band18' }, { mm: 24, code: 'TZe-FX251', format: 'band24' },
+  { mm: 6, code: 'TZe-FX211', format: 'band6' }, { mm: 9, code: 'TZe-FX221', format: 'band9' }, { mm: 12, code: 'TZe-FX231', format: 'band12' }, { mm: 18, code: 'TZe-FX241', format: 'band18' }, { mm: 24, code: 'TZe-FX251', format: 'band24' },
 ];
+/** Fahne: ab 9 mm (darunter ist sie nicht lesbar zu falten). Längs aufkleben: bis 18 mm. */
+export const flagTapes = () => FLEX_TAPES.filter((t) => t.mm >= 9);
+export const alongTapes = () => FLEX_TAPES.filter((t) => t.mm <= 18);
+/** Längs aufgeklebt bleibt lesbar, was auf der zugewandten Hälfte liegt: breitestes Band bis zum halben Umfang (reine Geometrie, π · d / 2). */
+export const alongWidth = (dia: number): number => { const half = (Math.PI * dia) / 2, ok = alongTapes().filter((t) => t.mm <= half); return (ok[ok.length - 1] ?? alongTapes()[0]).mm; };

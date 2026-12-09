@@ -2740,3 +2740,13 @@ input[type='tel'] { width: 100%; min-height: 46px; font: inherit; color: var(--t
 
 .tube-measure { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; }
 .tube-sketch { width: min(100%, 22rem); height: auto; color: var(--text); }
+
+.cassette-bar { display: grid; gap: 0.35rem; }
+.cassette-chip { display: inline-block; padding: 0.1rem 0.5rem; border-radius: 6px; border: 1px solid rgb(0 0 0 / 0.35); }
+.cassette-combo { font: inherit; font-size: 0.85rem; font-weight: 700; padding: 0.4rem 0.6rem; border-radius: 6px; border: 1px solid rgb(0 0 0 / 0.4); cursor: pointer; min-height: 2.4rem; }
+.cassette-combo.on { outline: 3px solid var(--accent); outline-offset: 2px; }
+.label-preview > div > svg { display: block; }
+
+.cassette-quick { padding: 0.6rem 0.9rem; margin-bottom: 0.8rem; }
+.cassette-quick > summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.cassette-quick[open] > summary { margin-bottom: 0.6rem; }

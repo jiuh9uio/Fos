@@ -4,9 +4,9 @@ import { Printer } from 'lucide-react';
 import { checkOnline, fitFor, type Online } from '../../print/compat';
 import { consumableOf } from '../../print/consumables';
 import type { LabelDoc } from '../../print/model';
-import { cassetteMatch, cassetteOf, cassetteText, setCassette } from '../../print/cassette';
+import { setCassette } from '../../print/cassette';
+import { CassetteBar } from './CassetteBar';
 import { adapterOf, printerFor, usePrinters, type PrinterProfile } from '../../print/printers';
-import { TAPE_INKS } from '../../print/signs';
 import { PT_MODELS, ptPlan, ptTape, tapesFor } from '../../print/ptouch';
 import { enqueue, printApi, STATUS_LABEL, useJobs } from '../../print/queue';
 import { validateJob } from '../../print/validate';
@@ -44,7 +44,7 @@ export function PrinterPanel({ docs, title, waitText, blockText, initialPrinter,
   const ptTapes = isPt ? tapesFor(PT_MODELS.includes(printer.model as never) ? printer.model : PT_MODELS[0]).filter((t) => (first?.tube ? t.kind === 'hse' : t.kind === 'tze')) : [];
   const needTape = isPt && first && fit?.fit === 'material' ? ptTapes.find((t) => !('error' in ptPlan(first, t))) : undefined;
   const curTape = isPt ? ptTape(printer.ptTape) : undefined;
-  const cas = isPt ? cassetteOf(printer) : undefined, casHit = cas?.known ? cassetteMatch(cas) : undefined;
+
   const print = () => {
     if (!printer) return;
     setErr('');
@@ -58,19 +58,10 @@ export function PrinterPanel({ docs, title, waitText, blockText, initialPrinter,
   return (
     <>
       <Field label="Drucker"><select aria-label="Drucker" value={printer?.id ?? ''} onChange={(e) => setPrinterId(e.target.value)}>{db.profiles.map((p) => <option key={p.id} value={p.id}>{p.name} – {adapterOf(p.adapter).label}</option>)}</select></Field>
-      {isPt && printer && (
-        <div className="field" data-tape-row>
-          <span className="field-label">Eingelegte Kassette{cas ? <> – <strong data-cassette-now>{cas.known ? cassetteText(cas) : `${String(cas.mm).replace('.', ',')} mm`}</strong></> : null}</span>
-          <div className="variants">{ptTapes.map((t) => <button key={t.mm} type="button" className={`btn small ${printer.ptTape === t.mm ? 'active' : ''}`} aria-pressed={printer.ptTape === t.mm} data-tape={t.mm} onClick={() => setCassette(printer, { mm: t.mm })}>{t.name}</button>)}</div>
-          {cas && !first?.tube && <div className="cassette-colors" data-cassette-colors>
-            <div><span className="small muted">Bandfarbe</span><div className="variants" data-cassette-tape>{TAPE_INKS.map((c) => <button key={c.id} type="button" className={`btn small ${cas.known && cas.tape === c.id ? 'active' : ''}`} aria-pressed={cas.known && cas.tape === c.id} data-cassette-tape-col={c.id} onClick={() => setCassette(printer, { tape: c.id, ...(cas.ink === c.id ? { ink: c.id === 'schwarz' ? 'weiss' : 'schwarz' } : {}) })}><span className="ink-dot" style={{ background: `rgb(${c.rgb.join(',')})` }} /> {c.label}</button>)}</div></div>
-            <div><span className="small muted">Schriftfarbe</span><div className="variants" data-cassette-ink>{TAPE_INKS.map((c) => <button key={c.id} type="button" className={`btn small ${cas.known && cas.ink === c.id ? 'active' : ''}`} aria-pressed={cas.known && cas.ink === c.id} disabled={cas.tape === c.id} data-cassette-ink-col={c.id} onClick={() => setCassette(printer, { ink: c.id })}><span className="ink-dot" style={{ background: `rgb(${c.rgb.join(',')})` }} /> {c.label}</button>)}</div></div>
-            {cas.known && <p className="small muted" data-cassette-code>{casHit ? `Brother-Kassette dazu: ${casHit.code}` : 'Für diese Breite und Farbe steht keine Brother-Kassette in der Liste – die Farbe gilt dann nur für die Vorschau.'}</p>}
-          </div>}
-          {needTape && <Notice kind="warn"><span data-tape-need>Diese Vorlage ist für {needTape.kind === 'hse' ? needTape.name : `Band ${needTape.name}`}, eingestellt ist {curTape ? curTape.name : '–'}. </span><button type="button" className="btn small" data-tape-switch onClick={() => setCassette(printer, { mm: needTape.mm })}>{needTape.name} ist eingelegt – umstellen</button></Notice>}
-          <span className="field-help small muted">{printer.adapter === 'ptouch-win' ? 'Über den Brother-Treiber kann FacilityOS das Band nicht selbst auslesen – nach einem Kassettenwechsel hier Breite und Farbe antippen.' : '„Verbindung prüfen“ in der Einrichtung liest das Band aus; sonst hier antippen. Die Farbe liest FacilityOS nicht aus.'}</span>
-        </div>
-      )}
+      {isPt && printer && <>
+        <CassetteBar printer={printer} tube={!!first?.tube} help={printer.adapter === 'ptouch-win' ? 'Über den Brother-Treiber kann FacilityOS das Band nicht selbst auslesen – nach einem Kassettenwechsel hier antippen.' : '„Verbindung prüfen“ in der Einrichtung liest die Breite aus; die Farbe liest FacilityOS nicht aus.'} />
+        {needTape && <Notice kind="warn"><span data-tape-need>Diese Vorlage ist für {needTape.kind === 'hse' ? needTape.name : `Band ${needTape.name}`}, eingestellt ist {curTape ? curTape.name : '–'}. </span><button type="button" className="btn small" data-tape-switch onClick={() => setCassette(printer, { mm: needTape.mm })}>{needTape.name} ist eingelegt – umstellen</button></Notice>}
+      </>}
       <div className="print-check" data-print-check {...(fit && fit.fit !== 'passt' ? { 'data-print-fit': fit.fit } : {})}>
         {online === 'nein' && offClosed !== printer?.id && <Notice kind="error" onClose={() => setOffClosed(printer?.id ?? '')}>{printer?.name} ist nicht erreichbar – einschalten, verbinden und erneut wählen.</Notice>}
         {issues.map((i) => <Notice key={i.text} kind={i.level === 'fehler' ? 'error' : i.level === 'warnung' ? 'warn' : 'info'}>{i.text}</Notice>)}

@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.227.0 (Kabel beschriften: Kabelart wählen, Vorschlag für Schlauch oder Fahne mit Kassette und Text). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.228.0 (Kabelfahne mit Wickelzone, Kassette mit einem Antippen wechseln, Vorschau in Bandfarbe). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1830,3 +1830,15 @@ Die drei Punkte, die im Vergleich mit der Herstellersoftware noch fehlten – je
 - Schritt 3: Bezeichnung eintippen; die zweite Zeile ist mit der Kabelart vorbelegt und überschreibbar.
 - Tests: `src/test/kabelschlauch.test.tsx` (5).
 - Offen: Durchmesser gegen die Original-Datenblätter prüfen; weitere Kabelarten (NYY-J, H07RN-F, kleine H07V-K-Querschnitte, Koax, Telefon) fehlen, weil keine Werte vorlagen.
+
+## 0.228.0 – Kabelfahne mit Wickelzone, Kassette schneller wechseln, Vorschau in Bandfarbe
+
+Anlass: Foto eines echten Drucks (Kabelfahne am NYM-Kabel) – ein Teil des Textes verschwand in der Wicklung, die zweite Zeile war winzig.
+
+- **Kabelfahne neu** (`cableFlagDoc` in `src/print/library.ts`): [Text] [leeres Stück fürs Kabel] [Text]. Das Mittelstück ist π · d + 2 mm lang (aufgerundet, d = oberer Wert des Durchmesserbereichs) und zwischen zwei dünnen Strichen leer. Die Fahnen wachsen in 5-mm-Schritten mit dem Text; Zeilenverhältnis 1,3 : 1 statt 2 : 1.
+- **Dritter Weg „Längs aufkleben"**: einfaches Etikett entlang des Kabels (Vorlage „Leitung / Kabel"); Vorgabe ist das breiteste Band bis zum halben Kabelumfang (π · d / 2, reine Geometrie), breitere Bänder bekommen einen Hinweis.
+- Bandbreite auf der Kabelseite richtet sich nach der eingelegten Kassette, wenn sie für den Weg passt.
+- **Kassette wechseln** (`src/modules/print/CassetteBar.tsx`): oben auf der Druckseite steht „Im Drucker eingelegt: … – Kassette wechseln"; im Druckdialog dieselbe Auswahl. Breite antippen, darunter die Farbkombinationen, die es laut TZe-Liste in dieser Breite gibt, als farbige Knöpfe (ein Antippen). Seltene Farben unter „Andere Farbe".
+- **Vorschau in Bandfarbe** (`LabelPreview`): Schriftband-Vorschauen (Endlos bis 24 mm, kein Schlauch) zeigen Band- und Schriftfarbe der eingelegten Kassette, sobald eine Farbe gewählt ist – auch in „Fertige Etiketten". Schilder und Gefahrstoff-Band behalten ihre eigene Farbwahl. Gedruckt wird unverändert einfarbig; die Farbe kommt von der Kassette.
+- Tests: `kabelschlauch.test.tsx` (6), `kassette-wechsel.test.tsx` (5).
+- Nicht geprüft: die neue Fahne an einem echten Kabel.

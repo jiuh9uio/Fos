@@ -153,7 +153,7 @@ export function PrintHazard() {
           </div>
 
           <div className="print-side">
-            <div className={`label-stage ${tape ? `ghs-tape-stage ${tapeColor === 'gelb' ? 'ghs-tape-yellow' : ''}` : ''}`} data-ghs-stage={tape ? tapeColor : undefined}><LabelPreview doc={shown.doc} zoom={tape ? 3 : Math.min(4, 70 / shown.doc.w)} /></div>
+            <div className={`label-stage ${tape ? `ghs-tape-stage ${tapeColor === 'gelb' ? 'ghs-tape-yellow' : ''}` : ''}`} data-ghs-stage={tape ? tapeColor : undefined}><LabelPreview tint={false} doc={shown.doc} zoom={tape ? 3 : Math.min(4, 70 / shown.doc.w)} /></div>
             {!ready && <p className="lib-example" data-ghs-example>Beispiel – gedruckt wird nur, was du einträgst.</p>}
             {tape
               ? <p className="small muted" data-ghs-tape-len>Vorschau, dreifach vergrößert – zur Seite schieben, um alles zu sehen. Gedruckt wird ein Band von <strong>{de(shown.doc.w / 10)} cm</strong> Länge ({size.tape} mm breit, Schrift {shown.bodyPt} pt).</p>

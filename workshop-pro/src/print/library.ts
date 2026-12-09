@@ -7,7 +7,7 @@
  * Text, der zu lang ist, wird beim Druck schmaler gesetzt (feste Breite) – er läuft nie über den Rand.
  */
 import type { Data, LabelDoc, LabelEl, LabelTemplate, SourceId } from './model';
-import { PT, boxOf, resolve, textWidthMm } from './model';
+import { PT, boxOf, fill, resolve, textWidthMm } from './model';
 import { PT_TAPES, safeMm, type PtTape } from './ptouch';
 
 export type FormatId = 'band6' | 'band9' | 'band12' | 'band18' | 'band24' | 'hse58' | 'hse88' | 'hse117' | 'hse177' | 'hse236' | 'e50x25' | 'e62x29' | 'e100x50' | 'e100x100' | 'e100x150';
@@ -336,3 +336,25 @@ export const MEDIA_OVERVIEW: MediaInfo[] = [
   { brand: 'MakeID', material: 'Wickeletiketten EP53 (selbstlaminierend)', sizes: '1 × 1 Zoll, 1 × 2 Zoll (Händlerangaben)', devices: 'MakeID EP53', status: 'nicht belegt', note: 'Bedruckbarer Teil nicht dokumentiert.' },
   { brand: 'MakeID', material: 'Schrumpfschlauch 3:1', sizes: 'Ø 0,24 · 0,33 · 0,44 · 0,66 Zoll (Händlerangaben)', devices: 'MakeID P31S', status: 'nicht angebunden', note: 'Der P31S wird über die MakeID-App bedient; eine dokumentierte PC-Schnittstelle wurde nicht gefunden.' },
 ];
+
+/**
+ * Kabelfahne mit Wickelzone: [Text] [Stück, das ums Kabel liegt] [Text]. Das Mittelstück ist so lang wie der Kabelumfang
+ * (π · d) plus 2 mm Zugabe und bleibt leer – so verschwindet kein Text in der Wicklung. Zwei dünne Striche zeigen, wo das
+ * Kabel hinkommt. Die Fahnen wachsen in 5-mm-Schritten, bis der Text ungestaucht passt (höchstens 100 mm je Fahne).
+ */
+export function cableFlagDoc(fid: FormatId, data: Data, diaMm: number): { doc: LabelDoc; wrap: number; flag: number } | undefined {
+  const f = FORMATS[fid], d = DESIGNS.find((x) => x.id === 'kabelfahne');
+  if (!f?.band || f.tube || !d || !(diaMm > 0)) return undefined;
+  const tape = tapeOfFormat(f), h = f.h, m = (h - safeMm(tape)) / 2 + 0.15, bh = h - 2 * m;
+  const wrap = Math.ceil(Math.PI * diaMm + 2);
+  const lines = d.lines.slice(0, bandLines(f)).filter((l) => fill(l.t, data).trim());
+  // zweite Zeile nicht winzig: 1,3 : 1 statt 2 : 1 (auf 12-mm-Band sonst kaum lesbar)
+  const use = (lines.length ? lines : d.lines.slice(0, 1)).map((l, i) => ({ ...l, w: i === 0 ? 1.3 : 1 }));
+  const build = (flag: number): LabelDoc => {
+    const w = 2 * flag + wrap, tick = (x: number): LabelEl => ({ id: nid(), type: 'line', x: r2(x), y: r2(m), w: r2(bh), thickness: 0.2, rot: 90 });
+    return { w, h, continuous: true, elements: [...textBlock(use, undefined, 1.5, m, flag - 3, bh), tick(flag), tick(flag + wrap), ...textBlock(use, undefined, flag + wrap + 1.5, m, flag - 3, bh)] };
+  };
+  let flag = 20, doc = resolve(build(flag), data);
+  while (squeezeOf(doc) > 1 && flag < 100) { flag += 5; doc = resolve(build(flag), data); }
+  return { doc, wrap, flag };
+}

@@ -45,3 +45,14 @@ export function loadedCassette(db: PrinterDb = printerStore.get()): (Cassette & 
   const p = pts.find((x) => x.id === db.defaults.etikett) ?? pts[0];
   return p ? { ...cassetteOf(p), printer: p } : undefined;
 }
+/** Farbkombinationen (Band, Schrift), die es laut Materialliste in dieser Breite als Brother-Band gibt – für die Schnellwahl. */
+export function cassetteCombos(mm: number): { tape: TapeInk; ink: TapeInk; code: string }[] {
+  const seen = new Set<string>(), out: { tape: TapeInk; ink: TapeInk; code: string }[] = [];
+  for (const x of allConsumables()) {
+    if (x.kind !== 'band' || x.maker !== 'Brother' || x.widthMm !== mm) continue;
+    const t = idOf(x.color), i = idOf(x.ink);
+    if (!t || !i || seen.has(`${t}|${i}`)) continue;
+    seen.add(`${t}|${i}`); out.push({ tape: t, ink: i, code: cassetteMatch({ mm, tape: t, ink: i })?.code ?? x.code });
+  }
+  return out;
+}

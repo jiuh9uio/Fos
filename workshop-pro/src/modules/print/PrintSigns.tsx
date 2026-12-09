@@ -103,7 +103,7 @@ export function PrintSigns() {
           {doc ? (
             <>
               {band && <TapeTint ink={ink} tape={tapeCol} />}
-              <div className={`label-stage ${band ? 'ghs-tape-stage sign-tape-stage' : ''}`} data-sign-stage={band ? `${ink}-auf-${tapeCol}` : undefined}><LabelPreview doc={doc} zoom={band ? 3 : Math.min(4, 70 / doc.w)} /></div>
+              <div className={`label-stage ${band ? 'ghs-tape-stage sign-tape-stage' : ''}`} data-sign-stage={band ? `${ink}-auf-${tapeCol}` : undefined}><LabelPreview tint={false} doc={doc} zoom={band ? 3 : Math.min(4, 70 / doc.w)} /></div>
               {band
                 ? <p className="small muted" data-sign-tape-len>Vorschau, dreifach vergrößert. Gedruckt wird ein Band von <strong>{(doc.w / 10).toLocaleString('de-DE', { maximumFractionDigits: 1 })} cm</strong> Länge ({tapeMm} mm breit).</p>
                 : <p className="small muted">Vorschau. Gedruckt wird {doc.w.toLocaleString('de-DE')} × {doc.h.toLocaleString('de-DE')} mm.</p>}
