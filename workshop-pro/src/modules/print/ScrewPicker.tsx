@@ -7,7 +7,7 @@ import { sketchById } from '../../print/screwSketch';
 import { ScrewSketch } from '../../ui/ScrewSketch';
 import type { Data } from '../../print/model';
 import { NumPad, padNumber } from '../../ui/NumPad';
-import { ANCHOR_DESIGNS, SCREW_DESIGNS, SCREW_PRESETS, TABLE_ROWS, comboDrive, de, drillText, needsDriveSize, PART_DESIGNS, rowsOf, SCREW_PARTS, SCREW_PARTS_DEFAULT, screwFields, sizeText, snapLength, toggleSize, toolText, type DrivePick, type ScrewLayout, type ScrewPart, type Size } from '../../print/screwPresets';
+import { ANCHOR_DESIGNS, SCREW_DESIGNS, SCREW_PRESETS, TABLE_ROWS, comboDrive, de, DESIGN_PARTS, drillText, needsDriveSize, PART_DESIGNS, rowsOf, SCREW_PARTS, screwFields, sizeText, snapLength, toggleSize, toolText, type DrivePick, type ScrewLayout, type ScrewPart, type Size } from '../../print/screwPresets';
 
 const ANCHOR_AREA = 'Dübel & Anker';
 /** Bild je Oberkategorie: eine typische Unterart */
@@ -20,7 +20,7 @@ type StepId = 'art' | 'typ' | 'kopf' | 'antrieb' | 'groesse';
  * Erledigte Schritte klappen zu einer Zeile zusammen („ändern“); oben steht die ganze Auswahl. Füllt die Felder darunter.
  * `inStep`: steht schon unter einer Überschrift „Welche Schraube?“ – dann ohne eigene Nummern.
  */
-export function ScrewPicker({ templateId, values, onFill, inStep = false }: { templateId: string; values: Data; onFill: (d: Data) => void; inStep?: boolean }) {
+export function ScrewPicker({ templateId, values, onFill, onBatch, inStep = false }: { templateId: string; values: Data; onFill: (d: Data) => void; /** Sammeldruck: je gewählter Größe ein Satz Felder (leer = kein Sammeldruck) */ onBatch?: (list: Data[]) => void; inStep?: boolean }) {
   /** zuletzt von hier eingesetzte Werte – was jemand selbst eingetippt hat, wird nie überschrieben */
   const last = useRef<Data>({});
   const design = designOf(templateId)?.design.id ?? '';
@@ -29,7 +29,10 @@ export function ScrewPicker({ templateId, values, onFill, inStep = false }: { te
   const [q, setQ] = useState(''), [gid, setGid] = useState(''), [pid, setPid] = useState(''), [sel, setSel] = useState<Size[]>([]), [head, setHead] = useState(''), [drive, setDrive] = useState<DrivePick | undefined>();
   const [edit, setEdit] = useState<StepId | ''>('');
   /** Was auf dem Etikett stehen soll (nur Schrauben-Etikett) und wie viele Zeilen das gewählte Format hergibt */
-  const [show, setShow] = useState<ScrewPart[]>(() => { try { const v = JSON.parse(localStorage.getItem('wp.schraube.angaben') ?? 'null'); return Array.isArray(v) ? SCREW_PARTS.map((x) => x.id).filter((id) => v.includes(id)) : SCREW_PARTS_DEFAULT; } catch { return SCREW_PARTS_DEFAULT; } });
+  const partDef = DESIGN_PARTS[design], partKey = `wp.schraube.angaben${design === 'schraube' ? '' : `.${design}`}`;
+  const [show, setShow] = useState<ScrewPart[]>(() => { const def = partDef?.on ?? []; try { const v = JSON.parse(localStorage.getItem(partKey) ?? 'null'); return Array.isArray(v) ? (partDef?.parts ?? []).filter((id) => v.includes(id)) : def; } catch { return def; } });
+  /** Sammeldruck: mehrere Größen antippen, je Größe ein Etikett */
+  const [multi, setMulti] = useState(false);
   const fmt = designOf(templateId)?.format, lines = fmt ? bandLines(FORMATS[fmt]) : 3;
   const parts = PART_DESIGNS.has(design);
   const layout: ScrewLayout | undefined = parts ? { show, lines } : undefined;
@@ -53,7 +56,14 @@ export function ScrewPicker({ templateId, values, onFill, inStep = false }: { te
   const refill = (o: { sel?: Size[]; head?: string; drive?: DrivePick | undefined } = {}) => { if (p) fill(screwFields(design, p, o.sel ?? sel, 'head' in o ? o.head ?? '' : head, 'drive' in o ? o.drive : drive, layout)); };
   refillRef.current = () => refill();
   const toolNow = p ? toolText(p, sel[0], drive) : '';
-  const toggleShow = (id: ScrewPart) => { const n = SCREW_PARTS.map((x) => x.id).filter((x) => (x === id ? !show.includes(x) : show.includes(x))); setShow(n); try { localStorage.setItem('wp.schraube.angaben', JSON.stringify(n)); } catch { /* ohne Speicher gilt die Wahl nur jetzt */ } };
+  const toggleShow = (id: ScrewPart) => { const n = (partDef?.parts ?? []).filter((x) => (x === id ? !show.includes(x) : show.includes(x))); setShow(n); try { localStorage.setItem(partKey, JSON.stringify(n)); } catch { /* ohne Speicher gilt die Wahl nur jetzt */ } };
+  const canMulti = mode === 'eine' && !!onBatch;
+  /** je gewählter Größe die Felder eines eigenen Etiketts */
+  const batchOf = (list: Size[], o: { head?: string; drive?: DrivePick | undefined } = {}): Data[] => (p && multi && list.length > 1 ? list.map((x) => screwFields(design, p, [x], 'head' in o ? o.head ?? '' : head, 'drive' in o ? o.drive : drive, layout)) : []);
+  const batchRef = useRef<() => void>(() => {});
+  batchRef.current = () => onBatch?.(batchOf(sel));
+  const batchKey = `${multi}|${pid}|${head}|${JSON.stringify(drive ?? null)}|${sel.map((x) => `${x.t ?? x.d}x${x.l ?? ''}`).join(',')}|${showKey}|${lines}`;
+  useEffect(() => { batchRef.current(); }, [batchKey]);
   const pick = (id: string) => {
     const np = SCREW_PRESETS.find((x) => x.id === id)!;
     const nd: DrivePick | undefined = np.drives.length === 1 && !needsDriveSize(np, np.drives[0]) ? { id: np.drives[0] } : undefined;
@@ -64,9 +74,9 @@ export function ScrewPicker({ templateId, values, onFill, inStep = false }: { te
     setGid(id); setQ(''); setEdit(''); setArea('');
     if (type || ng.types.length === 1) pick(type ?? ng.types[0]); else { setPid(''); setSel([]); setHead(''); setDrive(undefined); }
   };
-  const tap = (s: Size) => { const n = toggleSize(mode, sel, s); setSel(n); refill({ sel: n }); };
+  const tap = (s: Size) => { const n = toggleSize(mode, sel, s, multi); setSel(n); refill({ sel: n }); };
   const on = (s: Size) => sel.some((x) => x.d === s.d && x.l === s.l && x.t === s.t);
-  const ask = mode === 'eine' ? 'Welche Größe?' : mode === 'laengen' ? 'Welcher Durchmesser, welche Längen? (alle antippen, die im Fach liegen)' : `Welche Größen? (bis zu ${TABLE_ROWS}, jede wird eine Tabellenzeile)`;
+  const ask = mode === 'eine' ? (multi ? 'Welche Größen? (alle antippen – jede bekommt ein eigenes Etikett)' : 'Welche Größe?') : mode === 'laengen' ? 'Welcher Durchmesser, welche Längen? (alle antippen, die im Fach liegen)' : `Welche Größen? (bis zu ${TABLE_ROWS}, jede wird eine Tabellenzeile)`;
   const hits = q.trim() ? searchCatalog(q).filter((x) => (x.family.area === ANCHOR_AREA) === anchors) : [];
   const rows = p ? rowsOf(p) : [];
   /** Größen mit Länge: Durchmesser antippen, Länge eintippen (wird auf die übliche Länge gerundet) */
@@ -77,7 +87,7 @@ export function ScrewPicker({ templateId, values, onFill, inStep = false }: { te
   const typed = typedRaw === undefined || typedRaw <= 0 ? undefined : Math.round(typedRaw * (unit === 'cm' ? 10 : 1) * 10) / 10;
   const snapped = diaRow ? snapLength(diaRow.sizes.map((x) => x.l).filter((x): x is number => x !== undefined), typed) : undefined;
   const exact = typed !== undefined && typed === snapped;
-  const takeLen = (l: number) => { if (!diaRow) return; const s: Size = { ...diaRow.sizes[0], l }; if (!on(s)) tap(s); setLen(''); if (mode === 'eine') setPad(false); };
+  const takeLen = (l: number) => { if (!diaRow) return; const s: Size = { ...diaRow.sizes[0], l }; if (!on(s)) tap(s); setLen(''); if (mode === 'eine' && !multi) setPad(false); };
   const sizeBtn = (s: Size) => <button key={`${s.d}-${s.l ?? ''}`} type="button" className={`screw-size${on(s) ? ' sel' : ''}`} aria-pressed={on(s)} data-screw-size={s.t ? `${s.t}${s.l ? `x${s.l}` : ''}` : s.l !== undefined ? `${s.d}x${s.l}` : `${s.d}`} onClick={() => tap(s)}>{s.l !== undefined ? (p!.kind === 'stange' ? `${s.l / 1000} m` : de(s.l)) : sizeText(p!, s)}</button>;
   let n = 1;
   const title = (t: string) => (inStep ? t : `${n++}. ${t}`);
@@ -132,6 +142,10 @@ export function ScrewPicker({ templateId, values, onFill, inStep = false }: { te
         </div>}
       </>, drive && combo && !drive.also ? <button type="button" className="btn small" data-screw-also-add={combo} onClick={() => { setAlso({ id: combo }); setEdit('antrieb'); }}><Plus size={13} /> {DRIVES[combo].name} dazu</button> : undefined)}
       {p && rows.length > 0 && step('groesse', ask, '', <>
+        {canMulti && <div className="choice-row compact" role="group" aria-label="Ein Etikett oder mehrere" data-screw-multi>
+          <button type="button" className={`choice-btn${multi ? '' : ' on'}`} aria-pressed={!multi} data-screw-multi-off onClick={() => { setMulti(false); if (sel.length > 1) { const n = sel.slice(0, 1); setSel(n); refill({ sel: n }); } }}>Ein Etikett</button>
+          <button type="button" className={`choice-btn${multi ? ' on' : ''}`} aria-pressed={multi} data-screw-multi-on onClick={() => setMulti(true)}>Mehrere Größen – je ein Etikett</button>
+        </div>}
         {withLen ? <>
           <p className="small muted">Erst den Durchmesser antippen, dann die Länge eintippen – gemessen reicht, das Programm nimmt die nächste übliche Länge.</p>
           <div className="screw-sizes" data-screw-dias>{rows.map((r) => <button key={r.label} type="button" className={`screw-size${r.label === dia ? ' sel' : ''}`} aria-pressed={r.label === dia} data-screw-dia={r.label} onClick={() => { setDia(r.label === dia ? '' : r.label); setLen(''); setPad(r.label !== dia); }}>{r.label}</button>)}</div>
@@ -149,7 +163,7 @@ export function ScrewPicker({ templateId, values, onFill, inStep = false }: { te
                 {!exact && <button type="button" className="btn ghost" data-len-exact onClick={() => takeLen(typed)}>genau {de(typed)} mm nehmen</button>}
               </p>
             </>}
-            <details className="advanced"><summary>Übliche Längen als Liste zeigen</summary>
+            <details className="advanced" open={multi || undefined}><summary>{multi ? 'Übliche Längen – alle antippen, die du brauchst' : 'Übliche Längen als Liste zeigen'}</summary>
               <div className="screw-sizes" data-screw-sizes>{diaRow.sizes.map(sizeBtn)}</div>
             </details>
           </div>}
@@ -170,8 +184,8 @@ export function ScrewPicker({ templateId, values, onFill, inStep = false }: { te
       {p && parts && <div className="screw-step" data-screw-step="angaben">
         <h3 className="sub-h">{title('Was soll auf dem Etikett stehen?')}</h3>
         <div className="choice-row compact" data-screw-parts>
-          <span className="choice-btn on" aria-disabled="true">Größe <small>immer</small></span>
-          {SCREW_PARTS.map((x) => <button key={x.id} type="button" className={`choice-btn${show.includes(x.id) ? ' on' : ''}`} aria-pressed={show.includes(x.id)} title={x.hint} data-screw-part={x.id} onClick={() => toggleShow(x.id)}>{x.label}</button>)}
+          <span className="choice-btn on" aria-disabled="true">{design === 'sortiment' ? 'Inhalt' : 'Größe'} <small>immer</small></span>
+          {SCREW_PARTS.filter((x) => partDef?.parts.includes(x.id)).map((x) => <button key={x.id} type="button" className={`choice-btn${show.includes(x.id) ? ' on' : ''}`} aria-pressed={show.includes(x.id)} title={x.hint} data-screw-part={x.id} onClick={() => toggleShow(x.id)}>{partDef?.labels?.[x.id] ?? x.label}</button>)}
         </div>
         <p className="small muted" data-screw-parts-note>{1 + show.length > lines
           ? `Auf dieses Format ${lines === 1 ? 'passt eine Zeile' : `passen ${lines} Zeilen`}. Damit nichts wegfällt, ${show.includes('antrieb') ? 'steht der Antrieb gleich neben der Größe' : 'teilen sich die Angaben eine Zeile'}.`

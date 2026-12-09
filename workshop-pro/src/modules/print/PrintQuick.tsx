@@ -26,6 +26,8 @@ export function PrintQuick({ initialTemplate, initialRecord, initialRecords, ini
   const [picked, setPicked] = useState<string[]>(initialRecords?.length ? initialRecords : initialRecord ? [initialRecord] : []);
   const [q, setQ] = useState(''), [count, setCount] = useState(1), [start, setStart] = useState(1);
   const [free, setFree] = useState<Data>({ text: '', zeile2: '', zeile3: '', ...initialFree });
+  /** Sammeldruck bei Schrauben: je gewählter Größe ein Satz Felder */
+  const [batch, setBatch] = useState<Data[]>([]);
   const first = Number.isFinite(start) ? Math.round(start) : 1;
   const found = known.find((x) => x.id === tid);
   /** Bibliotheks-Vorlage mit eigener Überschrift bzw. Bandlänge aus der Bibliothek */
@@ -52,7 +54,8 @@ export function PrintQuick({ initialTemplate, initialRecord, initialRecords, ini
   const shown = recs.filter((r) => !needle || `${r.title} ${r.sub}`.toLowerCase().includes(needle));
   const chosen = recs.filter((r) => picked.includes(r.id));
   const usesSerial = t.doc.elements.some((e) => (e.type === 'text' ? e.text : 'data' in e ? e.data : '').includes('{{nr'));
-  const docs = isFree ? Array.from({ length: usesSerial ? Math.max(1, Math.min(500, Math.round(count) || 1)) : 1 }, (_, i) => resolve(t.doc, free, i, first)) : chosen.map((r, i) => resolve(t.doc, r.data, i, first));
+  const many = isFree && batch.length > 1;
+  const docs = many ? batch.map((b, i) => resolve(t.doc, { ...free, ...b }, i, first)) : isFree ? Array.from({ length: usesSerial ? Math.max(1, Math.min(500, Math.round(count) || 1)) : 1 }, (_, i) => resolve(t.doc, free, i, first)) : chosen.map((r, i) => resolve(t.doc, r.data, i, first));
   const freeFields = isFree ? fieldsOf(t.doc) : [];
   const nothingTyped = isFree && freeFields.length > 0 && freeFields.every((f) => !(free[f] ?? '').trim());
   /** Vorschau: was gedruckt wird; solange nichts eingetragen bzw. gewählt ist, ein Beispiel */
@@ -63,7 +66,7 @@ export function PrintQuick({ initialTemplate, initialRecord, initialRecords, ini
       <p className="row-actions no-print"><button type="button" className="btn ghost" onClick={() => setTid('')}>← Andere Vorlage</button></p>
       <Card title={t.name}>
         {t.note && <Notice>{t.note}</Notice>}
-        {isFree && <ScrewPicker key={t.id} templateId={t.id} values={free} onFill={(d) => setFree((f) => ({ ...f, ...d }))} />}
+        {isFree && <ScrewPicker key={t.id} templateId={t.id} values={free} onFill={(d) => setFree((f) => ({ ...f, ...d }))} onBatch={(list) => setBatch((b) => (list.length === 0 && b.length === 0 ? b : list))} />}
         <div className="print-quick">
           <div>
             {isFree ? (
@@ -82,11 +85,16 @@ export function PrintQuick({ initialTemplate, initialRecord, initialRecords, ini
             )}
           </div>
           <div className="print-side">
-            <div className="label-stage"><LabelPreview doc={sample} zoom={Math.min(3, 70 / sample.w)} /></div>
+            {!many && <div className="label-stage"><LabelPreview doc={sample} zoom={Math.min(3, 70 / sample.w)} /></div>}
             {showExample && <p className="lib-example" data-print-example>{isFree ? 'Beispiel – gedruckt wird nur, was du einträgst.' : 'Beispiel – gedruckt werden die Einträge, die du auswählst.'}</p>}
             <p className="small muted">Vorschau vergrößert. Gedruckt wird {t.doc.w} × {t.doc.h} mm.</p>
 
-            <PrinterPanel docs={docs} title={t.name} initialPrinter={initialPrinter} waitText={nothingTyped ? 'Erst oben eintragen, was draufstehen soll' : undefined} />
+            {many && <div data-print-batch>
+              <p><strong>{docs.length} Etiketten</strong> – je Größe eines, alle in einem Druckauftrag:</p>
+              <ul className="lib-batch-list">{docs.map((d, i) => <li key={i} data-print-batch-item><LabelPreview doc={d} zoom={Math.min(1.6, 120 / Math.max(d.w, 1))} /></li>)}</ul>
+              <p className="small muted">Die Texte kommen aus der Auswahl in Schritt 1. Was du selbst in die Felder getippt hast, gilt beim Druck mehrerer Größen nicht.</p>
+            </div>}
+            <PrinterPanel docs={docs} title={many ? `${docs.length} × ${t.name}` : t.name} initialPrinter={initialPrinter} goLabel={many ? `Alle ${docs.length} Etiketten drucken` : undefined} waitText={nothingTyped ? 'Erst oben eintragen, was draufstehen soll' : undefined} />
           </div>
         </div>
       </Card>

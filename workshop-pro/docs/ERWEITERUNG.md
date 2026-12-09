@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.222.0 (Schrauben-Etikett: wählbar, was draufsteht). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.223.0 (Schrauben: mehrere Größen in einem Druckauftrag, Angaben bei jeder Vorlage wählbar). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1788,3 +1788,11 @@ Die drei Punkte, die im Vergleich mit der Herstellersoftware noch fehlten – je
 - Ist der Antrieb gewünscht, aber noch nicht gewählt, weist das Programm darauf hin.
 - Selbst eingetippte Felder werden wie bisher nie überschrieben. Andere Vorlagen (Dübel, Tabelle, QR) sind unverändert.
 - Tests: `schrauben-angaben.test.tsx`, `schrauben-vorauswahl.test.tsx` angepasst. Nicht geprüft: echter Druck, EXE unter Windows.
+
+## 0.223.0 – Schrauben: mehrere Größen in einem Druckauftrag, Angaben bei jeder Vorlage
+
+- **Mehrere Größen – je ein Etikett.** Im Schritt „Welche Größe?" gibt es die Wahl „Ein Etikett" oder „Mehrere Größen – je ein Etikett". Bei „Mehrere" bleibt jede angetippte Länge gewählt (auch über mehrere Durchmesser hinweg, höchstens 60). Unter „Drucken" stehen dann alle Etiketten als Vorschau und ein Knopf „Alle N Etiketten drucken" – ein Druckauftrag, ohne die Schraube neu auszuwählen. Gilt in „Fertige Etiketten" und in „Etikett drucken".
+- Eigene Eingaben in den Textfeldern gelten beim Druck mehrerer Größen nicht; die Texte kommen aus der Auswahl. Das steht als Hinweis dabei.
+- **„Was soll auf dem Etikett stehen?" bei jeder Schrauben-Vorlage** (`DESIGN_PARTS` in `src/print/screwPresets.ts`): Schraube, Schraube mit QR-Code, Dübel (Art, Bohrloch) und Sortiment (Längen, Antrieb, Art). Die Vorgabe entspricht dem bisherigen Druckbild; die Wahl wird je Vorlage gemerkt. Tabellen-Vorlagen haben feste Spalten und daher keine Wahl.
+- Tests: `src/test/schrauben-angaben.test.tsx` (9).
+- Nicht geprüft: Druck mehrerer Etiketten auf einem echten Drucker (Schnitt zwischen den Etiketten beim P-touch).

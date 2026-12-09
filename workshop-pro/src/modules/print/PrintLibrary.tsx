@@ -16,6 +16,7 @@ import { duplicateTemplate } from '../../print/templates';
 import { Card, Field, Notice, NumInput, useHiddenHint } from '../../ui/components';
 import { LabelPreview } from './LabelPreview';
 import { ScrewPicker } from './ScrewPicker';
+import { PrinterPanel } from './PrinterPanel';
 import { SCREW_DESIGNS } from '../../print/screwPresets';
 import { searchCatalog } from '../../data/screwCatalog';
 
@@ -65,6 +66,8 @@ export function PrintLibrary({ initialCat = '', initialSub = '' }: { initialCat?
   const [all, setAll] = useState(false);
   const [online, setOnline] = useState<Record<string, Online>>({}), [checking, setChecking] = useState(false);
   const [forP, setForP] = useState(''), [open, setOpen] = useState(''), [c, setC] = useState<Custom>({ vals: {}, heads: {}, lens: {}, recs: {}, icons: {} });
+  /** Sammeldruck je Gestaltung: je Etikett die Felder aus der Schrauben-Auswahl */
+  const [batches, setBatches] = useState<Record<string, Data[]>>({});
   const [noPrinterHidden, hideNoPrinter] = useHiddenHint('keinDrucker');
   const check = useCallback(async () => {
     setChecking(true);
@@ -77,10 +80,10 @@ export function PrintLibrary({ initialCat = '', initialSub = '' }: { initialCat?
   const recsOf = (t: LabelTemplate) => { if (t.source === 'frei') return []; if (!recCache.has(t.source)) recCache.set(t.source, records(t.source)); return recCache.get(t.source)!; };
 
   /** Vorlage mit eigenen Angaben, Vorschau (mit Beispiel, wo nichts eingetragen ist) und Passung je Drucker */
-  const view = (base: LabelTemplate) => {
+  const view = (base: LabelTemplate, over?: Data) => {
     const d = designOf(base.id)?.design.id ?? base.id, free = base.source === 'frei', fields = fieldsOf(base.doc);
     const rec = free ? undefined : recsOf(base).find((r) => r.id === c.recs[d]);
-    const vals = c.vals[d] ?? {};
+    const vals = over ? { ...(c.vals[d] ?? {}), ...over } : c.vals[d] ?? {};
     const typed = free ? fields.some((f) => has(vals[f])) : !!rec;
     const data: Data = free ? Object.fromEntries(fields.map((f) => [f, vals[f] ?? ''])) : rec?.data ?? {};
     let t = libraryTemplate(base.id, { head: c.heads[d], bandLen: c.lens[base.id] }) ?? base, auto = false;
@@ -144,6 +147,9 @@ export function PrintLibrary({ initialCat = '', initialSub = '' }: { initialCat?
     const siblings = LIBRARY.filter((x) => designOf(x.id)?.design.id === v.d && (x.id === base.id || can(x)));
     const recs = recsOf(base), why = blocker(base, v);
     const squeezed = v.typed && squeezeOf(resolve(v.t.doc, v.data)) > 1.15;
+    const batch = batches[v.d] ?? [];
+    /** je Etikett des Sammeldrucks genau das Druckbild (ohne Beispieltexte) */
+    const batchViews = batch.length > 1 ? batch.map((b) => { const bv = view(base, b); return { doc: resolve(bv.t.doc, bv.data) }; }) : [];
     const headShown = head !== undefined && base.doc.elements.some((e) => e.type === 'text' && e.text === head);
     return (
       <article key={v.d} className="lib-card lib-open" data-lib={base.id} data-lib-design={v.d} data-lib-editor>
@@ -154,7 +160,7 @@ export function PrintLibrary({ initialCat = '', initialSub = '' }: { initialCat?
         </div>
 
         <section className="lib-step"><h4><span className="lib-step-nr">1</span> {SCREW_DESIGNS[v.d] ? (v.d === 'duebel' ? 'Welcher Dübel?' : 'Welche Schraube?') : base.source === 'frei' ? 'Was soll draufstehen?' : PICK_LABEL[base.source] ?? 'Was soll drauf?'}</h4>
-          {SCREW_DESIGNS[v.d] && <ScrewPicker inStep templateId={base.id} values={v.vals} onFill={(d) => set('vals', v.d, { ...v.vals, ...d })} />}
+          {SCREW_DESIGNS[v.d] && <ScrewPicker inStep templateId={base.id} values={v.vals} onFill={(d) => set('vals', v.d, { ...v.vals, ...d })} onBatch={(list) => setBatches((b) => (list.length === 0 && !b[v.d]?.length ? b : { ...b, [v.d]: list }))} />}
           {SCREW_DESIGNS[v.d] && <p className="small strong lib-own">Steht dann auf dem Etikett – hier lässt sich alles ändern oder selbst eintragen:</p>}
           {base.source === 'frei' && tableOf(base) && <TableInputs t={base} vals={v.vals} onChange={(k, x) => set('vals', v.d, { ...v.vals, [k]: x })} />}
           {base.source === 'frei' ? <div className="lib-inputs">{fieldsOf(base.doc).filter((k) => !tableFields(base).has(k)).map((k) => { const h = base.hints?.[k]; return (
@@ -171,7 +177,13 @@ export function PrintLibrary({ initialCat = '', initialSub = '' }: { initialCat?
         </section>
 
         <section className="lib-step"><h4><span className="lib-step-nr">3</span> Drucken</h4>
-          {why === null && v.best ? <Link className="btn primary big" data-lib-print to={v.href}><Printer size={20} /> Drucken auf {v.best.p.name}</Link>
+          {batch.length > 1 ? <div data-lib-batch>
+            <p><strong>{batch.length} Etiketten</strong> – je Größe eines, alle in einem Druckauftrag:</p>
+            <ul className="lib-batch-list">{batchViews.map((b, i) => <li key={i} data-lib-batch-item><LabelPreview doc={b.doc} zoom={Math.min(1.6, 120 / Math.max(b.doc.w, 1))} /></li>)}</ul>
+            <PrinterPanel docs={batchViews.map((b) => b.doc)} title={`${batch.length} × ${ref.design.name}`} initialPrinter={v.best?.p.id} goLabel={`Alle ${batch.length} Etiketten drucken`} />
+            <p className="small muted">Die Texte kommen aus der Auswahl in Schritt 1. Was du selbst in die Felder getippt hast, gilt beim Druck mehrerer Größen nicht.</p>
+          </div>
+          : why === null && v.best ? <Link className="btn primary big" data-lib-print to={v.href}><Printer size={20} /> Drucken auf {v.best.p.name}</Link>
             : <><button type="button" className="btn big" data-lib-print disabled><Printer size={20} /> Drucken</button>{why && <p className="lib-why" data-lib-why>{why}</p>}</>}
         </section>
 
