@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { loadedCassette } from '../../print/cassette';
 import { inkLighter, inkRgb, SIGN_KINDS, SIGN_TAPES, SIGN_WIDTHS, signDoc, SIGNS, signSrc, signTapeDoc, TAPE_INKS, type SignKind, type TapeInk } from '../../print/signs';
 import { Card, Field, Notice } from '../../ui/components';
 import { LabelPreview } from './LabelPreview';
@@ -29,10 +30,12 @@ export function PrintSigns() {
   const [text, setText] = useState('');
   const [width, setWidth] = useState(100);
   const [medium, setMedium] = useState<'blatt' | 'band'>('blatt');
-  const [tapeMm, setTapeMm] = useState(24);
+  /** Vorgabe: was im P-touch eingelegt ist (Breite und – wenn gewählt – Farben) */
+  const [loaded] = useState(() => loadedCassette());
+  const [tapeMm, setTapeMm] = useState(loaded && SIGN_TAPES.includes(loaded.mm) ? loaded.mm : 24);
   const [lines, setLines] = useState(1);
-  const [ink, setInk] = useState<TapeInk>('schwarz');
-  const [tapeCol, setTapeCol] = useState<TapeInk>('weiss');
+  const [ink, setInk] = useState<TapeInk>(loaded?.known ? loaded.ink : 'schwarz');
+  const [tapeCol, setTapeCol] = useState<TapeInk>(loaded?.known ? loaded.tape : 'weiss');
   const band = medium === 'band', invert = inkLighter(ink, tapeCol), sameCol = ink === tapeCol;
   const needle = q.trim().toLowerCase();
   const shown = SIGNS.filter((s) => (needle ? `${s.code} ${s.name}`.toLowerCase().includes(needle) : s.kind === kind));

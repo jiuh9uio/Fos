@@ -5,6 +5,7 @@ import { COMMON_PRECAUTIONS, hazardSuggestions, H_STATEMENTS, HAZARD_SIZES, P_ST
 import { removeHazard, saveHazard, useHazardLabels } from '../../store/hazardLabels';
 import { Card, Field, Notice, NumInput } from '../../ui/components';
 import { LabelPreview } from './LabelPreview';
+import { loadedCassette } from '../../print/cassette';
 import { PrinterPanel } from './PrinterPanel';
 
 /** Sätze aussuchen (nach Nummer oder Wort suchen), Text bleibt änderbar – gedruckt wird, was im Feld steht. */
@@ -58,7 +59,8 @@ export function PrintHazard() {
   const example = hazardLayout({ ...EMPTY_HAZARD, name: 'Sanitärreiniger (Beispiel)', pictograms: ['acid'], signal: 'Gefahr', hazards: ['Verursacht schwere Verätzungen der Haut und schwere Augenschäden.'], precautions: ['Darf nicht in die Hände von Kindern gelangen.'], sizeId: d.sizeId, headline: d.headline, w: d.w, h: d.h, mono: d.mono, tapePt: d.tapePt });
   const tape = !!size.tape, de = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 1 });
   const shown = ready ? lay : example;
-  const tapeColor = d.tapeColor ?? 'gelb';
+  /** ohne eigene Wahl: Weiß, wenn im P-touch ein weißes Band eingelegt ist, sonst Gelb */
+  const tapeColor = d.tapeColor ?? (loadedCassette()?.known && loadedCassette()?.tape === 'weiss' ? 'weiss' : 'gelb');
   const headHints = d.pictograms.map((id) => HEADLINE_HINTS[id]).filter((h): h is string => !!h);
 
   return (

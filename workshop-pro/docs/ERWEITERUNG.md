@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.224.0 (Schrauben-Sammeldruck: Antrieb je Durchmesser anpassbar). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.225.0 (Kassette schnell wechseln: Breite, Band- und Schriftfarbe im Druckdialog). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1803,3 +1803,12 @@ Die drei Punkte, die im Vergleich mit der Herstellersoftware noch fehlten – je
 - Die App schlägt keine Bit-Größe je Durchmesser vor – sie hängt vom Hersteller ab und steht auf der Packung.
 - Beim einzelnen Etikett bleibt es bei „ändern" in Schritt 3 und dem frei änderbaren Textfeld.
 - Test: `src/test/schrauben-angaben.test.tsx` (10).
+
+## 0.225.0 – Kassette schnell wechseln (Breite und Farbe)
+
+- Im Druckdialog jedes P-touch-Drucks steht „Eingelegte Kassette": Breite, Bandfarbe und Schriftfarbe lassen sich dort antippen (`src/print/cassette.ts`, `PrinterPanel`). Die Wahl wird im Druckerprofil gemerkt (`tapeColor`, `tapeInk`).
+- Steht genau diese Breite und Farbkombination in der hinterlegten Brother-TZe-Liste, wird die Kassette zugeordnet und ihre Nummer genannt (z. B. 12 mm Schwarz auf Gelb → TZe-631). Sonst bleibt die Zuordnung leer – es wird keine Bestellnummer erfunden (z. B. Grün auf Weiß steht nicht in der Liste).
+- Schrift in der Bandfarbe ist nicht wählbar. Wird noch nie eine Farbe gewählt, bleibt sie offen.
+- „Schilder auf Schriftband" übernimmt Breite und Farben der eingelegten Kassette als Vorgabe; das Gefahrstoff-Band nimmt Weiß, wenn ein weißes Band eingelegt ist, sonst Gelb.
+- FacilityOS liest die Farbe nicht aus dem Drucker und kann sie nicht steuern; sie kommt immer von der Kassette. Die gewöhnliche Etikett-Vorschau im Druckdialog bleibt schwarz auf weiß.
+- Tests: `src/test/kassette-wechsel.test.tsx` (4).

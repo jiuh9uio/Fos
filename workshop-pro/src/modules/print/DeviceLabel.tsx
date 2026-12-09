@@ -4,7 +4,8 @@ import { ArrowLeft, Check, Plus, QrCode, Save } from 'lucide-react';
 import { DEV_EXAMPLE, DEV_FIELDS, DEV_LABEL, defaultDevFormat, devFormats, deviceLayout, PRESETS, setDevPrefs, useDevPrefs, type DevField } from '../../print/deviceLabel';
 import { FORMATS } from '../../print/library';
 import { resolve, type Data, type LabelDoc } from '../../print/model';
-import { printerFor, setTape, usePrinters } from '../../print/printers';
+import { setCassette } from '../../print/cassette';
+import { printerFor, usePrinters } from '../../print/printers';
 import { assetData } from '../../print/sources';
 import { addAsset, labelName, ASSET_CATEGORIES, assetByInventoryNo, assetStore, KIND_LABEL, KIND_PREFIX, nextInventoryNo, updateAsset, useAssetDb, type Asset, type AssetKind } from '../../store/assets';
 import { assetUrl, identOf } from '../../store/ident';
@@ -52,7 +53,7 @@ export function DeviceLabel({ start }: { start: 'neu' | 'vorhanden' | string }) 
   const labelPrinter = printerFor('etikett', printers), ptPrinter = labelPrinter && (labelPrinter.adapter === 'ptouch-win' || labelPrinter.adapter === 'ptouch-serial') ? labelPrinter : null;
   const tapeFormat = ptPrinter ? (`band${ptPrinter.ptTape}` as (typeof formats)[number]) : null;
   const format = tapeFormat && formats.includes(tapeFormat) ? tapeFormat : prefs.format && formats.includes(prefs.format) ? prefs.format : defaultDevFormat(printers);
-  const pickFormat = (f: typeof format) => { setDevPrefs({ format: f }); const mm = FORMATS[f].band ? FORMATS[f].h : 0; if (ptPrinter && mm) setTape(ptPrinter, mm); };
+  const pickFormat = (f: typeof format) => { setDevPrefs({ format: f }); const mm = FORMATS[f].band ? FORMATS[f].h : 0; if (ptPrinter && mm) setCassette(ptPrinter, { mm }); };
   const urlOk = assetUrl('x', settings.appUrl) !== '';
   const qrMode = prefs.qrMode === 'adresse' && urlOk ? 'adresse' : 'kennung';
   const qrOf = (id: string) => (qrMode === 'adresse' ? assetUrl(id, settings.appUrl) : identOf('inv', id));

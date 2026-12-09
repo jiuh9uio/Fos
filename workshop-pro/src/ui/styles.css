@@ -2734,3 +2734,6 @@ input[type='tel'] { width: 100%; min-height: 46px; font: inherit; color: var(--t
 .screw-bit-by summary { cursor: pointer; font-weight: 600; padding: 0.35rem 0; }
 .screw-bit-row { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin: 0.4rem 0; }
 .screw-bit-row > strong { min-width: 3.2rem; }
+
+.cassette-colors { display: grid; gap: 0.4rem; margin: 0.5rem 0; }
+.cassette-colors .variants { margin-top: 0.15rem; }
