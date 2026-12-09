@@ -1,11 +1,12 @@
 name: FacilityOS
 
 # Testet die App und baut das Windows-Programm. Bei einer neuen Versionsnummer entsteht automatisch
-# ein GitHub-Release (Exe + Update-Paket + Neuerungen). Zusätzlich liegt der neueste Build
-# unter "Actions → FacilityOS → Artifacts".
+# ein GitHub-Release (Exe + Update-Paket + Neuerungen).
+# Um das Actions-Kontingent zu schonen: gebaut wird nur, wenn sich die Versionsnummer (package.json) ändert,
+# und es wird keine zusätzliche Build-Datei (Artefakt) mehr abgelegt – die Exe liegt im Release.
 on:
   push:
-    paths: ['workshop-pro/**', '.github/workflows/workshop-pro.yml']
+    paths: ['workshop-pro/package.json']
   workflow_dispatch:
 
 permissions:
@@ -96,7 +97,7 @@ jobs:
             (cd release && sha256sum "FacilityOS-$VER.exe" > "FacilityOS-$VER.exe.sha256")
             gh release create "v$VER" "release/FacilityOS-$VER.exe" "release/FacilityOS-$VER.exe.sha256" "release/FacilityOS-Update-$VER.fosupdate" --repo jiuh9uio/workshop-pro-updates --title "FacilityOS $VER" --notes-file release-notes.md --target main --latest
           fi
-      # Speicher freihalten: ältere Build-Dateien löschen – danach liegt nur der neueste Build bereit
+      # Speicher freihalten: noch vorhandene Build-Dateien (Artefakte) früherer Läufe löschen
       - name: Alte Build-Dateien löschen
         uses: actions/github-script@v7
         with:
@@ -108,12 +109,3 @@ jobs:
               core.info(`gelöscht: ${a.name} vom ${a.created_at}`);
             }
             core.info(`${arts.length} alte Build-Dateien gelöscht.`);
-      - uses: actions/upload-artifact@v4
-        # scheitert, solange GitHub den Speicher noch als voll zählt – der Release ist davon unabhängig
-        continue-on-error: true
-        with:
-          name: FacilityOS-Windows
-          path: workshop-pro/release/*.exe
-          if-no-files-found: error
-          # nur kurz aufbewahren – sonst ist der Actions-Speicher (0,5 GB) schnell voll
-          retention-days: 3
