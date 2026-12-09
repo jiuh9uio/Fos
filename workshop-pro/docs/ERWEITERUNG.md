@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.223.0 (Schrauben: mehrere Größen in einem Druckauftrag, Angaben bei jeder Vorlage wählbar). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.224.0 (Schrauben-Sammeldruck: Antrieb je Durchmesser anpassbar). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1796,3 +1796,10 @@ Die drei Punkte, die im Vergleich mit der Herstellersoftware noch fehlten – je
 - **„Was soll auf dem Etikett stehen?" bei jeder Schrauben-Vorlage** (`DESIGN_PARTS` in `src/print/screwPresets.ts`): Schraube, Schraube mit QR-Code, Dübel (Art, Bohrloch) und Sortiment (Längen, Antrieb, Art). Die Vorgabe entspricht dem bisherigen Druckbild; die Wahl wird je Vorlage gemerkt. Tabellen-Vorlagen haben feste Spalten und daher keine Wahl.
 - Tests: `src/test/schrauben-angaben.test.tsx` (9).
 - Nicht geprüft: Druck mehrerer Etiketten auf einem echten Drucker (Schnitt zwischen den Etiketten beim P-touch).
+
+## 0.224.0 – Schrauben-Sammeldruck: Antrieb je Durchmesser anpassen
+
+- Bei „Mehrere Größen – je ein Etikett" gibt es unter den gewählten Größen den aufklappbaren Punkt „Passt der Antrieb nicht bei jeder Größe? Hier je Durchmesser ändern". Je Durchmesser lässt sich die Bit-Größe bzw. Schlüsselweite abweichend wählen (z. B. Ø 4 mit TX20, Ø 5 mit TX25). Ohne Änderung gilt die Wahl aus Schritt 3.
+- Die App schlägt keine Bit-Größe je Durchmesser vor – sie hängt vom Hersteller ab und steht auf der Packung.
+- Beim einzelnen Etikett bleibt es bei „ändern" in Schritt 3 und dem frei änderbaren Textfeld.
+- Test: `src/test/schrauben-angaben.test.tsx` (10).

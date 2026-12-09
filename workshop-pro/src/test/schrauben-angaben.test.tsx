@@ -101,4 +101,19 @@ describe('Schrauben – Angaben je Vorlage und Sammeldruck', () => {
     expect(items[0]).toContain('4 × 30'); expect(items[1]).toContain('4 × 40');
     expect(c.querySelector('[data-print-batch]')!.textContent).toContain('2 Etiketten');
   });
+  it('Sammeldruck: Bit-Größe je Durchmesser anpassbar (Ø 4 TX20, Ø 5 TX25)', () => {
+    const v = render(<MemoryRouter initialEntries={['/drucken?vorlage=lib-schraube-band12']}><PrintPage /></MemoryRouter>);
+    const c = v.container;
+    fireEvent.click(c.querySelector('[data-screw-area="Holz"]')!);
+    fireEvent.click(document.body.querySelector('[data-screw-dialog] [data-screw-group="spanplatte"]')!);
+    fireEvent.click(c.querySelector('[data-screw-head="Senkkopf"]')!);
+    fireEvent.click(c.querySelector('[data-screw-drive="TX"]')!); fireEvent.click(c.querySelector('[data-screw-bit="20"]')!);
+    fireEvent.click(c.querySelector('[data-screw-multi-on]')!);
+    fireEvent.click(c.querySelector('[data-screw-dia="Ø 4"]')!); fireEvent.click(c.querySelector('[data-screw-size="4x40"]')!);
+    fireEvent.click(c.querySelector('[data-screw-dia="Ø 5"]')!); fireEvent.click(c.querySelector('[data-screw-size="5x50"]')!);
+    const texts = () => [...c.querySelectorAll('[data-print-batch-item]')].map((x) => x.textContent ?? '');
+    expect(texts()[0]).toContain('TX20'); expect(texts()[1]).toContain('TX20');
+    fireEvent.click(c.querySelector('[data-screw-bit-row="Ø 5"] [data-screw-bit-for="25"]')!);
+    expect(texts()[0]).toContain('TX20'); expect(texts()[1]).toContain('TX25'); expect(texts()[1]).not.toContain('TX20');
+  });
 });

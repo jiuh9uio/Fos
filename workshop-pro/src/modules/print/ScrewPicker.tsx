@@ -33,6 +33,8 @@ export function ScrewPicker({ templateId, values, onFill, onBatch, inStep = fals
   const [show, setShow] = useState<ScrewPart[]>(() => { const def = partDef?.on ?? []; try { const v = JSON.parse(localStorage.getItem(partKey) ?? 'null'); return Array.isArray(v) ? (partDef?.parts ?? []).filter((id) => v.includes(id)) : def; } catch { return def; } });
   /** Sammeldruck: mehrere Größen antippen, je Größe ein Etikett */
   const [multi, setMulti] = useState(false);
+  /** Sammeldruck: abweichende Bit-Größe je Durchmesser (Schlüssel „Antrieb:Durchmesser“) */
+  const [bitBy, setBitBy] = useState<Record<string, number>>({});
   const fmt = designOf(templateId)?.format, lines = fmt ? bandLines(FORMATS[fmt]) : 3;
   const parts = PART_DESIGNS.has(design);
   const layout: ScrewLayout | undefined = parts ? { show, lines } : undefined;
@@ -53,21 +55,27 @@ export function ScrewPicker({ templateId, values, onFill, onBatch, inStep = fals
   };
   const g = FAMILIES.find((x) => x.id === gid);
   const p = SCREW_PRESETS.find((x) => x.id === pid);
-  const refill = (o: { sel?: Size[]; head?: string; drive?: DrivePick | undefined } = {}) => { if (p) fill(screwFields(design, p, o.sel ?? sel, 'head' in o ? o.head ?? '' : head, 'drive' in o ? o.drive : drive, layout)); };
+  const bitKey = (d: DrivePick, x: Size) => `${d.id}:${x.t ?? x.d}`;
+  /** Antrieb für genau diese Größe: im Sammeldruck gilt die je Durchmesser angepasste Bit-Größe */
+  const driveFor = (x: Size | undefined, d: DrivePick | undefined): DrivePick | undefined => (multi && d && x && bitBy[bitKey(d, x)] !== undefined ? { ...d, n: bitBy[bitKey(d, x)] } : d);
+  const refill = (o: { sel?: Size[]; head?: string; drive?: DrivePick | undefined } = {}) => { if (p) { const l = o.sel ?? sel; fill(screwFields(design, p, l, 'head' in o ? o.head ?? '' : head, driveFor(l[0], 'drive' in o ? o.drive : drive), layout)); } };
   refillRef.current = () => refill();
   const toolNow = p ? toolText(p, sel[0], drive) : '';
   const toggleShow = (id: ScrewPart) => { const n = (partDef?.parts ?? []).filter((x) => (x === id ? !show.includes(x) : show.includes(x))); setShow(n); try { localStorage.setItem(partKey, JSON.stringify(n)); } catch { /* ohne Speicher gilt die Wahl nur jetzt */ } };
   const canMulti = mode === 'eine' && !!onBatch;
   /** je gewählter Größe die Felder eines eigenen Etiketts */
-  const batchOf = (list: Size[], o: { head?: string; drive?: DrivePick | undefined } = {}): Data[] => (p && multi && list.length > 1 ? list.map((x) => screwFields(design, p, [x], 'head' in o ? o.head ?? '' : head, 'drive' in o ? o.drive : drive, layout)) : []);
+  const batchOf = (list: Size[], o: { head?: string; drive?: DrivePick | undefined } = {}): Data[] => (p && multi && list.length > 1 ? list.map((x) => screwFields(design, p, [x], 'head' in o ? o.head ?? '' : head, driveFor(x, 'drive' in o ? o.drive : drive), layout)) : []);
   const batchRef = useRef<() => void>(() => {});
   batchRef.current = () => onBatch?.(batchOf(sel));
-  const batchKey = `${multi}|${pid}|${head}|${JSON.stringify(drive ?? null)}|${sel.map((x) => `${x.t ?? x.d}x${x.l ?? ''}`).join(',')}|${showKey}|${lines}`;
+  const batchKey = `${multi}|${pid}|${head}|${JSON.stringify(drive ?? null)}|${sel.map((x) => `${x.t ?? x.d}x${x.l ?? ''}`).join(',')}|${showKey}|${lines}|${JSON.stringify(bitBy)}`;
   useEffect(() => { batchRef.current(); }, [batchKey]);
+  const bitByKey = JSON.stringify(bitBy);
+  const bitFirst = useRef(true);
+  useEffect(() => { if (bitFirst.current) { bitFirst.current = false; return; } refillRef.current(); }, [bitByKey]);
   const pick = (id: string) => {
     const np = SCREW_PRESETS.find((x) => x.id === id)!;
     const nd: DrivePick | undefined = np.drives.length === 1 && !needsDriveSize(np, np.drives[0]) ? { id: np.drives[0] } : undefined;
-    setPid(id); setSel([]); setHead(''); setDrive(nd); setEdit(''); setDia(''); setLen(''); setPad(false); fill(screwFields(design, np, [], '', nd, layout));
+    setPid(id); setSel([]); setBitBy({}); setHead(''); setDrive(nd); setEdit(''); setDia(''); setLen(''); setPad(false); fill(screwFields(design, np, [], '', nd, layout));
   };
   const pickGroup = (id: string, type?: string) => {
     const ng = FAMILIES.find((x) => x.id === id)!;
@@ -168,6 +176,15 @@ export function ScrewPicker({ templateId, values, onFill, onBatch, inStep = fals
             </details>
           </div>}
           {sel.length > 0 && <div className="len-chips" data-screw-chosen>{sel.map((s) => <button key={`${s.t ?? s.d}-${s.l ?? ''}`} type="button" className="screw-size sel" aria-label={`${sizeText(p, s)} entfernen`} data-screw-chip={sizeText(p, s)} onClick={() => tap(s)}>{sizeText(p, s)} <X size={13} aria-hidden /></button>)}</div>}
+          {multi && drive && sel.length > 0 && DRIVES[drive.id].sizes.length > 0 && <details className="screw-bit-by" data-screw-bit-by>
+            <summary>Passt der Antrieb nicht bei jeder Größe? Hier je Durchmesser ändern</summary>
+            {[...new Map(sel.map((x) => [bitKey(drive, x), x])).values()].map((x) => { const k = bitKey(drive, x), cur = bitBy[k] ?? drive.n; return (
+              <div key={k} className="screw-bit-row" data-screw-bit-row={x.t ?? `Ø ${String(x.d).replace('.', ',')}`}>
+                <strong>{x.t ?? `Ø ${String(x.d).replace('.', ',')}`}</strong>
+                <div className="screw-sizes screw-bits">{DRIVES[drive.id].sizes.map((n) => <button key={n} type="button" className={`screw-size${cur === n ? ' sel' : ''}`} aria-pressed={cur === n} data-screw-bit-for={n} onClick={() => setBitBy((b) => { const o = { ...b }; if (n === drive.n) delete o[k]; else o[k] = n; return o; })}>{DRIVES[drive.id].text(n)}</button>)}</div>
+              </div>); })}
+            <p className="small muted">Welches Bit passt, steht auf der Packung – es hängt vom Hersteller ab.</p>
+          </details>}
         </> : <>
         <div className="screw-table-wrap">
           <table className="screw-table" data-screw-sizes>
