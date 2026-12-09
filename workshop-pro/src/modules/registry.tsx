@@ -1,5 +1,5 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
-import { Siren, Thermometer, Printer, Crosshair, Car, Zap, Spline, Rows3, Trophy, BookMarked, CalendarCheck, Gauge, KeyRound, DoorOpen, Footprints, Wifi, Axe, Bot, Calculator, Globe, Hammer, Package, Stethoscope, Anvil, Boxes, Cog, Drill, LayoutGrid, Wrench, FolderKanban, Grid2x2, LayoutDashboard, Puzzle, Ruler, Settings, Shapes, Star, Table2, type LucideIcon, ListChecks, PanelsTopLeft, ShoppingCart, BatteryCharging, DraftingCompass, Heater } from 'lucide-react';
+import { ReceiptText, Siren, Thermometer, Printer, Crosshair, Car, Zap, Spline, Rows3, Trophy, BookMarked, CalendarCheck, Gauge, KeyRound, DoorOpen, Footprints, Wifi, Axe, Bot, Calculator, Globe, Hammer, Package, Stethoscope, Anvil, Boxes, Cog, Drill, LayoutGrid, Wrench, FolderKanban, Grid2x2, LayoutDashboard, Puzzle, Ruler, Settings, Shapes, Star, Table2, type LucideIcon, ListChecks, PanelsTopLeft, ShoppingCart, BatteryCharging, DraftingCompass, Heater } from 'lucide-react';
 
 /**
  * Zentrale Modulregistrierung. Ein neues Modul benötigt nur einen Eintrag hier
@@ -81,6 +81,7 @@ export const MODULES: ModuleDef[] = [
   { id: 'diagnose', section: 'Haus & Renovierung', path: '/diagnose', title: 'Fehlersuche', icon: Stethoscope, status: 'fertig', description: 'Was ist kaputt? Strom, Wasser, Bad, Zimmergeräte, WLAN, Türen – Schritt für Schritt zur Ursache', component: lazy(() => import('./DiagnosisPage')) },
   { id: 'kuehlprotokoll', section: 'Protokolle', path: '/kuehlprotokoll', title: 'Kühlprotokoll', icon: Thermometer, status: 'fertig', description: 'Temperaturen der Kühlgeräte täglich eintragen (Kühlkette, HACCP) – Monatsbogen fürs Hygieneamt, fürs Tablet, Übertragung zum Rechner', component: lazy(() => import('./CoolLogPage')) },
   { id: 'drucken', section: 'Geräte, Lager & Betrieb', path: '/drucken', title: 'Drucken & Etiketten', icon: Printer, status: 'fertig', description: 'Etiketten für Geräte, Lager, Räume, Kabel und Stromkreise drucken, Gefahrstoff-Etiketten mit Warnzeichen (ätzend, giftig, brennbar), Vorlagen gestalten, Drucker verwalten', component: lazy(() => import('./PrintPage')) },
+  { id: 'zettel', section: 'Geräte, Lager & Betrieb', path: '/zettel', title: 'Zettel drucken', icon: ReceiptText, status: 'fertig', description: 'Notiz, Einkaufszettel, Aufgaben, Hinweis- und Übergabe-Zettel auf dem Epson-Bondrucker drucken', component: lazy(() => import('./SlipPage')) },
   { id: 'kalkulation', section: 'Geräte, Lager & Betrieb', path: '/kalkulation', title: 'Kalkulation', icon: Calculator, status: 'fertig', description: 'Projektkosten, Angebotspreis netto/brutto, Stundensatz', component: lazy(() => import('./CostingPage')) },
   { id: 'assistent', section: 'Wissen', path: '/assistent', title: 'KI-Assistent', icon: Bot, status: 'fertig', description: 'Fragen in normaler Sprache; rechnet mit den Rechnern der App (eigener API-Schlüssel nötig)', component: lazy(() => import('./AssistantPage')) },
   { id: 'nachschlagen', section: 'Wissen', path: '/nachschlagen', title: 'Nachschlagen', icon: Globe, status: 'fertig', description: 'Gerätesuche (Anleitung, Ersatzteile, Fehler), Websuche, eigene Werte mit Quellen, Normenverzeichnis, Werkstatt-Tabellen', component: lazy(() => import('./LookupPage')) },
@@ -98,7 +99,7 @@ export const MODULES: ModuleDef[] = [
 
 /** Sortierung nach Gewerk: oben Haus und Renovierung, dann je Gewerk ein Abschnitt, unten Betrieb und Wissen. */
 const SECTION_ORDER: ModuleSection[] = ['Start', 'Haus & Renovierung', 'Holz', 'Boden, Wand & Decke', 'Elektro', 'Sanitär & Heizung', 'Metall & Fahrzeug', 'Geräte, Lager & Betrieb', 'Protokolle', 'Wissen', 'System'];
-const MODULE_ORDER = ['messen', 'laser', 'raeume', 'grundriss', 'rundgang', 'plan', 'anleitungen', 'diagnose', 'zuschnitt', 'saegen', 'bohren', 'fraesen', 'verbindungen', 'moebelbau', 'programme', 'boden', 'trockenbau', 'unterkonstruktion', 'bau', 'elektro', 'internet', 'haustechnik', 'thermostat', 'zaehler', 'metall', 'profilbiegen', 'gewinde', 'obd', 'festool', 'inventar', 'ausleihe', 'drucken', 'lager', 'einkauf', 'kalkulation', 'projekte', 'kuehlprotokoll'];
+const MODULE_ORDER = ['messen', 'laser', 'raeume', 'grundriss', 'rundgang', 'plan', 'anleitungen', 'diagnose', 'zuschnitt', 'saegen', 'bohren', 'fraesen', 'verbindungen', 'moebelbau', 'programme', 'boden', 'trockenbau', 'unterkonstruktion', 'bau', 'elektro', 'internet', 'haustechnik', 'thermostat', 'zaehler', 'metall', 'profilbiegen', 'gewinde', 'obd', 'festool', 'inventar', 'ausleihe', 'drucken', 'zettel', 'lager', 'einkauf', 'kalkulation', 'projekte', 'kuehlprotokoll'];
 MODULES.sort((a, b) => SECTION_ORDER.indexOf(a.section) - SECTION_ORDER.indexOf(b.section) || MODULE_ORDER.indexOf(a.id) - MODULE_ORDER.indexOf(b.id));
 export const SECTIONS = SECTION_ORDER;
 
@@ -192,11 +193,12 @@ export const TASKS: TaskDef[] = [
     { module: 'laser', label: 'Laser verbinden', text: 'Entfernungsmesser und Kreuzlinienlaser verbinden und einrichten.' },
     { module: 'obd', label: 'Auto auslesen (OBD2)', text: 'Fehlerspeicher lesen und verstehen, Live-Werte, Prüfbereitschaft – mit USB-Adapter.' },
   ] },
-  { id: 'protokolle', title: 'Protokolle & Aushänge', hint: 'Kühlprotokoll, Notfallkarte', icon: Thermometer, tone: 'betrieb', goals: [
+  { id: 'protokolle', title: 'Protokolle & Aushänge', hint: 'Kühlprotokoll, Notfallkarte, Zettel', icon: Thermometer, tone: 'betrieb', goals: [
     { module: 'kuehlprotokoll', label: 'Kühlschränke messen', text: 'Temperatur jedes Kühlgeräts eintippen – Abweichungen mit Maßnahme, alles mit Uhrzeit und Kürzel.' },
     { module: 'kuehlprotokoll', path: '/kuehlprotokoll?ansicht=bogen', label: 'Monatsbogen drucken', text: 'Das Kühlprotokoll eines Monats je Gerät – zum Abheften oder als PDF fürs Hygieneamt.' },
     { module: 'kuehlprotokoll', path: '/kuehlprotokoll?ansicht=uebertragen', label: 'Tablet und Rechner abgleichen', text: 'Messungen vom Tablet als Datei auf den Rechner bringen – ohne Cloud, nichts doppelt.' },
     { module: 'notfall', label: 'Notfallkarte ausfüllen', text: 'Haupthahn, Sicherungen, Feuerlöscher und Notdienste auf einer Seite – ausfüllen, drucken, aufhängen.' },
+    { module: 'zettel', label: 'Zettel drucken', text: 'Notiz, Einkaufszettel, Aufgaben oder Hinweis wie „Defekt“ – schnell auf dem Bondrucker.' },
   ] },
   { id: 'einkauf', title: 'Einkaufen & Lager', hint: 'Einkaufszettel, Bestand, Kosten', icon: ShoppingCart, tone: 'betrieb', goals: [
     { module: 'thermostat', label: 'Welcher Thermostat passt?', text: 'Heizkörperventil erkennen – mit Skizze und Maßen, dazu der passende Adapter.' },

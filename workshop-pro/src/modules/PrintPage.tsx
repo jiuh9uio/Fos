@@ -1,4 +1,4 @@
-import { ClipboardList, FlaskConical, Library, ListChecks, PenLine, Printer, ReceiptText, Settings2, Tag } from 'lucide-react';
+import { ClipboardList, FlaskConical, Library, ListChecks, PenLine, Printer, Settings2, Tag } from 'lucide-react';
 import { useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { usePrinters } from '../print/printers';
@@ -18,10 +18,9 @@ import { PrintPrinters } from './print/PrintPrinters';
 import { PrintQuick } from './print/PrintQuick';
 import { PrintHazard } from './print/PrintHazard';
 import { PrintSigns } from './print/PrintSigns';
-import { PrintSlips } from './print/PrintSlips';
 
-type Tab = 'drucken' | 'gefahr' | 'bibliothek' | 'zettel' | 'material' | 'editor' | 'drucker' | 'auftraege' | 'geraete';
-const TABS: Tab[] = ['drucken', 'gefahr', 'bibliothek', 'zettel', 'material', 'editor', 'drucker', 'auftraege', 'geraete'];
+type Tab = 'drucken' | 'gefahr' | 'bibliothek' | 'material' | 'editor' | 'drucker' | 'auftraege' | 'geraete';
+const TABS: Tab[] = ['drucken', 'gefahr', 'bibliothek', 'material', 'editor', 'drucker', 'auftraege', 'geraete'];
 /** Zentrales Druckmodul: Etiketten drucken, Vorlagen gestalten, Drucker verwalten, Aufträge nachsehen. */
 export default function PrintPage() {
   const [params, setParams] = useSearchParams();
@@ -39,7 +38,6 @@ export default function PrintPage() {
         { id: 'drucken', label: 'Etikett drucken', hint: 'In wenigen Schritten zum fertigen Etikett', icon: Printer },
         { id: 'bibliothek', label: 'Fertige Etiketten', hint: 'Aussuchen statt selbst gestalten', icon: Library },
         { id: 'gefahr', label: 'Gefahr & Schilder', hint: 'Gefahrstoff-Etiketten, Warn-, Brandschutz- und Rettungszeichen', icon: FlaskConical },
-        { id: 'zettel', label: 'Zettel (Bondrucker)', hint: 'Notiz, Einkaufszettel, Aufgaben, Hinweis – auf dem Epson-Bondrucker', icon: ReceiptText },
         { id: 'editor', label: 'Selbst gestalten', hint: 'Ein eigenes Etikett zeichnen', icon: PenLine },
         { id: 'drucker', label: 'Mein Drucker', hint: 'Einrichten und Probedruck', icon: Settings2 },
         { id: 'material', label: 'Bänder & Rollen', hint: 'Was eingelegt ist und was noch da ist', icon: Tag },
@@ -50,7 +48,7 @@ export default function PrintPage() {
       {tab === 'drucken' && params.get('geraet') && <DeviceLabel key={params.get('geraet')!} start={params.get('geraet')!} />}
       {tab === 'drucken' && !params.get('geraet') && params.get('kabel') && <PrintTube />}
       {tab === 'drucken' && !params.get('geraet') && !params.get('kabel') && <><PrintQuick key={params.toString()} initialTemplate={params.get('vorlage') ?? undefined} initialRecord={params.get('satz') ?? undefined} initialRecords={params.get('saetze')?.split(',').filter(Boolean)} initialPrinter={params.get('drucker') ?? undefined} initialFree={Object.fromEntries([...params].filter(([k]) => k.startsWith('feld.')).map(([k, v]) => [k.slice(5), v]))} libOptions={{ head: params.get('kopf') ?? undefined, bandLen: params.has('laenge') ? Number(params.get('laenge')) : undefined, icon: params.get('zeichen') ?? undefined }} />
-        <Card title="Weitere Druckwege"><ul className="plain-list"><li><Link to="/gewinde?teil=etiketten">Schrauben- und Sortierkasten-Etiketten (Bögen und Rollen)</Link></li><li><span>Listen, Protokolle und Pläne druckt der Drucker-Knopf oben rechts auf jeder Seite.</span></li></ul></Card></>}
+        <Card title="Weitere Druckwege"><ul className="plain-list"><li><Link to="/zettel" data-slip-link>Zettel auf dem Bondrucker (Notiz, Einkaufszettel, Aufgaben, Hinweis)</Link></li><li><Link to="/gewinde?teil=etiketten">Schrauben- und Sortierkasten-Etiketten (Bögen und Rollen)</Link></li><li><span>Listen, Protokolle und Pläne druckt der Drucker-Knopf oben rechts auf jeder Seite.</span></li></ul></Card></>}
       {tab === 'bibliothek' && <PrintLibrary key={`${params.get('kat') ?? ''}|${params.get('unter') ?? ''}`} initialCat={params.get('kat') ?? ''} initialSub={params.get('unter') ?? ''} />}
       {tab === 'gefahr' && (
         <>
@@ -61,7 +59,6 @@ export default function PrintPage() {
           {params.get('art') === 'schild' ? <PrintSigns /> : <PrintHazard />}
         </>
       )}
-      {tab === 'zettel' && <PrintSlips />}
       {tab === 'material' && <PrintMaterial />}
       {tab === 'editor' && <LabelEditor />}
       {tab === 'drucker' && <PrintPrinters />}

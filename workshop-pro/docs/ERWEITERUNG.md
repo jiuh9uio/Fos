@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.230.0 (Epson-Bondrucker über ESC/POS und Reiter „Zettel“). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.231.0 (Zettel drucken als eigener Bereich). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1857,3 +1857,7 @@ Anlass: Foto eines echten Drucks (Kabelfahne am NYM-Kabel) – ein Teil des Text
 - **Zettel** (`src/print/slips.ts`, Reiter „Zettel (Bondrucker)“ in `PrintSlips.tsx`): Notiz, Einkaufszettel, Aufgaben, Hinweis-Zettel, Übergabe-Zettel. Text wird auf die Papierbreite umbrochen, die Länge ergibt sich aus dem Inhalt; Datum/Uhrzeit wahlweise. Vorschau in Originalgröße; solange nichts eingetragen ist, zeigt sie ein Beispiel und der Druckknopf bleibt gesperrt.
 - **Einrichtung**: direkt im Reiter in drei Angaben (Anschluss, Ziel, Papier), außerdem unter „Mein Drucker“. `PrinterPanel` bietet für Zettel nur passende Drucker an (`only`).
 - **Prüfstand**: Druckdaten und Zettel durch `bondrucker.test.tsx` (11 Tests) geprüft, Oberfläche im Browser angesehen. An einem Epson-Drucker und unter Windows NICHT erprobt; ob der Epson-Treiber Rohdaten durchreicht, ist offen.
+
+## 0.231.0 – „Zettel drucken" als eigener Bereich
+
+- Die Zettel für den Bondrucker sind kein Reiter mehr unter „Drucken & Etiketten", sondern ein eigener Menüpunkt „Zettel drucken" (`/zettel`, `src/modules/SlipPage.tsx`) unter „Geräte, Lager & Betrieb". Auf der Etikettenseite steht ein Verweis unter „Weitere Druckwege".

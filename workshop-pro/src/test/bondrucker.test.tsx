@@ -7,7 +7,7 @@ import { emptyProfile, printerStore, profileError } from '../print/printers';
 import { bonData, execute, setBitRaster, type PrintApi, type PrintJob } from '../print/queue';
 import { slipDoc, SLIPS, wrapText } from '../print/slips';
 import { textWidthMm } from '../print/model';
-import PrintPage from '../modules/PrintPage';
+import SlipPage from '../modules/SlipPage';
 
 const bon = (x = {}) => emptyProfile({ id: 'bon1', name: 'Bondrucker', adapter: 'escpos-win', deviceName: 'EPSON TM-T20III Receipt', ...bonMedia(BON_WIDTHS[0]), ...x });
 beforeEach(() => { localStorage.clear(); printerStore.set({ profiles: [], defaults: {} }); setBitRaster(async (_d, w, h) => { const px = new Uint8Array(w * h); px[0] = 1; return px; }); });
@@ -84,8 +84,8 @@ describe('Zettel', () => {
   });
 });
 
-describe('Reiter „Zettel (Bondrucker)“', () => {
-  const page = () => render(<MemoryRouter initialEntries={['/drucken?reiter=zettel']}><PrintPage /></MemoryRouter>);
+describe('Bereich „Zettel drucken“', () => {
+  const page = () => render(<MemoryRouter initialEntries={['/zettel']}><SlipPage /></MemoryRouter>);
   it('ohne Bondrucker: Einrichtung in drei Angaben, speichert ein Epson-Profil', () => {
     const { container } = page();
     expect(container.querySelector('[data-bon-setup]')).not.toBeNull();
