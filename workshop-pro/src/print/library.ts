@@ -218,6 +218,8 @@ function tableBlock(t: NonNullable<Design['table']>, x: number, y: number, w: nu
 const TUBE_NOTE = 'Schrumpfschlauch: vor dem Anschließen über die Leitung schieben, danach mit Heißluft schrumpfen (2:1). Die Breite gilt für den flach gelegten Schlauch – passenden Leitungsdurchmesser auf der Kassette prüfen.';
 
 /** Eine Vorlage aus Inhalt und Format bauen. */
+/** So viele Textzeilen passen auf dieses Format: schmale Bänder höchstens zwei, 6 mm (und dünner Schlauch) eine. */
+export const bandLines = (f: LibFormat): number => (!f.band ? 3 : f.h <= 6 || (f.tube && f.h <= 9) ? 1 : f.h <= 12 ? 2 : 3);
 export function buildTemplate(d: Design, fid: FormatId): LabelTemplate {
   const f = FORMATS[fid];
   const els: LabelEl[] = [];
@@ -239,7 +241,7 @@ export function buildTemplate(d: Design, fid: FormatId): LabelTemplate {
     } else {
       if (codeOk && d.code!.type === 'qr') { const s = r2(bh); els.push({ id: nid(), type: 'qr', x, y: r2(m), size: s, data: d.code!.data }); x += s + 1.5; }
       // auf schmalen Bändern höchstens zwei Zeilen, auf 6 mm eine
-      const maxLines = h <= 6 || (f.tube && h <= 9) ? 1 : h <= 12 ? 2 : 3;
+      const maxLines = bandLines(f);
       const lines = d.lines.slice(0, maxLines), head = h >= 18 && lines.length < 3 ? d.head : undefined;
       if (codeOk && d.code!.type === 'barcode') {
         const tw = r2((w - x - 1.5) * 0.45);

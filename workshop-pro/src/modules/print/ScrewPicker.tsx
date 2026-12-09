@@ -2,12 +2,12 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Pencil, Plus, Search, X } from 'lucide-react';
 import { AREAS, DRIVES, FAMILIES, searchCatalog, type DriveId } from '../../data/screwCatalog';
-import { designOf } from '../../print/library';
+import { bandLines, designOf, FORMATS } from '../../print/library';
 import { sketchById } from '../../print/screwSketch';
 import { ScrewSketch } from '../../ui/ScrewSketch';
 import type { Data } from '../../print/model';
 import { NumPad, padNumber } from '../../ui/NumPad';
-import { ANCHOR_DESIGNS, SCREW_DESIGNS, SCREW_PRESETS, TABLE_ROWS, comboDrive, de, drillText, needsDriveSize, rowsOf, screwFields, sizeText, snapLength, toggleSize, type DrivePick, type Size } from '../../print/screwPresets';
+import { ANCHOR_DESIGNS, SCREW_DESIGNS, SCREW_PRESETS, TABLE_ROWS, comboDrive, de, drillText, needsDriveSize, PART_DESIGNS, rowsOf, SCREW_PARTS, SCREW_PARTS_DEFAULT, screwFields, sizeText, snapLength, toggleSize, toolText, type DrivePick, type ScrewLayout, type ScrewPart, type Size } from '../../print/screwPresets';
 
 const ANCHOR_AREA = 'Dübel & Anker';
 /** Bild je Oberkategorie: eine typische Unterart */
@@ -28,6 +28,14 @@ export function ScrewPicker({ templateId, values, onFill, inStep = false }: { te
   const anchors = ANCHOR_DESIGNS.has(design);
   const [q, setQ] = useState(''), [gid, setGid] = useState(''), [pid, setPid] = useState(''), [sel, setSel] = useState<Size[]>([]), [head, setHead] = useState(''), [drive, setDrive] = useState<DrivePick | undefined>();
   const [edit, setEdit] = useState<StepId | ''>('');
+  /** Was auf dem Etikett stehen soll (nur Schrauben-Etikett) und wie viele Zeilen das gewählte Format hergibt */
+  const [show, setShow] = useState<ScrewPart[]>(() => { try { const v = JSON.parse(localStorage.getItem('wp.schraube.angaben') ?? 'null'); return Array.isArray(v) ? SCREW_PARTS.map((x) => x.id).filter((id) => v.includes(id)) : SCREW_PARTS_DEFAULT; } catch { return SCREW_PARTS_DEFAULT; } });
+  const fmt = designOf(templateId)?.format, lines = fmt ? bandLines(FORMATS[fmt]) : 3;
+  const parts = PART_DESIGNS.has(design);
+  const layout: ScrewLayout | undefined = parts ? { show, lines } : undefined;
+  const refillRef = useRef<() => void>(() => {});
+  const showKey = show.join(',');
+  useEffect(() => { refillRef.current(); }, [showKey, lines]);
   const [area, setArea] = useState('');
   /** Größe: gewählte Durchmesser-Zeile, eingetippte Länge, Einheit der Eingabe, Zahlenfeld offen */
   const [dia, setDia] = useState(''), [len, setLen] = useState(''), [unit, setUnit] = useState<'mm' | 'cm'>(() => { try { return localStorage.getItem('wp.schraube.einheit') === 'cm' ? 'cm' : 'mm'; } catch { return 'mm'; } }), [pad, setPad] = useState(false);
@@ -42,11 +50,14 @@ export function ScrewPicker({ templateId, values, onFill, inStep = false }: { te
   };
   const g = FAMILIES.find((x) => x.id === gid);
   const p = SCREW_PRESETS.find((x) => x.id === pid);
-  const refill = (o: { sel?: Size[]; head?: string; drive?: DrivePick | undefined } = {}) => { if (p) fill(screwFields(design, p, o.sel ?? sel, 'head' in o ? o.head ?? '' : head, 'drive' in o ? o.drive : drive)); };
+  const refill = (o: { sel?: Size[]; head?: string; drive?: DrivePick | undefined } = {}) => { if (p) fill(screwFields(design, p, o.sel ?? sel, 'head' in o ? o.head ?? '' : head, 'drive' in o ? o.drive : drive, layout)); };
+  refillRef.current = () => refill();
+  const toolNow = p ? toolText(p, sel[0], drive) : '';
+  const toggleShow = (id: ScrewPart) => { const n = SCREW_PARTS.map((x) => x.id).filter((x) => (x === id ? !show.includes(x) : show.includes(x))); setShow(n); try { localStorage.setItem('wp.schraube.angaben', JSON.stringify(n)); } catch { /* ohne Speicher gilt die Wahl nur jetzt */ } };
   const pick = (id: string) => {
     const np = SCREW_PRESETS.find((x) => x.id === id)!;
     const nd: DrivePick | undefined = np.drives.length === 1 && !needsDriveSize(np, np.drives[0]) ? { id: np.drives[0] } : undefined;
-    setPid(id); setSel([]); setHead(''); setDrive(nd); setEdit(''); setDia(''); setLen(''); setPad(false); fill(screwFields(design, np, [], '', nd));
+    setPid(id); setSel([]); setHead(''); setDrive(nd); setEdit(''); setDia(''); setLen(''); setPad(false); fill(screwFields(design, np, [], '', nd, layout));
   };
   const pickGroup = (id: string, type?: string) => {
     const ng = FAMILIES.find((x) => x.id === id)!;
@@ -156,6 +167,17 @@ export function ScrewPicker({ templateId, values, onFill, inStep = false }: { te
         </>}
       </>)}
       {p && rows.length === 0 && <p className="small muted">Größe laut Packung unten selbst eintragen.</p>}
+      {p && parts && <div className="screw-step" data-screw-step="angaben">
+        <h3 className="sub-h">{title('Was soll auf dem Etikett stehen?')}</h3>
+        <div className="choice-row compact" data-screw-parts>
+          <span className="choice-btn on" aria-disabled="true">Größe <small>immer</small></span>
+          {SCREW_PARTS.map((x) => <button key={x.id} type="button" className={`choice-btn${show.includes(x.id) ? ' on' : ''}`} aria-pressed={show.includes(x.id)} title={x.hint} data-screw-part={x.id} onClick={() => toggleShow(x.id)}>{x.label}</button>)}
+        </div>
+        <p className="small muted" data-screw-parts-note>{1 + show.length > lines
+          ? `Auf dieses Format ${lines === 1 ? 'passt eine Zeile' : `passen ${lines} Zeilen`}. Damit nichts wegfällt, ${show.includes('antrieb') ? 'steht der Antrieb gleich neben der Größe' : 'teilen sich die Angaben eine Zeile'}.`
+          : 'Antippen, was draufstehen soll. Das gilt für jede Bandbreite.'}</p>
+        {show.includes('antrieb') && !toolNow && <p className="small" data-screw-parts-missing>Der Antrieb fehlt noch – oben bei „Welcher Antrieb?" antippen, dann steht er auf dem Etikett.</p>}
+      </div>}
       {p && <div className="screw-facts screw-facts-row" data-screw-facts>
         {sk && <ScrewSketch sketch={sk} drive={drive?.id ?? (p.drives.length === 1 ? p.drives[0] : undefined)} label={[p.name, head].filter(Boolean).join(' ')} caption />}
         <div>

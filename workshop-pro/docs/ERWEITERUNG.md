@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.221.0 (Schilder auf farbigem Schriftband, Gerät im Raum per Scan). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.222.0 (Schrauben-Etikett: wählbar, was draufsteht). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1775,3 +1775,16 @@ Die drei Punkte, die im Vergleich mit der Herstellersoftware noch fehlten – je
   wäre ein zusätzliches Programmpaket nötig.
 - Tests: `schilder.test.tsx` (Band, Umkehrung, Farbwahl), `raum-geraet-scan.test.tsx`. Nicht geprüft: echter Druck auf
   farbigem Band (auch die Umkehrung), Handscanner am Gerät, Start der EXE unter Windows.
+
+## 0.222.0 – Schrauben-Etikett: wählbar, was draufsteht (auch auf schmalem Band)
+
+- Bisher fiel auf dem 12-mm-Band die dritte Zeile (Antrieb) stillschweigend weg, weil dort nur zwei Zeilen passen.
+- Neu im Schrauben-Etikett („Schrauben, Muttern, Scheiben"), Schritt **„Was soll auf dem Etikett stehen?"**: Größe (immer),
+  dazu antippbar **Antrieb (Bit)**, **Art und Kopf**, **Vorbohren**. Gilt für jedes Format; die Wahl wird gemerkt
+  (`wp.schraube.angaben`).
+- `packScrewLines` (`print/screwPresets.ts`) verteilt die Angaben auf die Zeilen, die das Format hergibt (`bandLines` in
+  `print/library.ts`: 6 mm eine, 9/12 mm zwei, sonst drei). Reicht der Platz nicht, rückt der Antrieb neben die Größe
+  („4 × 40 · TX20"), der Rest teilt sich die letzte Zeile – es fällt nichts mehr weg. Beim Wechsel der Bandbreite wird neu verteilt.
+- Ist der Antrieb gewünscht, aber noch nicht gewählt, weist das Programm darauf hin.
+- Selbst eingetippte Felder werden wie bisher nie überschrieben. Andere Vorlagen (Dübel, Tabelle, QR) sind unverändert.
+- Tests: `schrauben-angaben.test.tsx`, `schrauben-vorauswahl.test.tsx` angepasst. Nicht geprüft: echter Druck, EXE unter Windows.

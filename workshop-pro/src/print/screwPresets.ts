@@ -140,12 +140,46 @@ export function screwInfo(p: ScrewPreset, sel: Size[], head = '', drive?: DriveP
   ].filter(Boolean).join(' · ');
 }
 
+/** Was auf dem Schrauben-Etikett stehen kann (die Größe steht immer drauf) */
+export type ScrewPart = 'art' | 'antrieb' | 'vorbohren';
+export const SCREW_PARTS: { id: ScrewPart; label: string; hint: string }[] = [
+  { id: 'antrieb', label: 'Antrieb (Bit)', hint: 'z. B. TX20 – welches Werkzeug passt' },
+  { id: 'art', label: 'Art und Kopf', hint: 'z. B. Spanplattenschraube Senkkopf' },
+  { id: 'vorbohren', label: 'Vorbohren', hint: 'Bohrer-Durchmesser, wo hinterlegt' },
+];
+export const SCREW_PARTS_DEFAULT: ScrewPart[] = ['art', 'antrieb'];
+/** Designs, bei denen wählbar ist, was draufsteht */
+export const PART_DESIGNS = new Set(['schraube']);
+export interface ScrewLayout { show: ScrewPart[]; /** Textzeilen, die das Format hergibt (1–3) */ lines: number }
+/**
+ * Verteilt Größe und gewählte Angaben auf die vorhandenen Zeilen. Reicht der Platz nicht, rückt der Antrieb neben die Größe
+ * („4 × 40 · TX20") und der Rest teilt sich die letzte Zeile – es fällt nichts stillschweigend weg.
+ */
+export function packScrewLines(size: string, parts: { id: ScrewPart; text: string; short: string }[], lines: number): string[] {
+  const n = Math.max(1, Math.min(3, Math.round(lines) || 3));
+  const have = parts.filter((x) => x.text);
+  if (1 + have.length <= n) return [size, ...have.map((x) => x.text)];
+  const tool = have.find((x) => x.id === 'antrieb'), rest = have.filter((x) => x.id !== 'antrieb').map((x) => x.short || x.text);
+  const first = [size, tool ? tool.short || tool.text : ''].filter(Boolean).join(' · ');
+  if (n === 1) return [[first, ...rest].join(' · ')];
+  const out = [first, ...rest.slice(0, n - 2)];
+  const tail = rest.slice(n - 2);
+  if (tail.length) out.push(tail.join(' · '));
+  return out;
+}
+
 /** Felder der Vorlage aus Art und Größen; nur die Felder, die die Auswahl betrifft */
-export function screwFields(design: string, p0: ScrewPreset, sel: Size[], head = '', drive?: DrivePick): Data {
+export function screwFields(design: string, p0: ScrewPreset, sel: Size[], head = '', drive?: DrivePick, layout?: ScrewLayout): Data {
   const p = head ? { ...p0, head } : p0;
   const first = sel[0];
   switch (design) {
-    case 'schraube': return { text: first ? sizeText(p, first) : p.name, zeile2: first ? title(p) : [p.heads ? p.head : '', p.norm ?? ''].filter(Boolean).join(' '), zeile3: toolText(p, first, drive) };
+    case 'schraube': {
+      const size = first ? sizeText(p, first) : p.name, art = first ? title(p) : [p.heads ? p.head : '', p.norm ?? ''].filter(Boolean).join(' ');
+      if (!layout) return { text: size, zeile2: art, zeile3: toolText(p, first, drive) };
+      const all = { art: { text: art, short: art }, antrieb: { text: toolText(p, first, drive), short: toolText(p, first, drive, true) }, vorbohren: { text: drillText(p, first), short: drillText(p, first, true) } };
+      const l = packScrewLines(size, (['art', 'antrieb', 'vorbohren'] as ScrewPart[]).filter((id) => layout.show.includes(id)).map((id) => ({ id, ...all[id] })), layout.lines);
+      return { text: l[0] ?? '', zeile2: l[1] ?? '', zeile3: l[2] ?? '' };
+    }
     case 'schraube-qr': return { text: first ? sizeText(p, first) : p.name, zeile2: first ? p.name : '', zeile3: [head, toolText(p, first, drive)].filter(Boolean).join(' · '), info: screwInfo(p, sel, head, drive) };
     case 'duebel': {
       const sc = p.drill === 'kunststoff' && first ? PLUG_SCREW.find((x) => x.plug === first.d) : undefined;

@@ -104,7 +104,9 @@ describe('Schrauben-Vorauswahl', () => {
     fireEvent.click(document.body.querySelector('[data-screw-dialog] [data-screw-group="maschine"]')!);
     fireEvent.click(ed().querySelector('[data-screw-type="sechskant"]')!);
     pickSize(ed(), '8x30');
-    expect((v.getByLabelText('Text') as HTMLInputElement).value).toBe('M8 × 30');
+    // 12-mm-Band hat nur zwei Zeilen: der Schlüssel rückt neben die Größe, statt wegzufallen
+    expect((v.getByLabelText('Text') as HTMLInputElement).value).toBe('M8 × 30 · SW 13');
+    expect(ed().querySelector('[data-screw-parts-note]')!.textContent).toContain('neben der Größe');
     fireEvent.click(ed().querySelector('[data-lib-format="lib-schraube-band18"]')!);
     expect(ed().getAttribute('data-lib')).toBe('lib-schraube-band18');
     expect((v.getByLabelText('Text') as HTMLInputElement).value).toBe('M8 × 30');
