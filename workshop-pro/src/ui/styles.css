@@ -2737,3 +2737,6 @@ input[type='tel'] { width: 100%; min-height: 46px; font: inherit; color: var(--t
 
 .cassette-colors { display: grid; gap: 0.4rem; margin: 0.5rem 0; }
 .cassette-colors .variants { margin-top: 0.15rem; }
+
+.tube-measure { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; }
+.tube-sketch { width: min(100%, 22rem); height: auto; color: var(--text); }

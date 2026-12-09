@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.225.0 (Kassette schnell wechseln: Breite, Band- und Schriftfarbe im Druckdialog). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.226.0 (Kabel beschriften: passender Schrumpfschlauch nach Durchmesser, mit Skizze). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1812,3 +1812,12 @@ Die drei Punkte, die im Vergleich mit der Herstellersoftware noch fehlten – je
 - „Schilder auf Schriftband" übernimmt Breite und Farben der eingelegten Kassette als Vorgabe; das Gefahrstoff-Band nimmt Weiß, wenn ein weißes Band eingelegt ist, sonst Gelb.
 - FacilityOS liest die Farbe nicht aus dem Drucker und kann sie nicht steuern; sie kommt immer von der Kassette. Die gewöhnliche Etikett-Vorschau im Druckdialog bleibt schwarz auf weiß.
 - Tests: `src/test/kassette-wechsel.test.tsx` (4).
+
+## 0.226.0 – Kabel beschriften: Schrumpfschlauch nach Durchmesser
+
+- Neuer geführter Weg „Kabel beschriften (Schrumpfschlauch)" auf der Startkarte von „Etikett drucken" (`/drucken?kabel=1`, `src/modules/print/PrintTube.tsx`): Außendurchmesser eintragen (oder Umfang, daraus d = U / π) → Skizze von Leitung und Schlauch → passende Schläuche → Text → Vorschau → drucken.
+- Zuordnung Durchmesser → Schlauch in `src/print/cableTube.ts`: empfohlene Leitungsdurchmesser je Kassette laut Brother (HSe-211 1,7–3,2 · HSe-221 2,6–5,1 · HSe-231 3,6–7,0 · HSe-241 5,4–10,6 · HSe-251 7,3–14,3 mm). Überlappen sich die Bereiche, werden beide Schläuche angeboten. Außerhalb der Bereiche gibt es einen Hinweis statt einer Empfehlung.
+- Gedruckt wird über die vorhandene Vorlage „Leitung / Kabel" in den HSe-Formaten; schmale Schläuche (5,8 und 8,8 mm) haben eine Zeile, breitere zwei. Die Länge wächst mit dem Text.
+- Skizze ist schematisch, nicht maßstäblich. Keine Aussage zu Isolation, Zugentlastung oder Temperatur.
+- Nicht geprüft: Druck auf HSe-Schlauch am echten PT-E560BT (Druckbereich aus der Referenz der PT-E550W-Reihe) – Hinweis steht auf der Seite.
+- Tests: `src/test/kabelschlauch.test.tsx` (3).

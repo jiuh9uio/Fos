@@ -5,6 +5,7 @@ import { usePrinters } from '../print/printers';
 import { printApi, setSerialExchange, setSerialSend, useJobs } from '../print/queue';
 import { serialExchange, serialSend } from '../print/serialSend';
 import { Card, PageHeader, Tabs } from '../ui/components';
+import { PrintTube } from './print/PrintTube';
 import { DeviceLabel } from './print/DeviceLabel';
 import { LabelEditor } from './print/LabelEditor';
 import { PrintJobs } from './print/PrintJobs';
@@ -41,7 +42,8 @@ export default function PrintPage() {
         { id: 'geraete', label: 'Welche Drucker gehen?', hint: 'Liste der passenden Geräte', icon: ListChecks },
       ]} />
       {tab === 'drucken' && params.get('geraet') && <DeviceLabel key={params.get('geraet')!} start={params.get('geraet')!} />}
-      {tab === 'drucken' && !params.get('geraet') && <><PrintQuick key={params.toString()} initialTemplate={params.get('vorlage') ?? undefined} initialRecord={params.get('satz') ?? undefined} initialRecords={params.get('saetze')?.split(',').filter(Boolean)} initialPrinter={params.get('drucker') ?? undefined} initialFree={Object.fromEntries([...params].filter(([k]) => k.startsWith('feld.')).map(([k, v]) => [k.slice(5), v]))} libOptions={{ head: params.get('kopf') ?? undefined, bandLen: params.has('laenge') ? Number(params.get('laenge')) : undefined, icon: params.get('zeichen') ?? undefined }} />
+      {tab === 'drucken' && !params.get('geraet') && params.get('kabel') && <PrintTube />}
+      {tab === 'drucken' && !params.get('geraet') && !params.get('kabel') && <><PrintQuick key={params.toString()} initialTemplate={params.get('vorlage') ?? undefined} initialRecord={params.get('satz') ?? undefined} initialRecords={params.get('saetze')?.split(',').filter(Boolean)} initialPrinter={params.get('drucker') ?? undefined} initialFree={Object.fromEntries([...params].filter(([k]) => k.startsWith('feld.')).map(([k, v]) => [k.slice(5), v]))} libOptions={{ head: params.get('kopf') ?? undefined, bandLen: params.has('laenge') ? Number(params.get('laenge')) : undefined, icon: params.get('zeichen') ?? undefined }} />
         <Card title="Weitere Druckwege"><ul className="plain-list"><li><Link to="/gewinde?teil=etiketten">Schrauben- und Sortierkasten-Etiketten (Bögen und Rollen)</Link></li><li><span>Listen, Protokolle und Pläne druckt der Drucker-Knopf oben rechts auf jeder Seite.</span></li></ul></Card></>}
       {tab === 'bibliothek' && <PrintLibrary key={`${params.get('kat') ?? ''}|${params.get('unter') ?? ''}`} initialCat={params.get('kat') ?? ''} initialSub={params.get('unter') ?? ''} />}
       {tab === 'gefahr' && (
