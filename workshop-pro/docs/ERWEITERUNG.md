@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.226.0 (Kabel beschriften: passender Schrumpfschlauch nach Durchmesser, mit Skizze). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.227.0 (Kabel beschriften: Kabelart wählen, Vorschlag für Schlauch oder Fahne mit Kassette und Text). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1821,3 +1821,12 @@ Die drei Punkte, die im Vergleich mit der Herstellersoftware noch fehlten – je
 - Skizze ist schematisch, nicht maßstäblich. Keine Aussage zu Isolation, Zugentlastung oder Temperatur.
 - Nicht geprüft: Druck auf HSe-Schlauch am echten PT-E560BT (Druckbereich aus der Referenz der PT-E550W-Reihe) – Hinweis steht auf der Seite.
 - Tests: `src/test/kabelschlauch.test.tsx` (3).
+
+## 0.227.0 – Kabel beschriften: Kabelart wählen, Schlauch oder Fahne
+
+- Schritt 1 „Welches Kabel?": NYM-J, H05VV-F, H07V-K, Netzwerk (Cat.7 Verlegekabel) oder „Anderes Kabel – selbst messen". Nach der Größe steht der ungefähre Außendurchmesser dabei.
+- **Die Durchmesser sind Richtwerte** (`CABLE_TYPES` in `src/print/cableTube.ts`): „ca."-Angaben aus Datenblättern (Faber, Waskönig, Lapp, Händlerangaben; Netzwerk: mehrere Hersteller), **aus Suchauszügen übernommen – die PDFs selbst waren aus der Entwicklungsumgebung nicht erreichbar und wurden nicht gelesen.** Hersteller weichen ab (NYM-J 3×1,5: 8,2 bzw. 9 mm), darum je Größe ein Bereich. Es stehen nur Größen drin, zu denen ein Wert gefunden wurde. Ein selbst gemessener Wert geht immer vor.
+- Schritt 2 „Womit beschriften?": Schrumpfschlauch oder Band als Fahne. Beim Schlauch wird der kleinste vorgeschlagen, dessen Brother-Bereich den ganzen Durchmesserbereich abdeckt, mit Kassettennummer. Passt keiner, wird das Band genommen. Beim Band wird die flexible Kassette (TZe-FX, laut TZe-Liste zum Umwickeln von Kabeln) in der gewählten Breite genannt; gedruckt wird die Vorlage „Kabelfahne (beidseitig lesbar)". Für die Bandbreite gibt es keine belegte Regel – 12 mm ist nur die Vorgabe.
+- Schritt 3: Bezeichnung eintippen; die zweite Zeile ist mit der Kabelart vorbelegt und überschreibbar.
+- Tests: `src/test/kabelschlauch.test.tsx` (5).
+- Offen: Durchmesser gegen die Original-Datenblätter prüfen; weitere Kabelarten (NYY-J, H07RN-F, kleine H07V-K-Querschnitte, Koax, Telefon) fehlen, weil keine Werte vorlagen.

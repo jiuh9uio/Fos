@@ -41,7 +41,7 @@ export function PrintQuick({ initialTemplate, initialRecord, initialRecords, ini
   if (!t) return (
     <Card title="Was soll gedruckt werden?">
       <Link className="dl-start" to="/drucken?geraet=neu" data-device-label-start><Plus size={26} aria-hidden /><span><strong>Neues Gerät anlegen und Etikett drucken</strong><span className="small muted">Eintragen, Etikett sehen, Werte wählen – landet gleich im Inventar</span></span></Link>
-      <p className="row-actions"><Link className="btn" to="/drucken?geraet=vorhanden"><Tag size={16} /> Geräte-Etikett für ein vorhandenes Gerät</Link><Link className="btn" to="/drucken?kabel=1" data-tube-start><Cable size={16} /> Kabel beschriften (Schrumpfschlauch)</Link><Link className="btn" to="/drucken?reiter=bibliothek"><Library size={16} /> Bibliothek mit {LIBRARY.length} fertigen Etiketten öffnen</Link></p>
+      <p className="row-actions"><Link className="btn" to="/drucken?geraet=vorhanden"><Tag size={16} /> Geräte-Etikett für ein vorhandenes Gerät</Link><Link className="btn" to="/drucken?kabel=1" data-tube-start><Cable size={16} /> Kabel beschriften (Schlauch oder Fahne)</Link><Link className="btn" to="/drucken?reiter=bibliothek"><Library size={16} /> Bibliothek mit {LIBRARY.length} fertigen Etiketten öffnen</Link></p>
       {groups.map((g) => (
         <div key={g}><h3 className="sub-h">{g}</h3>
           <div className="part-grid">{templates.filter((x) => x.group === g).map((x) => <button key={x.id} type="button" className="part-tile print-tile" data-template={x.id} onClick={() => { setTid(x.id); setPicked([]); }}><strong>{x.name}</strong><div className="small muted">{x.doc.w} × {x.doc.h} mm{x.doc.continuous ? ' · Endlosband' : ''} · {SOURCE_LABEL[x.source]}</div></button>)}</div>
