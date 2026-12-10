@@ -23,11 +23,11 @@ const canvasOf = (img: HTMLImageElement, w: number, h: number) => { const c = do
 /** Größte Breite, die aufgehoben wird: 576 Punkte = volle Druckbreite bei 80 mm Papier und 203 dpi. */
 export const SLIP_IMAGE_MAX = 576;
 /** Bilddatei einlesen und verkleinert aufheben (braucht einen echten Browser). */
-export async function readSlipImage(file: Blob): Promise<{ orig: string; ratio: number }> {
+export async function readSlipImage(file: Blob, max = SLIP_IMAGE_MAX): Promise<{ orig: string; ratio: number }> {
   const url = await new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = () => rej(new Error('Die Datei ließ sich nicht lesen.')); r.readAsDataURL(file); });
   const img = await loadImg(url);
   if (!img.naturalWidth || !img.naturalHeight) throw new Error('Das ist kein Bild.');
-  const w = Math.min(SLIP_IMAGE_MAX, img.naturalWidth), h = Math.max(1, Math.round((w * img.naturalHeight) / img.naturalWidth));
+  const w = Math.min(max, img.naturalWidth), h = Math.max(1, Math.round((w * img.naturalHeight) / img.naturalWidth));
   return { orig: canvasOf(img, w, h).c.toDataURL('image/jpeg', 0.85), ratio: h / w };
 }
 /** Schwarz-Weiß-Fassung in genau der Punktbreite, in der gedruckt wird (braucht einen echten Browser). */

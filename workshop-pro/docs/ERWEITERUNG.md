@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.234.0 (Eigene Zettel: Bild, Kästchen, Datum, Rahmen). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.235.0 (Einkaufszettel: Beschreibungen, mehr Artikel, eigene Läden, Schrauben mit Bild). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1882,3 +1882,16 @@ Anlass: Foto eines echten Drucks (Kabelfahne am NYM-Kabel) – ein Teil des Text
 - **Kästchen**: Abhak-Kästchen mit Text. **Datum**: setzt beim Druck das aktuelle Datum ein, wahlweise mit Uhrzeit. **Rahmen**: reicht bis zum rechten Rand, drei Höhen, liegt hinter den anderen Bausteinen.
 - Ein Bild-Baustein ohne Bild sperrt den Druck mit Hinweis.
 - Geprüft durch `zettel-eigene.test.tsx` (8 Tests, darunter das Foto-Raster) und im Browser mit einem Testbild. Nicht gedruckt.
+
+## 0.235.0 – Einkaufszettel: Beschreibungen, mehr Artikel, eigene Läden, Schrauben mit Bild
+
+- **Beschreibung zu jedem Artikel.** Jeder allgemeine Artikel hat einen Satz „Was ist das?“ (`src/data/catalog/descA|B|C.ts`). Er steht in den Suchvorschlägen und groß über der Auswahl. Markenprodukte zeigen „Markenprodukt von …“ und die Beschreibung ihrer Gruppe – zu einzelnen Markenprodukten wird nichts behauptet.
+- **295 zusätzliche Artikel** (`src/data/catalog/extraA|B|C.ts`): gängige Verbrauchsmaterialien in allen zwölf Abteilungen, ohne Marken, ohne Preise. Größen sind übliche Handelsgrößen (Richtwert) – nicht jede gibt es überall.
+- **Läden.** Vorschläge jetzt: OBI, Bauhaus, Hornbach, toom, Leitermann, Würth, FEGA & Schmitt, Großhandel, Internet. Dazu **eigene Läden** anlegen und wieder löschen (`src/store/shops.ts`, Speicher `wp.shops`). Nur Namen – keine Angaben zu Sortiment oder Preisen.
+- **Schraube / Dübel mit Bild.** Neuer Knopf am Eingabefeld: dieselbe Auswahl wie bei den Etiketten (Art → Kopf → Antrieb → Größe, mit Skizzen), danach Menge und „Auf die Liste“.
+- **Bild am Artikel.** „Bilder im Internet ansehen“ öffnet die Bildersuche im Browser; „Eigenes Foto dazu“ legt ein verkleinertes Foto lokal ab (`wp.shop.bilder`, höchstens 320 Pixel breit).
+  **Nicht umgesetzt:** Bilder automatisch aus dem Internet laden und einfügen. Dafür gibt es keine offene, dokumentierte Schnittstelle, und fremde Produktbilder sind urheberrechtlich geschützt.
+- **Größere Schrift** in den Listen, Vorschlägen und Auswahlknöpfen; größere Haken zum Abhaken.
+- Suche: Ein Artikel, der genau so heißt wie die Eingabe, steht jetzt vorn.
+
+Geprüft: Tests (`src/test/einkauf-katalog.test.tsx`), im Browser (Chromium) Laden anlegen, Artikel mit Beschreibung wählen, Schraube auswählen und auf die Liste legen. Nicht unter Windows ausprobiert.

@@ -49,3 +49,32 @@
 @keyframes sl-rise { from { opacity: 0; transform: translateY(12px) scale(0.98); } }
 @media (prefers-reduced-motion: reduce) { .sl-modal, .sl-dialog { animation: none; } }
 
+/* Größere Schrift auf dem Einkaufszettel – im Laden auf Armlänge lesbar */
+.sl-rows li { font-size: 1.12rem; min-height: 56px; }
+.sl-rows li strong { font-size: 1.15rem; }
+.sl-rows input[type="checkbox"] { width: 28px; height: 28px; flex: 0 0 auto; }
+.sl-card .shop-group h4 { font-size: 1.05rem; }
+.sl-step b { font-size: 1.15rem; }
+.sl-item { font-size: 1.05rem; min-height: 48px; }
+.sl-hit strong { font-size: 1.08rem; }
+.sl-hit-desc { flex: 1 0 100%; color: var(--muted); }
+.sl-pick-name { font-size: 1.2rem; }
+.sl-desc { margin: 0; font-size: 1.05rem; line-height: 1.4; }
+.sl-adder .quick-add input { font-size: 1.1rem; }
+/* Läden */
+.sl-shops { display: grid; gap: 0.4rem; margin-top: 0.6rem; }
+.sl-shops .field-label { display: inline-flex; align-items: center; gap: 0.35rem; }
+.sl-shops .choice-btn { flex: 0 1 auto; min-height: 46px; font-size: 1.02rem; }
+.sl-ownshop { display: inline-flex; align-items: center; }
+.sl-ownshop .choice-btn { border-style: dashed; }
+.sl-shopnew { display: inline-flex; align-items: center; gap: 0.3rem; color: var(--accent); }
+.sl-shopadd { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.sl-shopadd input { min-width: min(18rem, 70vw); }
+/* Bild am Artikel */
+.sl-pic { display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem; }
+.sl-pic img { width: 112px; height: 112px; object-fit: cover; border-radius: 12px; border: 1px solid var(--border); background: #fff; }
+.sl-pic-none { width: 72px; height: 72px; display: grid; place-items: center; border-radius: 12px; border: 1px dashed var(--border); color: var(--muted); }
+.sl-pic-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.sl-dialog .lib-edit-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; }
+.sl-dialog .lib-edit-head h2 { margin: 0; font-size: 1.2rem; }
+@media print { .sl-pic, .sl-shops { display: none; } }

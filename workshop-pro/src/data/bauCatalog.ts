@@ -7,6 +7,12 @@
 import { ROWS as BRANDS_TECHNIK } from './catalog/brandsTechnik';
 import { ROWS as BRANDS_BEFESTIGUNG } from './catalog/brandsBefestigung';
 import { ROWS as BRANDS_BAU } from './catalog/brandsBau';
+import { ROWS as EXTRA_A } from './catalog/extraA';
+import { ROWS as EXTRA_B } from './catalog/extraB';
+import { ROWS as EXTRA_C } from './catalog/extraC';
+import { DESC as DESC_A, SUB_DESC as SUB_A } from './catalog/descA';
+import { DESC as DESC_B, SUB_DESC as SUB_B } from './catalog/descB';
+import { DESC as DESC_C, SUB_DESC as SUB_C } from './catalog/descC';
 
 export interface CatalogItem {
   id: string;
@@ -18,6 +24,8 @@ export interface CatalogItem {
   sizes?: string[];
   /** Hersteller/Marke bei Markenprodukten */
   brand?: string;
+  /** Was ist das? – ein Satz für Laien */
+  desc?: string;
 }
 
 export const DEPTS = [
@@ -961,14 +969,33 @@ function list(field: string | undefined): string[] | undefined {
   return out.length ? out : undefined;
 }
 
+/** Kurzbeschreibungen „Was ist das?“ – je Artikel und, als Rückfall für Markenprodukte, je Untergruppe. */
+const DESC: Record<string, string> = { ...DESC_A, ...DESC_B, ...DESC_C };
+const SUB_DESC: Record<string, string> = {
+  ...SUB_A, ...SUB_B, ...SUB_C,
+  // Untergruppen, die es nur bei den Markenprodukten gibt
+  'Schrauben, Dübel & Beschläge|Sicherheitstechnik': 'Zusatzschlösser, Riegel und Sicherungen für Türen und Fenster.',
+  'Profile & Metall|Trockenbauprofile': 'Blechprofile, aus denen das Gerüst für Trockenbauwände und abgehängte Decken entsteht.',
+  'Profile & Metall|Putz- & Kantenprofile': 'Schienen, die beim Verputzen Kanten und Abschlüsse gerade und stoßfest machen.',
+  'Garten & Außen|Gartenmaschinen': 'Motorgeräte für draußen, zum Beispiel zum Reinigen, Mähen oder Schneiden.',
+};
+const isDept = (d: string): d is Dept => (DEPTS as readonly string[]).includes(d);
+/** Zusätzliche gängige Verbrauchsmaterialien (./catalog/extra*.ts), gleiches Zeilenformat wie RAW. */
+const EXTRA: [Dept, string, string][] = [...EXTRA_A, ...EXTRA_B, ...EXTRA_C].filter((r): r is [Dept, string, string] => isDept(r[0]));
+
 function build(): CatalogItem[] {
   const out: CatalogItem[] = [];
-  for (const [dept, sub, rows] of RAW) {
+  const have = new Set<string>();
+  for (const [dept, sub, rows] of [...RAW, ...EXTRA]) {
     for (const line of rows.split('\n')) {
       const row = line.trim();
       if (!row) continue;
       const [name, unit, words, sizes] = row.split('|').map((x) => x.trim());
+      if (!name || !unit || have.has(slug(name))) continue;
+      have.add(slug(name));
       const item: CatalogItem = { id: slug(name), name, dept, sub, unit };
+      const d = DESC[name] ?? SUB_DESC[`${dept}|${sub}`];
+      if (d) item.desc = d;
       const w = list(words);
       const s = list(sizes);
       if (w) item.words = w;
@@ -988,6 +1015,8 @@ function build(): CatalogItem[] {
       if (seen.has(id)) continue;
       seen.add(id);
       const item: CatalogItem = { id, name, dept, sub, unit, brand };
+      const sd = SUB_DESC[`${dept}|${sub}`];
+      item.desc = `Markenprodukt von ${brand}.${sd ? ` ${sd}` : ''}`;
       const w = list(words), sz = list(sizes);
       if (w) item.words = w;
       if (sz) item.sizes = sz;
@@ -1059,6 +1088,7 @@ export function searchCatalog(query: string, limit = 8): CatalogItem[] {
     }
     if (!ok) continue;
     if (e.name.startsWith(q)) score -= 1; // ganze Eingabe als Namensanfang
+    if (e.name === q) score -= 1; // genau dieser Artikel
     hits.push({ e, score });
   }
   hits.sort((a, b) => a.score - b.score || a.e.index - b.e.index);

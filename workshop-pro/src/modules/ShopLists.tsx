@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ChevronDown, ChevronRight, FolderOpen, LayoutGrid, Minus, Plus, Search, ShoppingCart, Trash2, X } from 'lucide-react';
+import { Camera, ChevronDown, ChevronRight, ExternalLink, FolderOpen, ImageOff, LayoutGrid, Minus, Plus, Search, ShoppingCart, Store, Trash2, Wrench, X } from 'lucide-react';
 import { listTotal } from '../calc/shopping';
 import { departmentOf, DEPARTMENTS, OTHER_DEPT, parseQuick } from '../calc/smartShopping';
 import { catalogByDept, DEPTS, searchCatalog, type CatalogItem, type Dept } from '../data/bauCatalog';
@@ -11,10 +11,136 @@ import { addListItem, createShopList, patchShopList, removeShopList, setListItem
 import { Card, NumInput } from '../ui/components';
 import { reward } from '../ui/reward';
 import { FixingAdvisor } from './FixingAdvisor';
+import { ScrewPicker, type ScrewChoice } from './print/ScrewPicker';
+import { sizeText } from '../print/screwPresets';
+import { DRIVES } from '../data/screwCatalog';
+import { readSlipImage } from '../print/slipImage';
+import { addShop, allShops, removeShop, SHOP_NAME_MAX, SHOP_PRESETS, useOwnShops } from '../store/shops';
+import { imageSearchUrl, PRODUCT_IMAGE_MAX, removeProductImage, setProductImage, useProductImages } from '../store/productImages';
 import './shoplists.css';
 import { money } from '../core/num';
 
-const MARKETS = ['OBI', 'Bauhaus', 'Hornbach', 'toom', 'Großhandel'];
+const SCREW_DEPT = 'Schrauben, Dübel & Beschläge';
+
+/** Eigenen Laden eintippen und anlegen. */
+function ShopAdd({ onAdded, onCancel }: { onAdded: (name: string) => void; onCancel: () => void }) {
+  const [v, setV] = useState('');
+  const ok = () => { const n = addShop(v); if (n) onAdded(n); };
+  return (
+    <span className="sl-shopadd" data-shop-add>
+      <input type="text" value={v} autoFocus maxLength={SHOP_NAME_MAX} placeholder="Name, z. B. Baustoffhandel Meier" aria-label="Name des eigenen Ladens" onChange={(e) => setV(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); ok(); } if (e.key === 'Escape') onCancel(); }} />
+      <button type="button" className="btn small primary" data-shop-add-ok disabled={!v.trim()} onClick={ok}>Speichern</button>
+      <button type="button" className="btn small ghost icon" aria-label="Abbrechen" onClick={onCancel}><X size={15} /></button>
+    </span>
+  );
+}
+
+/** Laden wählen: Vorschläge, eigene Läden, neuen anlegen, eigene wieder löschen. */
+export function ShopChips({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const own = useOwnShops();
+  const [adding, setAdding] = useState(false);
+  return (
+    <div className="sl-shops" data-shops>
+      <span className="field-label"><Store size={15} aria-hidden /> Wo kaufst du ein?</span>
+      <div className="choice-row compact" role="group" aria-label="Laden">
+        {SHOP_PRESETS.map((m) => <button key={m.name} type="button" className={`choice-btn ${value === m.name ? 'on' : ''}`} aria-pressed={value === m.name} data-shop={m.name} title={m.kind} onClick={() => onChange(value === m.name ? '' : m.name)}>{m.name}</button>)}
+        {own.map((m) => (
+          <span key={m} className="sl-ownshop">
+            <button type="button" className={`choice-btn ${value === m ? 'on' : ''}`} aria-pressed={value === m} data-shop={m} data-shop-own onClick={() => onChange(value === m ? '' : m)}>{m}</button>
+            <button type="button" className="btn icon ghost small" aria-label={`Eigenen Laden ${m} löschen`} data-shop-del={m} onClick={() => { if (confirm(`Eigenen Laden „${m}“ aus der Auswahl löschen? Bestehende Listen behalten den Namen.`)) { removeShop(m); if (value === m) onChange(''); } }}><X size={13} /></button>
+          </span>
+        ))}
+        {!adding && <button type="button" className="choice-btn sl-shopnew" data-shop-new onClick={() => setAdding(true)}><Plus size={15} /> Eigener Laden</button>}
+      </div>
+      {adding && <ShopAdd onAdded={(n) => { onChange(n); setAdding(false); }} onCancel={() => setAdding(false)} />}
+    </div>
+  );
+}
+
+/** Laden einer bestehenden Liste ändern (Auswahlfeld mit „eigener Laden“). */
+function ShopSelect({ value, label, onChange }: { value: string; label: string; onChange: (v: string) => void }) {
+  const own = useOwnShops();
+  const [adding, setAdding] = useState(false);
+  const names = allShops(own);
+  return (
+    <label className="field inline"><span className="field-label">Laden</span>
+      {adding ? <ShopAdd onAdded={(n) => { onChange(n); setAdding(false); }} onCancel={() => setAdding(false)} /> : (
+        <select value={value} aria-label={label} data-shop-select onChange={(e) => { if (e.target.value === '__neu') setAdding(true); else onChange(e.target.value); }}>
+          <option value="">– egal –</option>
+          {names.map((m) => <option key={m} value={m}>{m}</option>)}
+          {value && !names.includes(value) && <option value={value}>{value}</option>}
+          <option value="__neu">+ Eigener Laden …</option>
+        </select>
+      )}
+    </label>
+  );
+}
+
+/** Bild zum Artikel: eigenes Foto (lokal) oder Bildersuche im Browser. Die App lädt selbst keine fremden Bilder. */
+function ProductPicture({ id, name }: { id: string; name: string }) {
+  const src = useProductImages()[id];
+  const file = useRef<HTMLInputElement>(null);
+  const [err, setErr] = useState('');
+  const take = async (f: File | undefined) => {
+    if (!f) return;
+    try { const { orig } = await readSlipImage(f, PRODUCT_IMAGE_MAX); setProductImage(id, orig); setErr(''); } catch (e) { setErr(e instanceof Error ? e.message : 'Das Bild ließ sich nicht öffnen.'); }
+  };
+  return (
+    <div className="sl-pic" data-product-pic>
+      {src ? <img src={src} alt={`Eigenes Foto: ${name}`} /> : <span className="sl-pic-none" aria-hidden><ImageOff size={26} /></span>}
+      <div className="sl-pic-actions">
+        <a className="btn small" href={imageSearchUrl(name)} target="_blank" rel="noreferrer noopener" data-pic-search><Search size={14} /> Bilder im Internet ansehen <ExternalLink size={11} /></a>
+        <button type="button" className="btn small" data-pic-own onClick={() => file.current?.click()}><Camera size={14} /> {src ? 'Anderes Foto' : 'Eigenes Foto dazu'}</button>
+        {src && <button type="button" className="btn small ghost" data-pic-del onClick={() => removeProductImage(id)}><Trash2 size={14} /> Foto entfernen</button>}
+        <input ref={file} type="file" accept="image/*" hidden data-pic-file onChange={(e) => { void take(e.target.files?.[0]); e.target.value = ''; }} />
+      </div>
+      {err && <p className="small" role="alert">{err}</p>}
+    </div>
+  );
+}
+
+/** Name für den Einkaufszettel aus der Schrauben-Auswahl, z. B. „Spanplattenschraube Senkkopf 4 × 40, TX 20“. */
+export function screwShopName(c: ScrewChoice): string {
+  const size = c.sel[0] ? sizeText(c.preset, c.sel[0]) : '';
+  const drive = c.drive ? [DRIVES[c.drive.id].text(c.drive.n), c.drive.also ? DRIVES[c.drive.also.id].text(c.drive.also.n) : ''].filter(Boolean).join(' + ') : '';
+  return [[c.preset.name, c.head, size].filter(Boolean).join(' '), drive].filter(Boolean).join(', ');
+}
+
+/** Schraube oder Dübel wie bei den Etiketten auswählen (mit Bild), dann Menge – und auf die Liste. */
+export function ScrewShopDialog({ onAdd, onClose }: { onAdd: (it: { name: string; qty: number; unit: string; group: string }) => void; onClose: () => void }) {
+  const [kind, setKind] = useState<'schraube' | 'duebel'>('schraube');
+  const [choice, setChoice] = useState<ScrewChoice | null>(null);
+  const [qty, setQty] = useState(1);
+  const [unit, setUnit] = useState<'Packung' | 'Stück'>('Packung');
+  const [done, setDone] = useState<string[]>([]);
+  useEffect(() => { const esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('[data-screw-dialog]')) onClose(); }; window.addEventListener('keydown', esc); return () => window.removeEventListener('keydown', esc); }, [onClose]);
+  const name = choice ? screwShopName(choice) : '';
+  const needsSize = !!choice && choice.sel.length === 0;
+  return (
+    <div className="sl-modal" role="presentation" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="sl-dialog" role="dialog" aria-modal="true" aria-label="Schraube oder Dübel auswählen" data-screw-shop>
+        <div className="lib-edit-head"><h2>Schraube oder Dübel auswählen</h2><button type="button" className="btn small ghost icon" aria-label="Fenster schließen" data-screw-shop-close onClick={onClose}><X size={18} /></button></div>
+        <div className="choice-row compact" role="group" aria-label="Schraube oder Dübel">
+          <button type="button" className={`choice-btn ${kind === 'schraube' ? 'on' : ''}`} aria-pressed={kind === 'schraube'} data-screw-kind="schraube" onClick={() => { setKind('schraube'); setChoice(null); }}>Schraube, Mutter, Scheibe</button>
+          <button type="button" className={`choice-btn ${kind === 'duebel' ? 'on' : ''}`} aria-pressed={kind === 'duebel'} data-screw-kind="duebel" onClick={() => { setKind('duebel'); setChoice(null); }}>Dübel oder Anker</button>
+        </div>
+        <ScrewPicker key={kind} templateId={kind === 'schraube' ? 'lib-schraube-e62x29' : 'lib-duebel-e62x29'} values={{}} onFill={() => {}} onPick={setChoice} />
+        {choice && (
+          <div className="sl-pick" data-screw-shop-pick>
+            <strong data-screw-shop-name>{name}</strong>
+            {needsSize && <span className="small muted">Noch keine Größe gewählt – so kommt nur die Art auf die Liste.</span>}
+            <div className="sl-qtyrow">
+              <QtyStepper value={qty} onChange={setQty} label={name} />
+              <span className="choice-row compact" role="group" aria-label="Einheit">{(['Packung', 'Stück'] as const).map((u) => <button key={u} type="button" className={`choice-btn ${unit === u ? 'on' : ''}`} aria-pressed={unit === u} data-screw-unit={u} onClick={() => setUnit(u)}>{u}</button>)}</span>
+              <button type="button" className="btn primary" data-screw-shop-add disabled={!(qty > 0)} onClick={() => { if (!(qty > 0)) return; onAdd({ name, qty, unit, group: SCREW_DEPT }); setDone((d) => [...d, name]); reward('tick', `${num(qty)} ${unit} ${name}`); }}><Plus size={16} /> Auf die Liste</button>
+            </div>
+          </div>
+        )}
+        {done.length > 0 && <p className="small sl-done" data-added>Auf der Liste: {done.join(' · ')}</p>}
+      </div>
+    </div>
+  );
+}
 const num = (v: number) => String(Math.round(v * 100) / 100).replace('.', ',');
 const todayLabel = () => new Date().toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
 
@@ -26,6 +152,7 @@ export function ItemAdder({ onAdd }: { onAdd: (it: { name: string; qty: number; 
   const [qty, setQty] = useState(1);
   const [browse, setBrowse] = useState<Dept | 'zu' | null>(null);
   const [brandOpen, setBrandOpen] = useState<string | null>(null);
+  const [screw, setScrew] = useState(false);
   const hits = useMemo(() => (q.trim().length >= 2 && !pick ? searchCatalog(parseQuick(q)?.name ?? q, 10) : []), [q, pick]);
   const choose = (it: CatalogItem) => {
     setPick(it);
@@ -54,10 +181,12 @@ export function ItemAdder({ onAdd }: { onAdd: (it: { name: string; qty: number; 
         <Search size={20} aria-hidden />
         <input type="text" value={q} placeholder="Artikel eintippen, z. B. Silikon, Dübel 8, E27, Kreppband" aria-label="Artikel suchen" onChange={(e) => { setQ(e.target.value); setPick(null); }} />
         <button type="button" className={`btn ${browse ? 'active' : ''}`} onClick={() => setBrowse(browse ? null : 'zu')}><LayoutGrid size={16} /> Stöbern</button>
+        <button type="button" className="btn" data-screw-shop-open title="Schraube oder Dübel mit Bild auswählen – wie bei den Etiketten" onClick={() => setScrew(true)}><Wrench size={16} /> Schraube / Dübel</button>
       </form>
+      {screw && <ScrewShopDialog onAdd={onAdd} onClose={() => setScrew(false)} />}
       {hits.length > 0 && (
         <ul className="sl-hits" role="listbox" aria-label="Vorschläge">
-          {hits.map((h) => <li key={h.id}><button type="button" className="sl-hit" data-hit={h.id} onClick={() => choose(h)}><strong>{h.name}</strong><span className="muted small">{h.brand ? <span className="sl-brandtag">Marke</span> : null}{h.dept} · {h.sub}</span></button></li>)}
+          {hits.map((h) => <li key={h.id}><button type="button" className="sl-hit" data-hit={h.id} onClick={() => choose(h)}><strong>{h.name}</strong><span className="muted small">{h.brand ? <span className="sl-brandtag">Marke</span> : null}{h.dept} · {h.sub}</span>{h.desc && <span className="sl-hit-desc small" data-hit-desc>{h.desc}</span>}</button></li>)}
           <li><button type="button" className="sl-hit free" onClick={free}><Plus size={14} /> „{q.trim()}“ so übernehmen</button></li>
         </ul>
       )}
@@ -99,7 +228,9 @@ export function PickPanel({ item, initialSize, initialQty = 1, onCommit, onCance
   const [qty, setQty] = useState(initialQty);
   return (
     <div className="sl-pick" data-pick={item.id}>
-      <strong>{item.name}</strong> <span className="muted small">{item.dept} · {item.sub}</span>
+      <div><strong className="sl-pick-name">{item.name}</strong> <span className="muted small">{item.dept} · {item.sub}</span></div>
+      {item.desc && <p className="sl-desc" data-pick-desc>{item.desc}</p>}
+      <ProductPicture id={item.id} name={item.name} />
       {item.sizes && item.sizes.length > 0 && (
         <div className="choice-row compact" role="group" aria-label="Ausführung">
           {item.sizes.map((x) => <button key={x} type="button" className={`choice-btn ${size === x ? 'on' : ''}`} aria-pressed={size === x} onClick={() => setSize(x)}>{x}</button>)}
@@ -198,9 +329,7 @@ function ListCard({ l, open, onToggle }: { l: ShopList; open: boolean; onToggle:
             <label className="field inline"><span className="field-label">Projekt</span>
               <select value={l.projectId ?? ''} aria-label={`Projekt für ${l.title}`} onChange={(e) => patchShopList(l.id, { projectId: e.target.value || null })}><option value="">– ohne Projekt –</option>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
             </label>
-            <label className="field inline"><span className="field-label">Markt</span>
-              <select value={l.store ?? ''} aria-label={`Markt für ${l.title}`} onChange={(e) => patchShopList(l.id, { store: e.target.value || undefined })}><option value="">– egal –</option>{MARKETS.map((m) => <option key={m} value={m}>{m}</option>)}</select>
-            </label>
+            <ShopSelect value={l.store ?? ''} label={`Laden für ${l.title}`} onChange={(v) => patchShopList(l.id, { store: v || undefined })} />
             {rooms.length > 0 && (
               <label className="field inline"><span className="field-label">Raum</span>
                 <select value={l.roomId ?? ''} aria-label={`Raum für ${l.title}`} onChange={(e) => setShopListRoom(l.id, e.target.value || null)}><option value="">–</option>{rooms.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select>
@@ -274,9 +403,7 @@ export function ShopLists() {
             <select value={proj} aria-label="Projekt der neuen Liste" onChange={(e) => setProj(e.target.value)}><option value="">– ohne Projekt –</option>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
           </label>
         </div>
-        <div className="choice-row compact" role="group" aria-label="Markt">
-          {MARKETS.map((m) => <button key={m} type="button" className={`choice-btn ${market === m ? 'on' : ''}`} aria-pressed={market === m} onClick={() => setMarket(market === m ? '' : m)}>{m}</button>)}
-        </div>
+        <ShopChips value={market} onChange={setMarket} />
         <button className="btn primary big-btn" data-new-list onClick={create}><ShoppingCart size={20} /> Liste anlegen</button>
       </Card>
       {lists.length === 0 && <Card><p className="muted">Noch keine Liste. Oben eine anlegen – oder in Trockenbau, Möbelbau, Boden und beim Dübel-Berater „Auf den Einkaufszettel“ drücken; die Liste landet dann beim aktiven Projekt.</p></Card>}
