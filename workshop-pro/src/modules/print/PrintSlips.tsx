@@ -75,7 +75,7 @@ export function PrintSlips() {
         <h3 className="sub-h">Eigene Vorlagen</h3>
         <div className="variants" data-slip-own>{own.map((t) => <button key={t.id} type="button" className={`btn ${ownId === t.id ? 'active' : ''}`} aria-pressed={ownId === t.id} data-slip-own-item onClick={() => setOwnId(t.id)}>{t.name || 'Ohne Namen'}</button>)}
           <button type="button" className="btn" data-slip-own-new onClick={addOwn}>＋ Eigene Vorlage bauen</button></div>
-        <p className="small muted">{mine ? 'Eigene Vorlage: Text, QR-Code, Strichcode und Linien frei anordnen.' : def.hint}</p>
+        <p className="small muted">{mine ? 'Eigene Vorlage: Text, Bild, QR-Code, Strichcode, Kästchen, Datum, Rahmen und Linien frei anordnen.' : def.hint}</p>
       </Card>
       <Card title={mine ? '2 · Zettel bauen' : '2 · Was soll draufstehen?'}>
         {mine ? <><SlipEditor key={mine.id} template={mine} widthMm={width} stamp={stamp ? slipStamp() : undefined} /><label className="check"><input type="checkbox" checked={stamp} onChange={(e) => setStamp(e.target.checked)} /> Datum und Uhrzeit unten andrucken</label></> : (

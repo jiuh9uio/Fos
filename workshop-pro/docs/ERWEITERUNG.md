@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.233.0 (Strichcode-Baustein für eigene Zettel). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.234.0 (Eigene Zettel: Bild, Kästchen, Datum, Rahmen). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1875,3 +1875,10 @@ Anlass: Foto eines echten Drucks (Kabelfahne am NYM-Kabel) – ein Teil des Text
 - Größe: Richtwert 0,5 mm je Modul (4 Druckpunkte bei 203 dpi), höchstens die Papierbreite abzüglich 5,5 mm Ruhezone je Seite, Höhe 14 mm. Da der Zettel als Bild gesendet wird, braucht es keinen Strichcode-Befehl des Druckers.
 - Bau (GitHub Actions): Gerätelisten entfernt, kein Artefakt mehr, Bau nur bei neuer Versionsnummer.
 - Geprüft durch `zettel-eigene.test.tsx` und im Browser; nicht gedruckt, nicht mit einem Scanner gelesen.
+
+## 0.234.0 – Eigene Zettel: Bild, Kästchen, Datum, Rahmen
+
+- **Bild** (`src/print/slipImage.ts`): Foto oder Logo vom Rechner wählen. Das Bild wird verkleinert aufgehoben (höchstens 576 Punkte breit) und für den Druck in Schwarz-Weiß umgerechnet – „Foto" mit Rasterpunkten (Fehlerverteilung nach Floyd–Steinberg), „Logo oder Zeichnung" hart an der Druckschwelle. Drei Breiten (25 mm, 45 mm, ganze Breite). Gerechnet wird mit 8 Punkten je mm (203 dpi); bei 180-dpi-Druckern wird das Raster beim Druck umgerechnet und kann gröber ausfallen.
+- **Kästchen**: Abhak-Kästchen mit Text. **Datum**: setzt beim Druck das aktuelle Datum ein, wahlweise mit Uhrzeit. **Rahmen**: reicht bis zum rechten Rand, drei Höhen, liegt hinter den anderen Bausteinen.
+- Ein Bild-Baustein ohne Bild sperrt den Druck mit Hinweis.
+- Geprüft durch `zettel-eigene.test.tsx` (8 Tests, darunter das Foto-Raster) und im Browser mit einem Testbild. Nicht gedruckt.

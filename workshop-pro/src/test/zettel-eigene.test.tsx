@@ -5,6 +5,7 @@ import { BON_WIDTHS, bonMedia } from '../print/escpos';
 import { emptyProfile, printerStore } from '../print/printers';
 import { blockBox, customSlipDoc, moveBlock, newBlock, newSlipTemplate, slipTemplateProblem, slipTemplateStore, type SlipBlock } from '../print/slipCustom';
 import SlipPage from '../modules/SlipPage';
+import { ditherBits, thresholdBits } from '../print/slipImage';
 
 beforeEach(() => { localStorage.clear(); slipTemplateStore.set([]); printerStore.set({ profiles: [emptyProfile({ id: 'bon1', name: 'Bondrucker', adapter: 'escpos-tcp', host: '192.168.178.40', ...bonMedia(BON_WIDTHS[0]) })], defaults: {} }); });
 afterEach(cleanup);
@@ -45,6 +46,30 @@ describe('Eigene Zettel-Vorlagen', () => {
       expect(e).toMatchObject({ data: 'WZ-000123', text: true });
       expect(e.x + (e as { w: number }).w).toBeLessThanOrEqual(w - 5.5 + 0.01);
     }
+  });
+  it('Bild, Kästchen, Datum, Rahmen: richtig im Druckbild, Rahmen liegt hinten, Bild ohne Datei sperrt den Druck', () => {
+    let t = newSlipTemplate(1);
+    for (const k of ['image', 'check', 'date', 'box'] as const) t = { ...t, blocks: [...t.blocks, newBlock(k, t, 72)] };
+    expect(slipTemplateProblem(t)).toMatch(/Bild/);
+    t = { ...t, blocks: t.blocks.map((b) => (b.type === 'image' ? { ...b, src: 'data:image/png;base64,AAAA', orig: 'x', ratio: 0.5, w: 68 } : b)) };
+    expect(slipTemplateProblem(t)).toBe('');
+    const doc = customSlipDoc(t, 52.5, { now: new Date(2026, 11, 10, 9, 5) });
+    expect(doc.elements[0].type).toBe('rect'); // Rahmen zuerst
+    const img = doc.elements.find((e) => e.type === 'image') as { w: number; h: number; x: number };
+    expect(img.w).toBeCloseTo(48.5); expect(img.h).toBeCloseTo(24.25); expect(img.x + img.w).toBeLessThanOrEqual(50.51);
+    expect(doc.elements.some((e) => e.type === 'text' && e.text === '10.12.2026, 09:05 Uhr')).toBe(true);
+    expect(doc.elements.some((e) => e.type === 'text' && e.text === 'Erledigt')).toBe(true);
+    expect(doc.elements.filter((e) => e.type === 'rect').length).toBe(2); // Rahmen + Kästchen
+  });
+  it('Foto-Raster: mittleres Grau ergibt etwa zur Hälfte schwarze Punkte, Schwarz und Weiß bleiben rein', () => {
+    const w = 40, h = 40, fill = (v: number) => new Array(w * h).fill(v), share = (b: Uint8Array) => b.reduce((a, x) => a + x, 0) / b.length;
+    expect(share(ditherBits(fill(0), w, h))).toBe(1);
+    expect(share(ditherBits(fill(255), w, h))).toBe(0);
+    expect(share(ditherBits(fill(128), w, h))).toBeGreaterThan(0.4);
+    expect(share(ditherBits(fill(128), w, h))).toBeLessThan(0.6);
+    expect(share(ditherBits(fill(64), w, h))).toBeGreaterThan(0.68);
+    expect(share(thresholdBits(fill(128), w, h))).toBe(1); // dunkler als die Druckschwelle 150
+    expect(share(thresholdBits(fill(200), w, h))).toBe(0);
   });
   it('Oberfläche: Vorlage bauen, QR-Inhalt eintragen, bleibt gespeichert und ist druckbar', () => {
     const { container } = render(<MemoryRouter initialEntries={['/zettel']}><SlipPage /></MemoryRouter>);
