@@ -1,16 +1,27 @@
-/** Zettel für den Bondrucker: Notiz, Einkaufszettel, Aufgaben, Hinweis, Übergabe. Alle Maße in mm; die Länge ergibt sich aus dem Inhalt. */
+/** Zettel für den Bondrucker: Notiz, Einkaufszettel, Aufgaben, Hinweis, Übergabe, Bewertung. Alle Maße in mm; die Länge ergibt sich aus dem Inhalt. */
 import { PT, textWidthMm, type LabelDoc, type LabelEl } from './model';
 
-export type SlipKind = 'notiz' | 'einkauf' | 'aufgaben' | 'hinweis' | 'uebergabe';
-export interface SlipField { id: string; label: string; example: string; multi?: boolean }
-export interface SlipDef { id: SlipKind; name: string; hint: string; fields: SlipField[]; /** fertige Texte zum Antippen (füllen das erste Feld) */ presets?: string[] }
+export type SlipKind = 'notiz' | 'einkauf' | 'aufgaben' | 'hinweis' | 'uebergabe' | 'bewertung';
+export interface SlipField { id: string; label: string; example: string; multi?: boolean; /** fester Vorschlagstext: bleibt das Feld leer, wird er gedruckt */ keep?: boolean; /** Internetadresse – wird als QR-Code gedruckt, nie erfunden */ link?: boolean; /** Hilfetext unter dem Feld */ help?: string }
+export interface SlipDef { id: SlipKind; name: string; hint: string; /** ohne Datum und Uhrzeit (Zettel für Gäste) */ noStamp?: boolean; /** Eingaben bleiben gespeichert */ remember?: boolean; fields: SlipField[]; /** fertige Texte zum Antippen (füllen das erste Feld) */ presets?: string[] }
 export const SLIPS: SlipDef[] = [
   { id: 'notiz', name: 'Notiz', hint: 'Überschrift und ein paar Zeilen Text', fields: [{ id: 'titel', label: 'Überschrift', example: 'Notiz' }, { id: 'text', label: 'Text', example: 'Heizung im Keller entlüften.\nSchlüssel hängt am Brett.', multi: true }] },
   { id: 'einkauf', name: 'Einkaufszettel', hint: 'Jede Zeile bekommt ein Kästchen zum Abhaken', fields: [{ id: 'titel', label: 'Überschrift', example: 'Einkaufen' }, { id: 'text', label: 'Was? (eine Zeile je Teil)', example: '10 × Dübel 8 mm\nSpax 5 × 60\nSilikon weiß', multi: true }] },
   { id: 'aufgaben', name: 'Aufgaben', hint: 'To-do-Liste mit Kästchen', fields: [{ id: 'titel', label: 'Überschrift', example: 'Heute erledigen' }, { id: 'text', label: 'Aufgaben (eine Zeile je Aufgabe)', example: 'Lampe im Flur tauschen\nRegal anschrauben\nMüll rausbringen', multi: true }] },
   { id: 'hinweis', name: 'Hinweis-Zettel', hint: 'Großer Text im Rahmen – zum Aufhängen', fields: [{ id: 'titel', label: 'Großer Text', example: 'Defekt' }, { id: 'text', label: 'Kleiner Text darunter', example: 'Bitte nicht benutzen', multi: true }], presets: ['Defekt', 'Bin gleich zurück', 'Frisch gestrichen', 'Nicht ausschalten', 'Reserviert'] },
   { id: 'uebergabe', name: 'Übergabe-Zettel', hint: 'Für wen, von wem, was', fields: [{ id: 'fuer', label: 'Für', example: 'Herrn Meier' }, { id: 'von', label: 'Von', example: 'Werkstatt' }, { id: 'text', label: 'Was', example: 'Bohrmaschine repariert,\nneues Kabel', multi: true }] },
+  { id: 'bewertung', name: 'Bewertung (QR-Code)', hint: 'Zettel für Gäste: QR-Code scannen und bei Google bewerten', noStamp: true, remember: true, fields: [
+    { id: 'haus', label: 'Name des Hauses', example: 'Hotel Schützenhaus', keep: true },
+    { id: 'frage', label: 'Große Zeile', example: 'Hat es Ihnen bei uns gefallen?', keep: true },
+    { id: 'text', label: 'Text darunter', example: 'Dann freuen wir uns über Ihre Bewertung bei Google.', multi: true, keep: true },
+    { id: 'link', label: 'Link zur Bewertung', example: '', link: true, help: 'Den Link gibt es im Google-Unternehmensprofil des Hauses (dort „Um Rezensionen bitten“ oder ähnlich – Google benennt das gelegentlich um). Kopieren und hier einfügen. Ohne Link wird kein QR-Code gedruckt.' },
+    { id: 'dank', label: 'Zeile ganz unten', example: 'Vielen Dank!', keep: true },
+  ] },
 ];
+/** Ist das eine brauchbare Internetadresse für den QR-Code? (https, ohne Leerzeichen, nicht überlang) */
+export const slipLinkOk = (s: string) => /^https:\/\/[^\s.]+\.\S+$/.test(s.trim()) && s.trim().length <= 300;
+/** Größe des QR-Codes auf dem Bewertungs-Zettel in mm */
+export const REVIEW_QR = 40;
 export const slipDef = (k: SlipKind) => SLIPS.find((s) => s.id === k) ?? SLIPS[0];
 
 const LINE = 1.25;
@@ -62,6 +73,19 @@ export function slipDoc(kind: SlipKind, data: Record<string, string>, wMm: numbe
     y += pad;
     els.push({ id: id(), type: 'rect', x: m, y: top, w: inner, h: y - top, thickness: 0.8 });
     y += 1.5;
+  } else if (kind === 'bewertung') {
+    const c = { align: 'center' as const };
+    if (v('haus')) { text(v('haus'), fitSize(v('haus'), inner, 22, 13, 2, true), { bold: true, ...c }); rule(0.6); y += 1; }
+    if (v('frage')) { text(v('frage'), fitSize(v('frage'), inner, 16, 12, 2, true), { bold: true, ...c }); y += 1; }
+    if (v('text')) text(v('text'), 12, c);
+    if (slipLinkOk(v('link'))) {
+      const size = Math.min(REVIEW_QR, inner - 10);
+      y += 5; // Ruhezone um den Code
+      els.push({ id: id(), type: 'qr', x: (wMm - size) / 2, y, data: v('link'), size });
+      y += size + 5;
+      text('Mit der Handy-Kamera scannen', 10, c);
+    }
+    if (v('dank')) { y += 1.5; text(v('dank'), 16, { bold: true, ...c }); }
   } else if (kind === 'uebergabe') {
     text('Übergabe', 18, { bold: true }); rule(0.6);
     for (const [k, label] of [['fuer', 'Für'], ['von', 'Von']] as const) if (v(k)) { text(`${label}:`, 9); text(v(k), 14, { bold: true }); y += 1; }

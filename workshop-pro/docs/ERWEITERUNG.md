@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.236.0 (Einkaufszettel: Bild suchen und am Artikel speichern). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.237.0 (Zettel: Bewertung mit QR-Code). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1904,3 +1904,12 @@ Geprüft: Tests (`src/test/einkauf-katalog.test.tsx`), im Browser (Chromium) Lad
 - Braucht Internet; ohne Verbindung erscheint ein Hinweis, die App läuft normal weiter.
 
 Geprüft: Tests für Suchadresse, Auswertung der Antwort und Quellenangabe; im Browser der ganze Ablauf mit einer **nachgestellten** Antwort. **Nicht geprüft:** eine echte Abfrage bei Wikimedia – aus der Entwicklungsumgebung hat der Dienst alle Anfragen wegen des Anfragelimits abgelehnt. Wie gut die Treffer zu deutschen Artikelnamen passen, ist deshalb offen.
+
+## 0.237.0 – Zettel: Bewertung mit QR-Code
+
+- Neuer Zettel **„Bewertung (QR-Code)“** unter „Zettel drucken“ (`src/print/slips.ts`): Name des Hauses (Vorschlag „Hotel Schützenhaus“), Frage, Text, QR-Code zum Bewertungs-Link, Dank. Alle Texte lassen sich ändern; bleibt ein Feld leer, gilt der Vorschlag.
+- **Der Link wird nie erfunden.** Er kommt aus dem Google-Unternehmensprofil des Hauses und wird eingefügt. Ohne gültigen Link (https, ohne Leerzeichen) gibt es keinen QR-Code, und der Druckknopf bleibt gesperrt.
+- Die Eingaben dieses Zettels bleiben gespeichert (`wp.zettel.gemerkt`), damit der Link nur einmal eingetragen werden muss. Kein Datum unten, weil der Zettel für Gäste ist.
+- Kein Google-Logo und keine Sterne-Grafik – nur Text und QR-Code.
+
+Geprüft: Tests (kein QR ohne gültigen Link, Inhalt des Codes, Ruhezone, Breite 72 und 52,5 mm) und Vorschau im Browser mit einem Beispiel-Link. Nicht geprüft: Druck auf dem Bondrucker und ob ein Handy den gedruckten Code liest.

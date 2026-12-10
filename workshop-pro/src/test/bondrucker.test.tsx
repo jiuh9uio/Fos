@@ -102,7 +102,7 @@ describe('Bereich „Zettel drucken“', () => {
   it('mit Bondrucker: Zettel wählen, ausfüllen, Knopf wird frei; P-touch wird für Zettel nicht angeboten', () => {
     printerStore.set({ profiles: [bon(), emptyProfile({ id: 'pt', name: 'P-touch', adapter: 'ptouch-win', deviceName: 'Brother PT-E560BT', model: 'PT-E560BT', ptTape: 12, dpi: 180, media: { w: 60, h: 12, continuous: true, gap: 0, material: '', ribbon: '' } })], defaults: { etikett: 'pt' } });
     const { container } = page();
-    expect(container.querySelectorAll('[data-slip]').length).toBe(5);
+    expect(container.querySelectorAll('[data-slip]').length).toBe(6);
     const go = container.querySelector('[data-print-go]') as HTMLButtonElement;
     expect(go.disabled).toBe(true);
     fireEvent.click(container.querySelector('[data-slip="hinweis"]')!);
@@ -111,5 +111,38 @@ describe('Bereich „Zettel drucken“', () => {
     expect((container.querySelector('[data-print-go]') as HTMLButtonElement).disabled).toBe(false);
     const options = [...(screen.getByLabelText('Drucker') as HTMLSelectElement).options].map((o) => o.textContent);
     expect(options.length).toBe(1); expect(options[0]).toMatch(/Bondrucker/);
+  });
+});
+
+import { REVIEW_QR, slipLinkOk as linkOk, slipDef as defOf, slipDoc as docOf } from '../print/slips';
+describe('Zettel Bewertung', () => {
+  const base = { haus: 'Hotel Schützenhaus', frage: 'Hat es Ihnen bei uns gefallen?', text: 'Dann freuen wir uns über Ihre Bewertung bei Google.', dank: 'Vielen Dank!' };
+  it('Vorschlagstexte nennen das Haus; der Link hat kein Beispiel', () => {
+    const d = defOf('bewertung');
+    expect(d.fields.find((f) => f.id === 'haus')?.example).toBe('Hotel Schützenhaus');
+    expect(d.fields.find((f) => f.link)?.example).toBe('');
+    expect(d.noStamp).toBe(true);
+  });
+  it('ohne gültigen Link gibt es keinen QR-Code – es wird keiner erfunden', () => {
+    for (const link of ['', 'google.de/bewertung', 'http://unsicher.de/x', 'https://mit leer.de', 'https://ohnepunkt']) {
+      expect(linkOk(link), link).toBe(false);
+      expect(docOf('bewertung', { ...base, link }, 72).elements.some((e) => e.type === 'qr')).toBe(false);
+    }
+  });
+  it('mit Link: QR-Code mit genau diesem Inhalt, mittig, mit Ruhezone, alles auf dem Papier', () => {
+    const link = 'https://g.page/r/Beispiel/review';
+    for (const w of [72, 52.5]) {
+      const doc = docOf('bewertung', { ...base, link }, w);
+      const qr = doc.elements.filter((e) => e.type === 'qr');
+      expect(qr).toHaveLength(1);
+      const q = qr[0] as { x: number; y: number; data: string; size: number };
+      expect(q.data).toBe(link);
+      expect(q.size).toBe(Math.min(REVIEW_QR, w - 4 - 10));
+      expect(q.x).toBeCloseTo((w - q.size) / 2, 5);
+      expect(q.x).toBeGreaterThanOrEqual(5);
+      for (const e of doc.elements) if (e.type === 'text') { expect(e.y + 1 < q.y - 4 || e.y >= q.y + q.size + 4.9, e.text).toBe(true); expect(e.x + (e.w ?? 0)).toBeLessThanOrEqual(w + 0.01); }
+      expect(doc.elements.filter((e) => e.type === 'text').map((e) => (e as { text: string }).text).join(' ')).toContain('Hotel Schützenhaus');
+      expect(doc.h).toBeGreaterThan(q.y + q.size);
+    }
   });
 });

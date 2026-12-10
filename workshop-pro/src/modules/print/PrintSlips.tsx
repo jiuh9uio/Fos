@@ -2,7 +2,11 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BON_WIDTHS, bonMedia, bonWidth, isBon } from '../../print/escpos';
 import { emptyProfile, profileError, saveProfile, usePrinters, type AdapterId, type PrinterProfile } from '../../print/printers';
-import { slipDef, slipDoc, SLIPS, slipStamp, type SlipKind } from '../../print/slips';
+import { slipDef, slipDoc, slipLinkOk, SLIPS, slipStamp, type SlipKind } from '../../print/slips';
+import { createStore } from '../../store/storage';
+
+/** Gemerkte Eingaben der Zettel, die man immer wieder gleich druckt (z. B. Bewertungs-Zettel mit Link). */
+export const slipMemoStore = createStore<Record<string, string>>('wp.zettel.gemerkt', {}, (raw) => (raw && typeof raw === 'object' && !Array.isArray(raw) ? Object.fromEntries(Object.entries(raw as Record<string, unknown>).filter(([, v]) => typeof v === 'string').map(([k, v]) => [k, String(v).slice(0, 600)])) : {}));
 import { Card, Field, Notice } from '../../ui/components';
 import { customSlipDoc, newSlipTemplate, saveSlipTemplate, slipTemplateProblem, useSlipTemplates } from '../../print/slipCustom';
 import { LabelPreview } from './LabelPreview';
@@ -56,16 +60,20 @@ export function PrintSlips() {
   const [kind, setKind] = useState<SlipKind>('notiz');
   const own = useSlipTemplates(), [ownId, setOwnId] = useState('');
   const mine = own.find((t) => t.id === ownId);
-  const [data, setData] = useState<Record<string, string>>({});
+  const [data, setDataRaw] = useState<Record<string, string>>(() => slipMemoStore.get());
+  const setData = (fn: (d: Record<string, string>) => Record<string, string>) => setDataRaw((d) => { const n = fn(d); const keep = new Set(SLIPS.filter((x) => x.remember).map((x) => x.id as string)); slipMemoStore.set(Object.fromEntries(Object.entries(n).filter(([k]) => keep.has(k.split('.')[0])))); return n; });
   const [stamp, setStamp] = useState(true);
   const def = slipDef(kind), bon = db.profiles.find(isBon);
   const width = (bon && bonWidth(bon)?.mm) || db.profiles.find(forSlips)?.media.w || BON_WIDTHS[0].mm;
   const key = (id: string) => `${kind}.${id}`;
-  const filled = def.fields.some((f) => (data[key(f.id)] ?? '').trim());
+  const linkField = def.fields.find((f) => f.link);
+  const linkOk = !linkField || slipLinkOk(data[key(linkField.id)] ?? '');
+  const filled = linkField ? linkOk : def.fields.some((f) => (data[key(f.id)] ?? '').trim());
   // Solange nichts eingetragen ist, zeigt die Vorschau das Beispiel – gedruckt wird nur, was eingetragen wurde
-  const values = Object.fromEntries(def.fields.map((f) => [f.id, filled ? data[key(f.id)] ?? '' : f.example]));
-  const build = () => (mine ? customSlipDoc(mine, width, { stamp: stamp ? slipStamp() : undefined }) : slipDoc(kind, values, width, { stamp: stamp ? slipStamp() : undefined }));
-  const wait = mine ? slipTemplateProblem(mine) || undefined : filled ? undefined : 'Erst oben etwas eintragen.';
+  const values = Object.fromEntries(def.fields.map((f) => [f.id, f.keep ? (data[key(f.id)] ?? '').trim() || f.example : filled ? data[key(f.id)] ?? '' : f.example]));
+  const useStamp = stamp && !def.noStamp;
+  const build = () => (mine ? customSlipDoc(mine, width, { stamp: stamp ? slipStamp() : undefined }) : slipDoc(kind, values, width, { stamp: useStamp ? slipStamp() : undefined }));
+  const wait = mine ? slipTemplateProblem(mine) || undefined : filled ? undefined : linkField ? ((data[key(linkField.id)] ?? '').trim() ? 'Der Link muss mit https:// beginnen und darf keine Leerzeichen enthalten.' : 'Erst den Link zur Bewertung eintragen – ohne ihn gibt es keinen QR-Code.') : 'Erst oben etwas eintragen.';
   const addOwn = () => { const t = newSlipTemplate(own.length + 1); saveSlipTemplate(t); setOwnId(t.id); };
   const doc = build();
   return (
@@ -85,14 +93,15 @@ export function PrintSlips() {
             {def.fields.map((f) => (
               <Field key={f.id} label={f.label}>
                 {f.multi ? <textarea aria-label={f.label} data-slip-field={f.id} rows={5} placeholder={f.example} value={data[key(f.id)] ?? ''} onChange={(e) => setData((d) => ({ ...d, [key(f.id)]: e.target.value }))} />
-                  : <input type="text" aria-label={f.label} data-slip-field={f.id} placeholder={f.example} value={data[key(f.id)] ?? ''} onChange={(e) => setData((d) => ({ ...d, [key(f.id)]: e.target.value }))} />}
+                  : <input type={f.link ? 'url' : 'text'} aria-label={f.label} data-slip-field={f.id} placeholder={f.link ? 'https://…' : f.example} value={data[key(f.id)] ?? ''} onChange={(e) => setData((d) => ({ ...d, [key(f.id)]: e.target.value }))} />}
+                {f.help && <span className="small muted" data-slip-help>{f.help}</span>}
               </Field>
             ))}
-            <label className="check"><input type="checkbox" data-slip-stamp checked={stamp} onChange={(e) => setStamp(e.target.checked)} /> Datum und Uhrzeit unten andrucken</label>
+            {!def.noStamp && <label className="check"><input type="checkbox" data-slip-stamp checked={stamp} onChange={(e) => setStamp(e.target.checked)} /> Datum und Uhrzeit unten andrucken</label>}
           </div>
           <div className="slip-preview" data-slip-preview>
             <LabelPreview doc={doc} zoom={1} tint={false} />
-            <p className="small muted">{filled ? `Originalgröße: ${String(doc.w).replace('.', ',')} mm breit, etwa ${doc.h} mm lang.` : 'Beispiel – oben eintragen, was draufstehen soll.'}</p>
+            <p className="small muted">{filled ? `Originalgröße: ${String(doc.w).replace('.', ',')} mm breit, etwa ${doc.h} mm lang.` : linkField ? 'Noch ohne QR-Code – oben den Link eintragen.' : 'Beispiel – oben eintragen, was draufstehen soll.'}</p>
           </div>
         </div>
         )}
