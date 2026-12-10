@@ -78,3 +78,13 @@
 .sl-dialog .lib-edit-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; }
 .sl-dialog .lib-edit-head h2 { margin: 0; font-size: 1.2rem; }
 @media print { .sl-pic, .sl-shops { display: none; } }
+.sl-picbox { display: grid; gap: 0.4rem; }
+.sl-credit { margin: 0; }
+.sl-picsearch { display: grid; gap: 0.4rem; padding: 0.6rem; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); }
+.sl-picq { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+.sl-picq input { flex: 1 1 12rem; }
+.sl-pichits { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 0.4rem; }
+.sl-pichit { padding: 0; border: 2px solid var(--border); border-radius: 10px; overflow: hidden; background: #fff; cursor: pointer; aspect-ratio: 1; }
+.sl-pichit:hover, .sl-pichit:focus-visible { border-color: var(--accent); }
+.sl-pichit img { width: 100%; height: 100%; object-fit: cover; display: block; }
+@media print { .sl-picbox { display: none; } }

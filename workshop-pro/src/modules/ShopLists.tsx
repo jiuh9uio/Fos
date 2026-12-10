@@ -16,7 +16,8 @@ import { sizeText } from '../print/screwPresets';
 import { DRIVES } from '../data/screwCatalog';
 import { readSlipImage } from '../print/slipImage';
 import { addShop, allShops, removeShop, SHOP_NAME_MAX, SHOP_PRESETS, useOwnShops } from '../store/shops';
-import { imageSearchUrl, PRODUCT_IMAGE_MAX, removeProductImage, setProductImage, useProductImages } from '../store/productImages';
+import { imageSearchUrl, PRODUCT_IMAGE_MAX, removeProductImage, setOwnProductImage, setProductImageFrom, useProductCredits, useProductImages } from '../store/productImages';
+import { commonsCredit, searchCommons, type CommonsHit } from '../data/commonsImages';
 import './shoplists.css';
 import { money } from '../core/num';
 
@@ -76,25 +77,63 @@ function ShopSelect({ value, label, onChange }: { value: string; label: string; 
   );
 }
 
-/** Bild zum Artikel: eigenes Foto (lokal) oder Bildersuche im Browser. Die App lädt selbst keine fremden Bilder. */
+/** Bild zum Artikel: bei Wikimedia Commons suchen und übernehmen, eigenes Foto, oder Bildersuche im Browser. */
 function ProductPicture({ id, name }: { id: string; name: string }) {
   const src = useProductImages()[id];
+  const credit = useProductCredits()[id];
   const file = useRef<HTMLInputElement>(null);
   const [err, setErr] = useState('');
+  const [q, setQ] = useState<string | null>(null);
+  const [hits, setHits] = useState<CommonsHit[] | null>(null);
+  const [busy, setBusy] = useState(false);
   const take = async (f: File | undefined) => {
     if (!f) return;
-    try { const { orig } = await readSlipImage(f, PRODUCT_IMAGE_MAX); setProductImage(id, orig); setErr(''); } catch (e) { setErr(e instanceof Error ? e.message : 'Das Bild ließ sich nicht öffnen.'); }
+    try { const { orig } = await readSlipImage(f, PRODUCT_IMAGE_MAX); setOwnProductImage(id, orig); setErr(''); } catch (e) { setErr(e instanceof Error ? e.message : 'Das Bild ließ sich nicht öffnen.'); }
+  };
+  const search = async (text: string) => {
+    if (!text.trim()) return;
+    setBusy(true); setErr(''); setHits(null);
+    try { setHits(await searchCommons(text)); } catch (e) { setErr(e instanceof Error && !/fetch/i.test(e.message) ? e.message : 'Keine Verbindung zum Bilderdienst – bist du im Internet?'); } finally { setBusy(false); }
+  };
+  const use = async (h: CommonsHit) => {
+    setBusy(true); setErr('');
+    try {
+      const res = await fetch(h.thumb);
+      if (!res.ok) throw new Error(`Das Bild ließ sich nicht laden (Fehler ${res.status}).`);
+      const { orig } = await readSlipImage(await res.blob(), PRODUCT_IMAGE_MAX);
+      setProductImageFrom(id, orig, { text: commonsCredit(h), page: h.page });
+      setQ(null); setHits(null);
+    } catch (e) { setErr(e instanceof Error && !/fetch/i.test(e.message) ? e.message : 'Das Bild ließ sich nicht laden.'); } finally { setBusy(false); }
   };
   return (
-    <div className="sl-pic" data-product-pic>
-      {src ? <img src={src} alt={`Eigenes Foto: ${name}`} /> : <span className="sl-pic-none" aria-hidden><ImageOff size={26} /></span>}
-      <div className="sl-pic-actions">
-        <a className="btn small" href={imageSearchUrl(name)} target="_blank" rel="noreferrer noopener" data-pic-search><Search size={14} /> Bilder im Internet ansehen <ExternalLink size={11} /></a>
-        <button type="button" className="btn small" data-pic-own onClick={() => file.current?.click()}><Camera size={14} /> {src ? 'Anderes Foto' : 'Eigenes Foto dazu'}</button>
-        {src && <button type="button" className="btn small ghost" data-pic-del onClick={() => removeProductImage(id)}><Trash2 size={14} /> Foto entfernen</button>}
-        <input ref={file} type="file" accept="image/*" hidden data-pic-file onChange={(e) => { void take(e.target.files?.[0]); e.target.value = ''; }} />
+    <div className="sl-picbox" data-product-pic>
+      <div className="sl-pic">
+        {src ? <img src={src} alt={`Bild: ${name}`} /> : <span className="sl-pic-none" aria-hidden><ImageOff size={26} /></span>}
+        <div className="sl-pic-actions">
+          <button type="button" className="btn small primary" data-pic-find onClick={() => { const t = q ?? name; setQ(t); void search(t); }}><Search size={14} /> {src ? 'Anderes Bild suchen' : 'Bild suchen'}</button>
+          <button type="button" className="btn small" data-pic-own onClick={() => file.current?.click()}><Camera size={14} /> Eigenes Foto</button>
+          {src && <button type="button" className="btn small ghost" data-pic-del onClick={() => removeProductImage(id)}><Trash2 size={14} /> Bild entfernen</button>}
+          <input ref={file} type="file" accept="image/*" hidden data-pic-file onChange={(e) => { void take(e.target.files?.[0]); e.target.value = ''; }} />
+        </div>
       </div>
-      {err && <p className="small" role="alert">{err}</p>}
+      {src && credit && <p className="small muted sl-credit" data-pic-credit><a href={credit.page} target="_blank" rel="noreferrer noopener">{credit.text}</a></p>}
+      {q !== null && (
+        <div className="sl-picsearch" data-pic-results>
+          <form className="sl-picq" onSubmit={(e) => { e.preventDefault(); void search(q); }}>
+            <input type="text" value={q} aria-label="Suchwort für das Bild" data-pic-q onChange={(e) => setQ(e.target.value)} />
+            <button type="submit" className="btn small" disabled={busy || !q.trim()}>Suchen</button>
+            <button type="button" className="btn small ghost icon" aria-label="Bildersuche schließen" onClick={() => { setQ(null); setHits(null); setErr(''); }}><X size={15} /></button>
+          </form>
+          {busy && <p className="small muted" role="status">Suche läuft …</p>}
+          {hits && hits.length > 0 && <>
+            <p className="small muted">Antippen, dann wird das Bild am Artikel gespeichert. Freie Bilder von Wikimedia Commons – die Quelle steht danach unter dem Bild.</p>
+            <div className="sl-pichits">{hits.map((h) => <button key={h.page} type="button" className="sl-pichit" data-pic-hit title={`${h.title} – ${commonsCredit(h)}`} disabled={busy} onClick={() => void use(h)}><img src={h.thumb} alt={h.title} loading="lazy" /></button>)}</div>
+          </>}
+          {hits && hits.length === 0 && <p className="small" data-pic-none>Dazu gibt es dort kein Bild. Anderes Suchwort probieren (oft hilft ein einfacheres Wort oder Englisch) – oder:</p>}
+          {(hits?.length === 0 || err) && <p><a className="btn small" href={imageSearchUrl(q || name)} target="_blank" rel="noreferrer noopener" data-pic-search><Search size={14} /> Bilder im Browser ansehen <ExternalLink size={11} /></a></p>}
+        </div>
+      )}
+      {err && <p className="small" role="alert" data-pic-err>{err}</p>}
     </div>
   );
 }

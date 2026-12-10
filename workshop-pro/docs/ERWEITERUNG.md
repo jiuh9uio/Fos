@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.235.0 (Einkaufszettel: Beschreibungen, mehr Artikel, eigene Läden, Schrauben mit Bild). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.236.0 (Einkaufszettel: Bild suchen und am Artikel speichern). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1895,3 +1895,12 @@ Anlass: Foto eines echten Drucks (Kabelfahne am NYM-Kabel) – ein Teil des Text
 - Suche: Ein Artikel, der genau so heißt wie die Eingabe, steht jetzt vorn.
 
 Geprüft: Tests (`src/test/einkauf-katalog.test.tsx`), im Browser (Chromium) Laden anlegen, Artikel mit Beschreibung wählen, Schraube auswählen und auf die Liste legen. Nicht unter Windows ausprobiert.
+
+## 0.236.0 – Einkaufszettel: Bild suchen und am Artikel speichern
+
+- **„Bild suchen“ am Artikel** (`src/data/commonsImages.ts`): sucht freie Bilder bei Wikimedia Commons über die dokumentierte MediaWiki-Schnittstelle (API:Search, API:Imageinfo, Zugriff mit `origin=*`). Treffer als Kacheln; antippen speichert das Bild verkleinert (höchstens 320 Pixel) lokal am Artikel. Urheber und Lizenz stehen danach als Link unter dem Bild (`wp.shop.bildquelle`).
+- Das Suchwort lässt sich ändern. Findet Commons nichts, führt ein Knopf zur Bildersuche im Browser.
+- Es wird nur von `commons.wikimedia.org` und `upload.wikimedia.org` geladen. Eine Bildersuche von Suchmaschinen wird nicht ausgelesen – dafür gibt es keine dokumentierte Schnittstelle.
+- Braucht Internet; ohne Verbindung erscheint ein Hinweis, die App läuft normal weiter.
+
+Geprüft: Tests für Suchadresse, Auswertung der Antwort und Quellenangabe; im Browser der ganze Ablauf mit einer **nachgestellten** Antwort. **Nicht geprüft:** eine echte Abfrage bei Wikimedia – aus der Entwicklungsumgebung hat der Dienst alle Anfragen wegen des Anfragelimits abgelehnt. Wie gut die Treffer zu deutschen Artikelnamen passen, ist deshalb offen.
