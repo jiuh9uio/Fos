@@ -33,6 +33,19 @@ describe('Eigene Zettel-Vorlagen', () => {
     expect(doc.h).toBeGreaterThan(qr.y + 30);
     for (const e of doc.elements) expect(e.x).toBeGreaterThanOrEqual(2);
   });
+  it('Strichcode: Code 128 mit dem eingetragenen Inhalt; leer oder mit Umlauten gesperrt; passt auf beide Papierbreiten', () => {
+    const t = newSlipTemplate(1), bar = newBlock('barcode', t, 72);
+    const withData = (data: string) => ({ ...t, blocks: [...t.blocks, { ...bar, data } as SlipBlock] });
+    expect(slipTemplateProblem(withData(''))).toMatch(/Strichcode/);
+    expect(slipTemplateProblem(withData('Dübel'))).toMatch(/Umlaute/);
+    expect(customSlipDoc(withData('Dübel'), 72).elements.some((e) => e.type === 'barcode')).toBe(false);
+    expect(slipTemplateProblem(withData('WZ-000123'))).toBe('');
+    for (const w of [72, 52.5]) {
+      const e = customSlipDoc(withData('WZ-000123'), w).elements.find((x) => x.type === 'barcode')!;
+      expect(e).toMatchObject({ data: 'WZ-000123', text: true });
+      expect(e.x + (e as { w: number }).w).toBeLessThanOrEqual(w - 5.5 + 0.01);
+    }
+  });
   it('Oberfläche: Vorlage bauen, QR-Inhalt eintragen, bleibt gespeichert und ist druckbar', () => {
     const { container } = render(<MemoryRouter initialEntries={['/zettel']}><SlipPage /></MemoryRouter>);
     fireEvent.click(container.querySelector('[data-slip-own-new]')!);
