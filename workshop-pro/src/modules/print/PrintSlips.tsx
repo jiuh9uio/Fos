@@ -65,7 +65,7 @@ export function PrintSlips() {
   const [stamp, setStamp] = useState(true);
   const def = slipDef(kind), bon = db.profiles.find(isBon);
   const width = (bon && bonWidth(bon)?.mm) || db.profiles.find(forSlips)?.media.w || BON_WIDTHS[0].mm;
-  const key = (id: string) => `${kind}.${id}`;
+  const key = (id: string) => (def.share && slipDef(def.share).fields.some((f) => f.id === id) ? `${def.share}.${id}` : `${kind}.${id}`);
   const linkField = def.fields.find((f) => f.link);
   const linkOk = !linkField || slipLinkOk(data[key(linkField.id)] ?? '');
   const filled = linkField ? linkOk : def.fields.some((f) => (data[key(f.id)] ?? '').trim());

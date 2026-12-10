@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.237.0 (Zettel: Bewertung mit QR-Code). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.238.0 (Zettel: Tüten-Zettel zum Falten). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1913,3 +1913,14 @@ Geprüft: Tests für Suchadresse, Auswertung der Antwort und Quellenangabe; im B
 - Kein Google-Logo und keine Sterne-Grafik – nur Text und QR-Code.
 
 Geprüft: Tests (kein QR ohne gültigen Link, Inhalt des Codes, Ruhezone, Breite 72 und 52,5 mm) und Vorschau im Browser mit einem Beispiel-Link. Nicht geprüft: Druck auf dem Bondrucker und ob ein Handy den gedruckten Code liest.
+
+## 0.238.0 – Zettel: Tüten-Zettel zum Falten
+
+- Neuer Zettel **„Tüten-Zettel zum Falten“** (`src/print/slips.ts`, Art `umschlag`): wird über den Rand einer Tüte oder Verpackung gefaltet und festgetackert.
+  Vorn: „Tisch“ und „Inhalt“ – eingetippt oder als leere Linien zum Reinschreiben. Hinten: die Bewertungs-Seite mit QR-Code.
+- **Falzlinie genau in der Mitte**, mit Hinweis „hier falten · darunter tackern“ und 8 mm freiem Rand auf beiden Seiten für die Klammer.
+- Die Bewertungs-Seite wird **kopfüber** gedruckt: Die Falz liegt nach dem Falten oben, so hängen beide Seiten richtig herum.
+- Hausname, Texte und Link teilt sich der Zettel mit „Bewertung (QR-Code)“ – einmal eintragen genügt. Ohne gültigen Link bleibt der Druck gesperrt.
+- Länge bei 80-mm-Papier etwa 25 cm (je Seite rund 12 cm).
+
+Geprüft: Tests (Falz in der Mitte, obere Hälfte um 180° gedreht und vollständig auf dem Papier, QR-Code nur oben, Tackerrand frei) und Vorschau im Browser. Nicht geprüft: Druck auf dem Bondrucker, Falten und Tackern an einer echten Tüte.

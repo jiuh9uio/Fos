@@ -102,7 +102,7 @@ describe('Bereich „Zettel drucken“', () => {
   it('mit Bondrucker: Zettel wählen, ausfüllen, Knopf wird frei; P-touch wird für Zettel nicht angeboten', () => {
     printerStore.set({ profiles: [bon(), emptyProfile({ id: 'pt', name: 'P-touch', adapter: 'ptouch-win', deviceName: 'Brother PT-E560BT', model: 'PT-E560BT', ptTape: 12, dpi: 180, media: { w: 60, h: 12, continuous: true, gap: 0, material: '', ribbon: '' } })], defaults: { etikett: 'pt' } });
     const { container } = page();
-    expect(container.querySelectorAll('[data-slip]').length).toBe(6);
+    expect(container.querySelectorAll('[data-slip]').length).toBe(7);
     const go = container.querySelector('[data-print-go]') as HTMLButtonElement;
     expect(go.disabled).toBe(true);
     fireEvent.click(container.querySelector('[data-slip="hinweis"]')!);
@@ -144,5 +144,44 @@ describe('Zettel Bewertung', () => {
       expect(doc.elements.filter((e) => e.type === 'text').map((e) => (e as { text: string }).text).join(' ')).toContain('Hotel Schützenhaus');
       expect(doc.h).toBeGreaterThan(q.y + q.size);
     }
+  });
+});
+
+import { FOLD_GAP, FOLD_LINES, foldY } from '../print/slips';
+import { boxOf as box } from '../print/model';
+describe('Tüten-Zettel zum Falten', () => {
+  const link = 'https://g.page/r/Beispiel/review';
+  const base = { haus: 'Hotel Schützenhaus', frage: 'Hat es Ihnen bei uns gefallen?', text: 'Dann freuen wir uns über Ihre Bewertung bei Google.', dank: 'Vielen Dank!', link };
+  it('Falz genau in der Mitte; oben die Bewertung kopfüber, unten Tisch und Inhalt aufrecht', () => {
+    for (const w of [72, 52.5]) {
+      const doc = docOf('umschlag', { ...base, tisch: '12', inhalt: '2 × Schnitzel\n1 × Salat' }, w);
+      const f = foldY(doc);
+      const foldLine = doc.elements.find((e) => e.type === 'line' && e.x === 0 && e.w === w);
+      expect(foldLine?.y).toBeCloseTo(f, 5);
+      const above = doc.elements.filter((e) => e !== foldLine && e.y < f), below = doc.elements.filter((e) => e.y > f);
+      expect(above.length).toBeGreaterThan(3);
+      for (const e of above) { expect(e.rot, JSON.stringify(e)).toBe(180); expect(e.y + box(e).h).toBeLessThanOrEqual(f - FOLD_GAP + 0.01); expect(e.y).toBeGreaterThanOrEqual(0); expect(e.x).toBeGreaterThanOrEqual(-0.01); expect(e.x + box(e).w).toBeLessThanOrEqual(w + 0.01); }
+      for (const e of below) { expect(e.rot ?? 0).toBe(0); expect(e.y + box(e).h).toBeLessThanOrEqual(doc.h + 0.01); }
+      expect(above.filter((e) => e.type === 'qr')).toHaveLength(1);
+      expect(below.some((e) => e.type === 'qr')).toBe(false);
+      const txt = (l: typeof doc.elements) => l.filter((e) => e.type === 'text').map((e) => (e as { text: string }).text).join(' | ');
+      expect(txt(below)).toContain('Tisch 12');
+      expect(txt(below)).toContain('2 × Schnitzel');
+      expect(txt(below)).toContain('hier falten');
+      expect(txt(above)).toContain('Vielen Dank!');
+      // Texte, die mehr als den Tackerrand von der Falz entfernt beginnen (außer dem Falz-Hinweis)
+      for (const e of below) if (e.type === 'text' && !e.text.startsWith('hier falten')) expect(e.y).toBeGreaterThanOrEqual(f + FOLD_GAP);
+    }
+  });
+  it('ohne Tisch und Inhalt: Feld und leere Linien zum Reinschreiben', () => {
+    const doc = docOf('umschlag', base, 72), f = foldY(doc);
+    const below = doc.elements.filter((e) => e.y > f);
+    expect(below.some((e) => e.type === 'text' && e.text === 'Tisch:')).toBe(true);
+    expect(below.filter((e) => e.type === 'line').length).toBeGreaterThanOrEqual(FOLD_LINES + 2);
+    expect(Number.isInteger(doc.h)).toBe(true);
+  });
+  it('teilt sich den Link mit dem Bewertungs-Zettel', () => {
+    expect(defOf('umschlag').share).toBe('bewertung');
+    expect(docOf('umschlag', { ...base, link: '' }, 72).elements.some((e) => e.type === 'qr')).toBe(false);
   });
 });
