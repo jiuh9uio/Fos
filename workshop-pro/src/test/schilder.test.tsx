@@ -92,7 +92,8 @@ describe('Sicherheitszeichen – Schriftband', () => {
     fireEvent.click(container.querySelector('[data-sign-tape]')!);
     expect(container.querySelector('[data-sign-tape-len]')!.textContent).toMatch(/cm/);
     expect(container.querySelector('[data-sign-tape-note]')!.textContent).toContain('kein Sicherheitsschild');
-    expect(container.querySelector('[data-sign-stage]')!.getAttribute('data-sign-stage')).toBe('schwarz-auf-weiss');
+    // Warnzeichen: das Programm schlägt von selbst das gelbe Band vor
+    expect(container.querySelector('[data-sign-stage]')!.getAttribute('data-sign-stage')).toBe('schwarz-auf-gelb');
     const btn = (sel: string, label: string) => [...container.querySelectorAll(`${sel} button`)].find((b) => b.textContent!.includes(label))!;
     fireEvent.click(btn('[data-sign-tapecol]', 'Schwarz'));
     expect(container.querySelector('[data-sign-samecol]')).not.toBeNull();
@@ -133,5 +134,68 @@ describe('Sicherheitszeichen – Oberfläche', () => {
     fireEvent.change(a.container.querySelector('input[type="search"]')!, { target: { value: 'notausgang' } });
     expect(a.container.querySelector('[data-sign="E001"]')).toBeTruthy();
     expect(a.container.textContent).toMatch(/kein Ersatz/);
+  });
+});
+
+import { autoSignLines, SIGN_TAPE_AUTO_MAX, SIGN_TAPES, signText } from '../print/signs';
+import { cassetteCombos, signCassette } from '../print/cassette';
+describe('Sicherheitszeichen – passender Text, Kassette und Schriftgröße von selbst', () => {
+  it('jedes Zeichen hat einen kurzen eigenen Text', () => {
+    for (const s of SIGNS) {
+      const t = signText(s.code);
+      expect(t.length, s.code).toBeGreaterThan(2);
+      expect(t.length, `${s.code} ${t}`).toBeLessThanOrEqual(40);
+      expect(t, s.code).not.toMatch(/\|/);
+    }
+    expect(signText('M003')).toBe('Gehörschutz tragen');
+    expect(signText('W012')).toBe('Vorsicht, Strom!');
+    expect(signText('P002')).toBe('Rauchen verboten');
+  });
+  it('Kassette passend zur Zeichenart – nur, wenn sie in der Materialliste steht', () => {
+    for (const mm of SIGN_TAPES) for (const k of SIGN_KINDS) {
+      const c = signCassette(k.id, mm);
+      if (c) expect(cassetteCombos(mm).some((x) => x.tape === c.tape && x.ink === c.ink && x.code === c.code), `${k.id} ${mm}`).toBe(true);
+    }
+    const g = signCassette('gebot', 24);
+    expect(g?.tape).toBe('blau');
+    for (const mm of SIGN_TAPES) { expect(signCassette('gebot', mm)?.tape, `gebot ${mm}`).toBe('blau'); expect(signCassette('warn', mm)?.tape).toBe('gelb'); expect(signCassette('rettung', mm)?.tape).toBe('gruen'); expect(signCassette('verbot', mm)?.tape).toBe('rot'); }
+    expect(signCassette('gebot', 999)).toBeUndefined();
+  });
+  it('automatische Schriftgröße: so groß wie möglich, Band bleibt handlich; schmaleres Band passt sich an', () => {
+    for (const s of SIGNS) for (const mm of SIGN_TAPES) {
+      const n = autoSignLines(s.code, signText(s.code), mm);
+      expect([1, 2, 3]).toContain(n);
+      const d = signTapeDoc({ code: s.code, text: signText(s.code), tapeMm: mm, lines: n })!;
+      if (n > 1) expect(signTapeDoc({ code: s.code, text: signText(s.code), tapeMm: mm, lines: n - 1 })!.w, `${s.code} ${mm}`).toBeGreaterThan(SIGN_TAPE_AUTO_MAX);
+      if (n < 3) expect(d.w, `${s.code} ${mm}`).toBeLessThanOrEqual(SIGN_TAPE_AUTO_MAX);
+      expect(outside(d), `${s.code} ${mm}`).toEqual([]);
+    }
+    expect(autoSignLines('M003', '', 24)).toBe(1);
+  });
+  it('Oberfläche: Gehörschutz antippen → Text steht da, Band wird blau vorgeschlagen, Breite ändern passt alles an', () => {
+    const a = render(<MemoryRouter><PrintSigns /></MemoryRouter>);
+    fireEvent.click(a.container.querySelector('[data-sign-kind="gebot"]')!);
+    fireEvent.click(a.container.querySelector('[data-sign="M003"]')!);
+    const input = () => a.container.querySelector('[data-sign-text]') as HTMLInputElement;
+    expect(input().value).toBe('Gehörschutz tragen');
+    fireEvent.click(a.container.querySelector('[data-sign-text-name]')!);
+    expect(input().value).toBe('Gehörschutz benutzen');
+    fireEvent.click(a.container.querySelector('[data-sign-text-short]')!);
+    fireEvent.click(a.container.querySelector('[data-sign-tape]')!);
+    const want = signCassette('gebot', 24);
+    const stage = () => a.container.querySelector('[data-sign-stage]')!.getAttribute('data-sign-stage');
+    if (want) { expect(stage()).toBe(`${want.ink}-auf-${want.tape}`); expect(a.container.querySelector('[data-sign-wish]')!.textContent).toContain(want.code); }
+    expect(a.container.querySelector('[data-sign-lines-opt="0"]')!.getAttribute('aria-pressed')).toBe('true');
+    const len24 = a.container.querySelector('[data-sign-tape-len]')!.textContent;
+    fireEvent.click([...a.container.querySelectorAll('[data-sign-tape-width] button')].find((b) => b.textContent === '12 mm')!);
+    expect(a.container.querySelector('[data-sign-tape-len]')!.textContent).not.toBe(len24);
+    const w12 = signCassette('gebot', 12);
+    if (w12) expect(stage()).toBe(`${w12.ink}-auf-${w12.tape}`);
+    // anderes Zeichen: Farbe wechselt mit
+    fireEvent.click(a.container.querySelector('[data-sign-kind="warn"]')!);
+    fireEvent.click(a.container.querySelector('[data-sign="W012"]')!);
+    expect(input().value).toBe('Vorsicht, Strom!');
+    const y = signCassette('warn', 12);
+    if (y) expect(stage()).toBe(`${y.ink}-auf-${y.tape}`);
   });
 });

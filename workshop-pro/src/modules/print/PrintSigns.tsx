@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { loadedCassette } from '../../print/cassette';
-import { inkLighter, inkRgb, SIGN_KINDS, SIGN_TAPES, SIGN_WIDTHS, signDoc, SIGNS, signSrc, signTapeDoc, TAPE_INKS, type SignKind, type TapeInk } from '../../print/signs';
+import { inkLabel, loadedCassette, signCassette } from '../../print/cassette';
+import { autoSignLines, inkLighter, inkRgb, SIGN_KINDS, SIGN_TAPES, SIGN_WIDTHS, signDoc, SIGNS, signSrc, signTapeDoc, signText, TAPE_INKS, type SignKind, type TapeInk } from '../../print/signs';
 import { Card, Field, Notice } from '../../ui/components';
 import { LabelPreview } from './LabelPreview';
 import { PrinterPanel } from './PrinterPanel';
@@ -32,16 +32,25 @@ export function PrintSigns() {
   const [medium, setMedium] = useState<'blatt' | 'band'>('blatt');
   /** Vorgabe: was im P-touch eingelegt ist (Breite und – wenn gewählt – Farben) */
   const [loaded] = useState(() => loadedCassette());
+  /** Farben stehen fest (Kassette im Drucker hinterlegt oder von Hand gewählt)? Dann schlägt das Programm nur vor, stellt aber nichts um. */
+  const [ownCol, setOwnCol] = useState(!!loaded?.known);
   const [tapeMm, setTapeMm] = useState(loaded && SIGN_TAPES.includes(loaded.mm) ? loaded.mm : 24);
-  const [lines, setLines] = useState(1);
+  /** 0 = automatisch: größte Schrift, bei der das Band handlich bleibt */
+  const [lines, setLines] = useState(0);
+
   const [ink, setInk] = useState<TapeInk>(loaded?.known ? loaded.ink : 'schwarz');
   const [tapeCol, setTapeCol] = useState<TapeInk>(loaded?.known ? loaded.tape : 'weiss');
   const band = medium === 'band', invert = inkLighter(ink, tapeCol), sameCol = ink === tapeCol;
   const needle = q.trim().toLowerCase();
   const shown = SIGNS.filter((s) => (needle ? `${s.code} ${s.name}`.toLowerCase().includes(needle) : s.kind === kind));
   const sign = SIGNS.find((s) => s.code === code);
-  const doc = !sign ? null : band ? signTapeDoc({ code, text, tapeMm, lines, invert }) : signDoc({ code, text, width });
-  const pick = (c: string) => { const s = SIGNS.find((x) => x.code === c); setCode(c); setText(s?.name ?? ''); };
+  const useLines = lines || (sign ? autoSignLines(code, text, tapeMm) : 1);
+  const doc = !sign ? null : band ? signTapeDoc({ code, text, tapeMm, lines: useLines, invert }) : signDoc({ code, text, width });
+  /** passende Kassette zur Art des Zeichens in der gewählten Breite (nur, wenn sie in der Materialliste steht) */
+  const wish = sign ? signCassette(sign.kind, tapeMm) : undefined;
+  const suggest = (k: SignKind | undefined, mm: number) => { const w = k ? signCassette(k, mm) : undefined; if (w) { setInk(w.ink); setTapeCol(w.tape); } };
+  const pick = (c: string) => { const s = SIGNS.find((x) => x.code === c); setCode(c); setText(signText(c)); if (!ownCol) suggest(s?.kind, tapeMm); };
+  const short = sign ? signText(sign.code) : '';
   return (
     <Card title="Warn-, Verbots-, Gebots-, Brandschutz- oder Rettungszeichen">
       <div className="print-quick">
@@ -66,24 +75,33 @@ export function PrintSigns() {
               <h3 className="sub-h">2. Worauf druckst du?</h3>
               <div className="variants" data-sign-medium>
                 <button type="button" className={`btn ${band ? '' : 'active'}`} aria-pressed={!band} onClick={() => setMedium('blatt')}>Blatt oder Etikett (farbig)</button>
-                <button type="button" className={`btn ${band ? 'active' : ''}`} aria-pressed={band} data-sign-tape onClick={() => setMedium('band')}>Schriftband (z. B. P-touch)</button>
+                <button type="button" className={`btn ${band ? 'active' : ''}`} aria-pressed={band} data-sign-tape onClick={() => { setMedium('band'); if (!ownCol) suggest(sign.kind, tapeMm); }}>Schriftband (z. B. P-touch)</button>
               </div>
               <h3 className="sub-h">3. Welcher Text soll dabeistehen?</h3>
+              <p className="muted small">Der passende Text steht schon da. Du kannst ihn ändern oder einen anderen antippen.</p>
+              <div className="variants" data-sign-texts>
+                <button type="button" className={`btn small ${text === short ? 'active' : ''}`} aria-pressed={text === short} data-sign-text-short onClick={() => setText(short)}>Kurz: {short}</button>
+                {sign.name !== short && <button type="button" className={`btn small ${text === sign.name ? 'active' : ''}`} aria-pressed={text === sign.name} data-sign-text-name onClick={() => setText(sign.name)}>Amtlicher Name</button>}
+                <button type="button" className={`btn small ${text === '' ? 'active' : ''}`} aria-pressed={text === ''} data-sign-text-none onClick={() => setText('')}>Ohne Text</button>
+              </div>
               <Field label={band ? 'Text neben dem Zeichen' : 'Text unter dem Zeichen'} help="leer lassen = nur das Zeichen"><input type="text" data-sign-text value={text} onChange={(e) => setText(e.target.value)} /></Field>
               {band ? (
                 <>
                   <h3 className="sub-h">4. Welches Band liegt im Gerät?</h3>
                   <Field label="Breite des Bands" help="steht auf der Kassette, z. B. 24 mm">
-                    <div className="variants" data-sign-tape-width>{SIGN_TAPES.map((w) => <button key={w} type="button" className={`btn ${tapeMm === w ? 'active' : ''}`} aria-pressed={tapeMm === w} onClick={() => setTapeMm(w)}>{w} mm</button>)}</div>
+                    <div className="variants" data-sign-tape-width>{SIGN_TAPES.map((w) => <button key={w} type="button" className={`btn ${tapeMm === w ? 'active' : ''}`} aria-pressed={tapeMm === w} onClick={() => { setTapeMm(w); if (!ownCol) suggest(sign.kind, w); }}>{w} mm</button>)}</div>
                   </Field>
+                  {wish
+                    ? <p className="small" data-sign-wish><span className="ink-dot" style={{ background: `rgb(${inkRgb(wish.tape).join(',')})` }} /> Passend zu diesem Zeichen: <strong>{inkLabel(wish.ink)} auf {inkLabel(wish.tape)}</strong>, {tapeMm} mm ({wish.code}). {ink === wish.ink && tapeCol === wish.tape ? 'Die Vorschau zeigt diese Kassette – sie muss im Gerät liegen.' : <>Eingestellt ist {inkLabel(ink)} auf {inkLabel(tapeCol)}. <button type="button" className="btn small" data-sign-wish-use onClick={() => { setInk(wish.ink); setTapeCol(wish.tape); setOwnCol(false); }}>Vorschau so einstellen</button></>}</p>
+                    : <p className="small muted" data-sign-nowish>Für {tapeMm} mm ist keine Kassette in der passenden Farbe hinterlegt. Stell unten ein, was auf deiner Kassette steht.</p>}
                   <Field label="Farbe der Schrift" help="steht auf der Kassette, z. B. „Schwarz auf Gelb“ – das erste Wort ist die Schrift">
-                    <div className="variants" data-sign-ink>{TAPE_INKS.map((c) => <button key={c.id} type="button" className={`btn small ${ink === c.id ? 'active' : ''}`} aria-pressed={ink === c.id} onClick={() => setInk(c.id)}><span className="ink-dot" style={{ background: `rgb(${c.rgb.join(',')})` }} /> {c.label}</button>)}</div>
+                    <div className="variants" data-sign-ink>{TAPE_INKS.map((c) => <button key={c.id} type="button" className={`btn small ${ink === c.id ? 'active' : ''}`} aria-pressed={ink === c.id} onClick={() => { setInk(c.id); setOwnCol(true); }}><span className="ink-dot" style={{ background: `rgb(${c.rgb.join(',')})` }} /> {c.label}</button>)}</div>
                   </Field>
                   <Field label="Farbe des Bands" help="das zweite Wort auf der Kassette">
-                    <div className="variants" data-sign-tapecol>{TAPE_INKS.map((c) => <button key={c.id} type="button" className={`btn small ${tapeCol === c.id ? 'active' : ''}`} aria-pressed={tapeCol === c.id} onClick={() => setTapeCol(c.id)}><span className="ink-dot" style={{ background: `rgb(${c.rgb.join(',')})` }} /> {c.label}</button>)}</div>
+                    <div className="variants" data-sign-tapecol>{TAPE_INKS.map((c) => <button key={c.id} type="button" className={`btn small ${tapeCol === c.id ? 'active' : ''}`} aria-pressed={tapeCol === c.id} onClick={() => { setTapeCol(c.id); setOwnCol(true); }}><span className="ink-dot" style={{ background: `rgb(${c.rgb.join(',')})` }} /> {c.label}</button>)}</div>
                   </Field>
-                  <Field label="Größe der Schrift" help="eine Zeile = größte Schrift, aber längeres Band">
-                    <div className="variants" data-sign-lines>{[1, 2, 3].map((n) => <button key={n} type="button" className={`btn ${lines === n ? 'active' : ''}`} aria-pressed={lines === n} onClick={() => setLines(n)}>{n === 1 ? 'Groß (1 Zeile)' : n === 2 ? 'Mittel (2 Zeilen)' : 'Klein (3 Zeilen)'}</button>)}</div>
+                  <Field label="Größe der Schrift" help="Automatisch = so groß wie möglich, ohne dass das Band zu lang wird">
+                    <div className="variants" data-sign-lines>{[0, 1, 2, 3].map((n) => <button key={n} type="button" className={`btn ${lines === n ? 'active' : ''}`} aria-pressed={lines === n} data-sign-lines-opt={n} onClick={() => setLines(n)}>{n === 0 ? `Automatisch (${useLines} ${useLines === 1 ? 'Zeile' : 'Zeilen'})` : n === 1 ? 'Groß (1 Zeile)' : n === 2 ? 'Mittel (2 Zeilen)' : 'Klein (3 Zeilen)'}</button>)}</div>
                   </Field>
                   <p className="muted small">Die Farben ändern nur die Vorschau – gedruckt wird immer in der Farbe der Kassette. Welche Kassetten es gibt, steht beim Hersteller des Geräts.</p>
                 </>

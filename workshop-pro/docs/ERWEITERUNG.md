@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.238.0 (Zettel: Tüten-Zettel zum Falten). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.239.0 (Schilder: passender Text, Kassettenfarbe und Schriftgröße von selbst). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1924,3 +1924,12 @@ Geprüft: Tests (kein QR ohne gültigen Link, Inhalt des Codes, Ruhezone, Breite
 - Länge bei 80-mm-Papier etwa 25 cm (je Seite rund 12 cm).
 
 Geprüft: Tests (Falz in der Mitte, obere Hälfte um 180° gedreht und vollständig auf dem Papier, QR-Code nur oben, Tackerrand frei) und Vorschau im Browser. Nicht geprüft: Druck auf dem Bondrucker, Falten und Tackern an einer echten Tüte.
+
+## 0.239.0 – Schilder: passender Text, Kassettenfarbe und Schriftgröße von selbst
+
+- **Passender Text zu jedem Zeichen** (`signText` in `src/print/signs.ts`): kurze, alltagsnahe Formulierung, z. B. Gehörschutz-Zeichen → „Gehörschutz tragen“, Strom-Warnung → „Vorsicht, Strom!“. Das sind **eigene Formulierungen, keine Benennungen aus der Norm**; der amtliche Name bleibt als zweiter Knopf wählbar, dazu „Ohne Text“.
+- **Kassette passend zur Zeichenart** (`signCassette` in `src/print/cassette.ts`): Gebot → blaues Band, Warnung → gelb, Verbot und Brandschutz → rot, Rettung → grün. Vorgeschlagen wird nur eine Kassette, die für die gewählte Breite in der Materialliste steht, mit ihrer Bestellnummer; sonst sagt das Programm, dass keine hinterlegt ist. Ist am Drucker schon eine Kassette mit Farbe hinterlegt oder ändert jemand die Farben von Hand, bleibt das gültig – der Vorschlag steht dann nur als Hinweis mit Knopf da.
+- **Schriftgröße automatisch** (`autoSignLines`): so groß wie möglich, solange das Band nicht länger als 90 mm wird (eigene Festlegung). Beim Wechsel der Bandbreite passen sich Farbvorschlag, Schrift und Länge an. Die festen Größen (1–3 Zeilen) gibt es weiter.
+- Unverändert gilt: Die Farbe kommt von der Kassette, die wirklich im Gerät liegt – das Programm kann sie nicht auslesen. Ein einfarbiges Band ist eine Beschriftung, kein Sicherheitsschild in den vorgeschriebenen Farben.
+
+Geprüft: Tests für alle Zeichen und Breiten (Text vorhanden und kurz, Vorschlag nur aus der Materialliste, automatische Größe, nichts ragt über das Band) und der Ablauf im Browser. Nicht geprüft: Druck auf dem P-touch.

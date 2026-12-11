@@ -77,6 +77,14 @@ const META: Meta[] = [
   M('M062', 'Oberfläche desinfizieren', true), M('M063', 'Skistockschlaufe vom Handgelenk nehmen', true),
   M('E057', 'Tür öffnet durch Ziehen links', true), M('E058', 'Tür öffnet durch Ziehen rechts', true), M('E059', 'Rettungsleiter'), M('E060', 'Evakuierungsstuhl', true),
 ];
+/**
+ * Kurzer Schildtext je Zeichen: eigene, alltagsnahe Formulierung (keine Benennung aus der Norm) – so kurz, dass sie auch auf ein Schriftband passt.
+ * Der amtliche Name steht weiter in META und lässt sich in der Oberfläche stattdessen wählen.
+ */
+const SHORT_RAW = `W001 Achtung!|W002 Explosionsgefahr|W003 Radioaktive Strahlung|W004 Laserstrahl|W005 Elektromagnetische Strahlung|W006 Starkes Magnetfeld|W007 Stolpergefahr|W008 Absturzgefahr|W009 Biogefahr|W010 Kälte – Frostgefahr|W011 Rutschgefahr|W012 Vorsicht, Strom!|W013 Vorsicht, Hund!|W014 Vorsicht, Stapler!|W015 Schwebende Last|W016 Giftig|W017 Heiß – nicht anfassen|W018 Läuft von selbst an|W019 Quetschgefahr|W020 Kopf einziehen|W021 Feuergefährlich|W022 Spitz – Stichgefahr|W023 Ätzend|W024 Vorsicht, Hände!|W025 Einzugsgefahr|W026 Vorsicht beim Batterieladen|W027 Starke Lichtstrahlung|W028 Brandfördernd|W029 Gasflaschen|F001 Feuerlöscher|F002 Löschschlauch|F003 Feuerleiter|F004 Löschgeräte|F005 Brandmelder|F006 Brandmeldetelefon|F007 Brandschutztür|F016 Löschdecke|E001 Notausgang|E002 Notausgang|E003 Erste Hilfe|E004 Notruftelefon|E007 Sammelstelle|E008 Im Notfall Scheibe einschlagen|E009 Arzt|E010 Defibrillator (AED)|E011 Augenspülung|E012 Notdusche|E013 Krankentrage|E016 Notausstieg mit Leiter|E017 Rettungsausstieg|E018 Zum Öffnen nach links drehen|E019 Zum Öffnen nach rechts drehen|E020 Not-Halt|E022 Zum Öffnen drücken|E023 Zum Öffnen drücken|E057 Zum Öffnen ziehen|E058 Zum Öffnen ziehen|E059 Rettungsleiter|E060 Evakuierungsstuhl|P001 Verboten|P002 Rauchen verboten|P003 Feuer und Rauchen verboten|P004 Kein Durchgang|P005 Kein Trinkwasser|P006 Keine Stapler|P007 Kein Zutritt mit Herzschrittmacher|P008 Keine Metallteile oder Uhren|P009 Nicht aufsteigen|P010 Nicht berühren|P011 Nicht mit Wasser löschen|P012 Nicht schwer belasten|P013 Handy ausschalten|P014 Kein Zutritt mit Metall-Implantat|P015 Nicht hineinfassen|P016 Nicht mit Wasser abspritzen|P017 Nicht schieben|P018 Nicht hinsetzen|P019 Nicht aufsteigen|P020 Im Brandfall Aufzug nicht benutzen|P021 Hunde verboten|P022 Essen und Trinken verboten|P023 Nichts abstellen|P024 Nicht betreten|P025 Gerüst nicht benutzen|P026 Nicht in Wanne oder Dusche benutzen|P027 Keine Personen befördern|P028 Keine Handschuhe tragen|P029 Fotografieren verboten|P030 Seile nicht knoten|P031 Nicht schalten|P032 Nicht zum Seitenschleifen|P033 Nicht zum Nassschleifen|P034 Nicht freihand schleifen|P036 Kein Zutritt für Kinder|P037 Schleppspur nicht verlassen|P038 Nicht schaukeln|P039 Keine Heißarbeiten|P040 Kein Feuerwerk|P041 Nicht anlehnen|P042 Für Schwangere verboten|P043 Nicht im Rauschzustand|P044 Keine Datenbrillen|P045 Kein Lagerfeuer|P046 Nichts herausstrecken|P047 Nicht rammen|P048 Nicht rennen|P049 Schwimmen verboten|P050 Schnorcheln verboten|P051 Tauchen verboten|P052 Kein Kopfsprung|P053 Segeln verboten|P054 Windsurfen verboten|P055 Keine Ruder- und Paddelboote|P056 Keine Motorboote|P057 Jet-Ski verboten|P058 Wasserski verboten|P059 Surfen verboten|P060 Keine Straßenschuhe|P061 Nicht ins Wasser springen|P062 Nicht ins Wasser schubsen|P063 Body-Boarding verboten|P064 Hier nicht surfen|P065 Kitesurfen verboten|P066 Parasailing verboten|P067 Strandsegeln verboten|P068 Vor Sonne und Hitze schützen|P069 Nicht selbst warten|P070 Finger nicht in die Düse|P071 Nicht übersteigen|P072 Nicht abspringen|P073 Deckel offen lassen, solange es brennt|P074 Kein Kindersitz|M001 Bitte beachten|M003 Gehörschutz tragen|M004 Schutzbrille tragen|M005 Vor Benutzung erden|M006 Netzstecker ziehen|M007 Dunkle Schutzbrille tragen|M008 Sicherheitsschuhe tragen|M009 Handschuhe tragen|M010 Schutzkleidung tragen|M011 Hände waschen|M012 Handlauf benutzen|M013 Gesichtsschutz tragen|M014 Helm tragen|M015 Warnweste tragen|M016 Maske tragen|M017 Atemschutz tragen|M018 Auffanggurt anlegen|M019 Schweißmaske tragen|M020 Anschnallen|M021 Vor Wartung freischalten|M022 Hautschutz auftragen|M023 Übergang benutzen|M024 Fußweg benutzen|M025 Augen von Kleinkindern schützen|M026 Schürze tragen|M055 Von Kindern fernhalten|M056 Vor dem Betreten lüften|M057 Dauernd lüften|M058 Zutritt nur mit Aufsicht|M059 Laborkittel tragen|M060 Griff festhalten|M061 Hände desinfizieren|M062 Oberfläche desinfizieren|M063 Schlaufe vom Handgelenk nehmen`;
+const SHORT: Record<string, string> = Object.fromEntries(SHORT_RAW.split('|').map((x) => [x.slice(0, 4), x.slice(5)]));
+/** Kurzer Text zum Zeichen; fehlt einer, der Name des Zeichens. */
+export const signText = (code: string): string => SHORT[code] ?? META.find((m) => m.code === code)?.name ?? '';
 const FILES = import.meta.glob('./iso7010/*.svg', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 const kindOf = (code: string): SignKind => (code[0] === 'W' ? 'warn' : code[0] === 'P' ? 'verbot' : code[0] === 'M' ? 'gebot' : code[0] === 'F' ? 'brand' : 'rettung');
 
@@ -193,3 +201,23 @@ export function signTapeDoc(input: SignTapeInput): LabelDoc | null {
   }
   return { w: Math.max(10, r2(x + pad)), h: H, continuous: true, elements: els };
 }
+
+/** Längstes Band, das die automatische Schriftgröße anstrebt (mm) – eigene Festlegung, damit das Schild handlich bleibt. */
+export const SIGN_TAPE_AUTO_MAX = 90;
+/**
+ * Automatische Schriftgröße: so wenige Zeilen wie möglich (= größte Schrift), solange das Band nicht länger als SIGN_TAPE_AUTO_MAX wird;
+ * passt auch die kleinste Schrift nicht, gilt sie trotzdem (3 Zeilen).
+ */
+export function autoSignLines(code: string, text: string, tapeMm: number): number {
+  if (!text.trim()) return 1;
+  for (const n of [1, 2, 3]) { const d = signTapeDoc({ code, text, tapeMm, lines: n }); if (d && d.w <= SIGN_TAPE_AUTO_MAX) return n; }
+  return 3;
+}
+/** Bandfarben, die zur Art des Zeichens passen – in der Reihenfolge, in der sie vorgeschlagen werden (Band, Schrift). */
+export const SIGN_TAPE_WISH: Record<SignKind, { tape: TapeInk; ink: TapeInk }[]> = {
+  warn: [{ tape: 'gelb', ink: 'schwarz' }],
+  verbot: [{ tape: 'rot', ink: 'weiss' }, { tape: 'rot', ink: 'schwarz' }, { tape: 'weiss', ink: 'rot' }],
+  gebot: [{ tape: 'blau', ink: 'weiss' }, { tape: 'blau', ink: 'schwarz' }, { tape: 'weiss', ink: 'blau' }],
+  brand: [{ tape: 'rot', ink: 'weiss' }, { tape: 'rot', ink: 'schwarz' }, { tape: 'weiss', ink: 'rot' }],
+  rettung: [{ tape: 'gruen', ink: 'weiss' }, { tape: 'gruen', ink: 'schwarz' }],
+};

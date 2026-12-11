@@ -7,7 +7,7 @@
  */
 import { allConsumables, consumableOf, type Consumable } from './consumables';
 import { printerStore, saveProfile, type PrinterDb, type PrinterProfile } from './printers';
-import { TAPE_INKS, type TapeInk } from './signs';
+import { SIGN_TAPE_WISH, TAPE_INKS, type SignKind, type TapeInk } from './signs';
 
 export interface Cassette { mm: number; tape: TapeInk; ink: TapeInk }
 /** Farbnamen der Materialliste */
@@ -55,4 +55,14 @@ export function cassetteCombos(mm: number): { tape: TapeInk; ink: TapeInk; code:
     seen.add(`${t}|${i}`); out.push({ tape: t, ink: i, code: cassetteMatch({ mm, tape: t, ink: i })?.code ?? x.code });
   }
   return out;
+}
+
+/**
+ * Passende Kassette zu einer Zeichenart (z. B. Gebot → Weiß auf Blau) in dieser Bandbreite.
+ * Vorgeschlagen wird nur, was in der Materialliste wirklich steht – sonst undefined, es wird keine Kassette erfunden.
+ */
+export function signCassette(kind: SignKind, mm: number): { tape: TapeInk; ink: TapeInk; code: string } | undefined {
+  const have = cassetteCombos(mm);
+  for (const w of SIGN_TAPE_WISH[kind]) { const hit = have.find((c) => c.tape === w.tape && c.ink === w.ink); if (hit) return hit; }
+  return undefined;
 }
