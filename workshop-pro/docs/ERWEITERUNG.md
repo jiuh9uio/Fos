@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.256.0 (Druck: Abbrechen ehrlich, Bonbreite vom Drucker). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.257.0 (Druckpunkt-Vorschau). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2161,3 +2161,10 @@ Geprüft: voller Testlauf, im Browser Gerät geöffnet und ein Foto hinzugefügt
 - **Zettelbreite:** Der Zettel bekommt die Papierbreite des Druckers, der unter „3 · Drucken“ gewählt ist (vorher immer vom ersten Bondrucker). PDF hat keine eigene Breite und übernimmt die des Bondruckers.
 
 Geprüft: automatische Tests (Abbruch-Regeln, zu später Abbruch, Breitenwechsel 72 → 52,5 mm beim Druckerwechsel). Nicht geprüft: an echten Druckern unter Windows.
+
+## 0.257.0 – Druckpunkt-Vorschau
+
+- Unter „Drucken“ gibt es bei Druckern, die ein fertiges Bild bekommen (Brother QL, Brother P-touch, Epson-Bondrucker, MakeID, PNG-Ausgabe), den Knopf **„So kommt es aus dem Drucker (Druckpunkte)“**. Er zeigt das Schwarz-Weiß-Bild in genau der Punktgröße und mit derselben Umrechnung (Helligkeitsschwelle), die der Druckweg benutzt – vor dem Drehen/Ausrichten für den Druckkopf.
+- Bei ZPL/TSPL und Windows-Druckern rechnet der Drucker bzw. Treiber das Bild selbst; dort gibt es diesen Knopf nicht, statt eine ungenaue Vorschau vorzutäuschen.
+
+Geprüft: automatische Tests (Punktgröße wie Bon-Druckweg, kein Knopf bei ZPL/Windows) und im Browser (Zettel 575 × 184 Punkte gezeichnet, keine Fehler). Nicht geprüft: Vergleich mit einem echten Ausdruck.

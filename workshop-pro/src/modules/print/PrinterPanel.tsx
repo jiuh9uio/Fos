@@ -8,7 +8,8 @@ import { setCassette } from '../../print/cassette';
 import { CassetteButton } from './CassetteBar';
 import { adapterOf, printerFor, usePrinters, type PrinterProfile } from '../../print/printers';
 import { PT_MODELS, ptPlan, ptTape, tapesFor } from '../../print/ptouch';
-import { enqueue, printApi, STATUS_LABEL, useJobs } from '../../print/queue';
+import { enqueue, hasDotPreview, printApi, STATUS_LABEL, useJobs } from '../../print/queue';
+import { DotPreview } from './DotPreview';
 import { validateJob } from '../../print/validate';
 import { Field, Notice, NumInput, useHiddenHint } from '../../ui/components';
 
@@ -71,6 +72,7 @@ export function PrinterPanel({ docs, title, waitText, blockText, initialPrinter,
         {online === 'nein' && offClosed !== printer?.id && <Notice kind="error" onClose={() => setOffClosed(printer?.id ?? '')}>{printer?.name} ist nicht erreichbar – einschalten, verbinden und erneut wählen.</Notice>}
         {issues.map((i) => <Notice key={i.text} kind={i.level === 'fehler' ? 'error' : i.level === 'warnung' ? 'warn' : 'info'}>{i.text}</Notice>)}
         {extraCheck}
+        {printer && first && !waitText && hasDotPreview(printer.adapter) && <DotPreview doc={first} printer={printer} />}
         {!waitText && docs.length > 0 && issues.length === 0 && online !== 'nein' && <Notice kind="ok">Keine Probleme gefunden: Größe, Material und Druckbereich passen zusammen. Ob der Ausdruck wirklich stimmt, zeigt erst ein Probedruck.</Notice>}
       </div>
       <Field label="Kopien je Etikett"><NumInput ariaLabel="Kopien je Etikett" value={copies} onChange={(v) => setCopies(Math.max(1, Math.min(99, Math.round(v) || 1)))} /></Field>

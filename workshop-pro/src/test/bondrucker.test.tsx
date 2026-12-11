@@ -201,3 +201,25 @@ describe('Zettelbreite folgt dem gewählten Drucker', () => {
     expect(document.querySelector('[data-slip-preview]')!.textContent).toMatch(/52,5 mm breit/);
   });
 });
+
+describe('Druckpunkt-Vorschau', () => {
+  it('gleiche Punktgröße wie der Bon-Druckweg; ZPL bekommt keine Punktvorschau', async () => {
+    const { printBits, hasDotPreview } = await import('../print/queue');
+    const r = await printBits(slipDoc('notiz', { text: 'a' }, 72), bon());
+    if (!r || 'error' in r) throw new Error('keine Vorschau');
+    expect(r.w).toBeLessThanOrEqual(576);
+    expect(r.w).toBe(Math.min(Math.round(72 * 203 / 25.4), 576));
+    expect(await printBits(slipDoc('notiz', { text: 'a' }, 72), emptyProfile({ adapter: 'zpl-tcp', dpi: 203 }))).toBeNull();
+    expect(hasDotPreview('zpl-tcp')).toBe(false);
+    expect(hasDotPreview('windows')).toBe(false);
+    expect(hasDotPreview('escpos-tcp')).toBe(true);
+    expect(hasDotPreview('ptouch-serial')).toBe(true);
+  });
+  it('Knopf auf der Zettelseite zeigt Punktzahl', async () => {
+    printerStore.set({ profiles: [bon()], defaults: {} });
+    render(<MemoryRouter initialEntries={['/zettel']}><SlipPage /></MemoryRouter>);
+    fireEvent.change(screen.getByLabelText(/^Notiz|Text/, { selector: 'textarea' }), { target: { value: 'Hallo' } });
+    fireEvent.click(document.querySelector('[data-dot-toggle]')!);
+    expect(await screen.findByText(/Druckpunkte, nur Schwarz und Weiß/)).toBeTruthy();
+  });
+});

@@ -63,6 +63,33 @@ export async function makeidLabels(docs: LabelDoc[], p: PrinterProfile): Promise
 
 let bitRaster: BitRaster = rasterBits;
 export const setBitRaster = (f: BitRaster | null) => { bitRaster = f ?? rasterBits; };
+export const hasDotPreview = (adapter: string | undefined) => !!adapter && (/^(brother|ptouch|escpos)-/.test(adapter) || adapter === 'makeid' || adapter === 'png');
+/**
+ * Druckpunkt-Vorschau: dasselbe Schwarz-Weiß-Bild in derselben Punktgröße, die der Druckweg erzeugt (vor Drehen/Ausrichten).
+ * Nur für Wege, die ein fertiges Bild senden. Bei ZPL/TSPL/Windows rechnet der Drucker bzw. Treiber selbst → null.
+ */
+export async function printBits(d: LabelDoc, p: PrinterProfile): Promise<{ w: number; h: number; px: Uint8Array } | { error: string } | null> {
+  let w: number, h: number;
+  if (p.adapter === 'brother-tcp' || p.adapter === 'brother-win') {
+    const model = qlModel(p.model), label = qlLabel(p.qlLabel);
+    if (!model || !label) return { error: 'Im Druckerprofil fehlen Brother-Modell oder Rolle.' };
+    const plan = qlPlan(d, label, model); if ('error' in plan) return plan;
+    w = plan.drawW; h = plan.drawH;
+  } else if (p.adapter === 'ptouch-win' || p.adapter === 'ptouch-serial') {
+    const tape = ptTape(p.ptTape); if (!tape) return { error: 'Im Druckerprofil fehlt die Bandbreite.' };
+    const plan = ptPlan(d, tape); if ('error' in plan) return plan;
+    w = plan.drawW; h = plan.drawH;
+  } else if (p.adapter.startsWith('escpos')) {
+    const width = bonWidth(p); if (!width) return { error: 'Im Druckerprofil fehlen Papierbreite und Auflösung.' };
+    const per = dotsPerMm(width.dpi);
+    w = Math.min(Math.round(d.w * per), width.dots); h = Math.round(d.h * per);
+  } else if (p.adapter === 'makeid' || p.adapter === 'png') {
+    const per = dotsPerMm(p.dpi); w = Math.round(d.w * per); h = Math.round(d.h * per);
+  } else return null;
+  if (!(w > 0 && h > 0) || w * h > 12_000_000) return { error: 'Für die Vorschau zu groß.' };
+  return { w, h, px: await bitRaster(d, w, h) };
+}
+
 /** Brother QL: Druckdaten eines Auftrags (oder eine verständliche Absage, wenn Vorlage und Rolle nicht zusammenpassen). */
 export async function brotherData(docs: LabelDoc[], p: PrinterProfile, copies: number): Promise<{ error: string } | { data: Uint8Array; pages: number }> {
   const model = qlModel(p.model), label = qlLabel(p.qlLabel);
