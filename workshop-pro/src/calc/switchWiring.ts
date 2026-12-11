@@ -5,7 +5,7 @@
  * Klemmenbezeichnungen und Aderfarben der Schaltdrähte sind je Hersteller und Anlage verschieden – es gilt der Aufdruck und die Messung.
  */
 export type WireRole = 'L' | 'geschaltet' | 'korrespondierend' | 'taster' | 'N' | 'PE';
-export type DeviceKind = 'aus' | 'serie' | 'wechsel' | 'kreuz' | 'taster' | 'relais' | 'lampe';
+export type DeviceKind = 'aus' | 'serie' | 'wechsel' | 'kreuz' | 'taster' | 'relais' | 'lampe' | 'melder' | 'steckdose';
 export interface SwDevice { id: string; kind: DeviceKind; label: string; x: number; y: number; /** Wechselschalter gespiegelt zeichnen (Abgänge links) */ flip?: boolean }
 export interface SwWire { from: string; to: string; role: WireRole; pts: [number, number][]; /** Verbindungspunkt (Abzweig) am Anfang zeichnen */ dot?: boolean }
 export interface SwCircuit {
@@ -43,6 +43,8 @@ function build(): SwCircuit[] {
   const w = lamp('E1', 'Lampe', 560, 220, 605);
   const k = lamp('E1', 'Lampe', 640, 220, 680);
   const t = lamp('E1', 'Lampe', 580, 205, 620);
+  const bm = lamp('E1', 'Lampe', 500, 220, 545);
+  const sd = lamp('E1', 'Lampe', 500, 180, 545);
   return [
     {
       id: 'aus', title: 'Ausschaltung', ask: 'Eine Lampe von einer Stelle schalten', what: 'Ein Schalter unterbricht den Außenleiter zur Lampe. Das ist die einfachste Schaltung.',
@@ -95,6 +97,26 @@ function build(): SwCircuit[] {
       needs: ['Zu den Tastern: Außenleiter L hin, ein gemeinsamer Tasterdraht zurück zur Spule (A1).', 'Am Stromstoßschalter: Spule zwischen Tasterdraht (A1) und Neutralleiter (A2); Kontakt zwischen Außenleiter L und dem geschalteten Draht zur Lampe.', 'Zur Lampe: geschalteter Draht, Neutralleiter N und Schutzleiter PE.'],
       traps: ['Gezeichnet ist ein Stromstoßschalter mit 230-V-Spule. Es gibt auch Geräte mit Kleinspannungs-Spule und solche mit anderer Klemmenbelegung – es gilt das Anschlussbild des Herstellers.', 'Taster mit Glimmlampe: Der Hersteller gibt an, wie viele beleuchtete Taster sein Stromstoßschalter verträgt.'],
     },
+    {
+      id: 'melder', title: 'Bewegungsmelder (3-Leiter)', ask: 'Licht geht von selbst an, wenn jemand kommt', what: 'Der Bewegungsmelder sitzt anstelle des Schalters im Außenleiter zur Lampe. Erkennt er Bewegung, schaltet er die Lampe ein und nach der eingestellten Zeit wieder aus. Ein 3-Leiter-Gerät braucht zusätzlich den Neutralleiter für seine eigene Elektronik.',
+      devices: [{ id: 'B1', kind: 'melder', label: 'Bewegungsmelder', x: 220, y: 190 }, bm.dev],
+      wires: [feed('B1.L', 220, 190),
+        { from: 'B1.N', to: 'N', role: 'N', pts: [[255, 190], [255, RAIL.N]] },
+        { from: 'B1.1', to: 'E1.L', role: 'geschaltet', pts: [[290, 220], [482, 220]] }, ...bm.wires],
+      needs: ['Zum Bewegungsmelder: Außenleiter L und Neutralleiter N.', 'Vom Bewegungsmelder: geschalteter Draht zur Lampe.', 'Zur Lampe außerdem Neutralleiter N und Schutzleiter PE.'],
+      traps: ['In einer alten Schalterdose liegt oft kein Neutralleiter. Dann passt ein 3-Leiter-Gerät dort nicht; es gibt 2-Leiter-Geräte, für die der Hersteller aber eine Mindestlast und geeignete Leuchtmittel vorgibt.', 'Die Klemmen heißen je Hersteller anders (der geschaltete Ausgang oft mit Pfeil oder L′). Es gilt das Anschlussbild in der Anleitung.', 'Welche Leuchtmittel und welche Last das Gerät schalten darf, steht in den Herstellerdaten – LED-Lampen zählen dabei oft anders als Glühlampen.'],
+    },
+    {
+      id: 'steckdose', title: 'Ausschaltung mit Steckdose', ask: 'Schalter und Steckdose an einer Stelle', what: 'Unter dem Schalter sitzt eine Steckdose. Sie hängt am Dauerstrom und hat immer Spannung – der Schalter schaltet nur die Lampe.',
+      devices: [{ id: 'S1', kind: 'aus', label: 'Schalter', x: 200, y: 150 }, { id: 'X1', kind: 'steckdose', label: 'Steckdose', x: 200, y: 270 }, sd.dev],
+      wires: [feed('S1.L', 200, 150),
+        { from: 'S1.L', to: 'X1.L', role: 'L', dot: true, pts: [[175, 180], [175, 300], [200, 300]] },
+        { from: 'S1.1', to: 'E1.L', role: 'geschaltet', pts: [[270, 180], [482, 180]] },
+        { from: 'X1.N', to: 'N', role: 'N', pts: [[270, 300], [320, 300], [320, RAIL.N]] },
+        { from: 'X1.PE', to: 'PE', role: 'PE', pts: [[235, 330], [235, RAIL.PE]] }, ...sd.wires],
+      needs: ['Zur Schalterstelle: Außenleiter L, Neutralleiter N und Schutzleiter PE.', 'Der Außenleiter L geht auf den Schalter und weiter (gebrückt) auf die Steckdose.', 'Zur Steckdose außerdem Neutralleiter N und Schutzleiter PE.', 'Vom Schalter: geschalteter Draht zur Lampe; zur Lampe außerdem N und PE.'],
+      traps: ['Die Steckdose darf nicht am geschalteten Draht hängen – sonst hat sie nur Strom, wenn das Licht an ist.', 'Liegen an der Schalterstelle nur L und der geschaltete Draht, lässt sich dort keine Steckdose nachrüsten: Neutralleiter und Schutzleiter fehlen.', 'Ob Leitung, Sicherung und Fehlerstromschutz für eine zusätzliche Steckdose passen, muss für den Stromkreis geprüft werden.'],
+    },
   ];
 }
 export const SWITCH_CIRCUITS: SwCircuit[] = build();
@@ -111,6 +133,8 @@ export function terminals(d: SwDevice): { id: string; name: string; x: number; y
     case 'kreuz': return [T('1', x, t), T('2', x, b), T('3', r, t), T('4', r, b)];
     case 'relais': return [T('1', x + 18, y), T('2', r, t), T('A1', x, b), T('A2', r, b)];
     case 'lampe': return [T('L', x - 18, y), T('N', x + 18, y), T('PE', x, y + 18)];
+    case 'melder': return [T('L', x, m), T('N', x + BOX.w / 2, y), T('1', r, m)];
+    case 'steckdose': return [T('L', x, m), T('N', r, m), T('PE', x + BOX.w / 2, y + BOX.h)];
   }
 }
 /** Stellungen je Gerät: Schalter 0/1, Serienschalter 0–3 (Bit 0 = Wippe 1, Bit 1 = Wippe 2), Taster 1 = gedrückt, Stromstoßschalter 1 = Kontakt zu */
@@ -119,7 +143,8 @@ export type SwState = Record<string, number>;
 export function contacts(d: SwDevice, pos: number): [string, string][] {
   const p = (n: string) => `${d.id}.${n}`;
   switch (d.kind) {
-    case 'aus': case 'taster': return pos ? [[p('L'), p('1')]] : [];
+    case 'aus': case 'taster': case 'melder': return pos ? [[p('L'), p('1')]] : [];
+    case 'steckdose': return [];
     case 'serie': return [...(pos & 1 ? [[p('L'), p('1')] as [string, string]] : []), ...(pos & 2 ? [[p('L'), p('2')] as [string, string]] : [])];
     case 'wechsel': return [[p('L'), p(pos ? '2' : '1')]];
     case 'kreuz': return pos ? [[p('1'), p('4')], [p('2'), p('3')]] : [[p('1'), p('3')], [p('2'), p('4')]];
@@ -154,6 +179,6 @@ export function operate(c: SwCircuit, state: SwState, deviceId: string, rocker: 
     for (const r of c.devices) if (r.kind === 'relais') next[r.id] = (state[r.id] ?? 0) ? 0 : 1;
     return next;
   }
-  if (d.kind === 'aus' || d.kind === 'wechsel' || d.kind === 'kreuz') return { ...state, [d.id]: cur ? 0 : 1 };
+  if (d.kind === 'aus' || d.kind === 'wechsel' || d.kind === 'kreuz' || d.kind === 'melder') return { ...state, [d.id]: cur ? 0 : 1 };
   return state;
 }

@@ -2,12 +2,12 @@ import { useState } from 'react';
 import { BOX, contacts, operate, RAIL, ROLE, simulate, SWITCH_CIRCUITS, terminals, VIEW, type SwCircuit, type SwDevice, type SwState, type WireRole } from '../calc/switchWiring';
 import { Card, Notice } from '../ui/components';
 
-const HOW: Record<SwDevice['kind'], string> = { aus: 'Antippen: ein / aus', serie: 'Jede Wippe einzeln antippen', wechsel: 'Antippen: umschalten', kreuz: 'Antippen: umschalten', taster: 'Antippen: drücken', relais: 'schaltet bei jedem Tasterdruck um', lampe: '' };
+const HOW: Record<SwDevice['kind'], string> = { aus: 'Antippen: ein / aus', serie: 'Jede Wippe einzeln antippen', wechsel: 'Antippen: umschalten', kreuz: 'Antippen: umschalten', taster: 'Antippen: drücken', relais: 'schaltet bei jedem Tasterdruck um', lampe: '', melder: 'Antippen: Bewegung erkannt / Zeit abgelaufen', steckdose: 'Die Steckdose hat immer Spannung' };
 
 function Device({ d, pos, onTap }: { d: SwDevice; pos: number; onTap: (rocker?: 1 | 2) => void }) {
   const ts = terminals(d), at = (id: string) => ts.find((t) => t.id === id)!;
   if (d.kind === 'lampe') return null;
-  const tappable = d.kind !== 'relais';
+  const tappable = d.kind !== 'relais' && d.kind !== 'steckdose';
   const lines = contacts(d, pos).map(([a, b]) => ({ a: at(a), b: at(b) }));
   return (
     <g data-sw-device={d.id} data-sw-pos={pos}>
@@ -16,7 +16,9 @@ function Device({ d, pos, onTap }: { d: SwDevice; pos: number; onTap: (rocker?: 
       {d.kind === 'relais' && <><rect x={d.x + 8} y={d.y + 36} width={20} height={16} className="sw-coil" /><line x1={d.x} y1={d.y + 45} x2={d.x + 8} y2={d.y + 45} className="sw-in" /><line x1={d.x + 28} y1={d.y + 45} x2={d.x + BOX.w} y2={d.y + 45} className="sw-in" /></>}
       {lines.map((l, i) => <line key={i} x1={l.a.x} y1={l.a.y} x2={l.b.x} y2={l.b.y} className="sw-contact" />)}
       {ts.map((t) => <g key={t.id}><circle cx={t.x} cy={t.y} r={4} className="sw-term" /><text x={t.x + (t.x <= d.x ? 7 : t.x >= d.x + BOX.w ? -7 : 8)} y={t.y + (t.y <= d.y ? 13 : 4)} textAnchor={t.x >= d.x + BOX.w ? 'end' : 'start'} className="sw-tname">{t.name}</text></g>)}
-      <text x={d.x + BOX.w / 2} y={d.y + BOX.h + 15} textAnchor="middle" className="sw-label">{d.label}</text>
+      {d.kind === 'steckdose'
+        ? <text x={d.x + BOX.w + 10} y={d.y + BOX.h - 4} textAnchor="start" className="sw-label">{d.label}</text>
+        : <text x={d.x + BOX.w / 2} y={d.y + BOX.h + 15} textAnchor="middle" className="sw-label">{d.label}</text>}
     </g>
   );
 }

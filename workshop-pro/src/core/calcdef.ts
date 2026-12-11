@@ -88,3 +88,11 @@ export function runCalc(def: CalcDef, values: Record<string, number>): CalcRun {
     throw e;
   }
 }
+
+/** Zustand eines Rechners in einem Wort – für die Zeile über dem Ergebnis. */
+export type CalcState = 'fehlt' | 'beispiel' | 'gerechnet';
+export function calcState(def: CalcDef, values: Record<string, number>, run: CalcRun): CalcState {
+  if (!run.ok) return 'fehlt';
+  const base = defaultValues(def);
+  return def.inputs.length > 0 && def.inputs.every((i) => Object.is(values[i.key], base[i.key])) ? 'beispiel' : 'gerechnet';
+}

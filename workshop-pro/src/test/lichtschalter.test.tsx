@@ -10,8 +10,8 @@ const C = (id: string) => switchCircuit(id)!;
 const on = (id: string, s: SwState, lamp = 'E1') => simulate(C(id), s).lamps[lamp];
 
 describe('Lichtschaltungen: Durchgangsrechnung', () => {
-  it('es gibt fünf Schaltungen, jede mit Lampe, N und PE an der Lampe', () => {
-    expect(SWITCH_CIRCUITS.map((c) => c.id)).toEqual(['aus', 'serie', 'wechsel', 'kreuz', 'taster']);
+  it('es gibt sieben Schaltungen, jede mit Lampe, N und PE an der Lampe', () => {
+    expect(SWITCH_CIRCUITS.map((c) => c.id)).toEqual(['aus', 'serie', 'wechsel', 'kreuz', 'taster', 'melder', 'steckdose']);
     for (const c of SWITCH_CIRCUITS) for (const d of c.devices.filter((x) => x.kind === 'lampe')) {
       expect(c.wires.some((w) => w.from === `${d.id}.N` && w.to === 'N' && w.role === 'N'), c.id).toBe(true);
       expect(c.wires.some((w) => w.from === `${d.id}.PE` && w.to === 'PE' && w.role === 'PE'), c.id).toBe(true);
@@ -94,7 +94,7 @@ describe('Lichtschaltungen: Durchgangsrechnung', () => {
 describe('Lichtschalter anschließen: Oberfläche', () => {
   it('Auswahl zeigt das Schaltbild; Antippen schaltet die Lampe', () => {
     const { container } = render(<ElektroSwitches />);
-    expect(container.querySelectorAll('[data-sw-choice]')).toHaveLength(5);
+    expect(container.querySelectorAll('[data-sw-choice]')).toHaveLength(7);
     expect(container.querySelector('[data-sw-svg]')).toBeNull();
     fireEvent.click(container.querySelector('[data-sw-choice="wechsel"]')!);
     const lamp = () => container.querySelector('[data-sw-lamp="E1"]')!.getAttribute('data-sw-on');
@@ -113,5 +113,26 @@ describe('Lichtschalter anschließen: Oberfläche', () => {
   it('ist über die Suche zu finden', () => {
     expect(search('Wechselschaltung').some((e) => e.path === '/elektro?reiter=schalter')).toBe(true);
     expect(search('Lichtschalter verkabeln').some((e) => e.path === '/elektro?reiter=schalter')).toBe(true);
+  });
+});
+
+describe('Weitere Schaltungen', () => {
+  it('Bewegungsmelder: Lampe nur bei erkannter Bewegung, kein Kurzschluss', () => {
+    const c = switchCircuit('melder')!;
+    expect(simulate(c, {}).lamps.E1).toBe(false);
+    const on = operate(c, {}, 'B1');
+    expect(simulate(c, on).lamps.E1).toBe(true);
+    expect(simulate(c, on).short).toBe(false);
+    expect(simulate(c, operate(c, on, 'B1')).lamps.E1).toBe(false);
+  });
+  it('Steckdose unter dem Schalter: Steckdose hat immer Spannung, Schalter schaltet nur die Lampe', () => {
+    const c = switchCircuit('steckdose')!;
+    const off = simulate(c, {}), on = simulate(c, operate(c, {}, 'S1'));
+    expect(off.live.has('X1.L')).toBe(true);
+    expect(off.lamps.E1).toBe(false);
+    expect(on.live.has('X1.L')).toBe(true);
+    expect(on.lamps.E1).toBe(true);
+    expect(on.short).toBe(false);
+    expect(operate(c, {}, 'X1')).toEqual({});
   });
 });

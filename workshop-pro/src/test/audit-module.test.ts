@@ -225,3 +225,16 @@ describe('Überarbeitung Block 6', () => {
     expect(() => addCustomContact('Brandmeldeanlage (Wartung)', '', '1')).toThrow(/gibt es schon/);
   });
 });
+
+import { calcState, defaultValues, runCalc, type CalcDef } from '../core/calcdef';
+
+describe('Überarbeitung Block 8', () => {
+  const def: CalcDef = { id: 't', title: 'T', group: 'g', formula: [], inputs: [{ key: 'a', label: 'A', kind: 'number', default: 2, min: 0, minExclusive: true }], compute: ({ a }) => ({ outputs: [{ label: 'x', value: a * 2, kind: 'number' }], steps: [] }) };
+  it('Rechner-Zustand: Beispiel, gerechnet, Angabe fehlt', () => {
+    const st = (v: Record<string, number>) => calcState(def, v, runCalc(def, v));
+    expect(st(defaultValues(def))).toBe('beispiel');
+    expect(st({ a: 3 })).toBe('gerechnet');
+    expect(st({ a: NaN })).toBe('fehlt');
+    expect(st({ a: 0 })).toBe('fehlt');
+  });
+});

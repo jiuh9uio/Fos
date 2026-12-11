@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.248.0 (Überarbeitung Block 7). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.249.0 (Überarbeitung Block 8). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2102,3 +2102,10 @@ Geprüft: Tests (`audit-module.test.ts`, 23 Fälle), voller Testlauf, eigener Ko
 - Bewusst nicht geändert: Im Grundriss legt „Raum" weiter ein Rechteck 3 × 3 m an – das ist eine Zeichenhilfe, die man sofort zieht, kein Messwert.
 
 Geprüft: `messen.test.tsx` angepasst (leere Öffnung → Bitte um Eingabe → Ergebnis nach Eingabe), voller Testlauf. Nicht im Browser angesehen.
+
+## 0.249.0 – Überarbeitung aller Module, Block 8
+
+- **Sammel-Rechner (Bau, Metall, Haustechnik, Elektro …):** Über dem Ergebnis steht jetzt immer in einem Satz, woran man ist: „Beispiel" (noch Beispielwerte), „Gerechnet mit deinen Werten" (mit Verweis auf Hinweise, falls vorhanden) oder „Noch kein Ergebnis – mindestens eine Angabe fehlt oder passt nicht". Eine Stelle entscheidet das: `calcState` in `core/calcdef.ts`. Ein „passt / passt nicht" gibt es bewusst nicht pauschal: Die allermeisten dieser Rechner ermitteln Mengen und vergleichen nichts, ein Urteil wäre erfunden.
+- **Lichtschalter anschließen:** zwei neue Schaltungen – **Bewegungsmelder (3-Leiter)** und **Ausschaltung mit Steckdose**. Wie bisher zum Antippen, mit „Welche Drähte müssen wohin?" und „Häufige Fehler". Klemmennamen, Mindestlast und zulässige Leuchtmittel des Bewegungsmelders sind Herstellerangaben und werden als solche benannt, nicht erfunden.
+
+Geprüft: Tests (`lichtschalter.test.tsx` 15 Fälle, `audit-module.test.ts` 24 Fälle), voller Testlauf, beide Schaltbilder im Browser angesehen. Nicht geprüft: unter Windows. Die Zustandszeile der Rechner wurde nicht im Browser angesehen.
