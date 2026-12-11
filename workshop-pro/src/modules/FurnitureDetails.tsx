@@ -7,6 +7,8 @@ import { useModuleState } from '../store/useModuleState';
 import { Card, Errors, Notice, NumField, SaveBar, Stat, Steps } from '../ui/components';
 import { Drawer3D } from '../ui/Scenes3D';
 import { Link } from 'react-router-dom';
+import { useCalcParam } from '../ui/useCalcParam';
+import { HOLZ_ASSIST_CALCS } from '../calc/holzAssist';
 
 export const DETAIL_MODULE = 'moebelbau-detail';
 
@@ -96,6 +98,8 @@ export function FittingsTab() {
   const h = state.holes, g = state.hinge;
   const setH = (p: Partial<HoleRowInput>) => patch({ holes: { ...h, ...p } });
   const setG = (p: Partial<HingeInput>) => patch({ hinge: { ...g, ...p } });
+  // Link aus Suche oder Assistent: …&rechner=lochreihe|scharniere&werte={…} übernimmt die Werte
+  useCalcParam(HOLZ_ASSIST_CALCS.filter((c) => c.def.id === 'lochreihe' || c.def.id === 'scharniere').map((c) => c.def), (id, values) => { if (values) patch(id === 'lochreihe' ? { holes: { ...h, ...values } } : { hinge: { ...g, ...values } }); });
   const hr = attempt(() => holeRow(h));
   const hi = attempt(() => hinges(g));
   return (

@@ -6,7 +6,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { replaceDraft } from '../store/projects';
 import { ELEKTRO_GRUND_CALCS, HEIZUNG_CALCS, LUEFTUNG_CALCS, SANITAER_CALCS } from '../calc/trades/gebaeude';
 import { ENERGIE_CALCS } from '../calc/trades/sonstiges';
-import { useCalcParam } from '../ui/useCalcParam';
+import { linkValues, useCalcParam } from '../ui/useCalcParam';
 import { useModuleState } from '../store/useModuleState';
 import { CalcCollection, type CollectionState } from '../ui/CalcCollection';
 import { Card, Notice, PageHeader, Tabs } from '../ui/components';
@@ -92,7 +92,8 @@ export default function TechnikPage() {
   const moved = AUSBAU_CALCS.find((c) => c.id === (params.get('rechner') ?? state.calcId));
   useEffect(() => {
     if (!moved) return;
-    replaceDraft('bau', { calcId: moved.id, values: state.values[moved.id] ? { [moved.id]: state.values[moved.id] } : {} }, 'Rechner aus Haustechnik übernommen');
+    const lv = linkValues(moved, params.get('werte')) ?? state.values[moved.id];
+    replaceDraft('bau', { calcId: moved.id, values: lv ? { [moved.id]: lv } : {} }, 'Rechner aus Haustechnik übernommen');
     patch({ calcId: DEFAULTS.calcId, tab: 'shk' });
     // nach den übrigen Effekten dieser Seite (die den Link-Parameter aufräumen) weiterleiten
     const t = window.setTimeout(() => navigate('/bau', { replace: true }), 0);
@@ -104,13 +105,14 @@ export default function TechnikPage() {
   const eCalc = SETS.elektro.find((c) => c.id === (params.get('rechner') ?? state.calcId));
   useEffect(() => {
     if (!eReiter && !eCalc) return;
-    if (eCalc && !eReiter) replaceDraft('elektro', { tab: 'rechner', calcId: eCalc.id, values: state.values[eCalc.id] ? { [eCalc.id]: state.values[eCalc.id] } : {} }, 'Rechner aus Haustechnik übernommen');
+    const lv = eCalc ? linkValues(eCalc, params.get('werte')) ?? state.values[eCalc.id] : undefined;
+    if (eCalc && !eReiter) replaceDraft('elektro', { tab: 'rechner', calcId: eCalc.id, values: lv ? { [eCalc.id]: lv } : {} }, 'Rechner aus Haustechnik übernommen');
     patch({ calcId: DEFAULTS.calcId, tab: 'shk' });
     const t = window.setTimeout(() => navigate(`/elektro?reiter=${eReiter ?? 'rechner'}`, { replace: true }), 0);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [eReiter, eCalc?.id]);
-  useCalcParam(Object.values(SETS).flat(), (calcId) => patch({ calcId, tab: (Object.keys(SETS) as CalcTab[]).find((t) => SETS[t].some((c) => c.id === calcId)) }));
+  useCalcParam(Object.values(SETS).flat(), (calcId, values) => patch({ calcId, ...(values ? { values: { ...state.values, [calcId]: values } } : {}), tab: (Object.keys(SETS) as CalcTab[]).find((t) => SETS[t].some((c) => c.id === calcId)) }));
   // gespeicherte Leitungsberechnungen öffnen direkt den Reiter (…?reiter=leitung)
   const stored: Tab = state.tab && state.tab in SETS && state.tab !== 'elektro' && SETS[state.tab as CalcTab].some((c) => c.id === state.calcId) ? state.tab : tabOfCalc && tabOfCalc !== 'elektro' ? tabOfCalc : 'shk';
   const tab = stored as Exclude<CalcTab, 'elektro'>;

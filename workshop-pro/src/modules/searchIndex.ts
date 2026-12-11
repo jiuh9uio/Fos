@@ -17,6 +17,7 @@ import { MODULES } from './registry';
 import { TECH_SETS } from './TechnikPage';
 import { BAU_TABS, METALL_TABS } from './TradePage';
 import { fold } from '../core/fold';
+import { HOLZ_ASSIST_CALCS } from '../calc/holzAssist';
 
 export interface SearchEntry { title: string; sub: string; path: string; kind: 'Modul' | 'Anleitung' | 'Rechner' | 'Material' | 'Norm' | 'Verbindung' | 'Schraube' | 'Dübel' | 'Diagnose'; text: string }
 
@@ -32,6 +33,7 @@ export function allCalcs(): CalcEntry[] {
   calcCache = [
     ...add(GEOMETRY_CALCS, '/geometrie', 'Geometrie'), ...add(MILL_CALCS, '/fraesen', 'Fräsen'), ...add(SAW_CALCS, '/saegen', 'Sägen'),
     ...add(Object.values(TECH_SETS).flat(), '/haustechnik', 'Haustechnik'), ...add(BAU_TABS.flatMap((t) => t.calcs), '/bau', 'Bau & Ausbau'), ...add(METALL_TABS.flatMap((t) => t.calcs), '/metall', 'Metall & Mechanik'),
+    ...HOLZ_ASSIST_CALCS.map(({ def, path }) => ({ key: `${path.slice(1).split('?')[0]}/${def.id}`, def, path, module: def.group })),
   ];
   return calcCache;
 }
@@ -44,6 +46,7 @@ export function searchIndex(): SearchEntry[] {
     ...calcs(GEOMETRY_CALCS, '/geometrie', 'Geometrie'),
     ...calcs(MILL_CALCS, '/fraesen', 'Fräsen'),
     ...calcs(SAW_CALCS, '/saegen', 'Sägen'),
+    ...HOLZ_ASSIST_CALCS.map(({ def, path }): SearchEntry => ({ title: def.title, sub: `${def.group} · Rechner`, path, kind: 'Rechner', text: `${def.title} ${def.group} ${def.description ?? ''} ${def.inputs.map((i) => i.label).join(' ')}` })),
     ...calcs(Object.values(TECH_SETS).flat(), '/haustechnik', 'Haustechnik'),
     ...calcs(BAU_TABS.flatMap((t) => t.calcs), '/bau', 'Bau & Ausbau'),
     ...calcs(METALL_TABS.flatMap((t) => t.calcs), '/metall', 'Metall & Mechanik'),

@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.253.0 (Möbelbau → Werkstückprogramm). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.254.0 (Assistent: Werte im Link, Holz-Rechner). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2139,3 +2139,11 @@ Geprüft: Test in `elektro-ergaenzungen.test.tsx`, voller Testlauf, Seite im Bro
 - Plattenstärke, Bohrdurchmesser und Bohrtiefe kennt der Lochreihen-Rechner nicht. Sie werden **nicht angenommen**, sondern bleiben leer und rot markiert; die Seite sagt, was noch einzutragen ist. Erst dann lässt sich das Programm speichern oder abarbeiten.
 
 Geprüft: Test in `audit-module.test.ts` (Übergabe und gültiges Programm nach dem Nachtragen), voller Testlauf, im Browser vom Möbelbau ins Programm gewechselt. Nicht unter Windows.
+
+## 0.254.0 – Assistent: Werte im Link, Holz-Rechner erreichbar
+
+- **Werte im Link:** Rechnet der Assistent etwas, öffnet sein Link den Rechner jetzt mit genau diesen Werten (`…?rechner=id&werte={…}`). Übernommen werden nur Eingaben, die der Rechner kennt, und nur echte Zahlen (`linkValues` in `ui/useCalcParam.ts`). Das gilt für alle Rechner-Seiten, auch für alte Haustechnik-Links, die nach Elektro bzw. Bau & Ausbau weiterleiten.
+- **Holz-Rechner erreichbar:** Lochreihe, Topfscharniere und Fingerzinken gibt es zusätzlich als deklarative Rechner (`calc/holzAssist.ts`). Sie rufen dieselben geprüften Funktionen wie die Seiten Möbelbau und Holzverbindungen auf, erscheinen in der Suche und können vom Assistenten ausgeführt werden. Ihr Link öffnet die Seite mit den Werten.
+- Schon seit 0.2xx: Was der Assistent nicht angegeben bekommt, rechnet er mit dem Standardwert und sagt das ausdrücklich dazu.
+
+Geprüft: Tests (`assistant.test.ts` angepasst, `audit-module.test.ts`), voller Testlauf, im Browser drei Links mit Werten geöffnet (Elektro über alten Haustechnik-Link, Möbelbau, Holzverbindungen). Nicht geprüft: echter Assistent-Dialog (braucht API-Schlüssel), Windows.

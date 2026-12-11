@@ -46,7 +46,7 @@ function MaterialHint({ mode }: { mode: 'milling' | 'sawing' }) {
 function Machining({ moduleId, mode }: { moduleId: string; mode: 'milling' | 'sawing' }) {
   const calcs = mode === 'milling' ? MILL_CALCS : SAW_CALCS;
   const { state, patch } = useModuleState<CollectionState>(moduleId, { calcId: calcs[0].id, values: {} });
-  useCalcParam(calcs, (calcId) => patch({ calcId }));
+  useCalcParam(calcs, (calcId, values) => patch({ calcId, ...(values ? { values: { ...state.values, [calcId]: values } } : {}) }));
   return (
     <>
       {mode === 'milling' ? (

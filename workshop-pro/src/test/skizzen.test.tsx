@@ -1,4 +1,5 @@
 import { cleanup, render } from '@testing-library/react';
+import { HOLZ_ASSIST_CALCS } from '../calc/holzAssist';
 import { afterEach, describe, expect, it } from 'vitest';
 import { defaultValues } from '../core/calcdef';
 import { allCalcs } from '../modules/searchIndex';
@@ -9,7 +10,10 @@ afterEach(cleanup);
 
 describe('Rechnerskizzen', () => {
   it('jeder Rechner hat eine Skizze', () => {
-    const none = allCalcs().filter((c) => !hasCalcDiagram(c.def.id) && !hasCalcArt(c.def)).map((c) => `${c.module}: ${c.def.id} (${c.def.group})`);
+    // Lochreihe, Scharniere, Fingerzinken (calc/holzAssist) laufen nur für Suche und Assistent als Rechner;
+    // angezeigt werden sie auf Möbelbau bzw. Holzverbindungen mit deren eigener Zeichnung, nie im allgemeinen Rechnerformular.
+    const ownPage = new Set(HOLZ_ASSIST_CALCS.map((c) => c.def.id));
+    const none = allCalcs().filter((c) => !ownPage.has(c.def.id) && !hasCalcDiagram(c.def.id) && !hasCalcArt(c.def)).map((c) => `${c.module}: ${c.def.id} (${c.def.group})`);
     expect(none).toEqual([]);
   });
   it('alle Skizzen zeichnen ohne Fehler und ohne ungültige Zahlen – mit Standardwerten und mit leeren Eingaben', () => {

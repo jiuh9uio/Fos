@@ -27,7 +27,9 @@ describe('Assistent: Werkzeuge rechnen mit der App-Logik', () => {
     expect(r.content).toMatch(/Spannungsfall: 3,31 %/);
     expect(r.content).toMatch(/Rechenweg/);
     expect(r.content).not.toMatch(/Standardwerten gerechnet/);
-    expect(r.link).toBe('/haustechnik?rechner=spannungsfall');
+    // Der Link trägt die Werte mit: der Rechner öffnet sich mit genau diesem Ergebnis
+    expect(r.link!.startsWith('/haustechnik?rechner=spannungsfall&werte=')).toBe(true);
+    expect(JSON.parse(decodeURIComponent(r.link!.split('&werte=')[1]))).toEqual({ ph: 1, l: 20, i: 16, a: 1.5, k: 56, cos: 1 });
   });
   it('Fehlende Angaben werden als Standardwerte ausgewiesen; Unsinn wird abgelehnt', () => {
     const d = executeTool('rechner_ausfuehren', { rechner_id: 'haustechnik/spannungsfall', werte: { l: 35 } }, ctx);

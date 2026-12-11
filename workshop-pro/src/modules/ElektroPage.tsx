@@ -29,7 +29,7 @@ const DEFAULTS: ElektroState = { tab: 'test', calcId: CALCS[0].id, values: {} };
 export default function ElektroPage() {
   const { state, patch } = useModuleState<ElektroState>(ELEKTRO_MODULE, DEFAULTS);
   const [params, setParams] = useSearchParams();
-  useCalcParam(CALCS, (calcId) => patch({ calcId, tab: 'rechner' }));
+  useCalcParam(CALCS, (calcId, values) => patch({ calcId, tab: 'rechner', ...(values ? { values: { ...state.values, [calcId]: values } } : {}) }));
   const wanted = params.get('reiter') as Tab | null;
   const tab: Tab = wanted && TABS.includes(wanted) ? wanted : TABS.includes(state.tab) ? state.tab : 'test';
   const calcId = CALCS.some((c) => c.id === state.calcId) ? state.calcId : CALCS[0].id;

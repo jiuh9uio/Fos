@@ -8,6 +8,7 @@ import { dueList, today } from '../calc/maintenance';
 import { runCalc } from '../core/calcdef';
 import { fmt } from '../core/num';
 import { allCalcs, search } from '../modules/searchIndex';
+import { calcLink } from '../ui/useCalcParam';
 import { LOG_LABEL, openIssues, type Asset } from '../store/assets';
 
 export type ToolDef = Anthropic.Beta.Messages.BetaTool;
@@ -88,7 +89,7 @@ export function executeTool(name: string, input: unknown, ctx: ToolContext): Too
       const out = r.outputs.map((o) => `- ${o.label}: ${fmt(o.value, o.decimals ?? 3)} ${unit(o)}`.trim());
       return {
         content: `Ergebnis aus dem Rechner „${c.def.title}“:\n${out.join('\n')}\nRechenweg:\n${r.steps.join('\n')}${r.notes?.length ? `\nHinweise des Rechners (dem Nutzer weitergeben):\n${r.notes.join('\n')}` : ''}${defaulted.length ? `\nACHTUNG – mit Standardwerten gerechnet, weil nicht angegeben: ${defaulted.join('; ')}. Dem Nutzer ausdrücklich sagen.` : ''}\nLink: #${c.path}`,
-        isError: false, summary: `Gerechnet: ${c.def.title}${defaulted.length ? ` – Achtung: nicht angegeben, deshalb Beispielwert verwendet: ${defaulted.join('; ')}` : ''}`, link: c.path,
+        isError: false, summary: `Gerechnet: ${c.def.title}${defaulted.length ? ` – Achtung: nicht angegeben, deshalb Beispielwert verwendet: ${defaulted.join('; ')}` : ''}`, link: calcLink(c.path, values), // Link öffnet den Rechner mit genau diesen Werten
       };
     }
     case 'wartung_uebersicht': {

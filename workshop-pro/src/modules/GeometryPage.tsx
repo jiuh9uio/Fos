@@ -41,7 +41,7 @@ function UnitConverter() {
 
 export default function GeometryPage() {
   const { state, patch } = useModuleState<GeoState>(GEO_MODULE, DEFAULTS);
-  useCalcParam(GEOMETRY_CALCS, (calcId) => patch({ calcId }));
+  useCalcParam(GEOMETRY_CALCS, (calcId, values) => patch({ calcId, ...(values ? { values: { ...state.values, [calcId]: values } } : {}) }));
   const def = GEOMETRY_CALCS.find((c) => c.id === state.calcId) ?? GEOMETRY_CALCS[0];
   const [choosing, setChoosing] = useChoosing(!!state.values[def.id]);
   return (

@@ -19,7 +19,7 @@ export interface TradeTab { id: string; label: string; calcs: CalcDef[]; notice?
 /** Gewerke-Seite: mehrere Reiter mit je einer Rechnersammlung. Der Reiter ergibt sich aus dem gewählten Rechner. */
 export function TradePage({ moduleId, title, subtitle, tabs, legacy = [], links = [] }: { moduleId: string; title: string; subtitle: string; tabs: TradeTab[]; /** früher hier geführte Rechner: nur noch für gespeicherte Berechnungen erreichbar */ legacy?: CalcDef[]; links?: { path: string; label: string; text: string }[] }) {
   const { state, patch } = useModuleState<CollectionState>(moduleId, { calcId: tabs[0].calcs[0].id, values: {} });
-  useCalcParam(tabs.flatMap((t) => t.calcs), (calcId) => patch({ calcId }));
+  useCalcParam(tabs.flatMap((t) => t.calcs), (calcId, values) => patch({ calcId, ...(values ? { values: { ...state.values, [calcId]: values } } : {}) }));
   const old = legacy.find((c) => c.id === state.calcId);
   const tab = tabs.find((t) => t.calcs.some((c) => c.id === state.calcId)) ?? tabs[0];
   const more = old ? [] : [...(tab.more ? [tab.more] : []), ...links];

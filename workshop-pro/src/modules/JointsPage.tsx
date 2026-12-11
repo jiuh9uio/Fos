@@ -12,6 +12,8 @@ import { useModuleState } from '../store/useModuleState';
 import { JointDiagram } from '../ui/Diagrams';
 import { Card, Errors, Notice, NumField, PageHeader, SaveBar, SelectField, Stat, Steps, Tabs } from '../ui/components';
 import { stepTitle } from '../ui/CalcPicker';
+import { useCalcParam } from '../ui/useCalcParam';
+import { HOLZ_ASSIST_CALCS } from '../calc/holzAssist';
 import { Dovetail3D, Finger3D } from '../ui/Scenes3D';
 
 export const JOINT_MODULE = 'verbindungen';
@@ -240,6 +242,8 @@ export default function JointsPage() {
     const r = raw as Partial<JointState>;
     return { tab: r.tab ?? d.tab, dt: { ...d.dt, ...(r.dt ?? {}) }, finger: { ...d.finger, ...(r.finger ?? {}) } };
   });
+  // Link aus Suche oder Assistent: …?rechner=fingerzinken&werte={…} öffnet den Fingerzinken-Rechner mit diesen Werten
+  useCalcParam(HOLZ_ASSIST_CALCS.filter((c) => c.def.id === 'fingerzinken').map((c) => c.def), (_id, values) => patch({ tab: 'finger', ...(values ? { finger: { ...state.finger, ...values } } : {}) }));
   const [q, setQ] = useState('');
   const needle = q.trim().toLowerCase();
   const filtered = JOINTS.filter((j) => !needle || [j.name, j.group, j.description, ...j.uses, ...j.tools].join(' ').toLowerCase().includes(needle));

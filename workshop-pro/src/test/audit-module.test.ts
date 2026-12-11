@@ -324,3 +324,27 @@ describe('Möbelbau → Werkstückprogramm', () => {
     expect(buildPlan({ length: 720, width: 560, thickness: 19 }, ops).errors).toEqual([]);
   });
 });
+
+import { HOLZ_ASSIST_CALCS } from '../calc/holzAssist';
+import { linkValues } from '../ui/useCalcParam';
+import { executeTool } from '../assistant/tools';
+import { allCalcs, search as searchApp } from '../modules/searchIndex';
+
+describe('Assistent: Werte im Link, Holz-Rechner erreichbar', () => {
+  it('linkValues nimmt nur bekannte Schlüssel und echte Zahlen', () => {
+    const def = HOLZ_ASSIST_CALCS[0].def;
+    expect(linkValues(def, JSON.stringify({ height: 800, foo: 1, start: 'x' }))).toEqual({ height: 800 });
+    expect(linkValues(def, 'kein json')).toBeUndefined();
+    expect(linkValues(def, JSON.stringify({ foo: 1 }))).toBeUndefined();
+  });
+  it('Holz-Rechner rechnen wie die Seiten und sind über Suche und Assistent erreichbar', () => {
+    expect(allCalcs().map((c) => c.key)).toEqual(expect.arrayContaining(['moebelbau/lochreihe', 'moebelbau/scharniere', 'holzverbindungen/fingerzinken']));
+    expect(searchApp('Fingerzinken').some((r) => r.path === '/holzverbindungen?rechner=fingerzinken')).toBe(true);
+    const ctx = { assets: [], shareInventory: false };
+    const r = executeTool('rechner_ausfuehren', { rechner_id: 'moebelbau/lochreihe', werte: { height: 720, start: 64, pitch: 32, minEnd: 64, depth: 560, frontDistance: 37, rearDistance: 37 } }, ctx);
+    expect(r.isError).toBe(false);
+    expect(r.content).toMatch(new RegExp(`Bohrungen je Reihe: ${holeRow({ height: 720, start: 64, pitch: 32, minEnd: 64, depth: 560, frontDistance: 37, rearDistance: 37 }).count}`));
+    const fz = executeTool('rechner_ausfuehren', { rechner_id: 'holzverbindungen/fingerzinken', werte: { width: 120, thickness: 12, target: 10, clearance: 0.1 } }, ctx);
+    expect(fz.content).toMatch(new RegExp(`Teilungen: ${fingerJoint(120, 12, 10, 0.1).count}`));
+  });
+});
