@@ -9,8 +9,8 @@ import { addPlanTask, completePlanTask, planStore, dueToday, doneTodayCount, rem
 import { addRoomTask, useRooms, type HotelRoom, type Priority } from '../store/rooms';
 import { Card, Field, Notice, PageHeader, Stat, Tabs, type TabDef } from '../ui/components';
 import { reward } from '../ui/reward';
-import { DUE_LABEL, dueList } from '../calc/maintenance';
-import { useAssetDb } from '../store/assets';
+import { DUE_LABEL, dueList, needsResult } from '../calc/maintenance';
+import { addLog, useAssetDb } from '../store/assets';
 import './plan.css';
 
 export const PLAN_MODULE = 'plan';
@@ -69,10 +69,13 @@ function MaintenanceDue({ today }: { today: string }) {
           <li key={task.id}>
             <Link className="linklike grow" to={`/inventar?id=${encodeURIComponent(asset.id)}`}><strong>{task.title}</strong> – {asset.code} {asset.name}<br /><span className="small muted">fällig {fmtDay(info.nextDue ?? today)}</span></Link>
             <span className={`badge ${info.status === 'ueberfaellig' ? 'bad' : ''}`}>{DUE_LABEL[info.status]}</span>
+            {needsResult(asset.kind, task.title)
+              ? <Link className="btn small no-print" data-plan-mresult to={`/inventar?id=${encodeURIComponent(asset.id)}`}>Ergebnis eintragen</Link>
+              : <button className="btn small no-print" data-plan-mdone onClick={() => { addLog(asset.id, { date: today, type: 'wartung', text: `${task.title} – erledigt (im Hausmeister-Plan abgehakt)`, measurements: '', cost: 0, by: '', taskId: task.id }); reward('tick', `Erledigt: ${task.title}`); }}><Check size={14} /> Erledigt</button>}
           </li>
         ))}
       </ul>
-      <p className="small muted">Antippen öffnet das Gerät – dort „Erledigt“ drücken, dann verschwindet es hier.</p>
+      <p className="small muted">Einfache Wartung hakst du hier mit „Erledigt“ ab. Prüfungen brauchen ein Ergebnis (bestanden oder nicht) – das trägst du beim Gerät ein.</p>
     </Card>
   );
 }

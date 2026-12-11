@@ -102,7 +102,7 @@ export default function DrillingPage() {
             <Stat label="Schnittgeschwindigkeit" value={`${fmt(vcReal, 1)} m/min`} sub={ownVc ? 'eigene Vorgabe' : 'Richtwert-Mitte'} />
             {range && <Stat label="Empfohlener Bereich" value={`${fmt(rpmFromVc(range.min, s.d), 0)} – ${fmt(rpmFromVc(range.max, s.d), 0)} 1/min`} sub={`vc ${range.min}–${range.max} m/min`} />}
           </div>
-          {limited && <Notice kind="warn">Die rechnerische Drehzahl liegt über der Höchstdrehzahl. Es wird mit {fmt(s.maxRpm, 0)} 1/min gerechnet; die tatsächliche Schnittgeschwindigkeit beträgt dann {fmt(vcReal, 1)} m/min.</Notice>}
+          {limited && <Notice kind="warn">Die rechnerische Drehzahl liegt über der Höchstdrehzahl. Es wird mit {fmt(s.maxRpm, 0)} 1/min gerechnet; die tatsächliche Schnittgeschwindigkeit beträgt dann {fmt(vcReal, 1)} m/min.{s.maxRpm === DEFAULTS.maxRpm ? ` Die ${fmt(DEFAULTS.maxRpm, 0)} 1/min sind nur ein Beispiel – trage oben die Höchstdrehzahl deiner Maschine ein.` : ''}</Notice>}
           {range && ownVc && (s.vc < range.min || s.vc > range.max) && <Notice kind="warn">Die eingegebene Schnittgeschwindigkeit liegt außerhalb des hinterlegten Richtwertbereichs ({range.min}–{range.max} m/min).</Notice>}
           <Notice>
             {range ? <>Richtwert-Quelle: {VC_SOURCE}. </> : null}

@@ -103,7 +103,7 @@ function ProfileForm({ initial, win, onDone }: { initial: PrinterProfile; win: W
 export function PrintPrinters() {
   const db = usePrinters(), api = printApi();
   const [win, setWin] = useState<WinPrinter[]>([]), [edit, setEdit] = useState<PrinterProfile | null>(null);
-  const [hosts, setHosts] = useState<{ host: string; info: string }[] | null>(null), [scanning, setScanning] = useState(false);
+  const [hosts, setHosts] = useState<{ host: string; info: string; asked?: boolean }[] | null>(null), [scanning, setScanning] = useState(false);
   const [status, setStatus] = useState<Record<string, string>>({});
   const [mk, setMk] = useState<{ busy: boolean; error?: string; list?: { printer: string; dots: number; hasDrive: string; usbId: string }[] }>({ busy: false });
   const [shots, setShots] = useState<Record<string, string>>({});
@@ -151,13 +151,16 @@ export function PrintPrinters() {
     if (!api?.scan) return;
     setScanning(true); setHosts(null);
     const found = await api.scan().catch(() => [] as string[]);
-    const out: { host: string; info: string }[] = [];
-    for (const host of found) {
-      // ~HI ist die dokumentierte ZPL-Abfrage „Host Identification“; antwortet nur ein ZPL-Drucker
-      const r = await api.ask?.({ host, port: 9100, what: 'zpl-id' }).catch(() => undefined);
-      out.push({ host, info: r?.reply ? r.reply.replace(/[\x02\x03\r\n]/g, '').trim() : '' });
-    }
-    setHosts(out); setScanning(false);
+    // Die Suche selbst schickt nichts an die Geräte. Die Zebra-Abfrage gibt es nur auf Knopfdruck je Gerät:
+    // ein Drucker anderer Hersteller könnte die Zeichen „~HI“ sonst als Text ausdrucken.
+    setHosts(found.map((host) => ({ host, info: '' }))); setScanning(false);
+  };
+  const askZebra = async (host: string) => {
+    if (!confirm(`An ${host} die Zebra-Abfrage „~HI“ schicken?\n\nNur ein Zebra-Drucker antwortet darauf. Ein Drucker eines anderen Herstellers kann die drei Zeichen ausdrucken.`)) return;
+    // ~HI ist die dokumentierte ZPL-Abfrage „Host Identification“
+    const r = await api?.ask?.({ host, port: 9100, what: 'zpl-id' }).catch(() => undefined);
+    const info = r?.reply ? r.reply.replace(/[\x02\x03\r\n]/g, '').trim() : '';
+    setHosts((all) => (all ?? []).map((h) => (h.host === host ? { host, info, asked: true } : h)));
   };
   const ask = async (p: PrinterProfile) => {
     setStatus((s) => ({ ...s, [p.id]: 'Frage Drucker …' }));
@@ -246,12 +249,13 @@ export function PrintPrinters() {
         <p className="small muted">Nach dem Übernehmen bitte Breite und Höhe des eingelegten Etiketts eintragen. „Vorschau vom Dienst“ zeigt ohne Papierverbrauch, ob der Dienst unser Etikettenbild richtig übernimmt; danach „Testdruck“.</p>
       </Card>
       <Card title="Netzwerkdrucker suchen">
-        <p className="small">Fragt im eigenen Netz jede Adresse einmal, ob der Druckeranschluss 9100 offen ist. Es wird nichts gedruckt und nichts mitgelesen.</p>
+        <p className="small">Fragt im eigenen Netz jede Adresse einmal, ob der Druckeranschluss 9100 offen ist. Die Suche schickt nichts an die Geräte und liest nichts mit. Ob ein Gerät ein Zebra-Drucker ist, fragst du danach je Gerät selbst ab.</p>
         <p className="row-actions"><button type="button" className="btn" data-scan disabled={!api?.scan || scanning} onClick={() => void scan()}><Radar size={16} /> {scanning ? 'Suche läuft …' : 'Netz durchsuchen'}</button></p>
         {!api?.scan && <Notice kind="warn">Die Netzsuche gibt es nur im Windows-Programm.</Notice>}
         {hosts && (hosts.length === 0 ? <p className="muted">Kein Gerät mit offenem Druckeranschluss gefunden. Drucker eingeschaltet und im selben Netz?</p> : (
           <ul className="plain-list">{hosts.map((h) => (
-            <li key={h.host}><span className="print-info"><strong>{h.host}</strong><br /><span className="small muted">{h.info ? `Meldet sich als Zebra-Drucker: ${h.info}` : 'Anschluss 9100 offen. Hersteller nicht erkennbar – Druckersprache bitte selbst wählen.'}</span></span>
+            <li key={h.host}><span className="print-info"><strong>{h.host}</strong><br /><span className="small muted">{h.info ? `Meldet sich als Zebra-Drucker: ${h.info}` : h.asked ? 'Keine Antwort auf die Zebra-Abfrage – Druckersprache bitte selbst wählen.' : 'Anschluss 9100 offen. Hersteller noch nicht abgefragt.'}</span></span>
+              {!h.info && !h.asked && <button type="button" className="btn small" data-scan-zebra onClick={() => void askZebra(h.host)}>Ist das ein Zebra?</button>}
               <button type="button" className="btn small" onClick={() => setEdit(emptyProfile({ name: h.info ? `Zebra ${h.info.split(',')[0]}` : `Drucker ${h.host}`, host: h.host, adapter: h.info ? 'zpl-tcp' : 'tspl-tcp', vendor: h.info ? 'Zebra' : '', dpi: /12dpm/i.test(h.info) ? 300 : /24dpm/i.test(h.info) ? 600 : 203 }))}>Übernehmen</button></li>
           ))}</ul>
         ))}

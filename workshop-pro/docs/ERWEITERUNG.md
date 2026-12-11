@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.245.0 (Überarbeitung Block 4). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.246.0 (Überarbeitung Block 5). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2077,3 +2077,14 @@ Druckerbefehle für Zebra/TSC/P-touch (nur gegen Herstellerhandbuch prüfbar, ni
 Geprüft: Tests (`audit-module.test.ts`, 18 Fälle), voller Testlauf, Zuschnitt-Knöpfe und Thermostat-Meldung im Browser. Nicht geprüft: unter Windows.
 
 Aus der Liste „Noch offen" damit erledigt: Programme überschreiben, doppelte Speicherleiste, „eigener Winkel", Thermostat-Meldung, Telefon-Beispiel, Zuschnitt → Einkaufszettel, Inventar zeigt Ausleihe, Mangel ↔ Projekt.
+
+## 0.246.0 – Überarbeitung aller Module, Block 5
+
+- **Hausmeister-Plan:** Einfache Wartung an Geräten lässt sich direkt im Plan mit „Erledigt" abhaken (Eintrag in der Gerätehistorie). Prüfungen und Kalibrierungen nicht – sie brauchen ein Ergebnis und führen zum Gerät („Ergebnis eintragen"). Eine Stelle entscheidet das: `needsResult` in `calc/maintenance.ts`.
+- **Ausleihe:** Die Zahl der Exemplare lässt sich nicht mehr unter das senken, was gerade ausgegeben oder als verloren gemeldet ist.
+- **Netzwerkdrucker suchen:** Die Suche schickt nichts mehr an gefundene Geräte. Die Zebra-Abfrage `~HI` gibt es nur noch auf Knopfdruck je Gerät, mit Hinweis, dass ein Drucker anderer Hersteller die Zeichen ausdrucken kann. Der Satz „Es wird nichts gedruckt" stimmte vorher nicht sicher.
+- **Bohren:** Begrenzt die Beispiel-Höchstdrehzahl das Ergebnis, sagt die Seite, dass 3000 1/min nur ein Beispiel sind.
+
+Geprüft: Tests (`audit-module.test.ts`, 20 Fälle), voller Testlauf. Nicht im Browser angesehen; die Netzwerksuche läuft nur im Windows-Programm und ist ungeprüft.
+
+**Weiter offen:** Möbelbau (verworfene Boden-/Bandpositionen melden, Lochreihe → Werkstückprogramm), Notfall (weitere Kontakte), Messen/Grundriss (vorbelegte Maße), Assistent (Werte im Link, Holz-Rechner), Druck (Abbrechen bei Windows/Seriell, Bon-Breite vom Drucker, 1-Bit-Vorschau, Herstellerbefehle gegen Handbuch prüfen), Zähler (Jahreszeit), Kalkulation (Vollkosten sauber trennen), Klartext-Urteil in den Sammel-Rechnern, Fotos am Gerät, Elektro-Etappen (Schutztechnik-Nachschlagewerk, Stromkreis ↔ Raum, Klemmenplan, weitere Schaltungen).

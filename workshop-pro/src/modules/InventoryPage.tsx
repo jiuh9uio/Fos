@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Check, FileUp, Plus, Printer, Trash2 } from 'lucide-react';
-import { DUE_LABEL, dueInfo, dueList, INTERVAL_PRESETS, today, type DueStatus } from '../calc/maintenance';
+import { DUE_LABEL, dueInfo, dueList, INTERVAL_PRESETS, needsResult, today, type DueStatus } from '../calc/maintenance';
 import { fmt, money } from '../core/num';
 import { useActiveLoans } from '../store/loans';
 import {
@@ -41,7 +41,7 @@ function StatusBadge({ status, days }: { status: DueStatus; days: number | null 
 function LogForm({ asset, taskId, onDone }: { asset: Asset; taskId?: string; onDone: () => void }) {
   const stock = useStock();
   const task = asset.tasks.find((t) => t.id === taskId);
-  const [f, setF] = useState({ date: today(), type: (task ? (asset.kind === 'messgeraet' ? 'kalibrierung' : /prüf|pruef|dguv|vde|uvv/i.test(task.title) ? 'pruefung' : 'wartung') : 'stoerung') as LogType, result: '' as '' | 'bestanden' | 'nicht', text: task ? task.title : '', measurements: '', cost: 0, by: '', open: !task, articleId: '', qty: 1 });
+  const [f, setF] = useState({ date: today(), type: (task ? (asset.kind === 'messgeraet' ? 'kalibrierung' : needsResult(asset.kind, task.title) ? 'pruefung' : 'wartung') : 'stoerung') as LogType, result: '' as '' | 'bestanden' | 'nicht', text: task ? task.title : '', measurements: '', cost: 0, by: '', open: !task, articleId: '', qty: 1 });
   const [err, setErr] = useState<string | null>(null);
   const save = () => {
     try {

@@ -3,7 +3,7 @@
  * Liegt wie alles andere in localStorage („wp.loans“); Unterschriften werden vorher stark verkleinert.
  */
 import { useMemo } from 'react';
-import { activeLoans, dayOf, isDay, LOAN_KINDS, overdueLoans, OUTCOME_LABEL, type ActiveLoan, type Loan, type LoanDb, type LoanItem, type LoanKind, type LoanOutcome } from '../calc/loans';
+import { activeLoans, availability, dayOf, isDay, LOAN_KINDS, overdueLoans, OUTCOME_LABEL, type ActiveLoan, type Loan, type LoanDb, type LoanItem, type LoanKind, type LoanOutcome } from '../calc/loans';
 import { uid } from '../core/num';
 import { createStore, useStore } from './storage';
 
@@ -53,6 +53,13 @@ export function addItem(p: ItemInput): LoanItem {
 export function updateItem(id: string, p: ItemInput) {
   const c = clean(p);
   if (!c.name) throw new Error('Bitte eine Bezeichnung eingeben.');
+  const cur = loanStore.get();
+  const item = cur.items.find((i) => i.id === id);
+  if (item) {
+    const a = availability(item, cur.loans);
+    const need = a.out + a.lost;
+    if (c.copies < need) throw new Error(`Weniger als ${need} Exemplar(e) geht nicht: ${a.out} sind gerade ausgegeben${a.lost ? `, ${a.lost} als verloren gemeldet` : ''}.`);
+  }
   loanStore.set((db) => ({ ...db, items: db.items.map((i) => (i.id === id ? { ...i, ...c } : i)) }));
 }
 /** Entfernt einen Gegenstand samt Verlauf. Nicht möglich, solange etwas davon ausgegeben ist. */

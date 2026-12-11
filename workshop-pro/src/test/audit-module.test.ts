@@ -174,3 +174,23 @@ describe('Überarbeitung Block 4', () => {
     expect(normalizeRooms([{ id: 'x', name: 'y', tasks: [{ id: 't', title: 'a', projectId: 5 }] }])[0].tasks[0].projectId).toBeUndefined();
   });
 });
+
+import { needsResult } from '../calc/maintenance';
+import { addItem, issueLoan, loanStore, updateItem } from '../store/loans';
+
+describe('Überarbeitung Block 5', () => {
+  it('Wartung lässt sich abhaken, Prüfung braucht ein Ergebnis', () => {
+    expect(needsResult('maschine', 'Filter reinigen')).toBe(false);
+    expect(needsResult('maschine', 'DGUV V3 Prüfung')).toBe(true);
+    expect(needsResult('messgeraet', 'Jährlich')).toBe(true);
+    expect(needsResult('anlage', 'Kalibrierung')).toBe(true);
+  });
+  it('Ausleihe: Exemplare nicht unter die ausgegebene Zahl senken', () => {
+    loanStore.set(() => ({ items: [], loans: [] }));
+    const it = addItem({ kind: 'schluessel', name: 'Zimmer 104', copies: 3 });
+    issueLoan({ itemId: it.id, to: 'Firma Muster', qty: 2 });
+    expect(() => updateItem(it.id, { kind: 'schluessel', name: 'Zimmer 104', copies: 1 })).toThrow(/2 sind gerade ausgegeben/);
+    updateItem(it.id, { kind: 'schluessel', name: 'Zimmer 104', copies: 2 });
+    expect(loanStore.get().items[0].copies).toBe(2);
+  });
+});

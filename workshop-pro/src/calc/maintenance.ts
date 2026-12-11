@@ -49,3 +49,11 @@ export const INTERVAL_PRESETS: { label: string; days: number }[] = [
   { label: 'wöchentlich', days: 7 }, { label: 'monatlich', days: 30 }, { label: 'vierteljährlich', days: 91 },
   { label: 'halbjährlich', days: 182 }, { label: 'jährlich', days: 365 }, { label: 'alle 2 Jahre', days: 730 }, { label: 'alle 4 Jahre', days: 1461 },
 ];
+
+/**
+ * Ist das eine Prüfung oder Kalibrierung (braucht ein Ergebnis „bestanden / nicht bestanden“) – oder eine einfache Wartung,
+ * die sich mit einem Tipp abhaken lässt? Messgeräte werden kalibriert; sonst entscheidet der Aufgabentitel.
+ */
+export function needsResult(assetKind: string, taskTitle: string): boolean {
+  return assetKind === 'messgeraet' || /prüf|pruef|dguv|vde|uvv|kalibr|tüv|tuev/i.test(taskTitle);
+}
