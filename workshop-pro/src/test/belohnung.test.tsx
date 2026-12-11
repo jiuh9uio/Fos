@@ -3,11 +3,12 @@ import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { useState } from 'react';
 import type { ShopItem } from '../calc/shopping';
 import { updateSettings } from '../store/settings';
-import { countReward, erfolgeHeute, erfolgeStore, onReward, reward, type RewardEvent } from '../ui/reward';
+import { onReward, progressStore, reward, type RewardEvent } from '../ui/reward';
+import { EMPTY_PROGRESS } from '../calc/progress';
 import { RewardLayer } from '../ui/RewardLayer';
 import { ShopItems } from '../ui/ShoppingList';
 
-afterEach(() => { cleanup(); localStorage.clear(); erfolgeStore.set(() => ({ day: '', today: 0, ticks: 0, total: 0, streak: 0 })); updateSettings({ effects: true, sounds: true }); });
+afterEach(() => { cleanup(); localStorage.clear(); progressStore.set(EMPTY_PROGRESS); updateSettings({ effects: true, sounds: true }); });
 
 const items: ShopItem[] = [{ key: 'a', group: 'G', name: 'Platte', qty: 2, unit: 'Stück', detail: '' }, { key: 'b', group: 'G', name: 'Schrauben', qty: 1, unit: 'Paket', detail: '' }];
 function List() {
@@ -16,15 +17,10 @@ function List() {
 }
 
 describe('Belohnung', () => {
-  it('Zähler: Abhaken und Erledigtes getrennt, neuer Tag setzt zurück, Folgetag verlängert die Serie', () => {
-    let e = countReward({ day: '', today: 0, ticks: 0, total: 0, streak: 0 }, 'tick', '2026-11-24', '2026-11-23');
-    e = countReward(e, 'done', '2026-11-24', '2026-11-23');
-    e = countReward(e, 'big', '2026-11-24', '2026-11-23');
-    expect(e).toEqual({ day: '2026-11-24', today: 2, ticks: 1, total: 2, streak: 1 });
-    const next = countReward(e, 'done', '2026-11-25', '2026-11-24');
-    expect(next).toMatchObject({ today: 1, ticks: 0, total: 3, streak: 2 });
-    expect(countReward(e, 'done', '2026-11-27', '2026-11-26').streak).toBe(1);
-    expect(erfolgeHeute(e, '2026-11-25')).toMatchObject({ today: 0, ticks: 0, total: 2 });
+  it('nur noch ein Zähler: der alte Speicher „wp.erfolge“ wird nicht mehr geschrieben', () => {
+    reward('done');
+    expect(localStorage.getItem('wp.erfolge')).toBeNull();
+    expect(progressStore.get().done).toBe(1);
   });
 
   it('Einkaufsliste: Fortschritt wächst, letzte Position löst die große Meldung aus', () => {
@@ -52,6 +48,6 @@ describe('Belohnung', () => {
     const { container } = render(<RewardLayer />);
     act(() => reward('big', 'Fertig'));
     expect(container.querySelector('.reward-toast')).toBeNull();
-    expect(erfolgeStore.get().total).toBe(1);
+    expect(progressStore.get().bigs).toBe(1);
   });
 });

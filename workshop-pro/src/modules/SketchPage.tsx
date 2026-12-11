@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Box, Copy, FolderPlus, Maximize2, MousePointer2, PenLine, Plus, Printer, Square, Trash2, Undo2, ZoomIn, ZoomOut } from 'lucide-react';
-import { centroid, checkRoom, closingWall, interiorAngles, nextPoint, rectRoom, roomArea, roomPerimeter, setCornerAngle, setWallLength, sketchBounds, snapPoint, wallsOf, type SketchRoom } from '../calc/sketch';
+import { centroid, checkRoom, closingWall, interiorAngles, nextPoint, lRoom, rectRoom, roomArea, roomPerimeter, setCornerAngle, setWallLength, sketchBounds, snapPoint, wallsOf, type SketchRoom } from '../calc/sketch';
 import { planGeometry } from '../calc/floorplan';
 import type { Pt } from '../calc/flooring';
 import { uid } from '../core/num';
@@ -157,7 +157,7 @@ export default function SketchPage() {
   const [view, setView] = useState<View>(() => fitView(rooms));
   const [hist, setHist] = useState<SketchRoom[][]>([]);
   const [len, setLen] = useState(4000), [turn, setTurn] = useState(90), [dir, setDir] = useState(0), [custom, setCustom] = useState(false);
-  const [rw, setRw] = useState(4000), [rd, setRd] = useState(3000);
+  const [rw, setRw] = useState(4000), [rd, setRd] = useState(3000), [lw, setLw] = useState(1500), [ld, setLd] = useState(1200);
   const [msg, setMsg] = useState<string | null>(null);
   // Genau vermessen ist immer geführt (A→B, B→C …); „Wand + Winkel“ für Räume mit bekannten Winkeln
   const [method, setMethod] = useState<'genau' | 'knick' | 'rechteck'>('genau');
@@ -204,6 +204,9 @@ export default function SketchPage() {
   const close = closingWall(draft);
   const floorRooms = hotel.filter((h) => h.area === floor.name);
   const linked = (r: SketchRoom) => hotel.find((h) => h.id === r.roomId);
+  // ein Raum der Raumliste gehört zu genau einem gezeichneten Raum – sonst findet „Projekt im Raum“ nur einen davon
+  const takenBy = (hid: string, self: string) => Object.values(all).some((f) => f.rooms.some((r) => r.roomId === hid && r.id !== self));
+  const opt = (h: { id: string; name: string; area?: string }, other: boolean) => { const t = !!sel && takenBy(h.id, sel.id); return <option key={h.id} value={h.id} disabled={t} data-sketch-taken={t ? '1' : undefined}>{h.name}{other && h.area ? ` (${h.area})` : ''}{t ? ' – schon im Grundriss' : ''}</option>; };
   const total = rooms.reduce((s, r) => s + roomArea(r.pts), 0);
   // überlappende Räume sind ein Zeichenfehler – die Vereinigungsfläche zeigt, wie viel doppelt gezählt wäre
   const overlap = (() => { if (rooms.length < 2) return 0; try { const b = sketchBounds(rooms)!; const u = planGeometry({ rooms: rooms.map((r) => ({ id: r.id, name: r.name, x: 0, y: 0, w: Math.round(b.x1 - b.x0), h: Math.round(b.y1 - b.y0), pts: r.pts.map((p) => ({ x: Math.round(p.x - b.x0), y: Math.round(p.y - b.y0) })) })), cutouts: [] }, 0).area; return Math.max(0, total - u); } catch { return 0; } })();
@@ -249,6 +252,16 @@ export default function SketchPage() {
               <Field label="Tiefe"><NumInput length ariaLabel="Tiefe des Rechtecks" value={rd} onChange={setRd} /></Field>
             </div>
             <button className="btn primary" disabled={!(rw > 0 && rd > 0)} onClick={() => { const p = startPoint(); finish(rectRoom(p.x, p.y, rw, rd)); setView(fitView([...rooms, { pts: rectRoom(p.x, p.y, rw, rd) }])); }}><Plus size={16} /> Rechteck einfügen</button>
+            <details className="advanced" data-sketch-lform>
+              <summary>L-Form (eine Ecke fehlt)</summary>
+              <p className="small muted">Breite und Tiefe wie oben; dazu, wie groß die fehlende Ecke hinten rechts ist. Drehen und Ecken verschieben geht danach im Bild.</p>
+              <div className="form-grid">
+                <Field label="Ecke fehlt – Breite"><NumInput length ariaLabel="Fehlende Ecke Breite" value={lw} onChange={setLw} /></Field>
+                <Field label="Ecke fehlt – Tiefe"><NumInput length ariaLabel="Fehlende Ecke Tiefe" value={ld} onChange={setLd} /></Field>
+              </div>
+              {!lRoom(0, 0, rw, rd, lw, ld) && <p className="small bad-text" data-sketch-lform-error>Die fehlende Ecke muss kleiner sein als Breite und Tiefe.</p>}
+              <button className="btn" data-sketch-lform-add disabled={!lRoom(0, 0, rw, rd, lw, ld)} onClick={() => { const p = startPoint(), pts = lRoom(p.x, p.y, rw, rd, lw, ld); if (!pts) return; finish(pts); setView(fitView([...rooms, { pts }])); }}><Plus size={16} /> L-Form einfügen</button>
+            </details>
           </> : <>
           <p className="small muted">Für Räume, deren Winkel du kennst: an einer Ecke anfangen, Wand messen (auch mit dem Laser), Knick zur nächsten Wand angeben, weiter. Die letzte Wand schließt der Raum selbst.</p>
           <div className="form-grid">
@@ -286,8 +299,8 @@ export default function SketchPage() {
               <Field label="Gehört zu Raum">
                 <select value={sel.roomId ?? ''} onChange={(e) => patchRoom(sel.id, { roomId: e.target.value || undefined, name: hotel.find((h) => h.id === e.target.value)?.name ?? sel.name })}>
                   <option value="">– nicht verknüpft –</option>
-                  {floorRooms.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
-                  {hotel.filter((h) => h.area !== floor.name).length > 0 && <optgroup label="andere Etagen">{hotel.filter((h) => h.area !== floor.name).map((h) => <option key={h.id} value={h.id}>{h.name}{h.area ? ` (${h.area})` : ''}</option>)}</optgroup>}
+                  {floorRooms.map((h) => opt(h, false))}
+                  {hotel.filter((h) => h.area !== floor.name).length > 0 && <optgroup label="andere Etagen">{hotel.filter((h) => h.area !== floor.name).map((h) => opt(h, true))}</optgroup>}
                 </select>
               </Field>
             </div>

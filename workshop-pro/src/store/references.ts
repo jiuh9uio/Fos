@@ -32,10 +32,14 @@ export const useRefs = () => useStore(refStore);
 
 export function addRef(e: Omit<RefEntry, 'id' | 'checkedAt'> & { checkedAt?: string }): RefEntry {
   if (!e.title.trim() || !e.value.trim()) throw new Error('Bezeichnung und Wert sind erforderlich.');
-  const entry: RefEntry = { ...e, title: e.title.trim(), value: e.value.trim(), source: e.source.trim(), note: e.note.trim(), id: uid('ref'), checkedAt: e.checkedAt ?? today() };
+  const when = e.checkedAt?.trim() || today();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(when) || when > today()) throw new Error('„Geprüft am“ muss ein Datum sein und darf nicht in der Zukunft liegen.');
+  const entry: RefEntry = { ...e, title: e.title.trim(), value: e.value.trim(), source: e.source.trim(), note: e.note.trim(), id: uid('ref'), checkedAt: when };
   refStore.set((list) => [entry, ...list]);
   return entry;
 }
+/** Wert erneut an der Quelle geprüft: Prüfdatum auf heute setzen. */
+export const recheckRef = (id: string) => refStore.set((list) => list.map((r) => (r.id === id ? { ...r, checkedAt: today() } : r)));
 export const removeRef = (id: string) => refStore.set((list) => list.filter((r) => r.id !== id));
 
 export const exportRefs = () => JSON.stringify({ format: REF_EXPORT_FORMAT, version: 1, entries: refStore.get() }, null, 2);

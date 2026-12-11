@@ -11,7 +11,7 @@ import { normalizeMeters } from '../store/meters';
 import { addPlanTask, planStore, updatePlanTask } from '../store/plan';
 import { addRoom, addRoomTask, checkedLabel, removeRoomTask, roomStore } from '../store/rooms';
 import { addArticle, book, stockStore } from '../store/stock';
-import { countReward } from '../ui/reward';
+import { addProgress, EMPTY_PROGRESS } from '../calc/progress';
 
 beforeEach(() => {
   localStorage.clear();
@@ -35,11 +35,11 @@ describe('Datum: lokaler Kalendertag statt UTC', () => {
   });
 
   it('Serie „Tage in Folge“ reißt nicht in der Nacht nach der Zeitumstellung', () => {
-    const e = { day: '2026-03-29', today: 3, ticks: 0, total: 3, streak: 4 };
-    // ohne ausdrücklichen Vortag: der Vortag ergibt sich aus dem Kalendertag, nicht aus „jetzt − 24 h“
-    expect(countReward(e, 'done', '2026-03-30').streak).toBe(5);
-    expect(countReward({ ...e, day: '2026-02-28' }, 'done', '2026-03-01').streak).toBe(5);
-    expect(countReward({ ...e, day: '2028-02-28' }, 'done', '2028-03-01').streak).toBe(1);
+    const e = { ...EMPTY_PROGRESS, lastDay: '2026-03-29', streak: 4 };
+    // der Vortag ergibt sich aus dem Kalendertag, nicht aus „jetzt − 24 h“ (Zählung liegt jetzt nur noch im Fortschritt)
+    expect(addProgress(e, 'done', new Date(2026, 2, 30, 0, 30)).next.streak).toBe(5);
+    expect(addProgress({ ...e, lastDay: '2026-02-28' }, 'done', new Date(2026, 2, 1, 9)).next.streak).toBe(5);
+    expect(addProgress({ ...e, lastDay: '2028-02-28' }, 'done', new Date(2028, 2, 1, 9)).next.streak).toBe(1);
   });
 
   it('Rundgang: „gestern angesehen“ nach Kalendertagen, nicht nach 24-Stunden-Blöcken', () => {

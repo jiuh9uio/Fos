@@ -174,15 +174,16 @@ export function LinearPage() {
           <details className="advanced">
             <summary>Reststücklager ({lager.length})</summary>
             <ul className="plain-list">
-              {lager.map((r) => (
-                <li key={r.id}>
-                  <span>{fmtLength(r.length, lu)} <span className="muted">({r.material})</span></span>
+              {lager.map((r) => { const inUse = state.stocks.some((x) => x.remnant && x.name === r.name && x.length === r.length); const other = !!state.material && !!r.material && r.material.trim().toLowerCase() !== state.material.trim().toLowerCase(); return (
+                <li key={r.id} data-lin-remnant={r.id}>
+                  <span>{fmtLength(r.length, lu)} <span className="muted">({r.material})</span>{other && <span className="badge warn" data-lin-remnant-other>anderes Material</span>}{inUse && <span className="badge" data-lin-remnant-inuse>im Plan</span>}</span>
                   <span className="row-actions">
-                    <button className="btn small" onClick={() => setState((s) => ({ ...s, stocks: [...s.stocks, { id: uid('l'), name: r.name, length: r.length, qty: 1, price: null, remnant: true }] }))}>Verwenden</button>
+                    {!inUse && <button className="btn small" data-lin-remnant-use onClick={() => setState((s) => ({ ...s, stocks: [...s.stocks, { id: uid('l'), name: r.name, length: r.length, qty: 1, price: null, remnant: true }] }))}>Verwenden</button>}
+                    {inUse && <button className="btn small" data-lin-remnant-done title="Nach dem Sägen: Reststück ist verbraucht" onClick={() => removeRemnant(r.id)}>Gesägt – austragen</button>}
                     <button className="btn icon ghost" aria-label="Aus Lager löschen" onClick={() => removeRemnant(r.id)}><Trash2 size={16} /></button>
                   </span>
                 </li>
-              ))}
+              ); })}
             </ul>
           </details>
         )}

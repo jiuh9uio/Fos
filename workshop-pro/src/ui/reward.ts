@@ -14,27 +14,9 @@ export const useProgress = () => useStore(progressStore);
 export type RewardKind = 'tick' | 'done' | 'big';
 /** level/badge/goal: Zusatzmeldungen aus dem Fortschritt (Stufe aufgestiegen, Abzeichen, Tagesziel). */
 export interface RewardEvent { id: number; kind: RewardKind | 'level' | 'badge' | 'goal'; text?: string; xp?: number; icon?: string }
-export interface Erfolge { day: string; today: number; ticks: number; total: number; streak: number }
-
-const dayOf = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-const EMPTY: Erfolge = { day: '', today: 0, ticks: 0, total: 0, streak: 0 };
-export const erfolgeStore = createStore<Erfolge>('wp.erfolge', EMPTY, (raw) => {
-  const r = (raw ?? {}) as Partial<Erfolge>;
-  const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0);
-  return { day: typeof r.day === 'string' ? r.day : '', today: n(r.today), ticks: n(r.ticks), total: n(r.total), streak: n(r.streak) };
-});
-export const useErfolge = () => useStore(erfolgeStore);
-
-/** Zählerstand fortschreiben; neuer Tag setzt „heute“ zurück, aufeinanderfolgende Tage verlängern die Serie. */
-/** Vortag als Kalendertag (nicht „jetzt − 24 h“ – das verfehlt nach der Zeitumstellung den Vortag). */
-const dayBefore = (day: string) => { const [y, m, d] = day.split('-').map(Number); return dayOf(new Date(y, m - 1, d - 1, 12)); };
-export function countReward(e: Erfolge, kind: RewardKind, today = dayOf(), yesterday = dayBefore(today)): Erfolge {
-  const sameDay = e.day === today;
-  const base: Erfolge = sameDay ? e : { ...e, day: today, today: 0, ticks: 0, streak: e.day === yesterday ? e.streak + 1 : 1 };
-  return kind === 'tick' ? { ...base, ticks: base.ticks + 1 } : { ...base, today: base.today + 1, total: base.total + 1 };
-}
-/** Anzeige: zählt ein alter Tagesstand noch als „heute“? */
-export const erfolgeHeute = (e: Erfolge, today = dayOf()): Erfolge => (e.day === today ? e : { ...e, today: 0, ticks: 0 });
+/** Früher gab es einen zweiten Zähler („wp.erfolge“) neben dem Fortschritt – er wurde nirgends angezeigt und konnte
+ *  vom Fortschritt abweichen. Punkte, Serie und Zähler stehen nur noch im Fortschritt; der alte Eintrag wird entfernt. */
+try { localStorage.removeItem('wp.erfolge'); } catch { /* egal */ }
 
 const listeners = new Set<(e: RewardEvent) => void>();
 export const onReward = (fn: (e: RewardEvent) => void) => { listeners.add(fn); return () => { listeners.delete(fn); }; };
@@ -58,7 +40,6 @@ function tone(freqs: number[], dur: number, gain: number) {
 
 let seq = 0;
 export function reward(kind: RewardKind, text?: string) {
-  erfolgeStore.set((e) => countReward(e, kind));
   const step = addProgress(progressStore.get(), kind);
   progressStore.set(step.next);
   const s = settingsStore.get();

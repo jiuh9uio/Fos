@@ -121,3 +121,33 @@ describe('Grundriss: genau vermessen ist geführt', () => {
     expect(container.querySelector('[data-guided-survey="form"]')).toBeTruthy(); // bereit für den nächsten Raum
   });
 });
+
+describe('Grundriss: ein Raum nur einmal verknüpfen', () => {
+  it('ein schon verknüpfter Raum ist in der Auswahl eines anderen gezeichneten Raums gesperrt', async () => {
+    const { addRoom } = await import('../store/rooms');
+    const h = addRoom('Bad', '4. OG');
+    const sq = [{ x: 0, y: 0 }, { x: 2000, y: 0 }, { x: 2000, y: 2000 }, { x: 0, y: 2000 }];
+    sketchStore.set({ 'et-4': { rooms: [{ id: 's1', name: 'Bad', roomId: h.id, pts: sq, height: 2500 }, { id: 's2', name: 'Flur', pts: sq.map((p) => ({ x: p.x + 3000, y: p.y })), height: 2500 }] } });
+    const { container } = page();
+    fireEvent.click(container.querySelector('[data-sketch-row="Flur"] button')!);
+    const o = container.querySelector(`option[value="${h.id}"]`) as HTMLOptionElement;
+    expect(o.disabled).toBe(true);
+    expect(o.textContent).toContain('schon im Grundriss');
+    fireEvent.click(container.querySelector('[data-sketch-row="Bad"] button')!);
+    expect((container.querySelector(`option[value="${h.id}"]`) as HTMLOptionElement).disabled).toBe(false);
+  });
+});
+
+describe('Grundriss: L-Form', () => {
+  it('Fläche = Rechteck minus Ecke; zu große Ecke wird abgelehnt; Knopf legt den Raum an', async () => {
+    const { lRoom } = await import('../calc/sketch');
+    expect(roomArea(lRoom(0, 0, 4000, 3000, 1500, 1200)!)).toBe(4000 * 3000 - 1500 * 1200);
+    expect(lRoom(0, 0, 4000, 3000, 4000, 1000)).toBeNull();
+    const { container } = page();
+    fireEvent.click(container.querySelector('[data-method="rechteck"]')!);
+    fireEvent.click(container.querySelector('[data-sketch-lform-add]')!);
+    const r = sketchStore.get()['et-4'].rooms[0];
+    expect(r.pts).toHaveLength(6);
+    expect(roomArea(r.pts)).toBe(4000 * 3000 - 1500 * 1200);
+  });
+});

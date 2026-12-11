@@ -348,3 +348,36 @@ describe('Assistent: Werte im Link, Holz-Rechner erreichbar', () => {
     expect(fz.content).toMatch(new RegExp(`Teilungen: ${fingerJoint(120, 12, 10, 0.1).count}`));
   });
 });
+
+describe('Nachschlagen: Prüfdatum', () => {
+  it('eigenes Prüfdatum, keins in der Zukunft, „Heute geprüft“ setzt neu', async () => {
+    const { addRef, recheckRef, refStore } = await import('../store/references');
+    const { todayIso } = await import('../core/date');
+    refStore.set([]);
+    const base = { category: 'Anzugsmoment' as const, title: 'Radschraube', value: '120 Nm', source: 'Handbuch S. 3', note: '' };
+    const r = addRef({ ...base, checkedAt: '2025-03-01' });
+    expect(r.checkedAt).toBe('2025-03-01');
+    expect(addRef(base).checkedAt).toBe(todayIso());
+    expect(() => addRef({ ...base, checkedAt: '2999-01-01' })).toThrow(/Zukunft/);
+    recheckRef(r.id);
+    expect(refStore.get().find((x) => x.id === r.id)!.checkedAt).toBe(todayIso());
+    refStore.set([]);
+  });
+});
+
+describe('Testetikett passt in den Druckbereich', () => {
+  it('P-touch 3,5 bis 24 mm und ein großes Etikett: keine Prüfmeldung über Rand oder Druckbereich', async () => {
+    const { emptyProfile, testDoc } = await import('../print/printers');
+    const { validateDoc } = await import('../print/validate');
+    const { outside } = await import('../print/model');
+    for (const mm of [3.5, 6, 9, 12, 18, 24]) {
+      const p = emptyProfile({ name: 'PT-E560BT', adapter: 'ptouch-serial', ptTape: mm, media: { w: 60, h: mm, continuous: true, gap: 0, material: '', ribbon: '' } });
+      const d = testDoc(p);
+      expect(outside(d), `${mm} mm`).toEqual([]);
+      const bad = validateDoc(d, p).filter((i) => /Druckkopf|Randbereich|Rand/.test(i.text));
+      expect(bad, `${mm} mm`).toEqual([]);
+    }
+    const big = testDoc(emptyProfile({ name: 'Zebra', adapter: 'zpl-tcp', media: { w: 100, h: 50, continuous: false, gap: 3, material: '', ribbon: '' } }));
+    expect(outside(big)).toEqual([]);
+  });
+});

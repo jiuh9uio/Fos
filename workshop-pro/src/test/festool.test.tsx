@@ -57,3 +57,23 @@ describe('Festool: Anzeige', () => {
     expect(container.textContent).toContain('baut das Programm grundsätzlich nicht');
   });
 });
+
+describe('Festool: zuletzt bekannter Ladestand', () => {
+  it('merkt sich den neuesten Stand je Akku und zeigt ihn mit Datum, solange der Akku nicht gefunden ist', async () => {
+    const { rememberSoc, festoolLast } = await import('../modules/FestoolPage');
+    const akku = (soc: number | null, seen: number) => ({ id: 'AA', rssi: -60, name: '', seen, kind: 'akku', family: null, soc, material: null, serial: 4711, model: 'BP 18', group: 'BatteryPack', charge: null, discharge: null, sw: null, raw: '', mfg: '' }) as FestoolDevice;
+    let m = rememberSoc({}, akku(80, 1000));
+    expect(m.sn4711).toMatchObject({ soc: 80, seen: 1000 });
+    m = rememberSoc(m, akku(60, 500)); // ältere Meldung überschreibt nicht
+    expect(m.sn4711.soc).toBe(80);
+    expect(rememberSoc(m, akku(null, 2000))).toBe(m); // ohne Ladestand nichts merken
+    expect(rememberSoc(m, { ...akku(10, 3000), kind: 'geraet' })).toBe(m);
+    festoolLast.set(rememberSoc({}, akku(35, Date.UTC(2026, 11, 10, 9))));
+    (window as unknown as { workshopDesktop?: unknown }).workshopDesktop = { festoolScan: async () => ({ ok: true }), festoolStop: async () => undefined, onFestool: () => () => undefined };
+    const v = render(<MemoryRouter><FestoolPage /></MemoryRouter>);
+    const item = v.container.querySelector('[data-festool-last-item="sn4711"]')!;
+    expect(item.textContent).toContain('35 %');
+    expect(item.textContent).toMatch(/Stand vom 10\.12\.26/);
+    delete (window as unknown as { workshopDesktop?: unknown }).workshopDesktop;
+  });
+});

@@ -2,17 +2,17 @@ import { BookOpen as TiBookOpen, Search as TiSearch, StickyNote as TiStickyNote,
 import { useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Download, ExternalLink, Plus, Trash2, Upload } from 'lucide-react';
-import { addRef, exportRefs, importRefs, REF_CATEGORIES, removeRef, useRefs, type RefCategory } from '../store/references';
+import { addRef, exportRefs, importRefs, recheckRef, REF_CATEGORIES, removeRef, useRefs, type RefCategory } from '../store/references';
 import { Card, Field, Notice, PageHeader, Tabs } from '../ui/components';
 import { NORMS } from '../data/normsData';
 import { NormsTab } from './NormsPage';
 import { useModuleState } from '../store/useModuleState';
 import { DeviceLookup } from '../ui/DeviceLookup';
 import { WebLookup } from '../ui/WebLookup';
-import { fmtDate } from '../core/date';
+import { fmtDate, todayIso } from '../core/date';
 
 export const LOOKUP_MODULE = 'nachschlagen';
-const EMPTY = { category: 'Anzugsmoment' as RefCategory, title: '', value: '', source: '', note: '' };
+const EMPTY = { category: 'Anzugsmoment' as RefCategory, title: '', value: '', source: '', note: '', checkedAt: '' };
 
 type Tab = 'geraet' | 'werte' | 'normen' | 'tabellen';
 const TABS: Tab[] = ['geraet', 'werte', 'normen', 'tabellen'];
@@ -87,6 +87,7 @@ function OwnValues() {
             <Field label="Bezeichnung"><input type="text" value={form.title} placeholder="z. B. Zylinderkopfschraube Motor XY" onChange={(e) => setForm({ ...form, title: e.target.value })} /></Field>
             <Field label="Wert mit Einheit"><input type="text" value={form.value} placeholder="z. B. 25 Nm + 90°" onChange={(e) => setForm({ ...form, value: e.target.value })} /></Field>
             <Field label="Quelle (Link oder Dokument)"><input type="text" value={form.source} placeholder="https://… oder Handbuch S. 12" onChange={(e) => setForm({ ...form, source: e.target.value })} /></Field>
+            <Field label="Geprüft am" help="Wann du den Wert an der Quelle nachgesehen hast – leer = heute"><input type="date" aria-label="Geprüft am" data-ref-checked value={form.checkedAt} max={todayIso()} onChange={(e) => setForm({ ...form, checkedAt: e.target.value })} /></Field>
             <Field label="Notiz"><input type="text" value={form.note} placeholder="Bedingungen, z. B. Gewinde geölt" onChange={(e) => setForm({ ...form, note: e.target.value })} /></Field>
           </div>
           <div className="row-actions">
@@ -122,7 +123,7 @@ function OwnValues() {
                       <td><strong>{r.title}</strong><br /><span className="muted small">{r.category}{r.note ? ` · ${r.note}` : ''}</span></td>
                       <td>{r.value}</td>
                       <td className="small">{isUrl(r.source) ? <a href={r.source} target="_blank" rel="noopener noreferrer">Quelle öffnen <ExternalLink size={12} /></a> : r.source || <span className="muted">keine Quelle</span>}</td>
-                      <td className="small">{r.checkedAt ? fmtDate(r.checkedAt) : '–'}</td>
+                      <td className="small">{r.checkedAt ? fmtDate(r.checkedAt) : '–'}<br /><button type="button" className="btn small ghost" data-ref-recheck={r.id} title="Wert heute an der Quelle nachgesehen" onClick={() => recheckRef(r.id)}>Heute geprüft</button></td>
                       <td><button className="btn icon ghost" aria-label="Eintrag löschen" onClick={() => { if (confirm(`„${r.title}“ löschen?`)) removeRef(r.id); }}><Trash2 size={16} /></button></td>
                     </tr>
                   ))}

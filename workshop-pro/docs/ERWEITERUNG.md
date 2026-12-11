@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.259.0 (Verteiler-Material auf den Einkaufszettel). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.260.0 (kleine Audit-Reste). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2181,3 +2181,15 @@ Geprüft: automatische Tests (Kontrolllampe nur mit N, kein Kurzschluss in allen
 - Im Verteiler-Plan unter „Material“ legt **„Auf den Einkaufszettel“** die Liste als Einkaufszettel „Verteiler <Name>“ an (Gruppe Elektro). Selbst eingetragene Hersteller/Artikelnummern stehen dabei; Leitungen mit dem Vermerk „ohne Verschnittzuschlag“. Preise werden nicht erfunden – sie bleiben leer, bis man sie einträgt. Nochmals drücken ersetzt die Liste, statt sie doppelt anzulegen (Preise und Haken bleiben).
 
 Geprüft: automatische Tests (Mengen, Artikelnummer, Leitungsmeter, Ersetzen statt Verdoppeln). Nicht im Browser angesehen.
+
+## 0.260.0 – Kleine Audit-Reste
+
+- **Erfolge:** Der zweite Zähler `wp.erfolge` wurde nur geschrieben, nie angezeigt, und konnte vom Fortschritt abweichen. Er ist entfernt; Punkte, Serie und Zähler stehen nur noch im Fortschritt. Der alte Eintrag wird beim Start gelöscht.
+- **Festool:** Der zuletzt gesendete Ladestand je Akku wird mit Zeitpunkt gemerkt und unter „Zuletzt bekannte Ladestände“ gezeigt, solange der Akku nicht neu gefunden wurde – ausdrücklich als alter Stand gekennzeichnet; löschbar.
+- **Stangen-Zuschnitt:** Reststücke aus dem Lager wie bei Platten: „im Plan“ (kein doppeltes Verwenden), „Gesägt – austragen“, Markierung bei anderem Material.
+- **Nachschlagen:** „Geprüft am“ ist jetzt ein eigenes Datum (leer = heute, nicht in der Zukunft); je Eintrag „Heute geprüft“.
+- **Testetikett:** Passt sich bei P-touch in den von Brother angegebenen Druckbereich ein (vorher lief der Text auf 3,5- und 6-mm-Band über den Rand, auf 12 mm lag der Rahmen im Randbereich) und wird bei kurzen Etiketten schmaler gesetzt.
+- **Grundriss:** Ein Raum der Raumliste lässt sich nur noch einem gezeichneten Raum zuordnen (sonst fand „Projekt im Raum“ nur einen davon). Neue Vorlage **L-Form**.
+- Textbreite: war bereits geprüft (Überstand über den Rand, mehr als 30 % gestaucht) – keine Änderung nötig.
+
+Geprüft: automatische Tests zu jedem Punkt (Testetikett für 3,5–24 mm ohne Rand-/Druckbereichsmeldung). Nicht geprüft: Festool-Anzeige mit echten Akkus unter Windows, echter P-touch-Ausdruck.

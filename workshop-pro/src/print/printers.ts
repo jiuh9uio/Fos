@@ -1,9 +1,9 @@
 /** Druckerprofile, Standarddrucker je Dokumentart und die Liste der Ansteuerungen (Adapter). */
 import { uid } from '../core/num';
-import type { LabelDoc } from './model';
+import { textWidthMm, type LabelDoc } from './model';
 import { createStore, useStore } from '../store/storage';
 import { qlLabel, qlModel } from './brotherQl';
-import { ptTape, tapesFor } from './ptouch';
+import { ptTape, safeMm, tapesFor } from './ptouch';
 import { bonWidth } from './escpos';
 
 export type AdapterId = 'windows' | 'pdf' | 'png' | 'zpl-tcp' | 'tspl-tcp' | 'zpl-win' | 'tspl-win' | 'zpl-serial' | 'tspl-serial' | 'makeid' | 'brother-tcp' | 'brother-win' | 'ptouch-win' | 'ptouch-serial' | 'escpos-win' | 'escpos-tcp' | 'escpos-serial';
@@ -133,12 +133,25 @@ export function profileError(p: PrinterProfile): string | null {
 
 /** Testetikett in der Größe des eingelegten Materials: Rahmen am Rand, Name, Maß – zeigt sofort, ob Größe und Lage stimmen. */
 export function testDoc(p: PrinterProfile): LabelDoc {
-  const { w, h } = p.media, s = Math.max(2, Math.min(4, h / 6));
-  return { w, h, continuous: p.media.continuous, elements: [
-    { id: uid('el'), type: 'rect', x: 1, y: 1, w: w - 2, h: h - 2, thickness: 0.3 },
-    { id: uid('el'), type: 'text', x: 2.5, y: 2.5, text: 'Testdruck', size: s * 2.6, bold: true },
-    { id: uid('el'), type: 'text', x: 2.5, y: 2.5 + s * 1.5, text: p.name, size: s * 2 },
-    { id: uid('el'), type: 'text', x: 2.5, y: 2.5 + s * 2.7, text: `${w} × ${h} mm · ${new Date().toLocaleDateString('de-DE')}`, size: s * 1.8 },
-  ] };
+  const { w, h } = p.media;
+  // P-touch: nur im Bereich, den Brother als Druckbereich angibt (Rand quer zum Band bleibt frei)
+  const tape = p.adapter?.startsWith('ptouch') ? ptTape(p.ptTape) : undefined;
+  const top = tape ? (h - safeMm(tape)) / 2 + 0.15 : 1, band = h - 2 * top;
+  const LH = 0.3528 * 1.2; // Zeilenhöhe in mm je pt
+  const texts = [
+    { text: 'Testdruck', k: 1.3, bold: true },
+    { text: p.name || 'Drucker', k: 1 },
+    { text: `${w} × ${h} mm · ${new Date().toLocaleDateString('de-DE')}`, k: 0.9 },
+  ];
+  const inner = band - 1.2, lines = inner >= 7.5 ? 3 : inner >= 3.5 ? 2 : 1;
+  const use = texts.slice(0, lines), sum = use.reduce((t, x) => t + x.k, 0);
+  const base = Math.min(4 * 2.6 / 1.3, inner / (sum * LH));
+  // so breit, dass jede Zeile in die Länge passt (Text nie über den Rand)
+  const widest = Math.max(...use.map((x) => textWidthMm(x.text, base * x.k, x.bold)));
+  const scale = Math.min(1, (w - 3) / widest), pt = base * scale;
+  let y = top + 0.6;
+  const els: LabelDoc['elements'] = [{ id: uid('el'), type: 'rect', x: tape ? 0.5 : 1, y: top, w: w - (tape ? 1 : 2), h: band, thickness: 0.3 }];
+  for (const x of use) { els.push({ id: uid('el'), type: 'text', x: 1.5, y, text: x.text, size: Math.round(pt * x.k * 10) / 10, ...(x.bold ? { bold: true } : {}) }); y += pt * x.k * LH; }
+  return { w, h, continuous: p.media.continuous, elements: els };
 }
 

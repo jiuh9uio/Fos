@@ -175,6 +175,11 @@ export function snapPoint(p: Pt, prev: Pt | null, opts: { grid?: number; angleSt
 
 /** Rechteckiger Raum B × T ab Punkt (x, y). */
 export const rectRoom = (x: number, y: number, w: number, d: number): Pt[] => [{ x, y }, { x: x + w, y }, { x: x + w, y: y + d }, { x, y: y + d }];
+/** L-Form: Rechteck w × d, hinten rechts fehlt eine Ecke cw × cd. Ungültige Aussparung → null. */
+export function lRoom(x: number, y: number, w: number, d: number, cw: number, cd: number): Pt[] | null {
+  if (!(w > 0 && d > 0 && cw > 0 && cd > 0 && cw < w && cd < d)) return null;
+  return [{ x, y }, { x: x + w, y }, { x: x + w, y: y + d - cd }, { x: x + w - cw, y: y + d - cd }, { x: x + w - cw, y: y + d }, { x, y: y + d }];
+}
 
 /** Umgebendes Rechteck mehrerer Räume. */
 export function sketchBounds(rooms: { pts: Pt[] }[]): { x0: number; y0: number; x1: number; y1: number } | null {
