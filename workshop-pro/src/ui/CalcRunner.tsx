@@ -19,6 +19,8 @@ export function CalcRunner({ def, values, onChange }: { def: CalcDef; values?: R
     else setLocal(next);
   };
   const run = runCalc(def, v);
+  // Solange kein einziger Wert geändert wurde, ist das Ergebnis nur ein Beispiel – das wird gesagt, nicht verschwiegen
+  const base = defaultValues(def), example = def.inputs.length > 0 && def.inputs.every((i) => Object.is(v[i.key], base[i.key]));
   return (
     <div className="calc">
       {calcHint(def) && <p className="calc-hint">{calcHint(def)}</p>}
@@ -57,6 +59,7 @@ export function CalcRunner({ def, values, onChange }: { def: CalcDef; values?: R
       {run.ok ? (
         <>
           <StepLabel n={3}>Ergebnis</StepLabel>
+          {example && <p className="calc-example" data-calc-example>Das ist ein <strong>Beispiel</strong>: Es ist noch mit den vorgegebenen Beispielwerten gerechnet. Trage oben deine eigenen Werte ein.</p>}
           <div className="stats">
             {run.outputs.map((o) => (
               <Stat key={o.label} label={o.label} primary={o.primary} value={formatValue(o.value, o.kind, lengthUnit, o.unit, o.decimals)} />

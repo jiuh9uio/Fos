@@ -248,7 +248,7 @@ function RoomDetail({ room }: { room: HotelRoom }) {
                 <input type="checkbox" checked={t.done} aria-label={`${t.title} erledigt`} onChange={() => toggleRoomTask(room.id, t.id)} onClick={(e) => e.stopPropagation()} />
                 <span className="grow"><strong>{t.title}</strong>{t.priority === 'dringend' && !t.done && <span className="badge bad">dringend</span>}<span className="muted small">{t.done && t.doneAt ? `erledigt am ${fmtDate(t.doneAt)}` : `seit ${fmtDate(t.createdAt)}`}</span></span>
                 {!t.done && guideForDefect(t.title) && <Link className="btn small no-print" to={`/anleitungen?id=${guideForDefect(t.title)}`} onClick={(e) => e.stopPropagation()}><BookOpen size={14} /> Anleitung</Link>}
-                <button className="btn icon ghost no-print" aria-label={`${t.title} löschen`} onClick={(e) => { e.stopPropagation(); removeRoomTask(room.id, t.id); }}><Trash2 size={16} /></button>
+                <button className="btn icon ghost no-print" aria-label={`${t.title} löschen`} onClick={(e) => { e.stopPropagation(); if (confirm(`„${t.title}“ wirklich löschen? Erledigen geht über das Häkchen.`)) removeRoomTask(room.id, t.id); }}><Trash2 size={16} /></button>
               </li>
             ))}
           </ul>

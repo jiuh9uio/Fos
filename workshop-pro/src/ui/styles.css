@@ -2797,3 +2797,4 @@ input[type='tel'] { width: 100%; min-height: 46px; font: inherit; color: var(--t
 .sw-lamp { fill: #fff; stroke: #222; stroke-width: 2; } .sw-lamp.on { fill: #ffe14d; filter: drop-shadow(0 0 8px #f5c400); } .sw-x { stroke: #222; stroke-width: 1.5; }
 .sw-coil { fill: #fff; stroke: #111; stroke-width: 1.5; } .sw-in { stroke: #111; stroke-width: 1.5; }
 .sw-legend { list-style: none; padding: 0; } .sw-swatch { display: inline-block; width: 1.6rem; height: 0.45rem; border-radius: 3px; vertical-align: middle; margin-right: 0.3rem; }
+.calc-example { margin: 0.2rem 0 0.6rem; padding: 0.45rem 0.7rem; border-left: 4px solid #e0a31e; background: color-mix(in srgb, #e0a31e 10%, transparent); border-radius: 6px; font-size: 0.93rem; }

@@ -97,6 +97,7 @@ export default function CostingPage() {
             <label className="check"><input type="checkbox" checked={s.laborVariable} onChange={(e) => patch({ laborVariable: e.target.checked })} /> Arbeitskosten beim Deckungsbeitrag als variable Kosten behandeln</label>
           </Card>
           {error && <Errors errors={[error]} />}
+          {h && s.labor.some((l) => Math.abs(l.price - Math.round(h!.rate * 100) / 100) < 0.005) && (s.overheadPercent > 0 || s.profitPercent > 0) && <Notice kind="warn"><span data-cost-double>Achtung, doppelt gerechnet: Dein eigener Stundensatz enthält schon alle Jahreskosten, deinen Lohn und den Gewinn. Gemeinkosten und Gewinnaufschlag kommen hier noch einmal obendrauf. Entweder beide Aufschläge auf 0 setzen – oder für die Arbeitszeit nur den reinen Lohn je Stunde eintragen.</span></Notice>}
           {r && (
             <Card title={stepTitle(3, 'Ergebnis')} actions={<button className="btn no-print" onClick={() => window.print()}><Printer size={16} /> Drucken / PDF</button>}>
               <div className="stats">

@@ -135,7 +135,7 @@ export default function MeasurePage() {
           <ul className="plain-list" data-measure-saved>{saved.map((s) => (
             <li key={s.id}>
               <button type="button" className="linklike grow" onClick={() => { setState(() => ({ ...s })); setGuide(''); setMsg(''); }}><strong>{s.name || KIND_LABEL[s.kind]}</strong><span className="small muted">{KIND_LABEL[s.kind]} · {fmt(s.a, 0)} × {fmt(s.b, 0)} mm{s.kind === 'raum' && Number.isFinite(s.height) ? ` × ${fmt(s.height, 0)} mm hoch` : ''} · {fmtDate(s.date)}</span></button>
-              <button type="button" className="btn icon ghost" aria-label={`Aufmaß ${s.name || KIND_LABEL[s.kind]} löschen`} onClick={() => removeMeasurement(s.id)}><Trash2 size={16} /></button>
+              <button type="button" className="btn icon ghost" aria-label={`Aufmaß ${s.name || KIND_LABEL[s.kind]} löschen`} onClick={() => { if (confirm(`Aufmaß „${s.name}“ löschen?`)) removeMeasurement(s.id); }}><Trash2 size={16} /></button>
             </li>
           ))}</ul>
         )}

@@ -163,7 +163,7 @@ function Times({ p, defaultRate }: { p: Project; defaultRate: number }) {
               const hours = timerHours(p.timer!.start, new Date());
               updateProject(p.id, { timer: null, times: hours > 0 ? [{ id: uid('zeit'), date: dayOf(p.timer!.start), hours, rate: f.rate, who: f.who, text: p.timer!.text }, ...times] : times });
             }}><Square size={16} /> Stoppen und buchen</button>
-            <button className="btn ghost" onClick={() => updateProject(p.id, { timer: null })}>Verwerfen</button>
+            <button className="btn ghost" onClick={() => { if (confirm('Laufende Zeit verwerfen? Sie wird nicht gebucht.')) updateProject(p.id, { timer: null }); }}>Verwerfen</button>
           </div>
         ) : (
           <div className="savebar">

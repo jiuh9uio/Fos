@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.242.0 (Modul-Durchsicht: erste Behebungen). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.243.0 (Modul-Durchsicht: zweiter Block). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2026,3 +2026,18 @@ Zusammen rund 150 Befunde. In dieser Version behoben (mit Tests in `test/audit-m
 - Zuschnitt → Einkaufszettel; Möbelbau-Lochreihe → Werkstückprogramm; Anleitung → Einkaufszettel.
 - Wartung im Hausmeister-Plan abhaken; Inventar zeigt Ausleihe; Fotos am Gerät; Mangel ↔ Projekt verknüpfen.
 - Druck: echte 1-Bit-Vorschau in Druckerauflösung mit Druckbereich.
+
+## 0.243.0 – Durchsicht aller Module: zweiter Block
+
+- **Sammel-Rechner (Bau, Metall, Haustechnik, Elektro-Rechner):** Solange kein Wert geändert wurde, steht über dem
+  Ergebnis „Das ist ein Beispiel“ (`data-calc-example`).
+- **Kalkulation:** Warnung, wenn der eigene Stundensatz (Vollkosten) zusammen mit Gemeinkosten- oder Gewinnaufschlag
+  verwendet wird – sonst zählt beides doppelt.
+- **Schwalbenschwanz:** zusätzlich die Grundlinie fürs Zinkenbrett (Stärke Schwalbenbrett + Überstand).
+- **Bohren:** Holzbohrer in Aluminium, Stahl, Edelstahl wird als ungeeignet gemeldet – auch mit eigener vc.
+- **Holzverbindungen:** keine Rangworte „hoch/mittel/gering“ mehr; Überschrift „So hält die Verbindung (Prinzip, keine Lastangabe)“.
+- **Rückfrage vor dem Löschen:** Wartungsaufgabe, Mangel, Aufmaß, gespeicherte Berechnung, laufende Stoppuhr.
+- **Inventar:** leeres Intervall-Feld setzt die Aufgabe nicht mehr auf „täglich“.
+
+Damit aus der Liste „Noch offen“ erledigt: Kalkulation (als Warnung), Schwalbenschwanz, Bohren, Belastbarkeit-Worte,
+Löschen ohne Rückfrage (außer Zeiterfassungs-Aufgabe im Projekt), Intervall = 1.

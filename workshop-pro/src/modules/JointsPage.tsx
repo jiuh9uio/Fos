@@ -108,7 +108,8 @@ function DovetailCalc({ state, onChange }: { state: JointState['dt']; onChange: 
               <Stat primary label="Schwalbe schmal (Grund)" value={fmtLength(result.tailNarrow, lu)} />
               <Stat label="Zinken schmal / breit" value={`${fmtLength(result.pinNarrow, lu, false)} / ${fmtLength(result.pinWide, lu)}`} />
               <Stat label="Randzinken schmal / breit" value={`${fmtLength(result.edgePinNarrow, lu, false)} / ${fmtLength(result.edgePinWide, lu)}`} />
-              <Stat label="Zinkentiefe (Grundlinie)" value={fmtLength(result.depth, lu)} sub={`Versatz je Flanke ${fmtLength(result.slopeOffset, lu)}`} />
+              <Stat label="Grundlinie auf dem Schwalbenbrett" value={fmtLength(result.depth, lu)} sub={`= Stärke Zinkenbrett + Überstand · Versatz je Flanke ${fmtLength(result.slopeOffset, lu)}`} />
+              {Number.isFinite(state.tailBoardThickness) && state.tailBoardThickness > 0 && <Stat label="Grundlinie auf dem Zinkenbrett" value={fmtLength(state.tailBoardThickness + state.allowance, lu)} sub="= Stärke Schwalbenbrett + Überstand" />}
               <Stat label="Winkel / Teilung" value={`${fmt(result.angle, 2)}°`} sub={`Teilung ${fmtLength(result.pitch, lu)}`} />
               <Stat label="Zuschnittlänge je Brett" value={fmtLength(state.length + 2 * state.allowance, lu)} sub="Fertigmaß + Überstand an beiden Enden" />
             </div>
@@ -227,7 +228,7 @@ function JointCard({ j }: { j: Joint }) {
         {list('Hinweise zur Herstellung', j.tips)}
         {list('Typische Fehler', j.errors)}
         {j.rules && list('Faustregeln (Werkstattempfehlung)', j.rules)}
-        <div><h4>Belastbarkeit</h4><p>{j.strength}</p></div>
+        <div><h4>So hält die Verbindung (Prinzip, keine Lastangabe)</h4><p>{j.strength}</p></div>
       </div>
       <p className="muted small">Schemaskizze, nicht maßstäblich.{j.calculator ? ' Maßrechner mit 1:1-Schablone im Reiter oben.' : ' Ein Maßrechner für diese Verbindung ist noch nicht vorhanden.'}</p>
     </details>

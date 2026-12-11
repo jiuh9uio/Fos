@@ -54,6 +54,9 @@ export const VC_TABLE: Record<DrillToolId, Partial<Record<DrillMaterialId, VcRan
   stufen: { aluminium: { min: 30, max: 60 }, stahl: { min: 15, max: 25 }, edelstahl: { min: 5, max: 10 }, kunststoff: { min: 20, max: 40 } },
 };
 
+const METALS: DrillMaterialId[] = ['aluminium', 'stahl', 'edelstahl'];
+/** Holzbohrer (Zentrierspitze, Vorschneider) sind nicht für Metall gebaut – dafür wird nichts gerechnet, auch nicht mit eigener Schnittgeschwindigkeit. */
+export const unsuitable = (tool: DrillToolId, material: DrillMaterialId): boolean => DRILL_TOOLS.find((t) => t.id === tool)?.group === 'holz' && METALS.includes(material);
 export function vcRange(tool: DrillToolId, material: DrillMaterialId): VcRange | null {
   return VC_TABLE[tool][material] ?? null;
 }

@@ -37,7 +37,7 @@ export const JOINTS: Joint[] = [
     tools: ['Feinsäge / Japansäge', 'Stemmeisen', 'Streichmaß', 'Schmiege oder Zinkenlehre', 'optional: Oberfräse mit Zinkenfräsgerät'],
     tips: ['Schwalben zuerst schneiden, dann auf das Zinkenbrett übertragen (oder umgekehrt – konsequent bleiben)', 'Grundlinie mit dem Streichmaß einschneiden, nicht nur anzeichnen', 'Immer im Abfall sägen', 'Schwalben am ziehenden Teil anordnen (Schubkasten: an den Seiten)'],
     errors: ['Über die Grundlinie gesägt', 'Schräge am falschen Brett', 'Zu stramm gefügt – Zinken spalten das Brett', 'Abfallseite verwechselt'],
-    strength: 'Sehr hoch auf Zug in Schwalbenrichtung; quer dazu nur durch Leim gehalten.',
+    strength: 'Formschlüssig auf Zug in Schwalbenrichtung; quer dazu nur durch Leim gehalten.',
     rules: ['Verhältnis 1:6 für Weichholz, 1:8 für Hartholz (verbreitete Werkstattregel)', 'Mit Randzinken an beiden Kanten beginnen und enden'],
   },
   {
@@ -49,7 +49,7 @@ export const JOINTS: Joint[] = [
     tools: ['Feinsäge', 'Stemmeisen (auch schräg angeschliffene)', 'Streichmaß', 'optional: Zinkenfräsgerät'],
     tips: ['Verdecktes Maß (Überdeckung) etwa ¼ bis ⅓ der Brettdicke stehen lassen', 'Schwalben zuerst fertigen und übertragen'],
     errors: ['Überdeckung zu dünn – bricht beim Stemmen aus', 'Zinkengrund nicht eben'],
-    strength: 'Hoch auf Zug in Schwalbenrichtung.',
+    strength: 'Formschlüssig auf Zug in Schwalbenrichtung.',
   },
   {
     id: 'finger', name: 'Fingerzinken (gerade Zinken)', group: 'Eckverbindung', calculator: 'finger',
@@ -60,7 +60,7 @@ export const JOINTS: Joint[] = [
     tools: ['Tischkreissäge oder Tischfräse mit Fingerzinkenlehre', 'alternativ Oberfräse mit Schablone'],
     tips: ['Fingerbreite etwa gleich der Materialstärke oder kleiner', 'Teilung so wählen, dass an beiden Kanten ein ganzer Finger steht', 'Probestück aus Originalmaterial fräsen'],
     errors: ['Summenfehler der Teilung über die Brettbreite', 'Zu stramme Passung – Leim wird abgestreift'],
-    strength: 'Hoch bei sauberer Verleimung; vollständig leimabhängig.',
+    strength: 'Hält nur über den Leim – saubere Passung und Verleimung entscheiden.',
   },
   {
     id: 'offene-zinken', name: 'Offene Zinken (durchgehend)', group: 'Eckverbindung',
@@ -82,7 +82,7 @@ export const JOINTS: Joint[] = [
     tools: ['Zapfensäge', 'Stemmeisen / Lochbeitel', 'Streichmaß (Zapfenstreichmaß)', 'optional: Langlochbohrer, Oberfräse'],
     tips: ['Zapfendicke etwa ⅓ der Holzdicke', 'Zapfenloch zuerst, Zapfen danach anpassen', 'Bei gestemmten Zapfen 2–3 mm Luft am Grund für Leim'],
     errors: ['Zapfen zu stramm – Rahmenholz reißt', 'Schultern nicht in einer Ebene – Fuge klafft', 'Zapfenloch nicht winklig'],
-    strength: 'Hoch; maßgeblich sind Zapfenquerschnitt, Passung und Leimfläche.',
+    strength: 'Maßgeblich sind Zapfenquerschnitt, Passung und Leimfläche.',
     rules: ['Drittelregel: Zapfendicke ≈ ⅓ der Rahmenholzdicke'],
   },
   {
@@ -94,7 +94,7 @@ export const JOINTS: Joint[] = [
     tools: ['Dübellehre oder Dübelfräse', 'Holzspiralbohrer mit Tiefenanschlag', 'Riffeldübel'],
     tips: ['Dübeldurchmesser etwa ⅓ bis ½ der Materialstärke', 'Bohrtiefe gesamt 2–3 mm größer als Dübellänge', 'Riffeldübel verwenden, damit Leim und Luft entweichen'],
     errors: ['Versatz durch ungenaues Anreißen', 'Bohrung zu tief – Durchbohren der Fläche', 'Zu viel Leim: hydraulischer Druck sprengt das Holz'],
-    strength: 'Mittel; abhängig von Dübelanzahl, Durchmesser und Einleimtiefe.',
+    strength: 'Abhängig von Dübelanzahl, Durchmesser und Einleimtiefe.',
     rules: ['Gängig: Dübel 8 mm bei 16–19 mm Plattenstärke'],
   },
   {
@@ -106,7 +106,7 @@ export const JOINTS: Joint[] = [
     tools: ['Flachdübelfräse', 'Flachdübel der Größen 0, 10, 20', 'Weißleim'],
     tips: ['Größte Dübelgröße wählen, die das Material zulässt', 'Dübel trocken lagern – gequollene Dübel passen nicht', 'Bezugsfläche konsequent beibehalten'],
     errors: ['Schlitz zu nah an der Sichtfläche – Abzeichnen nach dem Trocknen', 'Wechselnde Bezugskante'],
-    strength: 'Mittel; primär Positionier- und Leimflächenverbinder.',
+    strength: 'In erster Linie Positionier- und Leimflächenverbinder.',
   },
   {
     id: 'lamello-verbinder', name: 'Lamello-Systemverbinder (P-System)', group: 'Verbinder',
@@ -128,7 +128,7 @@ export const JOINTS: Joint[] = [
     tools: ['Dübelfräse des Systems', 'passende Dübel'],
     tips: ['Dübeldicke etwa ⅓ der Materialstärke', 'Erstes Langloch passgenau, weitere mit Spiel fräsen'],
     errors: ['Frästiefe nicht an Materialstärke angepasst', 'Alle Löcher passgenau – Summenfehler verhindert das Fügen'],
-    strength: 'Hoch; vergleichbar einem losen Zapfen. Konkrete Werte nur vom Hersteller.',
+    strength: 'Wirkt wie ein loser Zapfen. Konkrete Werte nur vom Hersteller.',
   },
   {
     id: 'ueberblattung', name: 'Überblattung', group: 'Rahmenverbindung',
@@ -139,7 +139,7 @@ export const JOINTS: Joint[] = [
     tools: ['Säge', 'Stemmeisen', 'Streichmaß', 'optional: Tischkreissäge, Oberfräse'],
     tips: ['Blattdicke von derselben Bezugsfläche aus anreißen', 'Schultern exakt winklig sägen'],
     errors: ['Blätter nicht auf Mitte – Flächen nicht bündig'],
-    strength: 'Mittel; ohne Leim oder Verschraubung kein Zusammenhalt.',
+    strength: 'Ohne Leim oder Verschraubung kein Zusammenhalt.',
     rules: ['Blattdicke = halbe Holzdicke'],
   },
   {
@@ -151,7 +151,7 @@ export const JOINTS: Joint[] = [
     tools: ['Säge', 'Stemmeisen', 'Tischkreissäge mit Nutblatt oder Oberfräse'],
     tips: ['Ausklinkungsbreite am Gegenstück abnehmen statt messen', 'Leicht untermaßig beginnen und anpassen'],
     errors: ['Zu stramm – Holz spaltet an der Ausklinkung', 'Zu locker – sichtbare Fugen'],
-    strength: 'Mittel; Kerbwirkung an der Ausklinkung beachten.',
+    strength: 'Kerbwirkung an der Ausklinkung beachten.',
   },
   {
     id: 'gehrung', name: 'Gehrungsverbindung', group: 'Eckverbindung',
@@ -162,7 +162,7 @@ export const JOINTS: Joint[] = [
     tools: ['Kapp- oder Gehrungssäge', 'Gehrungslade', 'Rahmenspanner', 'Verstärkung: Feder, Flachdübel, Domino'],
     tips: ['Immer mit Feder, Flachdübel o. Ä. verstärken', 'Gegenüberliegende Teile exakt gleich lang schneiden', 'Hirnholz vorleimen'],
     errors: ['Winkelfehler summiert sich über vier Ecken', 'Ungleiche Längen gegenüberliegender Teile'],
-    strength: 'Gering ohne Verstärkung; mit Feder oder Dübel mittel.',
+    strength: 'Ohne Verstärkung nur Leim auf Hirnholz; Feder oder Dübel verbessern den Halt.',
   },
   {
     id: 'nut-feder', name: 'Nut-und-Feder-Verbindung', group: 'Breitenverbindung',
@@ -173,7 +173,7 @@ export const JOINTS: Joint[] = [
     tools: ['Tischkreissäge oder Tischfräse', 'Oberfräse mit Nut- oder Scheibennutfräser'],
     tips: ['Federdicke etwa ⅓ der Materialstärke', 'Nut 1–2 mm tiefer als die Feder lang', 'Massivholzfüllungen nicht verleimen'],
     errors: ['Feder zu stramm – Nutwange bricht', 'Massivholzfüllung verleimt – Rissbildung'],
-    strength: 'Mittel; in der Fläche vor allem ausrichtend.',
+    strength: 'In der Fläche vor allem ausrichtend.',
     rules: ['Drittelregel für Nutbreite / Federdicke'],
   },
   {
@@ -197,7 +197,7 @@ export const JOINTS: Joint[] = [
     tools: ['Oberfräse mit Gratfräser und Führung', 'alternativ Grathobel'],
     tips: ['Nut zuerst mit Nutfräser vorfräsen, dann Gratfräser in einem Durchgang', 'Grat am Probestück einstellen', 'Bei langen Nuten konisch arbeiten'],
     errors: ['Gratfräser in mehreren Tiefenzustellungen – Profil stimmt nicht', 'Zu stramm – lässt sich nicht einschieben'],
-    strength: 'Hoch auf Zug quer zur Nut.',
+    strength: 'Formschlüssig auf Zug quer zur Nut.',
   },
   {
     id: 'falz', name: 'Falzverbindung', group: 'Eckverbindung',
@@ -208,6 +208,6 @@ export const JOINTS: Joint[] = [
     tools: ['Tischkreissäge', 'Oberfräse mit Falzfräser', 'Falzhobel'],
     tips: ['Falztiefe etwa ½ bis ⅔ der Materialstärke', 'Zusätzlich nageln, schrauben oder dübeln'],
     errors: ['Falzgrund nicht rechtwinklig', 'Ausrisse an der Falzkante quer zur Faser'],
-    strength: 'Gering bis mittel; in der Regel zusätzliche Verbindungsmittel nötig.',
+    strength: 'In der Regel zusätzliche Verbindungsmittel nötig.',
   },
 ];

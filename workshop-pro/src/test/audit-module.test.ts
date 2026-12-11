@@ -90,3 +90,17 @@ describe('Audit: Holz und Druck', () => {
     expect(JSON.stringify(d)).not.toContain('{{');
   });
 });
+
+import { unsuitable } from '../data/drillingData';
+import { JOINTS } from '../data/jointsData';
+describe('Audit: Holz, zweiter Block', () => {
+  it('Holzbohrer in Metall gilt als ungeeignet, Spiralbohrer nicht', () => {
+    expect(unsuitable('forstner', 'stahl')).toBe(true);
+    expect(unsuitable('holzspiral', 'aluminium')).toBe(true);
+    expect(unsuitable('spiral', 'stahl')).toBe(false);
+    expect(unsuitable('forstner', 'hartholz')).toBe(false);
+  });
+  it('Verbindungskatalog enthält keine Rangworte zur Belastbarkeit', () => {
+    for (const j of JOINTS) expect(j.strength, j.strength).not.toMatch(/^(Sehr hoch|Hoch|Mittel|Gering)\b/);
+  });
+});

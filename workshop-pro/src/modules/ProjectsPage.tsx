@@ -118,7 +118,7 @@ function ProjectCard({ p, active, onOpen }: { p: Project; active: boolean; onOpe
                   >
                     <FolderOpen size={14} /> Öffnen
                   </button>
-                  <button className="btn icon ghost" aria-label="Berechnung löschen" onClick={() => deleteItem(p.id, i.id)}><Trash2 size={16} /></button>
+                  <button className="btn icon ghost" aria-label="Berechnung löschen" onClick={() => { if (confirm(`Gespeicherte Berechnung „${i.title}“ löschen?`)) deleteItem(p.id, i.id); }}><Trash2 size={16} /></button>
                 </span>
               </li>
             );

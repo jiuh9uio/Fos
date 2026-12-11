@@ -191,12 +191,12 @@ function AssetDetail({ asset, onBack }: { asset: Asset; onBack: () => void }) {
               <li key={task.id}>
                 <div className="grow">
                   <input type="text" className="title-input" value={task.title} aria-label="Aufgabe" onChange={(e) => updateTask(asset.id, task.id, { title: e.target.value })} />
-                  <div className="small muted">alle <input className="copies" type="number" min={1} value={task.intervalDays} aria-label="Intervall in Tagen" onChange={(e) => updateTask(asset.id, task.id, { intervalDays: Math.max(1, Math.floor(Number(e.target.value) || 1)) })} /> Tage · zuletzt {day(task.lastDone)} · nächste {day(info.nextDue ?? '')} <StatusBadge status={info.status} days={info.daysLeft} /></div>
+                  <div className="small muted">alle <input className="copies" type="number" min={1} value={task.intervalDays} aria-label="Intervall in Tagen" onChange={(e) => { const n = Math.floor(Number(e.target.value)); if (Number.isFinite(n) && n >= 1) updateTask(asset.id, task.id, { intervalDays: n }); /* leeres Feld: alter Wert bleibt, es wird kein „täglich“ erfunden */ }} /> Tage · zuletzt {day(task.lastDone)} · nächste {day(info.nextDue ?? '')} <StatusBadge status={info.status} days={info.daysLeft} /></div>
                   <input type="text" value={task.checklist} placeholder="Checkliste / Prüfpunkte (optional)" aria-label="Checkliste" onChange={(e) => updateTask(asset.id, task.id, { checklist: e.target.value })} />
                 </div>
                 <span className="row-actions">
                   <button className="btn small primary" onClick={() => setLogFor(task.id)}><Check size={14} /> Erledigt</button>
-                  <button className="btn icon ghost" aria-label="Aufgabe löschen" onClick={() => removeTask(asset.id, task.id)}><Trash2 size={16} /></button>
+                  <button className="btn icon ghost" aria-label="Aufgabe löschen" onClick={() => { if (confirm(`Wartungsaufgabe „${task.title}“ löschen? Die bisherigen Einträge in der Historie bleiben.`)) removeTask(asset.id, task.id); }}><Trash2 size={16} /></button>
                 </span>
               </li>
             );

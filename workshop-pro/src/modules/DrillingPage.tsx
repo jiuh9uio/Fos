@@ -1,7 +1,7 @@
 import { countersinkDepth, drillTime, feedRate, holeVolume, rpmFromVc, tipLength, vcFromRpm } from '../calc/drilling';
 import { CalcError, fmt } from '../core/num';
 import { fmtLength, fmtVolume } from '../core/units';
-import { DRILL_MATERIALS, DRILL_TOOLS, VC_SOURCE, vcRange, type DrillMaterialId, type DrillToolId } from '../data/drillingData';
+import { DRILL_MATERIALS, DRILL_TOOLS, unsuitable, VC_SOURCE, vcRange, type DrillMaterialId, type DrillToolId } from '../data/drillingData';
 import { useSettings } from '../store/settings';
 import { useModuleState } from '../store/useModuleState';
 import { Drill3D } from '../ui/Scenes3D';
@@ -44,11 +44,13 @@ export default function DrillingPage() {
   const material = DRILL_MATERIALS.find((m) => m.id === s.material)!;
   const range = vcRange(s.tool, s.material);
   const ownVc = Number.isFinite(s.vc);
-  const vc = ownVc ? s.vc : range ? (range.min + range.max) / 2 : NaN;
+  const wrong = unsuitable(s.tool, s.material);
+  const vc = wrong ? NaN : ownVc ? s.vc : range ? (range.min + range.max) / 2 : NaN;
 
   const errors: string[] = [];
   const rpm = attempt(() => rpmFromVc(vc, s.d));
-  if (!Number.isFinite(vc)) errors.push('Für diese Kombination ist kein Richtwert hinterlegt – bitte Schnittgeschwindigkeit laut Werkzeughersteller eingeben.');
+  if (wrong) errors.push('Dieser Bohrer ist ein Holzbohrer und für Metall nicht geeignet. Für Metall einen Spiralbohrer (HSS) oder Stufenbohrer wählen.');
+  else if (!Number.isFinite(vc)) errors.push('Für diese Kombination ist kein Richtwert hinterlegt – bitte Schnittgeschwindigkeit laut Werkzeughersteller eingeben.');
   else if (rpm.error) errors.push(rpm.error);
   const maxOk = Number.isFinite(s.maxRpm) && s.maxRpm > 0;
   if (!maxOk) errors.push('Höchstdrehzahl muss größer als 0 sein.');
