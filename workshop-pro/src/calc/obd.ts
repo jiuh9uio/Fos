@@ -71,7 +71,7 @@ export function classifyDtc(code: string): DtcClass | null {
   const system = { P: 'Antrieb (Motor, Getriebe)', C: 'Fahrwerk', B: 'Karosserie', U: 'Datenbus / Vernetzung' }[code[0] as 'P'];
   const d = code[1];
   const generic = code[0] === 'P' ? d === '0' || d === '2' || (d === '3' && code[2] >= '4') : code[0] === 'U' ? d === '0' || d === '3' : d === '0' || d === '3';
-  return { system, origin: generic ? 'genormt' : 'herstellerspezifisch', area: code[0] === 'P' ? P_AREAS[code[2]] ?? '' : '' };
+  return { system, origin: generic ? 'genormt' : 'herstellerspezifisch', area: code[0] === 'P' && d === '0' ? P_AREAS[code[2]] ?? '' : '' /* die Bereichstabelle gilt nur für P0xxx */ };
 }
 
 /** Datenbytes eines Messwerts (Dienst 01) aus der Antwort; null = keine Antwort. */

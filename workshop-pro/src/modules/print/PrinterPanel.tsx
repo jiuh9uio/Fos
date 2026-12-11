@@ -69,9 +69,9 @@ export function PrinterPanel({ docs, title, waitText, blockText, initialPrinter,
         {online === 'nein' && offClosed !== printer?.id && <Notice kind="error" onClose={() => setOffClosed(printer?.id ?? '')}>{printer?.name} ist nicht erreichbar – einschalten, verbinden und erneut wählen.</Notice>}
         {issues.map((i) => <Notice key={i.text} kind={i.level === 'fehler' ? 'error' : i.level === 'warnung' ? 'warn' : 'info'}>{i.text}</Notice>)}
         {extraCheck}
-        {!waitText && docs.length > 0 && issues.length === 0 && online !== 'nein' && <Notice kind="ok">Geprüft: passt zu Drucker und Material, alles im Druckbereich.</Notice>}
+        {!waitText && docs.length > 0 && issues.length === 0 && online !== 'nein' && <Notice kind="ok">Keine Probleme gefunden: Größe, Material und Druckbereich passen zusammen. Ob der Ausdruck wirklich stimmt, zeigt erst ein Probedruck.</Notice>}
       </div>
-      <Field label="Kopien je Etikett"><NumInput ariaLabel="Kopien je Etikett" value={copies} onChange={(v) => setCopies(Math.max(1, Math.min(999, Math.round(v) || 1)))} /></Field>
+      <Field label="Kopien je Etikett"><NumInput ariaLabel="Kopien je Etikett" value={copies} onChange={(v) => setCopies(Math.max(1, Math.min(99, Math.round(v) || 1)))} /></Field>
       <button type="button" className="btn primary print-go" data-print-go disabled={!printer || docs.length === 0 || !!waitText || !!blockText || blocked} title={waitText ?? blockText ?? (blocked ? 'Erst die rot markierten Punkte beheben' : undefined)} onClick={print}><Printer size={22} /> {goLabel ?? (docs.length > 1 ? `${docs.length} Etiketten drucken` : 'Etikett drucken')}</button>
       {(waitText || blockText) && <p className="small muted" data-print-wait>{waitText ?? blockText}</p>}
       {err && <Notice kind="error" onClose={() => setErr('')}>{err}</Notice>}

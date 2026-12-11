@@ -59,9 +59,9 @@ export const FENSTER_CALCS: CalcDef[] = [
     formula: ['Durchgangsbreite = Öffnungsbreite − 2 · Zargenabzug', 'Durchgangshöhe = Öffnungshöhe − Zargenabzug oben'],
     inputs: [num('b', 'Wandöffnung Breite', 'mm', 885), num('h', 'Wandöffnung Höhe ab Fertigfußboden', 'mm', 2005), num('zs', 'Zargenabzug je Seite', 'mm', 37.5), num('zo', 'Zargenabzug oben', 'mm', 20)],
     compute: ({ b, h, zs, zo }) => ({
-      outputs: [{ label: 'Lichte Durchgangsbreite', value: b - 2 * zs, kind: 'custom', unit: 'mm', decimals: 0, primary: true }, { label: 'Lichte Durchgangshöhe', value: h - zo, kind: 'custom', unit: 'mm', decimals: 0 }],
+      outputs: [{ label: 'Lichte Durchgangsbreite', value: b - 2 * zs > 0 ? b - 2 * zs : NaN, kind: 'custom', unit: 'mm', decimals: 0, primary: true }, { label: 'Lichte Durchgangshöhe', value: h - zo > 0 ? h - zo : NaN, kind: 'custom', unit: 'mm', decimals: 0 }],
       steps: [`${f(b, 0)} − 2 · ${f(zs, 1)} = ${f(b - 2 * zs, 0)} mm`, `${f(h, 0)} − ${f(zo, 1)} = ${f(h - zo, 0)} mm`],
-      notes: ['Die Abzüge sind Eingabewerte: Sie unterscheiden sich je Zargentyp und Hersteller – Maßblatt verwenden. Normmaße für Türen und Wandöffnungen regelt DIN 18101 (dort nachschlagen).'],
+      notes: [...(b - 2 * zs <= 0 || h - zo <= 0 ? ['Die Abzüge sind größer als die Wandöffnung – so bleibt kein Durchgang. Eingaben prüfen.'] : []), 'Die Abzüge sind Eingabewerte (vorbelegt ist nur ein Beispiel): Sie unterscheiden sich je Zargentyp und Hersteller – Maßblatt verwenden. Normmaße für Türen und Wandöffnungen regelt DIN 18101 (dort nachschlagen).'],
     }),
   },
 ];

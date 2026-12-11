@@ -34,6 +34,8 @@ export interface LogEntry {
   partsUsed?: { articleId: string; name: string; qty: number }[];
   /** offene Störung / offener Mangel */
   open?: boolean;
+  /** Ergebnis einer Prüfung oder Kalibrierung. Fehlt bei Einträgen aus älteren Versionen. */
+  result?: 'bestanden' | 'nicht';
 }
 
 export interface AssetTask extends DueTask { checklist: string }

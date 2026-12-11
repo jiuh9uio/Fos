@@ -234,7 +234,7 @@ export default function ProgramsPage() {
               <NumField label="Länge (X)" length value={s.part.length} onChange={(v) => setPart({ length: v })} />
               <NumField label="Breite (Y)" length value={s.part.width} onChange={(v) => setPart({ width: v })} />
               <NumField label="Materialstärke" length value={s.part.thickness} onChange={(v) => setPart({ thickness: v })} />
-              <NumField label="Stückzahl" value={s.qty} onChange={(v) => patch({ qty: v })} help="gleiche Werkstücke nacheinander abarbeiten" />
+              <NumField label="Stückzahl" value={s.qty} onChange={(v) => patch({ qty: v })} help={Number.isInteger(s.qty) && s.qty >= 1 && s.qty <= 999 ? 'gleiche Werkstücke nacheinander abarbeiten' : 'Bitte eine ganze Zahl von 1 bis 999 eintragen – gerechnet wird gerade mit 1 Stück.'} />
             </div>
             <label className="field"><span className="field-label">Notiz (Material, Sichtseite, Kante am Anschlag …)</span><input type="text" value={s.note} onChange={(e) => patch({ note: e.target.value })} /></label>
             <p className="muted small">Alle Maße beziehen sich auf die Bezugsecke vorn links: X entlang der Länge, Y entlang der Breite. Das Werkstück liegt mit der Bearbeitungsseite nach oben.</p>

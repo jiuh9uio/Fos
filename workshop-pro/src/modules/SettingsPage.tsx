@@ -40,7 +40,7 @@ function InstallCard() {
             <li><strong>iPhone / iPad (Safari):</strong> Teilen-Symbol antippen → „Zum Home-Bildschirm“ → „Hinzufügen“.</li>
             <li><strong>Android (Chrome):</strong> Menü ⋮ → „App installieren“ bzw. „Zum Startbildschirm hinzufügen“.</li>
           </ul>
-          <p className="muted small">Danach startet FacilityOS wie eine App im Vollbild und funktioniert ohne Internet. Auf dem iPhone muss dafür Safari verwendet werden. Die Daten bleiben auf dem jeweiligen Gerät; zum Übertragen den Projektexport nutzen.</p>
+          <p className="muted small">Danach startet FacilityOS wie eine App im Vollbild und funktioniert ohne Internet. Auf dem iPhone muss dafür Safari verwendet werden. Die Daten bleiben auf dem jeweiligen Gerät; zum Übertragen auf ein anderes Gerät die Datensicherung weiter unten nutzen (der Projektexport nimmt nur ein einzelnes Projekt mit).</p>
         </>
       )}
     </Card>

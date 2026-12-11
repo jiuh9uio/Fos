@@ -88,7 +88,7 @@ export function executeTool(name: string, input: unknown, ctx: ToolContext): Too
       const out = r.outputs.map((o) => `- ${o.label}: ${fmt(o.value, o.decimals ?? 3)} ${unit(o)}`.trim());
       return {
         content: `Ergebnis aus dem Rechner „${c.def.title}“:\n${out.join('\n')}\nRechenweg:\n${r.steps.join('\n')}${r.notes?.length ? `\nHinweise des Rechners (dem Nutzer weitergeben):\n${r.notes.join('\n')}` : ''}${defaulted.length ? `\nACHTUNG – mit Standardwerten gerechnet, weil nicht angegeben: ${defaulted.join('; ')}. Dem Nutzer ausdrücklich sagen.` : ''}\nLink: #${c.path}`,
-        isError: false, summary: `Gerechnet: ${c.def.title}`, link: c.path,
+        isError: false, summary: `Gerechnet: ${c.def.title}${defaulted.length ? ` – Achtung: nicht angegeben, deshalb Beispielwert verwendet: ${defaulted.join('; ')}` : ''}`, link: c.path,
       };
     }
     case 'wartung_uebersicht': {

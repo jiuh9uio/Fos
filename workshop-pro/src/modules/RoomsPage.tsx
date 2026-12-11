@@ -1,3 +1,4 @@
+import { sketchStore } from '../store/sketches';
 import { RoomDeviceAdd } from './rooms/RoomDeviceAdd';
 import { AlertTriangle as TiAlertTriangle, DoorOpen as TiDoorOpen, Layers as TiLayers, Plus as TiPlus, Tag as TiTag } from 'lucide-react';
 import { PhoneLink } from '../ui/DesktopCards';
@@ -120,7 +121,7 @@ function FloorsCard() {
             <span className="muted small">{count(f)} Räume</span>
             <button className="btn icon ghost" aria-label={`${f.name} nach unten`} disabled={i === 0} onClick={() => moveFloor(f.id, -1)}><ArrowDown size={16} /></button>
             <button className="btn icon ghost" aria-label={`${f.name} nach oben`} disabled={i === floors.length - 1} onClick={() => moveFloor(f.id, 1)}><ArrowUp size={16} /></button>
-            <button className="btn icon ghost" aria-label={`${f.name} entfernen`} disabled={count(f) > 0} title={count(f) > 0 ? 'Erst die Räume einer anderen Etage zuordnen' : undefined} onClick={() => removeFloor(f.id)}><Trash2 size={16} /></button>
+            <button className="btn icon ghost" aria-label={`${f.name} entfernen`} disabled={count(f) > 0} title={count(f) > 0 ? 'Erst die Räume einer anderen Etage zuordnen' : undefined} onClick={() => { const drawn = (sketchStore.get()[f.id]?.rooms.length ?? 0) > 0; if (drawn && !confirm(`Zur Etage „${f.name}“ gibt es eine Grundriss-Zeichnung. Sie wird mit der Etage gelöscht. Fortfahren?`)) return; if (removeFloor(f.id) && sketchStore.get()[f.id]) sketchStore.set((all) => { const { [f.id]: _gone, ...rest } = all; return rest; }); }}><Trash2 size={16} /></button>
           </li>
         ))}
       </ul>
@@ -222,7 +223,7 @@ function RoomDetail({ room }: { room: HotelRoom }) {
       <p className="no-print"><Link className="btn small" to="/raeume"><ArrowLeft size={14} /> Alle Räume</Link></p>
       <Card title={room.name} actions={<span className="row-actions"><Link className="btn small no-print" to={`/drucken?vorlage=std-raum&satz=${room.id}`}>Türschild drucken</Link><span className={`badge ${STATUS_BADGE[room.status]}`}>{ROOM_STATUS[room.status]}</span></span>}>
         <div className="form-grid">
-          <label className="field"><span className="field-label">Bezeichnung</span><input type="text" value={room.name} onChange={(e) => updateRoom(room.id, { name: e.target.value })} /></label>
+          <label className="field"><span className="field-label">Bezeichnung</span><input type="text" value={room.name} onChange={(e) => updateRoom(room.id, { name: e.target.value })} onBlur={(e) => { const n = e.target.value.trim(); if (!n) { alert('Der Raum braucht einen Namen.'); updateRoom(room.id, { name: 'Raum ohne Namen' }); } else if (n !== e.target.value) updateRoom(room.id, { name: n }); }} /></label>
           <FloorSelect value={room.area} onChange={(area) => updateRoom(room.id, { area })} />
           <SelectField label="Art" value={room.kind} onChange={(v) => updateRoom(room.id, { kind: v })} options={[...new Set([...ROOM_KINDS, room.kind])].map((k) => ({ value: k, label: k }))} />
           <SelectField<RoomStatus> label="Zustand" value={room.status} onChange={(v) => updateRoom(room.id, { status: v })} options={(Object.keys(ROOM_STATUS) as RoomStatus[]).map((k) => ({ value: k, label: ROOM_STATUS[k] }))} />

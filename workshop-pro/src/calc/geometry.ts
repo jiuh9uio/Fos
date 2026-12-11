@@ -159,7 +159,7 @@ export const GEOMETRY_CALCS: CalcDef[] = [
         { label: 'Steigung / Gefälle', value: (h / l) * 100, kind: 'percent', primary: true },
         { label: 'Neigungswinkel', value: rad2deg(Math.atan(h / l)), kind: 'angle' },
         { label: 'Schräge Länge', value: Math.hypot(h, l), kind: 'length' },
-        { label: 'Verhältnis 1 : x', value: h > 0 ? l / h : 0, kind: 'number' },
+        { label: 'Verhältnis 1 : x', value: h > 0 ? l / h : NaN, kind: 'number' },
       ],
       steps: [`${f(h)} / ${f(l)} · 100 = ${f((h / l) * 100)} %`, `α = arctan(${f(h)} / ${f(l)}) = ${f(rad2deg(Math.atan(h / l)))}°`],
       notes: h === 0 ? ['Kein Höhenunterschied – Verhältnis nicht definiert (als 0 angezeigt).'] : undefined,

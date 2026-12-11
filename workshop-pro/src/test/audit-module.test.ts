@@ -104,3 +104,35 @@ describe('Audit: Holz, zweiter Block', () => {
     for (const j of JOINTS) expect(j.strength, j.strength).not.toMatch(/^(Sehr hoch|Hoch|Mittel|Gering)\b/);
   });
 });
+
+import { putOnShoppingList, addListItem } from '../store/shopping';
+import { records } from '../print/sources';
+import { assetStore } from '../store/assets';
+import { classifyDtc } from '../calc/obd';
+describe('Audit: dritter Block', () => {
+  it('erneutes Senden einer Liste behält von Hand ergänzte Positionen und Haken', () => {
+    const it0 = (name: string) => ({ key: name, group: 'g', name, qty: 1, unit: 'Stk', detail: '' });
+    const l = putOnShoppingList('Bad', 'boden', [it0('Fliesen')]);
+    addListItem(l.id, { name: 'Eimer', qty: 2, unit: 'Stk' });
+    shoppingStore.set((all) => all.map((x) => ({ ...x, checked: ['Fliesen'] })));
+    const n = putOnShoppingList('Bad', 'boden', [it0('Fliesen'), it0('Kleber')]);
+    expect(n.items.map((i) => i.name)).toEqual(['Fliesen', 'Kleber', 'Eimer']);
+    expect(n.checked).toEqual(['Fliesen']);
+    expect(shoppingStore.get()).toHaveLength(1);
+  });
+  it('Prüfetikett: nicht bestandene Prüfung ergibt kein Etikett; nächste Prüfung zählt ab dem Prüfdatum', () => {
+    const base = { id: 'a1', code: 'G-1', name: 'Bohrmaschine', kind: 'geraet', category: '', location: '', tasks: [{ id: 't1', title: 'DGUV-Prüfung', intervalDays: 365, lastDone: '2026-11-01', checklist: '' }] };
+    const log = (result?: 'bestanden' | 'nicht') => [{ id: 'l1', date: '2026-01-10', type: 'pruefung', text: 'Prüfung', measurements: '', cost: 0, by: 'MM', taskId: 't1', result }];
+    assetStore.set((db) => ({ ...db, assets: [{ ...base, log: log('nicht') }] as never }));
+    expect(records('pruefung', '2026-12-11')).toHaveLength(0);
+    assetStore.set((db) => ({ ...db, assets: [{ ...base, log: log('bestanden') }] as never }));
+    const r = records('pruefung', '2026-12-11');
+    expect(r).toHaveLength(1);
+    expect(r[0].data.naechste).toBe('10.01.2027');
+  });
+  it('Fahrzeug: Bereichstext nur bei P0-Codes', () => {
+    expect(classifyDtc('P0301')!.area).not.toBe('');
+    expect(classifyDtc('P3401')!.area).toBe('');
+    expect(classifyDtc('P2101')!.area).toBe('');
+  });
+});

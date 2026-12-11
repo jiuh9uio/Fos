@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.243.0 (Modul-Durchsicht: zweiter Block). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.244.0 (Modul-Durchsicht: dritter Block). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2041,3 +2041,24 @@ Zusammen rund 150 Befunde. In dieser Version behoben (mit Tests in `test/audit-m
 
 Damit aus der Liste „Noch offen“ erledigt: Kalkulation (als Warnung), Schwalbenschwanz, Bohren, Belastbarkeit-Worte,
 Löschen ohne Rückfrage (außer Zeiterfassungs-Aufgabe im Projekt), Intervall = 1.
+
+## 0.244.0 – Durchsicht aller Module: dritter Block
+
+- **Inventar/Prüfetikett:** Prüfung und Kalibrierung verlangen das Ergebnis „bestanden / nicht bestanden“. Für eine
+  nicht bestandene Prüfung gibt es kein Prüfetikett. „Erledigt“ bei einer Prüfaufgabe bucht als Prüfung, nicht als Wartung.
+- **Einkauf:** Erneutes Senden einer Rechnerliste behält von Hand ergänzte Positionen und gesetzte Haken.
+  Anleitungen: Knopf „Material auf den Einkaufszettel“.
+- **Zähler:** Hinweis bei Gas (Abrechnung je kWh, Zählung in m³; Preis je m³ = kWh-Preis × Brennwert × Zustandszahl).
+- **Tür-Rechner / Geometrie:** keine negativen Durchgangsmaße, kein „1 : 0“.
+- **Fahrzeug:** „Fehlerspeicher gelöscht“ als Faustwert gekennzeichnet, Batterietausch als mögliche Ursache genannt;
+  Bereichstext nur noch bei P0-Codes.
+- **Drucken:** statt „Geprüft: …“ steht „Keine Probleme gefunden … zeigt erst ein Probedruck“; Kopien auf 99 begrenzt
+  (wie die Drucker-Anbindungen); Kassetten-Text wird geleert, wenn keine Kassette passt; Hinweistext zu „bestätigt“ korrigiert.
+- **Ausleihe:** zu große Unterschrift wird gemeldet statt still verworfen.
+- **Räume:** leerer Raumname wird abgefangen; Etage löschen fragt nach, wenn eine Zeichnung daran hängt, und löscht sie mit.
+- **Plan:** fällige Wartung zählt wie auf der Startseite (auch noch nie Erledigtes).
+- **Werkstückprogramme:** ungültige Stückzahl wird gemeldet. **Assistent:** verwendete Beispielwerte stehen in der Schrittliste.
+- **Einstellungen:** Hinweis zum Übertragen nennt die Datensicherung.
+
+Bewusst NICHT geändert: vorbelegte Etagen (sind die des Hauses), Hausname auf dem Bewertungszettel (so bestellt),
+Druckerbefehle für Zebra/TSC/P-touch (nur gegen Herstellerhandbuch prüfbar, nicht am Gerät).

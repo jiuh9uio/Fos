@@ -214,7 +214,7 @@ function MeterForm({ initial, rooms, submitLabel, onSubmit }: { initial?: Meter;
         <span className="field-help">Deine eigene Festlegung. Mit Frist erscheint der Zähler auf der Startseite, sobald er fällig ist.</span>
       </div>
       <div className="form-grid">
-        <Field label="Preis pro Einheit (optional)" help="Nur wenn du Kosten sehen willst – Preis aus deiner Abrechnung eintragen.">
+        <Field label="Preis pro Einheit (optional)" help={d.kind === 'gas' ? 'Achtung bei Gas: Abgerechnet wird je kWh, gezählt wird in m³. Hier den Preis je m³ eintragen = Preis je kWh × Brennwert × Zustandszahl (beide stehen auf deiner Rechnung).' : 'Nur wenn du Kosten sehen willst – Preis aus deiner Abrechnung eintragen.'}>
           <NumInput value={d.price} onChange={(v) => set({ price: v })} allowEmpty ariaLabel="Preis pro Einheit" unit={`€${d.unit ? ` / ${d.unit}` : ''}`} />
         </Field>
         <Field label="Notiz (optional)">

@@ -37,7 +37,7 @@ export function setCassette(p: PrinterProfile, c: Partial<Cassette>): PrinterPro
   const hit = colour ? cassetteMatch(next) : undefined;
   const { consumable: _old, ...rest } = p;
   void _old;
-  return saveProfile({ ...rest, ptTape: next.mm, media: { ...p.media, h: next.mm, ...(hit ? { material: `${hit.code} – ${hit.material}, ${hit.color}` } : {}) }, ...(colour ? { tapeColor: next.tape, tapeInk: next.ink } : {}), ...(hit ? { consumable: hit.id } : {}) } as PrinterProfile);
+  return saveProfile({ ...rest, ptTape: next.mm, media: { ...p.media, h: next.mm, material: hit ? `${hit.code} – ${hit.material}, ${hit.color}` : colour ? '' : p.media.material /* keine passende Kassette: alten Text nicht stehen lassen */ }, ...(colour ? { tapeColor: next.tape, tapeInk: next.ink } : {}), ...(hit ? { consumable: hit.id } : {}) } as PrinterProfile);
 }
 /** Der P-touch, auf dem Etiketten landen (Standarddrucker zuerst), mit seiner Kassette – für Voreinstellungen in Schildern und Gefahrstoff-Etiketten. */
 export function loadedCassette(db: PrinterDb = printerStore.get()): (Cassette & { known: boolean; printer: PrinterProfile }) | undefined {

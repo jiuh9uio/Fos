@@ -60,7 +60,7 @@ export default function PlanPage() {
  */
 function MaintenanceDue({ today }: { today: string }) {
   const db = useAssetDb();
-  const rows = dueList(db.assets, today).filter((r) => r.info.status === 'ueberfaellig' || r.info.status === 'faellig');
+  const rows = dueList(db.assets, today).filter((r) => r.info.status === 'ueberfaellig' || r.info.status === 'faellig' || r.info.status === 'offen'); // wie auf der Startseite: auch noch nie Erledigtes
   if (rows.length === 0) return null;
   return (
     <Card title={`Wartung und Prüfung an Geräten (${rows.length})`}>

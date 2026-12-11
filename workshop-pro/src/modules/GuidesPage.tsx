@@ -1,3 +1,5 @@
+import { ShoppingCart } from 'lucide-react';
+import { putOnShoppingList } from '../store/shopping';
 import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -89,7 +91,7 @@ function GuideDetail({ guide }: { guide: Guide }) {
             <ul>{guide.tools.map((t) => <li key={t}>{t}</li>)}</ul>
           </div>
         </div>
-        <p className="no-print"><button className="btn small" onClick={async () => { try { await navigator.clipboard.writeText(list); setMsg('Material- und Werkzeugliste kopiert.'); } catch { setMsg('Kopieren nicht möglich.'); } }}><Copy size={14} /> Liste kopieren</button> {msg && <span className="saved">{msg}</span>}</p>
+        <p className="no-print"><button className="btn small" onClick={async () => { try { await navigator.clipboard.writeText(list); setMsg('Material- und Werkzeugliste kopiert.'); } catch { setMsg('Kopieren nicht möglich.'); } }}><Copy size={14} /> Liste kopieren</button> <button className="btn small" data-guide-shop onClick={() => { putOnShoppingList(guide.title, `anleitung:${guide.id}`, guide.materials.map((m, k) => ({ key: `m${k}`, group: 'Material', name: m, qty: 1, unit: 'Stk', detail: '' }))); setMsg('Material steht auf dem Einkaufszettel. Mengen dort anpassen.'); }}><ShoppingCart size={14} /> Material auf den Einkaufszettel</button> {msg && <span className="saved">{msg}</span>}</p>
       </Card>
       {GUIDE_SCENES[guide.id] && (
         <Card title={GUIDE_SCENES[guide.id].title} className="no-print">

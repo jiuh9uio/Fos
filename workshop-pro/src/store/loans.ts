@@ -66,7 +66,8 @@ export function issueLoan(p: IssueInput): Loan {
   const to = p.to.trim().replace(/\s+/g, ' ');
   if (!to) throw new Error('Bitte eintragen, wer es bekommt.');
   if (!loanStore.get().items.some((i) => i.id === p.itemId)) throw new Error('Bitte zuerst einen Gegenstand wählen.');
-  const sig = p.signature && p.signature.length <= MAX_SIGNATURE ? p.signature : undefined;
+  if (p.signature && p.signature.length > MAX_SIGNATURE) throw new Error('Die Unterschrift ist zu groß zum Speichern. Bitte „Neu“ tippen und kleiner unterschreiben.');
+  const sig = p.signature || undefined;
   const loan: Loan = { id: uid('ln'), itemId: p.itemId, qty: count(p.qty), to, purpose: (p.purpose ?? '').trim(), issuedAt: p.at ?? new Date().toISOString(), due: isDay(p.due) ? p.due : '', signature: sig };
   loanStore.set((db) => ({ ...db, loans: [...db.loans, loan] }));
   return loan;

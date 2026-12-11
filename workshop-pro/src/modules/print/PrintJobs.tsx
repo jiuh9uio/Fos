@@ -9,7 +9,7 @@ export function PrintJobs() {
   const jobs = useJobs();
   return (
     <Card title="Druckaufträge" actions={<button type="button" className="btn small" disabled={!jobs.some((j) => j.status !== 'wartend' && j.status !== 'laeuft')} onClick={() => clearHistory()}><Eraser size={15} /> Verlauf leeren</button>}>
-      <Notice>„An den Drucker übergeben“ heißt: Die Daten sind raus. „Vom Drucker bestätigt“ gibt es nur, wenn der Drucker selbst zurückmeldet (Zebra im Netzwerk). Bei „unklar“ erst am Drucker nachsehen – das Programm sendet nie von selbst ein zweites Mal.</Notice>
+      <Notice>„An den Drucker übergeben“ heißt: Die Daten sind raus. „Vom Drucker bestätigt“ gibt es nur, wenn der Drucker selbst zurückmeldet (Zebra und Brother QL im Netzwerk). Bei „unklar“ erst am Drucker nachsehen – das Programm sendet nie von selbst ein zweites Mal.</Notice>
       {jobs.length === 0 ? <p className="muted">Noch keine Aufträge.</p> : (
         <ul className="plain-list" data-print-jobs>{jobs.map((j) => (
           <li key={j.id} data-job={j.status}>

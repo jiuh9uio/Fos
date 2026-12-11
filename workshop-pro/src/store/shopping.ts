@@ -31,6 +31,11 @@ export function putOnShoppingList(title: string, source: string, items: ShopItem
       entry.projectId = old.projectId !== undefined ? old.projectId : entry.projectId;
       entry.store = old.store;
       entry.items = entry.items.map((i) => ({ ...i, price: i.price ?? old.items.find((o) => o.name === i.name && o.unit === i.unit)?.price }));
+      // von Hand ergänzte Positionen (addListItem) und schon gesetzte Haken überleben das Ersetzen
+      const have = new Set(entry.items.map((i) => rowKey(i.name, i.unit)));
+      entry.items.push(...old.items.filter((o) => o.key.startsWith('pos') && !have.has(rowKey(o.name, o.unit))).map((o) => ({ ...o })));
+      const keys = new Set(entry.items.map((i) => i.key));
+      entry.checked = old.checked.filter((c) => keys.has(c));
     }
     return [entry, ...all.filter((l) => l !== old)];
   });

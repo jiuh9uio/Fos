@@ -40,12 +40,14 @@ function StatusBadge({ status, days }: { status: DueStatus; days: number | null 
 function LogForm({ asset, taskId, onDone }: { asset: Asset; taskId?: string; onDone: () => void }) {
   const stock = useStock();
   const task = asset.tasks.find((t) => t.id === taskId);
-  const [f, setF] = useState({ date: today(), type: (task ? (asset.kind === 'messgeraet' ? 'kalibrierung' : 'wartung') : 'stoerung') as LogType, text: task ? task.title : '', measurements: '', cost: 0, by: '', open: !task, articleId: '', qty: 1 });
+  const [f, setF] = useState({ date: today(), type: (task ? (asset.kind === 'messgeraet' ? 'kalibrierung' : /prüf|pruef|dguv|vde|uvv/i.test(task.title) ? 'pruefung' : 'wartung') : 'stoerung') as LogType, result: '' as '' | 'bestanden' | 'nicht', text: task ? task.title : '', measurements: '', cost: 0, by: '', open: !task, articleId: '', qty: 1 });
   const [err, setErr] = useState<string | null>(null);
   const save = () => {
     try {
       if (!f.text.trim()) throw new Error('Bitte kurz beschreiben, was gemacht oder festgestellt wurde.');
       if (!/^\d{4}-\d{2}-\d{2}$/.test(f.date)) throw new Error('Bitte ein gültiges Datum wählen.');
+      const isTest = f.type === 'pruefung' || f.type === 'kalibrierung';
+      if (isTest && !f.result) throw new Error('Bitte das Ergebnis wählen: bestanden oder nicht bestanden.');
       let parts: { articleId: string; name: string; qty: number }[] | undefined;
       if (f.articleId) {
         const art = stock.articles.find((a) => a.id === f.articleId);
@@ -56,7 +58,7 @@ function LogForm({ asset, taskId, onDone }: { asset: Asset; taskId?: string; onD
         parts = [{ articleId: art.id, name: art.name, qty: f.qty }];
       }
       const partCost = parts ? (stock.articles.find((a) => a.id === f.articleId)?.price ?? 0) * f.qty : 0;
-      addLog(asset.id, { date: f.date, type: f.type, text: f.text.trim(), measurements: f.measurements.trim(), cost: (Number.isFinite(f.cost) ? f.cost : 0) + partCost, by: f.by.trim(), taskId, partsUsed: parts, open: (f.type === 'stoerung' && f.open) || undefined });
+      addLog(asset.id, { date: f.date, type: f.type, text: f.text.trim(), measurements: f.measurements.trim(), cost: (Number.isFinite(f.cost) ? f.cost : 0) + partCost, by: f.by.trim(), taskId, partsUsed: parts, open: (f.type === 'stoerung' && f.open) || undefined, result: isTest && f.result ? f.result : undefined });
       onDone();
     } catch (e) {
       setErr(e instanceof Error ? e.message : 'Speichern fehlgeschlagen.');
@@ -78,6 +80,7 @@ function LogForm({ asset, taskId, onDone }: { asset: Asset; taskId?: string; onD
           {f.articleId && <Field label="Menge"><NumInput value={f.qty} onChange={(v) => setF({ ...f, qty: v })} ariaLabel="Menge Ersatzteil" /></Field>}
         </div>
       )}
+      {(f.type === 'pruefung' || f.type === 'kalibrierung') && <div className="field"><span className="field-label">Ergebnis</span><div className="choice-row" role="group" aria-label="Ergebnis der Prüfung" data-log-result>{([['bestanden', 'Bestanden'], ['nicht', 'Nicht bestanden']] as const).map(([v, l]) => <button key={v} type="button" className={`choice-btn ${f.result === v ? 'on' : ''}`} aria-pressed={f.result === v} data-log-result-opt={v} onClick={() => setF({ ...f, result: v })}>{l}</button>)}</div><span className="field-help">Ein Prüfetikett gibt es nur für bestandene Prüfungen.</span></div>}
       {f.type === 'stoerung' && <label className="check"><input type="checkbox" checked={f.open} onChange={(e) => setF({ ...f, open: e.target.checked })} /> als offenen Mangel führen</label>}
       {err && <Notice kind="error">{err}</Notice>}
       <div className="row-actions"><button className="btn primary" onClick={save}><Check size={16} /> Eintrag speichern</button><button className="btn ghost" onClick={onDone}>Abbrechen</button></div>

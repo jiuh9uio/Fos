@@ -140,14 +140,14 @@ describe('Druckereinrichtung mit Materialliste', () => {
 });
 
 describe('Schnelldruck: Prüfung vor dem Druck', () => {
-  it('falsches Band am P-touch → Fehler, Drucken gesperrt; passendes Band → „Geprüft“', async () => {
+  it('falsches Band am P-touch → Fehler, Drucken gesperrt; passendes Band → „Keine Probleme gefunden“', async () => {
     printerStore.set(() => ({ profiles: [emptyProfile({ id: 'pt', name: 'P-touch', adapter: 'ptouch-win', deviceName: 'PT', model: 'PT-E560BT', ptTape: 12, device: 'pt-e560bt' })], defaults: {} }));
     const v = render(<MemoryRouter initialEntries={['/drucken?vorlage=lib-schraube-band24&drucker=pt&feld.text=M8']}><PrintPage /></MemoryRouter>);
     expect(v.container.querySelector('[data-print-check]')!.textContent).toContain('Braucht Band 24 mm');
     expect((v.container.querySelector('[data-print-go]') as HTMLButtonElement).disabled).toBe(true);
     cleanup();
     const w = render(<MemoryRouter initialEntries={['/drucken?vorlage=lib-schraube-band12&drucker=pt&feld.text=M8']}><PrintPage /></MemoryRouter>);
-    expect(w.container.querySelector('[data-print-check]')!.textContent).toContain('Geprüft');
+    expect(w.container.querySelector('[data-print-check]')!.textContent).toContain('Keine Probleme gefunden');
     expect((w.container.querySelector('[data-print-go]') as HTMLButtonElement).disabled).toBe(false);
   });
   it('Windows-Drucker nicht in der Liste → nicht erreichbar, Drucken gesperrt', async () => {

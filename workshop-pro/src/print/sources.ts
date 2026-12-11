@@ -43,6 +43,8 @@ export function records(source: SourceId, todayIso = localToday()): Rec[] {
       // nur tatsächlich dokumentierte Prüfungen: jüngster Eintrag der Art Prüfung oder Kalibrierung
       const log = [...a.log].filter((l) => l.type === 'pruefung' || l.type === 'kalibrierung').sort((x, y) => y.date.localeCompare(x.date))[0];
       if (!log) return [];
+      // nicht bestanden: kein Prüfkennzeichen – das Gerät darf nicht als geprüft beklebt werden
+      if (log.result === 'nicht') return [];
       const task = a.tasks.find((t) => t.id === log.taskId) ?? a.tasks.find((t) => /prüf|pruef|kalibr|dguv|vde/i.test(t.title));
       const next = task ? dueInfo({ ...task, lastDone: log.date }, todayIso).nextDue /* ab dem dokumentierten Prüfdatum, nicht ab einer späteren Wartung */ : null;
       return [{ id: `${a.id}:${log.id}`, title: `${a.code} · ${a.name}`, sub: `${log.type === 'pruefung' ? 'Prüfung' : 'Kalibrierung'} vom ${de(log.date)}${log.by ? ` · ${log.by}` : ''}`, data: { ...assetData(a, roomName(a.roomId)), pruefart: log.type === 'pruefung' ? 'Geprüft' : 'Kalibriert', pruefdatum: de(log.date), pruefer: log.by, ergebnis: log.measurements || log.text, naechste: next ? de(next) : '' } }];
