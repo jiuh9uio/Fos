@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.252.0 (Elektro-Nachschlagewerk). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.253.0 (Möbelbau → Werkstückprogramm). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2132,3 +2132,10 @@ Geprüft: Tests (`audit-module.test.ts`), bestehende Kalkulations- und Zählerte
 - Gekennzeichnet als Kurzfassung zum Verstehen, nicht am Normtext geprüft; keine Auswahl- oder Bemessungsempfehlung. Über die Suche auffindbar („TN-C-S", „Brandschutzschalter", „RCD Typ B" …).
 
 Geprüft: Test in `elektro-ergaenzungen.test.tsx`, voller Testlauf, Seite im Browser angesehen. Nicht unter Windows.
+
+## 0.253.0 – Möbelbau → Werkstückprogramm
+
+- **Möbelbau → Beschläge → Lochreihe:** neuer Knopf „Als Werkstückprogramm übernehmen". Er legt ein Programm an: Seite liegend (Länge = Seitenhöhe, Breite = Seitentiefe), vordere und hintere Lochreihe mit erstem Loch, Raster und Anzahl.
+- Plattenstärke, Bohrdurchmesser und Bohrtiefe kennt der Lochreihen-Rechner nicht. Sie werden **nicht angenommen**, sondern bleiben leer und rot markiert; die Seite sagt, was noch einzutragen ist. Erst dann lässt sich das Programm speichern oder abarbeiten.
+
+Geprüft: Test in `audit-module.test.ts` (Übergabe und gültiges Programm nach dem Nachtragen), voller Testlauf, im Browser vom Möbelbau ins Programm gewechselt. Nicht unter Windows.

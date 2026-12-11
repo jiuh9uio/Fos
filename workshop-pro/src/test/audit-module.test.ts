@@ -307,3 +307,20 @@ describe('Zähler: Jahreszeit', () => {
     expect(short.basis).toBe('gesamt');
   });
 });
+
+import { holeRow, holeRowProgram } from '../calc/furniture';
+import { buildPlan } from '../calc/workplan';
+
+describe('Möbelbau → Werkstückprogramm', () => {
+  it('Lochreihen werden übergeben, Stärke/Durchmesser/Tiefe bleiben leer statt erfunden', () => {
+    const i = { height: 720, start: 64, pitch: 32, minEnd: 64, depth: 560, frontDistance: 37, rearDistance: 37 };
+    const r = holeRow(i);
+    const p = holeRowProgram(i, r);
+    expect(p).toMatchObject({ length: 720, width: 560, thickness: null });
+    expect(p.ops.map((o) => o.y)).toEqual([37, 523]);
+    expect(p.ops.every((o) => o.count === r.count && o.spacing === 32 && o.d === null && o.depth === null)).toBe(true);
+    // Mit nachgetragenen Werten ergibt das ein gültiges Programm
+    const ops = p.ops.map((o, k) => ({ ...o, id: `o${k}`, d: 5, depth: 12 }));
+    expect(buildPlan({ length: 720, width: 560, thickness: 19 }, ops).errors).toEqual([]);
+  });
+});

@@ -209,10 +209,16 @@ export default function ProgramsPage() {
   useEffect(() => {
     if (!neu) return;
     try {
-      const x = JSON.parse(neu) as { name?: string; length?: number; width?: number; thickness?: number };
-      if (typeof x.length === 'number' && typeof x.width === 'number' && typeof x.thickness === 'number') {
-        setState((st) => ({ ...st, tab: 'programm', qty: 1, name: typeof x.name === 'string' ? x.name : 'Werkstück', note: 'aus Zuschnitt übernommen', part: { length: x.length!, width: x.width!, thickness: x.thickness! }, ops: [] }));
-        setMsg({ kind: 'ok', text: 'Maße aus dem Zuschnitt übernommen – jetzt Bearbeitungen hinzufügen.' });
+      const x = JSON.parse(neu) as { name?: string; length?: number; width?: number; thickness?: number | null; ops?: unknown };
+      // null = Angabe fehlt (wird nicht erfunden, sondern bleibt leer zum Eintragen)
+      const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : NaN);
+      if (typeof x.length === 'number' && typeof x.width === 'number' && (typeof x.thickness === 'number' || x.thickness === null)) {
+        const ops = Array.isArray(x.ops) ? (x.ops as Record<string, unknown>[]).filter((o) => o && o.type === 'lochreihe').map((o) => ({ id: uid('op'), type: 'lochreihe' as const, axis: o.axis === 'y' ? 'y' as const : 'x' as const, x: n(o.x), y: n(o.y), spacing: n(o.spacing), count: n(o.count), d: n(o.d), depth: n(o.depth) })) : [];
+        const fromRows = ops.length > 0;
+        setState((st) => ({ ...st, tab: 'programm', qty: 1, name: typeof x.name === 'string' ? x.name : 'Werkstück', note: fromRows ? 'aus Möbelbau (Lochreihe) übernommen' : 'aus Zuschnitt übernommen', part: { length: x.length!, width: x.width!, thickness: n(x.thickness) }, ops }));
+        setMsg(fromRows
+          ? { kind: 'ok', text: 'Seite und Lochreihen aus dem Möbelbau übernommen. Bitte noch Plattenstärke, Bohrdurchmesser und Bohrtiefe eintragen – die kennt der Lochreihen-Rechner nicht (bei „System 32“ üblich: Ø 5 mm; Tiefe nach Beschlag).' }
+          : { kind: 'ok', text: 'Maße aus dem Zuschnitt übernommen – jetzt Bearbeitungen hinzufügen.' });
       }
     } catch { /* ungültiger Link – ignorieren */ }
     setParams({}, { replace: true });

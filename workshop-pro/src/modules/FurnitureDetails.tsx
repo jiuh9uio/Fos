@@ -1,4 +1,4 @@
-import { drawer, hinges, holeRow, type DrawerInput, type HingeInput, type HoleRowInput } from '../calc/furniture';
+import { drawer, hinges, holeRow, holeRowProgram, type DrawerInput, type HingeInput, type HoleRowInput } from '../calc/furniture';
 import { PositionList, SizeList } from '../ui/PositionList';
 import { CalcError, fmt } from '../core/num';
 import { fmtLength } from '../core/units';
@@ -6,6 +6,7 @@ import { useSettings } from '../store/settings';
 import { useModuleState } from '../store/useModuleState';
 import { Card, Errors, Notice, NumField, SaveBar, Stat, Steps } from '../ui/components';
 import { Drawer3D } from '../ui/Scenes3D';
+import { Link } from 'react-router-dom';
 
 export const DETAIL_MODULE = 'moebelbau-detail';
 
@@ -124,6 +125,7 @@ export function FittingsTab() {
             </div>
             {hr.value.warnings.map((w, i) => <Notice key={i} kind="warn">{w}</Notice>)}
             <Notice>Vorgaben entsprechen der verbreiteten Konvention „System 32“ (Raster 32 mm, Bohrung Ø 5 mm, vordere Reihe 37 mm ab Vorderkante). Das ist eine Branchenkonvention, keine hier geprüfte Norm – Maße mit den verwendeten Beschlägen abgleichen. Linke und rechte Seite spiegelbildlich bohren.</Notice>
+            <p className="no-print"><Link className="btn" data-holes-program to={`/programme?neu=${encodeURIComponent(JSON.stringify(holeRowProgram(h, hr.value)))}`}>Als Werkstückprogramm übernehmen</Link></p>
             <details className="steps"><summary>Alle Bohrpositionen ab Unterkante</summary><p className="mono">{hr.value.positions.map((p) => fmt(p, 1)).join(' · ')}</p></details>
           </>
         )}

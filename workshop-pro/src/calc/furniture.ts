@@ -147,3 +147,13 @@ export function hinges(i: HingeInput): HingeResult {
   if (spacing < cup * 2) warnings.push('Die Scharniere liegen sehr dicht beieinander.');
   return { count, suggested, positions, spacing, cupCenter: ce + cup / 2, warnings, manual: false };
 }
+
+/**
+ * Übergabe ans Werkstückprogramm: Seite liegend (Länge = Seitenhöhe, Breite = Seitentiefe), zwei Lochreihen.
+ * Plattenstärke, Bohrdurchmesser und Bohrtiefe kennt dieser Rechner nicht – sie bleiben leer (null) und
+ * müssen im Programm eingetragen werden, statt hier still angenommen zu werden.
+ */
+export function holeRowProgram(i: HoleRowInput, r: HoleRowResult): { name: string; length: number; width: number; thickness: null; ops: { type: 'lochreihe'; axis: 'x'; x: number; y: number; spacing: number; count: number; d: null; depth: null }[] } {
+  const row = (y: number) => ({ type: 'lochreihe' as const, axis: 'x' as const, x: i.start, y, spacing: i.pitch, count: r.count, d: null, depth: null });
+  return { name: 'Korpusseite mit Lochreihen', length: i.height, width: i.depth, thickness: null, ops: [row(i.frontDistance), row(r.rearFromFront)] };
+}
