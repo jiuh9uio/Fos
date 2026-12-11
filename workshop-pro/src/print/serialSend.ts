@@ -2,6 +2,13 @@
 import { serialApi } from '../ui/obdLink';
 import type { SerialExchange, SerialSend } from './queue';
 
+/** Passt der Anschlussname? „COM1“ darf nicht „COM10“ treffen – sonst gingen Druckdaten an ein fremdes Gerät. */
+export function portMatches(name: string, want: string): boolean {
+  const w = want.trim().toLowerCase(), n = name.toLowerCase();
+  if (!w) return false;
+  if (/^com\d+$/.test(w)) return ((n.match(/com\d+/g) ?? []) as string[]).includes(w);
+  return n.includes(w);
+}
 export interface SerialDebug { want: string; listed: string[]; result: string; waitedMs: number }
 interface Desk { serialPorts?: () => Promise<{ id: string; name: string }[]>; serialWant?: (id: string) => Promise<boolean>; serialDebug?: () => Promise<SerialDebug | null> }
 const desk = (): Desk | undefined => (window as unknown as { workshopDesktop?: Desk }).workshopDesktop;
@@ -30,7 +37,7 @@ export const serialSend: SerialSend = async (portName, baud, data) => {
     if (d?.serialWant) {
       await d.serialWant('?');
       await api.requestPort().catch(() => undefined); // füllt nur die Liste
-      const hit = ((await d.serialPorts?.()) ?? []).find((p) => p.name.toLowerCase().includes(portName.trim().toLowerCase()));
+      const hit = ((await d.serialPorts?.()) ?? []).find((p) => portMatches(p.name, portName));
       if (!hit) return { state: 'nicht-verbunden', error: `Anschluss „${portName}“ nicht gefunden – Drucker eingeschaltet und in Windows gekoppelt?` };
       await d.serialWant(hit.id);
     }
@@ -55,7 +62,7 @@ export const serialExchange: SerialExchange = async (portName, baud, data, readL
     if (d?.serialWant) {
       await d.serialWant('?');
       await api.requestPort().catch(() => undefined);
-      const hit = ((await d.serialPorts?.()) ?? []).find((p) => p.name.toLowerCase().includes(portName.trim().toLowerCase()));
+      const hit = ((await d.serialPorts?.()) ?? []).find((p) => portMatches(p.name, portName));
       if (!hit) return { state: 'nicht-verbunden', error: `Anschluss „${portName}“ nicht gefunden – Drucker eingeschaltet und in Windows gekoppelt?` };
       await d.serialWant(hit.id);
     }

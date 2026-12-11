@@ -138,7 +138,7 @@ export function testDoc(p: PrinterProfile): LabelDoc {
     { id: uid('el'), type: 'rect', x: 1, y: 1, w: w - 2, h: h - 2, thickness: 0.3 },
     { id: uid('el'), type: 'text', x: 2.5, y: 2.5, text: 'Testdruck', size: s * 2.6, bold: true },
     { id: uid('el'), type: 'text', x: 2.5, y: 2.5 + s * 1.5, text: p.name, size: s * 2 },
-    { id: uid('el'), type: 'text', x: 2.5, y: 2.5 + s * 2.7, text: `${w} × ${h} mm · {{datum}}`, size: s * 1.8 },
+    { id: uid('el'), type: 'text', x: 2.5, y: 2.5 + s * 2.7, text: `${w} × ${h} mm · ${new Date().toLocaleDateString('de-DE')}`, size: s * 1.8 },
   ] };
 }
 

@@ -82,8 +82,9 @@ export function advise(i: AdvisorInput): AdvisorResult {
       steps.push(`Hebelarm = ${i.front ? 'ganze' : 'halbe'} Ausladung = ${f(lever)} mm`, `Zug je oberem Punkt = ${f(force)} N · ${f(lever)} mm / (${f(height)} mm · ${topPoints}) = ${f(tension)} N`);
     }
   }
-  const perPoint = Math.hypot(shearEff, tension);
-  if (tension > 0 && shearEff > 0) steps.push(`Maßgebend je Punkt = √(${f(shear)}² + ${f(tension)}²) = ${f(perPoint)} N`);
+  // Zug und Querlast gleichzeitig: auf der sicheren Seite addieren (lineare Überlagerung). Die Wurzelformel würde die Auslastung um bis zu 41 % zu günstig zeigen.
+  const perPoint = shearEff + tension;
+  if (tension > 0 && shearEff > 0) steps.push(`Maßgebend je Punkt = ${f(shear)} + ${f(tension)} = ${f(perPoint)} N (Zug und Querlast addiert – sichere Seite)`);
   const cls = classOf(perPoint);
   const order: LoadClass[] = ['leicht', 'mittel', 'schwer'];
   const fits = (p: FischerProduct) => p.walls.includes(i.wall) && p.classes.includes(cls) && (i.mount !== 'decke' || !!p.ceiling);

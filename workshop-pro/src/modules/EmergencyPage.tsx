@@ -1,10 +1,12 @@
+import { fmtDate } from '../core/date';
 import { useState } from 'react';
 import { Plus, Printer, Trash2 } from 'lucide-react';
 import { addExtraPoint, cardContacts, cardPoints, CONTACT_ROLES, missingPoints, POINT_KINDS, removePoint, setAddress, setContact, setPoint, useEmergency } from '../store/emergency';
 import { useRooms } from '../store/rooms';
 import { Card, Field, Notice, PageHeader } from '../ui/components';
 
-const fmtDay = (iso: string) => (iso ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}` : '');
+// Ortszeit: der gespeicherte Zeitstempel ist UTC und würde kurz nach Mitternacht den Vortag zeigen
+const fmtDay = (iso: string) => fmtDate(iso);
 
 /** Notfallkarte: Fragen beantworten, eine Seite drucken und aufhängen. */
 export default function EmergencyPage() {

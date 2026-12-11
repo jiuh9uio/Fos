@@ -20,7 +20,7 @@ describe('Dübel-Berater', () => {
     // G = 392,4 N; Querlast 98,1 N; Zug = 392,4 · 200 / (400 · 2) = 98,1 N
     expect(r.topPoints).toBe(2);
     expect(r.tension).toBeCloseTo(98.1, 6);
-    expect(r.perPoint).toBeCloseTo(98.1 * Math.SQRT2, 6);
+    expect(r.perPoint).toBeCloseTo(98.1 * 2, 6);
     expect(r.cls).toBe('mittel');
   });
 

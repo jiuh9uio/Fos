@@ -5,6 +5,9 @@
  */
 import { uid } from '../core/num';
 import { clearRoomFromAssets } from './assets';
+import { emergencyStore } from './emergency';
+import { loanStore } from './loans';
+import { meterStore } from './meters';
 import { planStore } from './plan';
 import { projectStore } from './projects';
 import { shoppingStore } from './shopping';
@@ -77,6 +80,9 @@ export function removeRoom(id: string) {
   projectStore.set((all) => (all.some((p) => p.hotelRoomId === id) ? all.map((p) => (p.hotelRoomId === id ? { ...p, hotelRoomId: undefined } : p)) : all));
   shoppingStore.set((all) => (all.some((l) => l.roomId === id) ? all.map((l) => (l.roomId === id ? { ...l, roomId: null } : l)) : all));
   planStore.set((all) => (all.some((t) => t.roomId === id) ? all.map((t) => (t.roomId === id ? { ...t, roomId: undefined } : t)) : all));
+  loanStore.set((db) => (db.items.some((i) => i.roomId === id) ? { ...db, items: db.items.map((i) => (i.roomId === id ? { ...i, roomId: undefined } : i)) } : db));
+  meterStore.set((db) => (db.meters.some((m) => m.roomId === id) ? { ...db, meters: db.meters.map((m) => { if (m.roomId !== id) return m; const { roomId: _gone, ...rest } = m; return rest; }) } : db));
+  emergencyStore.set((db) => (db.points.some((p) => p.roomId === id) ? { ...db, points: db.points.map((p) => { if (p.roomId !== id) return p; const { roomId: _gone, ...rest } = p; return rest; }) } : db));
 }
 export const openTasks = (r: HotelRoom) => r.tasks.filter((t) => !t.done);
 

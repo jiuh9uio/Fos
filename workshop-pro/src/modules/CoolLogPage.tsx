@@ -5,6 +5,7 @@ import { Check, Download, FileUp, Minus, Plus, Printer, Snowflake, Thermometer, 
 import {
   ACTIONS, coolCsv, dayOf, dayState, fmtAt, fmtDay, fmtTemp, isLate, limitText, LIMIT_NOTE, localStamp, monthSheet, openToday, parseTemp, UNIT_KINDS, verdict, VERDICT_TEXT,
   type CoolEntry, type CoolUnit, type UnitKind,
+  entryVerdict,
 } from '../calc/coolLog';
 import { addAction, addEntry, coolFile, deviceName, importCoolFile, removeUnit, saveUnit, setDeviceName, setStartPref, startPref, useCool, voidEntry } from '../store/coolLog';
 import { useSettings } from '../store/settings';
@@ -22,6 +23,7 @@ function download(name: string, text: string, type: string) {
   a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+const badE = (u: CoolUnit, e: CoolEntry) => { const v = entryVerdict(u, e); return v === 'warm' || v === 'kalt'; };
 const bad = (u: CoolUnit, t: number) => { const v = verdict(u, t); return v === 'warm' || v === 'kalt'; };
 
 /** Kühlprotokoll fürs Hygieneamt: Temperaturen der Kühlgeräte täglich erfassen – fürs Tablet gebaut. */
@@ -66,14 +68,14 @@ function Today({ onSetup }: { onSetup: () => void }) {
         {active.map((u) => {
           const st = dayState(u, db.entries, day);
           return (
-            <div key={u.id} className={`cool-tile ${st.done ? 'done' : ''} ${st.last && bad(u, st.last.temp) ? 'alarm' : ''}`} data-cool-unit={u.id}>
+            <div key={u.id} className={`cool-tile ${st.done ? 'done' : ''} ${st.last && badE(u, st.last) ? 'alarm' : ''}`} data-cool-unit={u.id}>
               <div className="cool-tile-head">
                 {u.kind === 'tiefkuehl' ? <Snowflake size={22} aria-hidden /> : <Thermometer size={22} aria-hidden />}
                 <span><strong>{u.name}</strong><span className="small muted">{u.location ? `${u.location} · ` : ''}{limitText(u)}</span></span>
               </div>
               <div className="cool-slots">
                 {st.slots.map((s) => (
-                  <span key={s.label} className={`cool-slot ${s.entry ? (bad(u, s.entry.temp) ? 'bad' : 'ok') : ''}`}>
+                  <span key={s.label} className={`cool-slot ${s.entry ? (badE(u, s.entry) ? 'bad' : 'ok') : ''}`}>
                     <span className="small">{s.label}</span>
                     <b>{s.entry ? fmtTemp(s.entry.temp) : 'offen'}</b>
                     {s.entry && <span className="small muted">{s.entry.at.slice(11)} · {s.entry.by}</span>}
@@ -152,7 +154,7 @@ function EntryRow({ e, unit }: { e: CoolEntry; unit?: CoolUnit }) {
   const [mode, setMode] = useState<'' | 'void' | 'action'>('');
   const [text, setText] = useState('');
   const [err, setErr] = useState('');
-  const dev = unit ? bad(unit, e.temp) : false;
+  const dev = unit ? badE(unit, e) : false;
   const run = () => { try { if (mode === 'void') voidEntry(e.id, text, db.lastBy); else addAction(e.id, text, db.lastBy); setMode(''); setText(''); setErr(''); } catch (x) { setErr(x instanceof Error ? x.message : 'Fehler'); } };
   return (
     <li className={e.voided ? 'voided' : dev ? 'bad' : ''} data-cool-row={e.id}>
@@ -268,7 +270,7 @@ function Sheet() {
 
 function MonthTable({ unit, entries, y, m, title, company }: { unit: CoolUnit; entries: CoolEntry[]; y: number; m: number; title: string; company: string }) {
   const s = useMemo(() => monthSheet(unit, entries, y, m), [unit, entries, y, m]);
-  const cell = (e: CoolEntry | null) => e ? <><b className={bad(unit, e.temp) ? 'bad' : ''}>{fmtTemp(e.temp)}</b><span className="small"> {e.at.slice(11)} {e.by}{isLate(e) ? ' (nachgetr.)' : ''}</span></> : <span className="muted">–</span>;
+  const cell = (e: CoolEntry | null) => e ? <><b className={badE(unit, e) ? 'bad' : ''}>{fmtTemp(e.temp)}</b><span className="small"> {e.at.slice(11)} {e.by}{isLate(e) ? ' (nachgetr.)' : ''}</span></> : <span className="muted">–</span>;
   return (
     <section className="cool-sheet card" data-cool-sheet={unit.id}>
       <header>

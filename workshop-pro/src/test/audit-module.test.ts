@@ -1,0 +1,92 @@
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, it } from 'vitest';
+import { entryVerdict, mergeCool, type CoolEntry, type CoolUnit } from '../calc/coolLog';
+import { fingerJoint } from '../calc/dovetail';
+import { portMatches } from '../print/serialSend';
+import { testDoc } from '../print/printers';
+import { addEntry, coolStore, normalizeCool, saveUnit } from '../store/coolLog';
+import { exportProject, importProject, projectStore } from '../store/projects';
+import { measurementStore, saveMeasurement } from '../store/measurements';
+import { finishShopping, shoppingStore, smartStore } from '../store/shopping';
+import { rowKey } from '../calc/smartShopping';
+
+beforeEach(() => { localStorage.clear(); projectStore.set(() => []); shoppingStore.set(() => []); measurementStore.set(() => []); coolStore.set(() => ({ units: [], entries: [], lastBy: '' })); smartStore.set((s) => ({ ...s, extras: [], checked: [] })); });
+
+describe('Audit: Kühlprotokoll', () => {
+  const U: CoolUnit = { id: 'u', name: 'KS', kind: 'kuehlschrank', max: 7, min: null, checks: 2, location: '', active: true, updatedAt: '2026-01-01T00:00:00.000Z' };
+  const E = (x: Partial<CoolEntry>): CoolEntry => ({ id: 'e', unitId: 'u', at: '2026-12-01T08:00', temp: 8, by: 'MM', action: '', note: '', savedAt: '2026-12-01T08:00:00.000Z', ...x });
+  it('alte Einträge werden gegen den Grenzwert von damals bewertet, nicht gegen den heutigen', () => {
+    expect(entryVerdict({ ...U, max: 10 }, E({ lim: { max: 7, min: null } }))).toBe('warm');
+    expect(entryVerdict({ ...U, max: 10 }, E({}))).toBe('ok'); // ohne gespeicherten Grenzwert: heutiger
+  });
+  it('neue Messung speichert den Grenzwert mit; der Speicher behält ihn', () => {
+    const u = saveUnit({ name: 'KS', kind: 'kuehlschrank', max: 7, min: 2, checks: 2, location: '', active: true });
+    const e = addEntry({ unitId: u.id, temp: 5, by: 'MM' });
+    expect(e.lim).toEqual({ max: 7, min: 2 });
+    expect(normalizeCool(JSON.parse(JSON.stringify(coolStore.get()))).entries[0].lim).toEqual({ max: 7, min: 2 });
+  });
+  it('Übertragung: nachgetragene Maßnahme geht nicht verloren, nichts wird doppelt', () => {
+    const a = { units: [U], entries: [E({ action: 'Tür geschlossen' })] }, b = { units: [U], entries: [E({ action: 'Tür geschlossen; Ware umgelagert (eingetragen 2026-12-01 09:00, MM)' })] };
+    expect(mergeCool(a, b).entries[0].action).toBe('Tür geschlossen; Ware umgelagert (eingetragen 2026-12-01 09:00, MM)');
+    expect(mergeCool(b, a).entries[0].action).toBe('Tür geschlossen; Ware umgelagert (eingetragen 2026-12-01 09:00, MM)');
+    expect(mergeCool(a, { units: [U], entries: [E({ action: 'Techniker gerufen' })] }).entries[0].action).toBe('Tür geschlossen; Techniker gerufen');
+  });
+});
+
+describe('Audit: Projekte', () => {
+  it('ein kaputter Rechenstand kostet nicht das ganze Projekt', () => {
+    localStorage.setItem('wp.projects', JSON.stringify([{ id: 'p1', name: 'Bad', items: [{ id: 'i1', moduleId: 'boden', title: 'ok' }, { kaputt: true }] }]));
+    const fresh = JSON.parse(localStorage.getItem('wp.projects')!);
+    projectStore.set(() => fresh);
+    const list = projectStore.get();
+    expect(list).toHaveLength(1);
+    expect(list[0].name).toBe('Bad');
+  });
+  it('Export und Import nehmen Stunden, Stundensatz und die Rechner-Stände mit', () => {
+    projectStore.set(() => [{ id: 'p1', name: 'Bad', notes: '', createdAt: 'x', updatedAt: 'x', items: [], estHours: 12, hourRate: 55 } as never]);
+    localStorage.setItem('wp.pdraft.p1.boden', JSON.stringify({ a: 1 }));
+    const json = exportProject(projectStore.get()[0]);
+    const p = importProject(json);
+    expect(p.estHours).toBe(12);
+    expect(p.hourRate).toBe(55);
+    expect(p.id).not.toBe('p1');
+    expect(localStorage.getItem(`wp.pdraft.${p.id}.boden`)).toBe('{"a":1}');
+  });
+});
+
+describe('Audit: Messen und Einkauf', () => {
+  it('das 201. Aufmaß löscht nicht mehr still das älteste', () => {
+    for (let i = 0; i < 205; i++) saveMeasurement({ name: `A${i}` } as never);
+    expect(measurementStore.get()).toHaveLength(205);
+  });
+  it('Einkauf abschließen entfernt nur Abgehaktes, wenn nicht alles im Wagen liegt', () => {
+    const item = (name: string) => ({ key: name, group: 'g', name, qty: 1, unit: 'Stk', detail: '' });
+    shoppingStore.set(() => [{ id: 'l1', title: 'Bad', source: 's', items: [item('Silikon'), item('Fliesenkleber')], addedAt: 'x', checked: [] }, { id: 'l2', title: 'Flur', source: 's2', items: [item('Silikon')], addedAt: 'x', checked: [] }]);
+    finishShopping('alle', () => true, [rowKey('Silikon', 'Stk')]);
+    const left = shoppingStore.get();
+    expect(left).toHaveLength(1);
+    expect(left[0].items.map((i) => i.name)).toEqual(['Fliesenkleber']);
+    finishShopping('alle');
+    expect(shoppingStore.get()).toHaveLength(0);
+  });
+});
+
+describe('Audit: Holz und Druck', () => {
+  it('Fingerzinken: Finger und Lücken ergeben mit Passungszugabe genau die Brettbreite', () => {
+    const r = fingerJoint(120, 18, 10, 0.1);
+    const gaps = (r.count - 1) / 2, fingers = (r.count + 1) / 2;
+    expect(2 * r.edgeFinger + (fingers - 2) * r.fingerNet + gaps * r.cutWidth).toBeCloseTo(120, 6);
+    expect(r.cutWidth - r.fingerNet).toBeCloseTo(0.2, 6);
+  });
+  it('COM1 trifft nicht COM10', () => {
+    expect(portMatches('Standardmäßige Seriell-über-Bluetooth-Verbindung (COM10)', 'COM1')).toBe(false);
+    expect(portMatches('Standardmäßige Seriell-über-Bluetooth-Verbindung (COM1)', 'com1')).toBe(true);
+    expect(portMatches('PT-E560BT (COM10)', 'COM10')).toBe(true);
+    expect(portMatches('PT-E560BT', 'e560')).toBe(true);
+    expect(portMatches('PT-E560BT', ' ')).toBe(false);
+  });
+  it('Testetikett enthält keinen unersetzten Platzhalter', () => {
+    const d = testDoc({ name: 'Drucker', media: { w: 62, h: 29, continuous: false } } as never);
+    expect(JSON.stringify(d)).not.toContain('{{');
+  });
+});

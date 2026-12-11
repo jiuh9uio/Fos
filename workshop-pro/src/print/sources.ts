@@ -2,6 +2,7 @@
  * Datenquellen für Etiketten: Felder kommen aus den vorhandenen Datensätzen des Programms – nichts wird neu eingetippt.
  * Prüfkennzeichnungen gibt es nur für Geräte mit dokumentierter Prüfung oder Kalibrierung (Eintrag in der Gerätehistorie).
  */
+import { todayIso as localToday } from '../core/date';
 import { dueInfo } from '../calc/maintenance';
 import { assetStore, KIND_LABEL, labelName, type Asset } from '../store/assets';
 import { distributionStore } from '../store/distribution';
@@ -33,7 +34,7 @@ export const SOURCE_FIELDS: Record<SourceId, string[]> = {
   stromkreis: ['name', 'schutz', 'rcd', 'querschnitt', 'anlage', 'protokoll'],
 };
 
-export function records(source: SourceId, todayIso = new Date().toISOString().slice(0, 10)): Rec[] {
+export function records(source: SourceId, todayIso = localToday()): Rec[] {
   const rooms = roomStore.get(), roomName = (id?: string) => rooms.find((r) => r.id === id)?.name ?? '';
   switch (source) {
     case 'frei': return [];
@@ -43,7 +44,7 @@ export function records(source: SourceId, todayIso = new Date().toISOString().sl
       const log = [...a.log].filter((l) => l.type === 'pruefung' || l.type === 'kalibrierung').sort((x, y) => y.date.localeCompare(x.date))[0];
       if (!log) return [];
       const task = a.tasks.find((t) => t.id === log.taskId) ?? a.tasks.find((t) => /prüf|pruef|kalibr|dguv|vde/i.test(t.title));
-      const next = task ? dueInfo({ ...task, lastDone: task.lastDone || log.date }, todayIso).nextDue : null;
+      const next = task ? dueInfo({ ...task, lastDone: log.date }, todayIso).nextDue /* ab dem dokumentierten Prüfdatum, nicht ab einer späteren Wartung */ : null;
       return [{ id: `${a.id}:${log.id}`, title: `${a.code} · ${a.name}`, sub: `${log.type === 'pruefung' ? 'Prüfung' : 'Kalibrierung'} vom ${de(log.date)}${log.by ? ` · ${log.by}` : ''}`, data: { ...assetData(a, roomName(a.roomId)), pruefart: log.type === 'pruefung' ? 'Geprüft' : 'Kalibriert', pruefdatum: de(log.date), pruefer: log.by, ergebnis: log.measurements || log.text, naechste: next ? de(next) : '' } }];
     });
     case 'wartung': return assetStore.get().assets.flatMap((a) => a.tasks.map((t) => { const d = dueInfo(t, todayIso); return { id: `${a.id}:${t.id}`, title: `${a.code} · ${t.title}`, sub: `${a.name}${d.nextDue ? ` · fällig ${de(d.nextDue)}` : ''}`, data: { ...assetData(a, roomName(a.roomId)), aufgabe: t.title, intervall: t.intervalDays ? `alle ${t.intervalDays} Tage` : '', zuletzt: de(t.lastDone), faellig: d.nextDue ? de(d.nextDue) : '' } }; }));

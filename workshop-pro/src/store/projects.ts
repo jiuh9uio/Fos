@@ -73,8 +73,11 @@ export interface Offer {
 
 function normalize(raw: unknown): Project[] {
   if (!Array.isArray(raw)) return [];
-  return raw.filter(isProject);
+  // Ein kaputter Rechenstand darf nie das ganze Projekt kosten: nur den Stand weglassen, das Projekt behalten
+  return raw.filter(isProjectShell).map((p) => { const items = (p.items as unknown[]).filter(isItem); return items.length === p.items.length ? p : { ...p, items }; });
 }
+const isItem = (i: unknown): i is Project['items'][number] => { const x = i as Project['items'][number]; return !!x && typeof x.id === 'string' && typeof x.moduleId === 'string' && typeof x.title === 'string'; };
+function isProjectShell(p: unknown): p is Project { const x = p as Project; return !!x && typeof x.id === 'string' && typeof x.name === 'string' && Array.isArray(x.items); }
 
 function isProject(p: unknown): p is Project {
   const x = p as Project;
@@ -163,12 +166,16 @@ export function deleteItem(projectId: string, itemId: string) {
 }
 
 export function exportProject(p: Project): string {
-  return JSON.stringify({ format: EXPORT_FORMAT, version: EXPORT_VERSION, exportedAt: now(), project: p }, null, 2);
+  // Rechner-Stände des Projekts (je Modul) gehören dazu – sonst kommt das Projekt auf dem anderen Gerät leer an
+  const drafts: Record<string, string> = {};
+  const pre = `wp.pdraft.${p.id}.`;
+  for (const k of projectDraftKeys(p.id)) if (k.startsWith(pre)) { try { const v = localStorage.getItem(k); if (v !== null) drafts[k.slice(pre.length)] = v; } catch { /* Speicher nicht lesbar */ } }
+  return JSON.stringify({ format: EXPORT_FORMAT, version: EXPORT_VERSION, exportedAt: now(), project: p, drafts }, null, 2);
 }
 
 /** Importiert ein exportiertes Projekt. Wirft bei ungültigem Format einen Fehler mit deutscher Meldung. */
 export function importProject(json: string): Project {
-  let data: { format?: string; version?: number; project?: unknown };
+  let data: { format?: string; version?: number; project?: unknown; drafts?: unknown };
   try {
     data = JSON.parse(json);
   } catch {
@@ -199,9 +206,16 @@ export function importProject(json: string): Project {
     room: src.room && src.room.plan && Array.isArray(src.room.plan.rooms) ? src.room : undefined,
     guideId: typeof src.guideId === 'string' ? src.guideId : undefined,
     hotelRoomId: typeof src.hotelRoomId === 'string' ? src.hotelRoomId : undefined,
+    estHours: typeof src.estHours === 'number' && Number.isFinite(src.estHours) ? src.estHours : undefined,
+    hourRate: typeof src.hourRate === 'number' && Number.isFinite(src.hourRate) ? src.hourRate : undefined,
+    elektro: src.elektro && typeof src.elektro === 'object' ? src.elektro : undefined,
     zone: src.zone && typeof src.zone.name === 'string' ? { name: src.zone.name, width: Number.isFinite(src.zone.width) ? src.zone.width : undefined, height: Number.isFinite(src.zone.height) ? src.zone.height : undefined } : undefined,
   };
   projectStore.set((list) => [p, ...list]);
+  if (data.drafts && typeof data.drafts === 'object') for (const [mod, v] of Object.entries(data.drafts as Record<string, unknown>)) {
+    if (typeof v !== 'string' || !/^[\w.-]{1,80}$/.test(mod)) continue;
+    try { JSON.parse(v); localStorage.setItem(`wp.pdraft.${p.id}.${mod}`, v); } catch { /* kaputter oder zu großer Stand: weglassen */ }
+  }
   return p;
 }
 

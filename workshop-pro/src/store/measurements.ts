@@ -9,7 +9,7 @@ export const useMeasurements = () => useStore(measurementStore);
 /** Neu ablegen oder vorhandenes Aufmaß (gleiche Kennung) ersetzen; neueste zuerst. */
 export function saveMeasurement(m: Omit<Measurement, 'id' | 'date'> & { id?: string }): Measurement {
   const saved: Measurement = { ...m, id: m.id || uid('auf'), date: new Date().toISOString() };
-  measurementStore.set((l) => [saved, ...l.filter((x) => x.id !== saved.id)].slice(0, 200));
+  measurementStore.set((l) => [saved, ...l.filter((x) => x.id !== saved.id)]);
   return saved;
 }
 export const removeMeasurement = (id: string) => measurementStore.set((l) => l.filter((x) => x.id !== id));

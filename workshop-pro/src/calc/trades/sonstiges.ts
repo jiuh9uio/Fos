@@ -13,9 +13,9 @@ export const ENERGIE_CALCS: CalcDef[] = [
     compute: ({ inv, alt, neu }) => {
       const save = alt - neu;
       return {
-        outputs: [{ label: 'Amortisationszeit', value: save > 0 ? inv / save : 0, kind: 'custom', unit: 'Jahre', decimals: 1, primary: true }, { label: 'Einsparung je Jahr', value: save, kind: 'money' }],
+        outputs: [{ label: 'Amortisationszeit', value: save > 0 ? inv / save : NaN, kind: 'custom', unit: 'Jahre', decimals: 1, primary: true }, { label: 'Einsparung je Jahr', value: save, kind: 'money' }],
         steps: [`Einsparung = ${f(alt)} − ${f(neu)} = ${f(save)} €/Jahr`, save > 0 ? `${f(inv)} / ${f(save)} = ${f(inv / save, 1)} Jahre` : 'Keine Einsparung – die Investition amortisiert sich nicht.'],
-        notes: [save > 0 ? 'Statische Betrachtung ohne Zinsen, Preissteigerungen, Wartung und Förderung.' : 'Die künftigen Kosten sind nicht niedriger als die bisherigen (Amortisationszeit als 0 angezeigt).'],
+        notes: [save > 0 ? 'Statische Betrachtung ohne Zinsen, Preissteigerungen, Wartung und Förderung.' : 'Die künftigen Kosten sind nicht niedriger als die bisherigen – es gibt keine Amortisationszeit.'],
       };
     },
   },

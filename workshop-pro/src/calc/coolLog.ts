@@ -43,6 +43,8 @@ export interface CoolEntry {
   voided?: { at: string; by: string; reason: string };
   /** Gerät, auf dem der Eintrag gemacht wurde (für die Übertragung Tablet → Rechner) */
   device?: string;
+  /** Grenzwerte des Geräts im Moment der Messung – damit eine spätere Änderung alte Einträge nicht umwertet. Fehlt bei Einträgen aus älteren Versionen. */
+  lim?: { max: number | null; min: number | null };
 }
 
 export type Verdict = 'ok' | 'warm' | 'kalt' | 'offen';
@@ -53,6 +55,8 @@ export function verdict(u: Pick<CoolUnit, 'max' | 'min'>, temp: number): Verdict
   if (u.min !== null && temp < u.min) return 'kalt';
   return 'ok';
 }
+/** Bewertung eines gespeicherten Eintrags: gegen die Grenzwerte von damals, sonst (alte Einträge) gegen die heutigen. */
+export const entryVerdict = (u: Pick<CoolUnit, 'max' | 'min'>, e: Pick<CoolEntry, 'temp' | 'lim'>): Verdict => verdict(e.lim ?? u, e.temp);
 export const VERDICT_TEXT: Record<Verdict, string> = { ok: 'in Ordnung', warm: 'zu warm', kalt: 'zu kalt', offen: 'kein Grenzwert' };
 
 export const fmtTemp = (t: number) => `${t > 0 ? '+' : t < 0 ? '−' : '±'}${Math.abs(t).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} °C`;
@@ -88,7 +92,7 @@ const live = (e: CoolEntry) => !e.voided;
 export function dayState(u: CoolUnit, entries: CoolEntry[], day: string) {
   const list = entries.filter((e) => live(e) && e.unitId === u.id && dayOf(e.at) === day).sort((a, b) => a.at.localeCompare(b.at));
   const slots = SLOT_LABELS[u.checks].map((label, i) => ({ label, entry: list.filter((e) => slotOf(u.checks, e.at) === i).at(-1) }));
-  return { list, slots, done: slots.every((s) => !!s.entry), last: list.at(-1), missingAction: list.some((e) => verdict(u, e.temp) !== 'ok' && verdict(u, e.temp) !== 'offen' && !e.action.trim()) };
+  return { list, slots, done: slots.every((s) => !!s.entry), last: list.at(-1), missingAction: list.some((e) => entryVerdict(u, e) !== 'ok' && entryVerdict(u, e) !== 'offen' && !e.action.trim()) };
 }
 
 /** Offene Messungen heute über alle aktiven Geräte (nur Runden, deren Zeit schon begonnen hat). */
@@ -116,7 +120,7 @@ export function monthSheet(u: CoolUnit, entries: CoolEntry[], year: number, mont
     return { day, slots: st.slots.map((s) => s.entry ?? null), extra: st.list.filter((e) => !st.slots.some((s) => s.entry?.id === e.id)) };
   });
   const measured = mine.filter(live);
-  const deviations = measured.filter((e) => { const v = verdict(u, e.temp); return v === 'warm' || v === 'kalt'; });
+  const deviations = measured.filter((e) => { const v = entryVerdict(u, e); return v === 'warm' || v === 'kalt'; });
   return { rows, labels: SLOT_LABELS[u.checks], deviations, voided: mine.filter((e) => !!e.voided), count: measured.length };
 }
 
@@ -132,7 +136,7 @@ export function coolCsv(units: CoolUnit[], entries: CoolEntry[]): string {
   const head = 'Gerät;Messzeit;Temperatur °C;Grenzwert;Bewertung;Kürzel;Maßnahme;Bemerkung;Gespeichert;Gestrichen';
   const lines = [...entries].sort((a, b) => a.at.localeCompare(b.at)).map((e) => {
     const u = units.find((x) => x.id === e.unitId);
-    return [u?.name ?? '?', fmtAt(e.at), e.temp.toLocaleString('de-DE'), u ? limitText(u) : '', u ? VERDICT_TEXT[verdict(u, e.temp)] : '', e.by, e.action, e.note, e.savedAt, e.voided ? `${e.voided.reason} (${e.voided.by})` : ''].map((x) => q(String(x))).join(';');
+    return [u?.name ?? '?', fmtAt(e.at), e.temp.toLocaleString('de-DE'), u ? limitText(e.lim ?? u) : '', u ? VERDICT_TEXT[entryVerdict(u, e)] : '', e.by, e.action, e.note, e.savedAt, e.voided ? `${e.voided.reason} (${e.voided.by})` : ''].map((x) => q(String(x))).join(';');
   });
   return [head, ...lines].join('\r\n');
 }
@@ -151,7 +155,14 @@ export function mergeCool(a: { units: CoolUnit[]; entries: CoolEntry[] }, b: { u
   const entries = new Map(a.entries.map((e) => [e.id, e]));
   for (const e of b.entries) {
     const cur = entries.get(e.id);
-    if (!cur) { entries.set(e.id, e); newEntries++; } else if (e.voided && !cur.voided) { entries.set(e.id, { ...cur, voided: e.voided }); voidedNow++; }
+    if (!cur) { entries.set(e.id, e); newEntries++; } else {
+      // Maßnahmen werden nur angehängt (addAction) – beide Seiten vereinigen, nichts verlieren
+      const parts = [...new Set([...cur.action.split('; '), ...e.action.split('; ')].map((x) => x.trim()).filter(Boolean))];
+      let next = parts.join('; ') !== cur.action ? { ...cur, action: parts.join('; ') } : cur;
+      if (!next.lim && e.lim) next = { ...next, lim: e.lim };
+      if (e.voided && !cur.voided) { next = { ...next, voided: e.voided }; voidedNow++; }
+      if (next !== cur) entries.set(e.id, next);
+    }
   }
   return { units: [...units.values()], entries: [...entries.values()].sort((x, y) => x.at.localeCompare(y.at)), newUnits, newEntries, voidedNow };
 }

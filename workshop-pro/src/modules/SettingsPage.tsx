@@ -166,7 +166,7 @@ export default function SettingsPage() {
             e.target.value = '';
             if (!f) return;
             if (!confirm('Die Wiederherstellung ERSETZT alle Daten auf diesem Gerät durch den Stand der Sicherung. Der jetzige Stand wird vorher als Sicherungsstand abgelegt. Fortfahren?')) return;
-            await safeSnapshot('vor Wiederherstellung aus Datei', __APP_VERSION__);
+            if (!(await safeSnapshot('vor Wiederherstellung aus Datei', __APP_VERSION__)) && !confirm('Der Sicherungsstand konnte NICHT angelegt werden. Trotzdem fortfahren? Der jetzige Stand lässt sich dann nicht zurückholen.')) return;
             try {
               const r = restoreBackup(await f.text());
               alert(`Sicherung vom ${new Date(r.createdAt).toLocaleString('de-DE')} wiederhergestellt. Die App wird neu geladen.`);
@@ -181,8 +181,8 @@ export default function SettingsPage() {
         <button
           className="btn danger"
           onClick={async () => {
-            if (!confirm('Wirklich ALLE lokalen Daten (Projekte, Entwürfe, Reststücklager, Einstellungen) löschen? Vorher wird ein Sicherungsstand angelegt, über den sich alles zurückholen lässt.')) return;
-            await safeSnapshot('vor „Alle Daten löschen“', __APP_VERSION__);
+            if (!confirm('Wirklich ALLE lokalen Daten (Projekte, Entwürfe, Reststücklager, Einstellungen) löschen? Fotos und Sicherungsstände bleiben auf dem Gerät. Vorher wird ein Sicherungsstand angelegt, über den sich alles zurückholen lässt.')) return;
+            if (!(await safeSnapshot('vor „Alle Daten löschen“', __APP_VERSION__)) && !confirm('Der Sicherungsstand konnte NICHT angelegt werden. Trotzdem fortfahren? Der jetzige Stand lässt sich dann nicht zurückholen.')) return;
             Object.keys(localStorage).filter((k) => k.startsWith('wp.') || k.startsWith('wpsecret.')).forEach((k) => localStorage.removeItem(k));
             location.reload();
           }}

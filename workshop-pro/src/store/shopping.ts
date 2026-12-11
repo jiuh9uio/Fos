@@ -88,7 +88,15 @@ export const toggleSmartRow = (key: string) => smartStore.set((s) => ({ ...s, ch
 export const rememberPrice = (key: string, price: number | undefined) => smartStore.set((s) => { const prices = { ...s.prices }; if (price === undefined || !Number.isFinite(price)) delete prices[key]; else prices[key] = price; return { ...s, prices }; });
 /** Einkauf erledigt: Listen, eigene Positionen und Haken leeren – die gemerkten Preise bleiben für das nächste Mal. */
 /** Einkauf abschließen: nur die Listen des gewählten Bereichs leeren („alle“, „frei“ = ohne bekanntes Projekt, sonst Projekt-ID). */
-export function finishShopping(scope = 'alle', knownProject: (id?: string | null) => boolean = () => true) {
-  shoppingStore.set((all) => (scope === 'alle' ? [] : all.filter((l) => !(scope === 'frei' ? !knownProject(l.projectId) : l.projectId === scope))));
+export function finishShopping(scope = 'alle', knownProject: (id?: string | null) => boolean = () => true, bought?: string[]) {
+  const inScope = (l: ShopList) => scope === 'alle' || (scope === 'frei' ? !knownProject(l.projectId) : l.projectId === scope);
+  if (bought) {
+    // Nur Abgehaktes verschwindet – was noch nicht im Wagen liegt, bleibt auf dem Zettel
+    const got = new Set(bought);
+    shoppingStore.set((all) => all.flatMap((l) => { if (!inScope(l)) return [l]; const items = l.items.filter((i) => !got.has(rowKey(i.name, i.unit))); return items.length === l.items.length ? [l] : items.length ? [{ ...l, items }] : []; }));
+    smartStore.set((s) => ({ ...s, extras: scope === 'alle' ? s.extras.filter((e) => !got.has(rowKey(e.name, e.unit))) : s.extras, checked: s.checked.filter((k) => !got.has(k)) }));
+    return;
+  }
+  shoppingStore.set((all) => all.filter((l) => !inScope(l)));
   smartStore.set((s) => ({ ...s, extras: scope === 'alle' ? [] : s.extras, checked: [] }));
 }

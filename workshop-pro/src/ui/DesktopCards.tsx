@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { Check, FolderOpen, Printer, RotateCcw, Save, Smartphone } from 'lucide-react';
 import { folderApi, folderHealth, restoreFolderPhotos, restoreFromFolder, runFolderBackup, WARN_DAYS, type FolderState } from '../store/folderBackup';
+import { safeSnapshot } from '../store/snapshots';
 import { drainPhoneInbox, phoneApi, usePhoneLog, type PhoneView } from '../store/phone';
 import { roundOrder, useRooms } from '../store/rooms';
 import { Card, Field, Notice } from './components';
@@ -61,8 +62,13 @@ export function FolderBackupCard() {
           <p className="small muted">Zum Beispiel nach einem neuen Rechner: Hier denselben Ordner wählen und die Sicherung einspielen.</p>
           <div className="row-actions">
             {s.files > 0 && <button type="button" className="btn" data-folder-restore disabled={busy} onClick={() => {
-              if (!confirm('Die neueste Sicherung einspielen? Dabei werden ALLE Daten auf diesem Rechner durch den Stand der Sicherung ersetzt.')) return;
-              run(async () => { const r = await restoreFromFolder(); alert(`Eingespielt: ${r.photos} Foto(s) zurückgeholt. Das Programm wird neu geladen.`); location.reload(); return 'Eingespielt.'; });
+              if (!confirm('Die neueste Sicherung einspielen? Dabei werden ALLE Daten auf diesem Rechner durch den Stand der Sicherung ersetzt. Der jetzige Stand wird vorher als Sicherungsstand abgelegt.')) return;
+              run(async () => {
+                if (!(await safeSnapshot('vor Einspielen aus dem Sicherungsordner', __APP_VERSION__)) && !confirm('Der Sicherungsstand konnte NICHT angelegt werden. Trotzdem fortfahren? Der jetzige Stand lässt sich dann nicht zurückholen.')) return 'Abgebrochen – nichts geändert.';
+                const r = await restoreFromFolder();
+                alert(r.photoError ? `Daten eingespielt, aber die Fotos ließen sich nicht zurückholen: ${r.photoError}. Später „Nur fehlende Fotos zurückholen“ versuchen. Das Programm wird neu geladen.` : `Eingespielt: ${r.photos} Foto(s) zurückgeholt. Das Programm wird neu geladen.`);
+                location.reload(); return 'Eingespielt.';
+              });
             }}><RotateCcw size={16} /> Neueste Sicherung einspielen</button>}
             {s.files > 0 && <button type="button" className="btn" data-folder-photos disabled={busy} onClick={() => run(async () => `${await restoreFolderPhotos()} fehlende(s) Foto(s) zurückgeholt.`)}>Nur fehlende Fotos zurückholen</button>}
             <button type="button" className="btn" disabled={busy} onClick={() => { if (confirm('Automatische Sicherung abschalten? Die vorhandenen Dateien bleiben liegen.')) run(async () => { const r = await api.clear(); if (r.value) setS(r.value); return 'Abgeschaltet.'; }); }}>Sicherung abschalten</button>

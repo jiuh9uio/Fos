@@ -74,10 +74,13 @@ export async function restoreFolderPhotos(): Promise<number> {
   return n;
 }
 /** neueste Sicherung aus dem Ordner einspielen (ersetzt alle Daten) und fehlende Fotos zurückholen */
-export async function restoreFromFolder(): Promise<{ file: string; photos: number }> {
+export async function restoreFromFolder(): Promise<{ file: string; photos: number; photoError?: string }> {
   const api = folderApi();
   if (!api) throw new Error('Die Ordner-Sicherung gibt es nur im Windows-Programm.');
   const latest = need(await api.latest());
   restoreBackup(latest.json);
-  return { file: latest.file, photos: await restoreFolderPhotos() };
+  // Ab hier stehen die Daten im Speicher. Scheitern die Fotos, darf das die Rückkehr nicht verhindern – der Aufrufer lädt in jedem Fall neu.
+  let photos = 0, photoError = '';
+  try { photos = await restoreFolderPhotos(); } catch (e) { photoError = e instanceof Error ? e.message : String(e); }
+  return { file: latest.file, photos, ...(photoError ? { photoError } : {}) };
 }

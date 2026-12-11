@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.241.0 (Elektro: Lichtschalter anschließen). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.242.0 (Modul-Durchsicht: erste Behebungen). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1974,3 +1974,55 @@ Neuer Reiter im Elektro-Modul (`/elektro?reiter=schalter`): Aus-, Serien-, Wechs
 **Stand der Prüfung:** 13 automatische Tests; Bilder im Browser (Linux) angesehen. Die Rechnung veranschaulicht die
 Funktion der gezeichneten Schaltung – sie prüft keine echte Anlage. Noch offen: Bewegungsmelder, Dimmer,
 Kontrollschalter, Schaltung mit Steckdose unter dem Schalter.
+
+## 0.242.0 – Durchsicht aller Module: erste Behebungen
+
+Vier Prüfläufe (nur lesend) über alle Module außer Elektro: Haus/Betrieb, Holz/Wissen, Bau/SHK/Metall/Fahrzeug, Drucken.
+Zusammen rund 150 Befunde. In dieser Version behoben (mit Tests in `test/audit-module.test.ts`):
+
+- **Projekte:** Ein beschädigter Rechenstand löscht nicht mehr das ganze Projekt. Export/Import nimmt Stunden,
+  Stundensatz, Elektro-Auswahl und die Rechner-Stände (`wp.pdraft.*`) mit.
+- **Kühlprotokoll:** Jede Messung speichert den Grenzwert von damals (`lim`) – spätere Änderungen werten alte Einträge
+  nicht um. Beim Übertragen Tablet → Rechner gehen nachgetragene Maßnahmen nicht mehr verloren.
+- **Einstellungen/Sicherung:** Wiederherstellen und „Alle Daten löschen“ fragen nach, wenn der Sicherungsstand nicht
+  angelegt werden konnte. Einspielen aus dem Ordner legt vorher einen Sicherungsstand an und lädt auch dann neu, wenn
+  die Fotos scheitern.
+- **Einkauf:** „Einkauf abschließen“ entfernt nur Abgehaktes, wenn noch nicht alles im Wagen liegt.
+- **Messen:** keine stille Obergrenze von 200 Aufmaßen mehr.
+- **Räume:** Löschen eines Raums räumt die Verweise auch in Ausleihe, Zählern und Notfallkarte auf.
+- **Notfallkarte / Prüfetikett:** Datum in Ortszeit. „Nächste Prüfung“ rechnet ab dem dokumentierten Prüfdatum.
+- **Fingerzinken:** Lücke, Finger und Randfinger werden getrennt ausgegeben und ergeben zusammen die Brettbreite.
+- **Dübel-Berater:** Zug und Querlast werden addiert (sichere Seite) statt über die Wurzelformel verrechnet.
+- **Drucken:** Testetikett ohne `{{datum}}`; „COM1“ trifft nicht mehr „COM10“.
+- **Amortisation:** ohne Einsparung keine „0 Jahre“ mehr.
+
+### Noch offen (Rangfolge)
+
+**A – falsches Ergebnis / Datenverlust**
+- Kalkulation: Stundensatz-Zeile ist Vollkostensatz, bekommt aber nochmal Gemeinkosten und Gewinn (+26,5 %).
+- Schwalbenschwanz: Grundlinie fürs Zinkenbrett (Stärke Schwalbenbrett + Überstand) wird nicht ausgegeben.
+- Bohren: ungeeignete Paarungen (Holzbohrer in Stahl) lassen sich nach vc-Eingabe trotzdem rechnen.
+- Holzverbindungen: „Belastbarkeit“-Rangworte im Katalog (Lastaussagen).
+- Einkauf: erneutes Senden einer Rechnerliste ersetzt von Hand ergänzte Positionen.
+- Inventar: „Erledigt“ bucht Prüfaufgaben als Wartung; Prüfetikett ohne Ergebnis bestanden/nicht bestanden.
+- Druck: ZPL „bestätigt“ zu früh; TSPL-Schriftgröße und Codepage ungeprüft; QR-Größe in ZPL/TSPL fest angenommen;
+  Drehung bei Rechteck/Tabelle in ZPL/TSPL; P-touch-Fehlerbits gegen Brother-Referenz prüfen; Testetikett-Rahmen liegt
+  auf 24-mm-Band außerhalb des Druckbereichs; QR im Raster nicht auf ganze Punkte je Modul gerastet.
+
+**B – stilles oder irreführendes Verhalten**
+- Alle Sammel-Rechner (Bau, Metall, Haustechnik) und viele Holz-Seiten rechnen mit vorbelegten Beispielwerten, ohne
+  Zustand „Angabe fehlt“; Richtwerte (Heizlast-U-Werte, Fließgeschwindigkeit, Kleberverbrauch) nicht als solche markiert.
+- Zähler: Gas wird je m³ statt je kWh bepreist; Auffälligkeit ohne Jahreszeit.
+- Fräsen/Bohren: Beispiel-Höchstdrehzahl begrenzt das Ergebnis.
+- Löschen ohne Rückfrage: Wartungsaufgabe, Mangel, Aufmaß, Rechenstand, Stoppuhr. Mess-Seite: Tür/Fenster und
+  Raumhöhe vorbelegt. Grundriss: 4 × 3 m vorbelegt; Etage löschen lässt Zeichnungen verwaist.
+- Assistent: füllt fehlende Eingaben mit Vorgaben; Link trägt die Werte nicht; Holz-Rechner nicht erreichbar.
+- Druck: Netzwerksuche schickt `~HI` an fremde Drucker; „Geprüft“ behauptet mehr, als geprüft wird; Kopienzahl wird
+  still gekappt; Abbrechen wirkungslos bei Windows/Seriell; Bon-Breite nicht vom gewählten Drucker.
+- Tür-Rechner erlaubt negative Breiten; Thermostat ignoriert ungültige Eingaben; OBD-Hinweis „gelöscht“ ohne Faustwert-Kennzeichnung.
+
+**C – Bedienung und Tiefe**
+- Klartext-Urteil („passt / passt nicht / Angabe fehlt“) für die Sammel-Rechner; zentrale Bewertung wie im Elektro-Teil.
+- Zuschnitt → Einkaufszettel; Möbelbau-Lochreihe → Werkstückprogramm; Anleitung → Einkaufszettel.
+- Wartung im Hausmeister-Plan abhaken; Inventar zeigt Ausleihe; Fotos am Gerät; Mangel ↔ Projekt verknüpfen.
+- Druck: echte 1-Bit-Vorschau in Druckerauflösung mit Druckbereich.

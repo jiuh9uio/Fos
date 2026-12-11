@@ -134,7 +134,7 @@ export function dovetailVariants(i: DovetailInput, span = 2): { tails: number; r
  * Fingerzinken (gerade Zinken): B wird in eine ungerade Anzahl gleich breiter Teile geteilt,
  * sodass das Brett symmetrisch mit einem Finger an beiden Kanten beginnt und endet.
  */
-export interface FingerResult { count: number; fingerWidth: number; fingersBoardA: number; fingersBoardB: number; depth: number; cutWidth: number }
+export interface FingerResult { count: number; /** Teilung (Raster) = Breite / Anzahl */ fingerWidth: number; fingersBoardA: number; fingersBoardB: number; depth: number; /** Lücke = Teilung + Passungszugabe, mittig auf der Teilung */ cutWidth: number; /** Finger zwischen zwei Lücken = Teilung − Passungszugabe */ fingerNet: number; /** Randfinger = Teilung − halbe Passungszugabe */ edgeFinger: number }
 
 export function fingerJoint(width: number, thickness: number, targetWidth: number, clearance = 0): FingerResult {
   requirePositive(width, 'Brettbreite');
@@ -148,5 +148,5 @@ export function fingerJoint(width: number, thickness: number, targetWidth: numbe
   const count = Math.abs(width / lo - targetWidth) <= Math.abs(width / hi - targetWidth) ? lo : hi;
   const fingerWidth = width / count;
   if (clearance >= fingerWidth) throw new CalcError('Passungszugabe ist größer als die Fingerbreite.');
-  return { count, fingerWidth, fingersBoardA: (count + 1) / 2, fingersBoardB: (count - 1) / 2, depth: thickness, cutWidth: fingerWidth + clearance };
+  return { count, fingerWidth, fingersBoardA: (count + 1) / 2, fingersBoardB: (count - 1) / 2, depth: thickness, cutWidth: fingerWidth + clearance, fingerNet: fingerWidth - clearance, edgeFinger: fingerWidth - clearance / 2 };
 }

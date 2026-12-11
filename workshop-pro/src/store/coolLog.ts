@@ -29,6 +29,7 @@ function normEntry(raw: unknown): CoolEntry | null {
   const e: CoolEntry = { id: r.id, unitId: r.unitId, at: str(r.at), temp: r.temp as number, by: str(r.by), action: str(r.action), note: str(r.note), savedAt: str(r.savedAt) || `${str(r.at)}:00` };
   if (r.voided && typeof r.voided === 'object' && str(r.voided.reason)) e.voided = { at: str(r.voided.at), by: str(r.voided.by), reason: str(r.voided.reason) };
   if (str(r.device)) e.device = str(r.device);
+  if (r.lim && typeof r.lim === 'object') e.lim = { max: num(r.lim.max), min: num(r.lim.min) };
   return e;
 }
 export function normalizeCool(raw: unknown): CoolDb {
@@ -63,10 +64,11 @@ export function addEntry(p: { unitId: string; temp: string | number; by: string;
   const temp = typeof p.temp === 'number' ? p.temp : parseTemp(p.temp);
   if (temp === null) throw new Error('Bitte eine Temperatur eintragen, z. B. 4,5 oder −18.');
   if (!p.by.trim()) throw new Error('Bitte dein Kürzel eintragen – das Hygieneamt will sehen, wer gemessen hat.');
-  if (!coolStore.get().units.some((u) => u.id === p.unitId)) throw new Error('Gerät nicht gefunden.');
+  const unit = coolStore.get().units.find((u) => u.id === p.unitId);
+  if (!unit) throw new Error('Gerät nicht gefunden.');
   const at = p.at && STAMP.test(p.at) ? p.at : localStamp();
   if (at > localStamp()) throw new Error('Der Messzeitpunkt liegt in der Zukunft.');
-  const e: CoolEntry = { id: uid('km'), unitId: p.unitId, at, temp, by: p.by.trim(), action: (p.action ?? '').trim(), note: (p.note ?? '').trim(), savedAt: new Date().toISOString() };
+  const e: CoolEntry = { id: uid('km'), unitId: p.unitId, at, temp, by: p.by.trim(), action: (p.action ?? '').trim(), note: (p.note ?? '').trim(), savedAt: new Date().toISOString(), lim: { max: unit.max, min: unit.min } };
   const dev = deviceName();
   if (dev) e.device = dev;
   coolStore.set((db) => ({ ...db, entries: [...db.entries, e], lastBy: e.by }));

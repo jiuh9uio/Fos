@@ -194,8 +194,9 @@ function FingerCalc({ state, onChange }: { state: JointState['finger']; onChange
             ))}
           </svg>
           <div className="stats">
-            <Stat primary label="Fingerbreite (exakt)" value={fmtLength(r.fingerWidth, lu)} sub={`${r.count} Teilungen über die Breite`} />
-            <Stat primary label="Lückenbreite" value={fmtLength(r.cutWidth, lu)} sub="Fingerbreite + Passungszugabe" />
+            <Stat primary label="Teilung (Raster)" value={fmtLength(r.fingerWidth, lu)} sub={`${r.count} Teilungen über die Breite`} />
+            <Stat primary label="Lückenbreite (Schnitt)" value={fmtLength(r.cutWidth, lu)} sub="Teilung + Passungszugabe, mittig auf der Teilung" />
+            <Stat label="Finger zwischen zwei Lücken" value={fmtLength(r.fingerNet, lu)} sub={`Teilung − Passungszugabe; Randfinger ${fmtLength(r.edgeFinger, lu)}`} />
             <Stat label="Finger Brett A / Brett B" value={`${r.fingersBoardA} / ${r.fingersBoardB}`} sub="Brett A beginnt und endet mit Finger" />
             <Stat label="Fingertiefe" value={fmtLength(r.depth, lu)} sub="= Holzstärke des Gegenstücks" />
           </div>
