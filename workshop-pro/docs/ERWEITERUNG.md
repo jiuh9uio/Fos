@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.254.0 (Assistent: Werte im Link, Holz-Rechner). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.255.0 (Fotos am Gerät). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2147,3 +2147,10 @@ Geprüft: Test in `audit-module.test.ts` (Übergabe und gültiges Programm nach 
 - Schon seit 0.2xx: Was der Assistent nicht angegeben bekommt, rechnet er mit dem Standardwert und sagt das ausdrücklich dazu.
 
 Geprüft: Tests (`assistant.test.ts` angepasst, `audit-module.test.ts`), voller Testlauf, im Browser drei Links mit Werten geöffnet (Elektro über alten Haustechnik-Link, Möbelbau, Holzverbindungen). Nicht geprüft: echter Assistent-Dialog (braucht API-Schlüssel), Windows.
+
+## 0.255.0 – Fotos am Gerät
+
+- **Werkstatt & Lager → Gerät:** neue Karte „Fotos" (z. B. Typenschild, Einbausituation, Schaden) – dieselbe Fotoablage wie bei Räumen und Zählern. Wird das Gerät gelöscht, werden seine Fotos mit entfernt.
+- **Hinweis unter allen Fotos korrigiert:** Vorher stand dort pauschal „nicht in der Datensicherung enthalten". Richtig ist: Die Sicherungsdatei aus den Einstellungen enthält keine Fotos, die automatische Ordner-Sicherung im Windows-Programm sichert sie mit (`store/folderBackup.ts`).
+
+Geprüft: voller Testlauf, im Browser Gerät geöffnet und ein Foto hinzugefügt. Kein eigener Unit-Test (Fotos liegen in IndexedDB, das die Testumgebung nicht hat). Nicht unter Windows.

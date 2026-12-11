@@ -7,6 +7,8 @@ import { ArrowLeft, Check, FileUp, Plus, Printer, Trash2 } from 'lucide-react';
 import { DUE_LABEL, dueInfo, dueList, INTERVAL_PRESETS, needsResult, today, type DueStatus } from '../calc/maintenance';
 import { fmt, money } from '../core/num';
 import { useActiveLoans } from '../store/loans';
+import { Photos } from '../ui/Photos';
+import { removePhotosOf } from '../store/files';
 import {
   addAsset, addLog, labelName, addSite, addTask, ASSET_CATEGORIES, assetCost, KIND_LABEL, LOG_LABEL, openIssues, POWER_LABEL, removeAsset, removeLog, removeSite, removeTask,
   assetByInventoryNo, setAssetRoom, updateAsset, updateLog, updateSite, updateTask, useAssetDb, type Asset, type AssetKind, type LogType, type PowerSource,
@@ -138,7 +140,7 @@ function AssetDetail({ asset, onBack }: { asset: Asset; onBack: () => void }) {
   return (
     <>
       <p className="no-print"><button className="btn ghost" onClick={onBack}><ArrowLeft size={16} /> Zur Liste</button></p>
-      <Card title={`${asset.code} · ${asset.name}`} actions={<button className="btn icon" aria-label="Gerät löschen" title="Löschen" onClick={() => { if (confirm(`„${asset.name}“ mit Aufgaben und Historie löschen?`)) { removeAsset(asset.id); unlinkAsset(asset.id); onBack(); } }}><Trash2 size={16} /></button>}>
+      <Card title={`${asset.code} · ${asset.name}`} actions={<button className="btn icon" aria-label="Gerät löschen" title="Löschen" onClick={() => { if (confirm(`„${asset.name}“ mit Aufgaben und Historie löschen?`)) { removeAsset(asset.id); unlinkAsset(asset.id); void removePhotosOf(`geraet:${asset.id}`).catch(() => undefined); onBack(); } }}><Trash2 size={16} /></button>}>
         {out.map((l) => (
           <Notice key={l.loan.id} kind={l.overdue ? 'warn' : 'info'}><span data-asset-loan>Gerade ausgeliehen an <strong>{l.loan.to}</strong>{l.loan.due ? ` – Rückgabe bis ${day(l.loan.due)}${l.overdue ? ' (überfällig)' : ''}` : ''}. <Link to="/ausleihe">Zur Ausleihe</Link></span></Notice>
         ))}
@@ -241,6 +243,7 @@ function AssetDetail({ asset, onBack }: { asset: Asset; onBack: () => void }) {
         <Notice>Die Historie dokumentiert, was du einträgst. Sie ist kein Prüfprotokoll im Sinne von VDE- oder DGUV-Vorschriften und keine Prüfbescheinigung – Prüfungen und Freigaben bleiben den dafür befähigten Personen vorbehalten.</Notice>
       </Card>
 
+      <Card title="Fotos" className="no-print"><p className="small muted">Zum Beispiel Typenschild, Einbausituation oder ein Schaden.</p><Photos owner={`geraet:${asset.id}`} /></Card>
       <Card title="QR-Code und Geräteetikett">
         {qrText && (
           <div className="qr-row">

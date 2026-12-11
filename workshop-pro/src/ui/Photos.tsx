@@ -56,7 +56,7 @@ export function Photos({ owner }: { owner: string }) {
           ))}
         </div>
       )}
-      <p className="muted small no-print">Fotos liegen nur auf diesem Gerät und sind nicht in der Datensicherung enthalten.</p>
+      <p className="muted small no-print">Fotos liegen nur auf diesem Gerät. Die Sicherungsdatei aus den Einstellungen enthält sie nicht; die automatische Ordner-Sicherung im Windows-Programm sichert sie mit.</p>
       {big && <div className="photo-big no-print" role="dialog" aria-modal="true" aria-label="Foto" onClick={() => setBig(null)}><img src={big} alt="" /><button className="btn icon" aria-label="Schließen"><X size={20} /></button></div>}
     </div>
   );
