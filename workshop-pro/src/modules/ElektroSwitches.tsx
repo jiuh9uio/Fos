@@ -1,6 +1,9 @@
-import { useState } from 'react';
+import { useState, type ReactNode, type Ref } from 'react';
 import { BOX, contacts, operate, RAIL, ROLE, simulate, SWITCH_CIRCUITS, terminals, VIEW, type SwCircuit, type SwDevice, type SwState, type WireRole } from '../calc/switchWiring';
 import { Card, Notice } from '../ui/components';
+import { fromCircuit } from '../calc/schematic';
+import { uid } from '../core/num';
+import { saveSchematic } from '../store/schematics';
 
 const HOW: Record<SwDevice['kind'], string> = { aus: 'Antippen: ein / aus', serie: 'Jede Wippe einzeln antippen', wechsel: 'Antippen: umschalten', kreuz: 'Antippen: umschalten', taster: 'Antippen: drücken', relais: 'schaltet bei jedem Tasterdruck um', lampe: '', melder: 'Antippen: Bewegung erkannt / Zeit abgelaufen', steckdose: 'Die Steckdose hat immer Spannung', kontroll: 'Antippen: ein / aus – die kleine Lampe im Schalter zeigt „an“', dimmer: 'Antippen: ein / aus (Helligkeit stellt das Gerät)' };
 
@@ -25,11 +28,11 @@ function Device({ d, pos, onTap, pilot }: { d: SwDevice; pos: number; onTap: (ro
   );
 }
 
-function Diagram({ c, state, onTap }: { c: SwCircuit; state: SwState; onTap: (id: string, rocker?: 1 | 2) => void }) {
+export function Diagram({ c, state, onTap, overlay, svgRef }: { c: SwCircuit; state: SwState; onTap: (id: string, rocker?: 1 | 2) => void; overlay?: ReactNode; svgRef?: Ref<SVGSVGElement> }) {
   const sim = simulate(c, state);
   const hot = (role: WireRole, a: string, b: string) => role !== 'N' && role !== 'PE' && (sim.live.has(a) || sim.live.has(b));
   return (
-    <svg viewBox={`0 0 ${VIEW.w} ${VIEW.h}`} className="sw-svg" role="img" aria-label={`Schaltbild ${c.title}`} data-sw-svg={c.id}>
+    <svg ref={svgRef} viewBox={`0 0 ${VIEW.w} ${VIEW.h}`} className="sw-svg" role="img" aria-label={`Schaltbild ${c.title}`} data-sw-svg={c.id}>
       {(['L', 'N', 'PE'] as const).map((r) => <g key={r}><line x1={RAIL.x1} y1={RAIL[r]} x2={RAIL.x2} y2={RAIL[r]} stroke={ROLE[r].color} strokeWidth={3} strokeDasharray={r === 'PE' ? '10 5' : undefined} /><text x={RAIL.x2 + 6} y={RAIL[r] + 5} className="sw-rail">{r}</text></g>)}
       {c.wires.map((w, i) => (
         <g key={i} data-sw-wire={w.role} data-sw-hot={hot(w.role, w.from, w.to) ? '1' : '0'}>
@@ -46,6 +49,7 @@ function Diagram({ c, state, onTap }: { c: SwCircuit; state: SwState; onTap: (id
           <text x={d.x} y={d.y - 26} textAnchor="middle" className="sw-label">{d.label}{sim.lamps[d.id] ? ' – an' : ' – aus'}</text>
         </g>
       ) : <Device key={d.id} d={d} pos={state[d.id] ?? 0} pilot={sim.pilots[d.id]} onTap={(r) => onTap(d.id, r)} />)}
+      {overlay}
     </svg>
   );
 }
@@ -81,6 +85,7 @@ export function ElektroSwitches() {
               Aderfarben sind in bestehenden Anlagen kein Beweis – jeden Draht messen, bevor er angeklemmt wird. Auf dem Schalter gilt der Aufdruck des Herstellers; die Klemmennamen im Bild (L, 1, 2 …) sind nur zur Erklärung.
               Arbeiten an der festen Elektroinstallation gehören in die Hand einer Elektrofachkraft; danach ist die Anlage zu prüfen.
             </Notice>
+            <p className="row-actions no-print"><button type="button" className="btn small" data-sw-copy onClick={() => { const n = fromCircuit(c, uid('sp')); saveSchematic(n); window.location.hash = '#/elektro?reiter=schaltplan'; }}>Als eigene Schaltung bearbeiten</button></p>
             <p className="small muted">Das Bild zeigt nur, wie die Schaltung funktioniert. Es prüft keine echte Anlage und ersetzt keine Messung.</p>
           </div>
         </Card>

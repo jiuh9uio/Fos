@@ -1,3 +1,4 @@
+import { terminalPlan } from '../calc/terminalPlan';
 import { useMemo, useState } from 'react';
 import { caseFit, labelStrips, placeLines, singleLine } from '../calc/boardDocs';
 import { boardLayout } from '../calc/boardLayout';
@@ -188,6 +189,25 @@ export function Board3DCard({ board }: { board: Board }) {
     <Card title="So sieht der Verteiler aus (3D)">
       {lay.devices.length === 0 ? <p className="muted">Noch keine Geräte – erst den Verteiler bestücken.</p> : <Board3D lay={lay} caseRows={board.caseRows} label={`Verteiler ${board.name} in 3D`} />}
       <p className="small muted">Plätze und Reihen kommen aus dem Baukasten{board.caseRows ? `, das Gehäuse hat ${board.caseRows} ${board.caseRows === 1 ? 'Reihe' : 'Reihen'}` : ''}. Die Geräte sind echten Reiheneinbaugeräten nachempfunden, aber keinem bestimmten Hersteller – echte Geräte sehen etwas anders aus und sind teils breiter. Ohne Abdeckung siehst du die Leitungen: oben die Einspeisung in den Hauptschalter, links die Zuleitungen zu den FI-Schaltern, rechts die Abgänge nach oben (braun, schwarz, grau = Außenleiter, blau = Neutralleiter). Das ist eine Veranschaulichung, kein Verdrahtungsplan: Neutral- und Schutzleiter der einzelnen Stromkreise sind nicht einzeln gezeichnet. Das Anschließen ist Sache der Elektrofachkraft.</p>
+    </Card>
+  );
+}
+
+/** Klemmenplan: jede Klemme mit Ziel innen (Sicherung/RCD/Schiene) und außen (Leitung, Leiter) – zum Drucken. */
+export function BoardTerminalPlan({ board }: { board: Board }) {
+  const t = useMemo(() => terminalPlan(board), [board]);
+  return (
+    <Card title="Klemmenplan">
+      <p className="muted small">Eine Klemmleiste {t.strip}, fortlaufend nummeriert: je Stromkreis Außenleiter, Neutralleiter und Schutzleiter. Zum Ausdrucken und Abhaken beim Anklemmen.</p>
+      {t.rows.length === 0 ? <p className="muted">Noch keine Stromkreise – erst in Schritt 2 den Verteiler bestücken.</p> : (
+        <div className="table-wrap">
+          <table className="list" data-terminal-plan>
+            <thead><tr><th>Klemme</th><th>Stromkreis</th><th>Leiter</th><th>innen an</th><th>außen</th><th>mm²</th><th className="print-only">✓</th></tr></thead>
+            <tbody>{t.rows.map((r) => <tr key={r.term} data-terminal={r.term}><td><strong>{r.term}</strong></td><td>{r.circuit}</td><td>{r.conductor}</td><td>{r.inside}</td><td className="small">{r.outside}</td><td>{r.area}</td><td className="print-only">☐</td></tr>)}</tbody>
+          </table>
+        </div>
+      )}
+      <ul className="small" data-terminal-notes>{t.notes.map((n) => <li key={n}>{n}</li>)}</ul>
     </Card>
   );
 }

@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.261.0 (Elektro: Klartext-Bewertung, Typenschild, Einfach-Ansicht). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.262.0 (Elektro: Klemmenplan, Schaltplan zeichnen). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2202,3 +2202,11 @@ Geprüft: automatische Tests zu jedem Punkt (Testetikett für 3,5–24 mm ohne R
 - **Ansicht „Einfach / Alle Werkzeuge (Fachkraft)“:** Einfach zeigt Schnelltest, Rechner, Licht, Klemmen, Lichtschalter, Nachschlagen; Fachkraft-Reiter (Prüfprotokolle, Bauteile, Seriell, Kabel, Verteiler) erst unter „Alle Werkzeuge“. Direkte Links auf einen Fachkraft-Reiter funktionieren in beiden Ansichten.
 
 Geprüft: automatische Tests (Bewertungsstufen, Prüfprotokoll-Widersprüche, Typenschild 4 kW/1440 1/min, Ansicht-Umschaltung) und im Browser (Bewertung, Einfach-Ansicht, keine Fehler).
+
+## 0.262.0 – Klemmenplan und Schaltplan zeichnen
+
+- **Klemmenplan im Verteiler (Schritt „Unterlagen“):** Aus dem Verteilerplan entsteht eine Klemmenleiste X1 mit Klemme, Stromkreis, Leiter (L/L1–L3, N, PE), Anschluss innen (Schutzorgan bzw. FI) und Ziel außen. Keine Aderfarben; fehlende Angaben (Nummer, Bereich, Phase) werden als Hinweis gezeigt. Druckbar mit Abhak-Spalte.
+- **Neuer Elektro-Reiter „Schaltplan zeichnen“:** Eigene Lichtschaltungen aus Bausteinen (Schalter, Taster, Stromstoßschalter, Melder, Kontrollschalter, Dimmer, Steckdose, Lampe) zusammenstellen, Geräte verschieben, Klemmen per Antippen verbinden, Drähte ändern oder löschen. „Ausprobieren“ schaltet die Zeichnung wie bei den Lichtschaltern. Hinweise bei fehlendem PE/N, PE als Stromleiter, Schalterausgang auf N, offenen Drähten und Kurzschluss. Vorlagen aus den fertigen Lichtschaltungen; dort gibt es „Als eigene Schaltung bearbeiten“.
+- Die Zeichnung zeigt nur die Funktion und prüft keine echte Anlage.
+
+Geprüft: automatische Tests (Klemmenplan 1- und 3-phasig, Editor: Verbinden, Verschieben, Hinweise, Vorlage) und im Browser (Vorlage laden, Lampe hinzufügen, Ziehen, Verdrahten, Ausprobieren, keine Fehler). Nicht geprüft: Bedienung per Finger auf Tablet/Touchscreen, Windows-EXE.
