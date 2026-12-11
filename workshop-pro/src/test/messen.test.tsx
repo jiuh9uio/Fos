@@ -21,6 +21,10 @@ describe('Modul Messen', () => {
     const { container, getByLabelText, getByRole } = page();
     type(getByLabelText('Bezeichnung'), 'Flur links'); type(getByLabelText('Breite'), '4200'); type(getByLabelText('Höhe'), '2500');
     fireEvent.click(getByRole('button', { name: 'Tür' }));
+    // Neue Öffnung ist leer: ohne gemessene Maße gibt es kein Ergebnis, sondern die Bitte um Eingabe
+    expect(container.querySelector('[data-measure-result]')).toBeNull();
+    expect(container.textContent).toMatch(/Türen und Fenster brauchen Breite, Höhe/);
+    type(getByLabelText('Breite Öffnung 1'), '885'); type(getByLabelText('Höhe Öffnung 1'), '2010');
     expect(container.querySelector('[data-measure-result]')!.textContent).toMatch(/10,5 m².*ohne Öffnungen 8,72 m²/);
     expect(container.querySelector('[data-measure-sketch]')).not.toBeNull();
     const targets = [...container.querySelectorAll('[data-target]')].map((t) => t.getAttribute('data-target'));

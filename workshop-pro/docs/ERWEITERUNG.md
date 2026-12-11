@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.247.0 (Überarbeitung Block 6). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.248.0 (Überarbeitung Block 7). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2095,3 +2095,10 @@ Geprüft: Tests (`audit-module.test.ts`, 20 Fälle), voller Testlauf. Nicht im B
 - **Notfallkarte:** Unter „Wen anrufen?" lassen sich eigene Kontakte ergänzen (Bezeichnung und Telefonnummer sind Pflicht). Sie stehen auf der gedruckten Karte hinter den festen Zeilen.
 
 Geprüft: Tests (`audit-module.test.ts`, 23 Fälle), voller Testlauf, eigener Kontakt im Browser angelegt. Nicht geprüft: unter Windows, gedruckte Karte.
+
+## 0.248.0 – Überarbeitung aller Module, Block 7
+
+- **Messen:** Eine neue Tür oder ein neues Fenster kam bisher mit festen Maßen (885 × 2010 bzw. 1200 × 1300 mm) und wurde sofort von der Fläche abgezogen – auch wenn niemand gemessen hatte. Jetzt sind Breite und Höhe leer (mit Beispiel im Feld), und bis sie eingetragen sind, bittet die Seite um die Maße statt zu rechnen.
+- Bewusst nicht geändert: Im Grundriss legt „Raum" weiter ein Rechteck 3 × 3 m an – das ist eine Zeichenhilfe, die man sofort zieht, kein Messwert.
+
+Geprüft: `messen.test.tsx` angepasst (leere Öffnung → Bitte um Eingabe → Ergebnis nach Eingabe), voller Testlauf. Nicht im Browser angesehen.

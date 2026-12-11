@@ -18,7 +18,7 @@ export const MEASURE_MODULE = 'messen';
 type Draft = Omit<Measurement, 'id' | 'date'> & { id?: string };
 const KINDS: { id: MeasureKind; text: string }[] = [{ id: 'wand', text: 'Breite und Höhe einer Wandfläche, mit Türen und Fenstern' }, { id: 'boden', text: 'Länge und Breite einer Bodenfläche, auf Wunsch mit Winkeln' }, { id: 'raum', text: 'Boden und Raumhöhe zusammen – für Wände, Decke und Boden' }];
 const numOr = (v: unknown) => (typeof v === 'number' ? v : NaN);
-const clean = (raw: unknown): Draft => { const r = (raw ?? {}) as Partial<Draft>; const kind: MeasureKind = r.kind === 'boden' || r.kind === 'raum' ? r.kind : 'wand'; return { ...emptyMeasurement(kind), ...r, kind, a: numOr(r.a), b: numOr(r.b), height: numOr(r.height), d1: numOr(r.d1), d2: numOr(r.d2), openings: Array.isArray(r.openings) ? r.openings : [], name: r.name ?? '', note: r.note ?? '' }; };
+const clean = (raw: unknown): Draft => { const r = (raw ?? {}) as Partial<Draft>; const kind: MeasureKind = r.kind === 'boden' || r.kind === 'raum' ? r.kind : 'wand'; return { ...emptyMeasurement(kind), ...r, kind, a: numOr(r.a), b: numOr(r.b), height: numOr(r.height), d1: numOr(r.d1), d2: numOr(r.d2), openings: Array.isArray(r.openings) ? r.openings.filter((o) => !!o && typeof o === 'object').map((o) => ({ ...o, w: numOr(o.w), h: numOr(o.h) })) : [], name: r.name ?? '', note: r.note ?? '' }; };
 
 /** Maßstäbliche Skizze des Aufmaßes mit den Hauptmaßen – wird mitgedruckt. */
 export function MeasureSketch({ m }: { m: Draft }) {
@@ -30,7 +30,7 @@ export function MeasureSketch({ m }: { m: Draft }) {
   return (
     <svg className="sheet-svg measure-sketch" data-measure-sketch viewBox={`${x0 - pad} ${y0 - pad} ${w + 2 * pad} ${h + 2 * pad}`} role="img" aria-label={`Skizze ${KIND_LABEL[m.kind]} ${fmt(w, 0)} × ${fmt(h, 0)} mm`}>
       <polygon points={pts.map((p) => `${p.x},${p.y}`).join(' ')} className="part" />
-      {m.kind === 'wand' && m.openings.flatMap((o) => Array.from({ length: o.count }, (_, k) => { const px = typeof o.x === 'number' && Number.isFinite(o.x) ? x0 + o.x + k * (o.w + w * 0.05) : ox, py = typeof o.y === 'number' && Number.isFinite(o.y) ? o.y : o.kind === 'tuer' ? 0 : 900; const r = <rect key={`${o.id}-${k}`} x={px} y={y0 + h - py - o.h} width={o.w} height={o.h} className="waste" />; ox = Math.max(ox, px + o.w + w * 0.05); return r; }))}
+      {m.kind === 'wand' && m.openings.filter((o) => Number.isFinite(o.w) && Number.isFinite(o.h) && Number.isInteger(o.count) && o.count >= 1).flatMap((o) => Array.from({ length: o.count }, (_, k) => { const px = typeof o.x === 'number' && Number.isFinite(o.x) ? x0 + o.x + k * (o.w + w * 0.05) : ox, py = typeof o.y === 'number' && Number.isFinite(o.y) ? o.y : o.kind === 'tuer' ? 0 : 900; const r = <rect key={`${o.id}-${k}`} x={px} y={y0 + h - py - o.h} width={o.w} height={o.h} className="waste" />; ox = Math.max(ox, px + o.w + w * 0.05); return r; }))}
       <text x={x0 + w / 2} y={y0 + h + pad * 0.6} fontSize={fs} textAnchor="middle" className="dim">{fmt(w, 0)} mm</text>
       <text x={x0 - pad * 0.3} y={y0 + h / 2} fontSize={fs} textAnchor="middle" className="dim" transform={`rotate(-90 ${x0 - pad * 0.3} ${y0 + h / 2})`}>{fmt(h, 0)} mm</text>
     </svg>
@@ -48,7 +48,7 @@ export default function MeasurePage() {
   const f = error ? null : figures(m as Measurement);
   const hint = f ? skewHint(f) : null;
   const setOpen = (id: string, p: Partial<MOpening>) => patch({ openings: m.openings.map((o) => (o.id === id ? { ...o, ...p } : o)) });
-  const addOpen = (kind: 'tuer' | 'fenster') => patch({ openings: [...m.openings, { id: uid('of'), kind, w: kind === 'tuer' ? 885 : 1200, h: kind === 'tuer' ? 2010 : 1300, count: 1 }] });
+  const addOpen = (kind: 'tuer' | 'fenster') => patch({ openings: [...m.openings, { id: uid('of'), kind, w: NaN, h: NaN, count: 1 }] }); // Maße bleiben leer: gezählt wird nur, was wirklich gemessen ist
   const store = () => { const s = saveMeasurement(m); patch({ id: s.id }); setMsg(`„${s.name || KIND_LABEL[s.kind]}“ gespeichert.`); return s; };
   const transfer = (targetId: string, path: string, label: string) => {
     try {
@@ -90,8 +90,8 @@ export default function MeasurePage() {
                     {m.openings.map((o, k) => (
                       <span key={o.id} className="door-row" data-opening={k}>
                         <Field label="Art"><select aria-label={`Art Öffnung ${k + 1}`} value={o.kind} onChange={(e) => setOpen(o.id, { kind: e.target.value as MOpening['kind'] })}><option value="tuer">Tür</option><option value="fenster">Fenster</option></select></Field>
-                        <Field label="Breite"><NumInput length ariaLabel={`Breite Öffnung ${k + 1}`} value={o.w} onChange={(v) => setOpen(o.id, { w: v })} /></Field>
-                        <Field label="Höhe"><NumInput length ariaLabel={`Höhe Öffnung ${k + 1}`} value={o.h} onChange={(v) => setOpen(o.id, { h: v })} /></Field>
+                        <Field label="Breite"><NumInput length allowEmpty placeholder={o.kind === 'tuer' ? 'z. B. 885' : 'z. B. 1200'} ariaLabel={`Breite Öffnung ${k + 1}`} value={o.w} onChange={(v) => setOpen(o.id, { w: v })} /></Field>
+                        <Field label="Höhe"><NumInput length allowEmpty placeholder={o.kind === 'tuer' ? 'z. B. 2010' : 'z. B. 1300'} ariaLabel={`Höhe Öffnung ${k + 1}`} value={o.h} onChange={(v) => setOpen(o.id, { h: v })} /></Field>
                         <Field label="Anzahl"><NumInput ariaLabel={`Anzahl Öffnung ${k + 1}`} value={o.count} onChange={(v) => setOpen(o.id, { count: v })} /></Field>
                         {wall && <Field label="von links"><NumInput length allowEmpty ariaLabel={`Abstand links Öffnung ${k + 1}`} value={o.x ?? NaN} placeholder="Lage" onChange={(v) => setOpen(o.id, { x: Number.isFinite(v) ? v : undefined })} /></Field>}
                         {wall && <Field label="vom Boden"><NumInput length allowEmpty ariaLabel={`Abstand Boden Öffnung ${k + 1}`} value={o.y ?? NaN} placeholder={o.kind === 'fenster' ? '900' : '0'} onChange={(v) => setOpen(o.id, { y: Number.isFinite(v) ? v : undefined })} /></Field>}
