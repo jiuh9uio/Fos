@@ -60,3 +60,15 @@ describe('Elektro: Nachschlagen', () => {
     expect(search('LED Vorwiderstand').some((e) => e.path.includes('rechner=led-vorwiderstand'))).toBe(true);
   });
 });
+
+import { DEVICES, NETS, RCD_TYPES } from '../modules/ElektroLookup';
+import { search as searchAll } from '../modules/searchIndex';
+describe('Nachschlagen: Netzsysteme und Schutzeinrichtungen', () => {
+  it('alle fünf Netzsysteme, Schutzeinrichtungen und RCD-Typen; über die Suche auffindbar', () => {
+    expect(NETS.map((n) => n.k)).toEqual(['TN-C', 'TN-S', 'TN-C-S', 'TT', 'IT']);
+    expect(DEVICES.map((d) => d.short.split(',')[0].split(' ')[0])).toEqual(['LS', 'RCD', 'RCBO', 'AFDD', 'SPD']);
+    expect(RCD_TYPES.map((t) => t.k)).toEqual(['Typ AC', 'Typ A', 'Typ F', 'Typ B']);
+    expect(searchAll('TN-C-S').some((r) => r.title === 'Netzsysteme und Schutzeinrichtungen')).toBe(true);
+    expect(searchAll('Brandschutzschalter').some((r) => r.path === '/elektro?reiter=nachschlagen')).toBe(true);
+  });
+});

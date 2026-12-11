@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.251.0 (Überarbeitung Block 10). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.252.0 (Elektro-Nachschlagewerk). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2123,3 +2123,12 @@ Geprüft: Test in `audit-module.test.ts`, voller Testlauf, im Browser Raum zugeo
 - **Zähler – Jahreszeit:** Liegt derselbe Zeitraum im Vorjahr zu mindestens 70 % in Ablesungen vor, wird der letzte Zeitraum damit verglichen statt mit dem Durchschnitt aller früheren Zeiträume. So fällt die Heizperiode nicht mehr als „auffällig hoch" auf. Die Seite sagt, womit verglichen wurde.
 
 Geprüft: Tests (`audit-module.test.ts`), bestehende Kalkulations- und Zählertests, voller Testlauf. Nicht im Browser angesehen, nicht unter Windows.
+
+## 0.252.0 – Elektro: Netzsysteme und Schutzeinrichtungen
+
+- **Elektro → Nachschlagen** hat zwei neue Karten:
+  - **Netzsysteme** (TN-C, TN-S, TN-C-S, TT, IT): was die Buchstaben bedeuten, was jedes System ausmacht, wo man es antrifft – und dass das Netzsystem der Netzbetreiber bzw. die Dokumentation sagt, nicht die Aderfarbe.
+  - **Schutzeinrichtungen im Verteiler** (LS mit Charakteristik B/C/D, RCD, RCBO, AFDD, SPD Typ 1/2/3) und **RCD-Typen** (AC, A, F, B): wogegen sie schützen.
+- Gekennzeichnet als Kurzfassung zum Verstehen, nicht am Normtext geprüft; keine Auswahl- oder Bemessungsempfehlung. Über die Suche auffindbar („TN-C-S", „Brandschutzschalter", „RCD Typ B" …).
+
+Geprüft: Test in `elektro-ergaenzungen.test.tsx`, voller Testlauf, Seite im Browser angesehen. Nicht unter Windows.
