@@ -5,7 +5,7 @@ import { Check, ChevronLeft, ChevronRight, Download, FlipHorizontal2, FlipVertic
 import { buildPlan, mirrorOps, OP_LABEL, parseProgramFile, programFile, type Op, type OpType, type Plan, type PlanStep, type WorkPart } from '../calc/workplan';
 import { fmt, uid } from '../core/num';
 import { fmtLength } from '../core/units';
-import { removeProgram, saveProgram, usePrograms } from '../store/programs';
+import { programExists, removeProgram, saveProgram, usePrograms } from '../store/programs';
 import { useSettings } from '../store/settings';
 import { useModuleState } from '../store/useModuleState';
 import { recommendWork, WORK_TYPES } from '../calc/cutting/machines';
@@ -264,7 +264,7 @@ export default function ProgramsPage() {
             title="Werkstück und Arbeitsplan"
             actions={<span className="no-print row-actions">
               <button className="btn" onClick={() => window.print()}><Printer size={16} /> Drucken / PDF</button>
-              <button className="btn" onClick={() => { try { saveProgram(s); setMsg({ kind: 'ok', text: `„${s.name.trim()}“ in der Bibliothek gespeichert.` }); } catch (e) { setMsg({ kind: 'error', text: (e as Error).message }); } }}><Save size={16} /> In Bibliothek speichern</button>
+              <button className="btn" data-prg-save onClick={() => { try { if (plan.errors.length) { setMsg({ kind: 'error', text: 'Das Programm hat noch Fehler (siehe rote Hinweise). Bitte erst beheben, dann speichern.' }); return; } if (programExists(s.name) && !confirm(`Es gibt schon ein Programm „${s.name.trim()}“. Durch dieses ersetzen?`)) return; saveProgram(s); setMsg({ kind: 'ok', text: `„${s.name.trim()}“ in der Bibliothek gespeichert.` }); } catch (e) { setMsg({ kind: 'error', text: (e as Error).message }); } }}><Save size={16} /> In Bibliothek speichern</button>
               <button className="btn primary" disabled={plan.steps.length === 0} onClick={() => setGuide(true)}><Play size={16} /> Bearbeitung starten{qty > 1 ? ` (${qty} Stück)` : ''}</button>
             </span>}
           >

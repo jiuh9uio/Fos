@@ -63,7 +63,7 @@ export default function EmergencyPage() {
             return (
               <div className="em-row em-contact" key={role} data-em-contact={role}>
                 <Field label={role}><input type="text" aria-label={`Name ${role}`} placeholder="Name / Firma" value={c?.name ?? ''} onChange={(e) => setContact(role, { name: e.target.value })} /></Field>
-                <Field label="Telefon"><input type="tel" aria-label={`Telefon ${role}`} value={c?.phone ?? ''} onChange={(e) => setContact(role, { phone: e.target.value })} /></Field>
+                <Field label="Telefon"><input type="tel" aria-label={`Telefon ${role}`} placeholder="z. B. 0171 2345678" value={c?.phone ?? ''} onChange={(e) => setContact(role, { phone: e.target.value })} /></Field>
               </div>
             );
           })}

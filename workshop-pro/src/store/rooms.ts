@@ -19,7 +19,7 @@ export const ROOM_STATUS: Record<RoomStatus, string> = { ok: 'In Ordnung', mange
 export const ROOM_KINDS = ['Gästezimmer', 'Bad', 'Flur / Treppenhaus', 'Foyer / Eingang', 'Gastraum / Restaurant', 'Küche', 'Wohnung', 'Mietwohnung', 'Technik / Lager', 'Außenbereich', 'Sonstiges'] as const;
 
 export type Priority = 'dringend' | 'normal';
-export interface RoomTask { id: string; title: string; done: boolean; createdAt: string; doneAt?: string; priority?: Priority }
+export interface RoomTask { id: string; title: string; done: boolean; createdAt: string; doneAt?: string; priority?: Priority; /** Projekt, das aus diesem Mangel angelegt wurde */ projectId?: string }
 export interface HotelRoom { id: string; name: string; area: string; kind: string; status: RoomStatus; note: string; tasks: RoomTask[]; createdAt: string; /** zuletzt beim Rundgang angesehen */ lastCheck?: string }
 
 const valid = (r: unknown): r is HotelRoom => {
@@ -32,7 +32,7 @@ function normTasks(raw: unknown): RoomTask[] {
   if (!Array.isArray(raw)) return [];
   return raw
     .filter((t): t is RoomTask => !!t && typeof t === 'object' && typeof (t as RoomTask).id === 'string' && typeof (t as RoomTask).title === 'string')
-    .map((t) => ({ ...t, done: t.done === true, createdAt: str(t.createdAt, new Date(0).toISOString()), priority: t.priority === 'dringend' ? 'dringend' : 'normal' }));
+    .map((t) => ({ ...t, done: t.done === true, createdAt: str(t.createdAt, new Date(0).toISOString()), priority: t.priority === 'dringend' ? 'dringend' : 'normal', projectId: typeof t.projectId === 'string' && t.projectId ? t.projectId : undefined }));
 }
 export function normalizeRooms(raw: unknown): HotelRoom[] {
   if (!Array.isArray(raw)) return [];
@@ -100,6 +100,10 @@ export function toggleRoomTask(id: string, taskId: string) {
     const open = tasks.some((t) => !t.done);
     return { ...r, tasks, status: !open && r.status === 'mangel' ? 'ok' : open && r.status === 'ok' ? 'mangel' : r.status };
   }));
+}
+/** Merkt am Mangel, welches Projekt daraus entstanden ist (kein zweites Projekt für denselben Mangel). */
+export function linkRoomTaskProject(id: string, taskId: string, projectId: string) {
+  roomStore.set((all) => all.map((r) => (r.id !== id ? r : { ...r, tasks: r.tasks.map((t) => (t.id === taskId ? { ...t, projectId } : t)) })));
 }
 /** Entfernt eine Aufgabe; war es der letzte offene Mangel, wird aus „Mangel“ wieder „In Ordnung“. */
 export function removeRoomTask(id: string, taskId: string) {

@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.244.0 (Modul-Durchsicht: dritter Block). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.245.0 (Überarbeitung Block 4). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2062,3 +2062,18 @@ Löschen ohne Rückfrage (außer Zeiterfassungs-Aufgabe im Projekt), Intervall =
 
 Bewusst NICHT geändert: vorbelegte Etagen (sind die des Hauses), Hausname auf dem Bewertungszettel (so bestellt),
 Druckerbefehle für Zebra/TSC/P-touch (nur gegen Herstellerhandbuch prüfbar, nicht am Gerät).
+
+## 0.245.0 – Überarbeitung aller Module, Block 4
+
+- **Zuschnitt → Einkaufszettel:** In „Platten" und „Leisten & Balken" gibt es „Auf den Einkaufszettel". Gezählt wird je Sorte, Reststücke aus dem eigenen Lager werden nicht gekauft, ein Preis steht nur dabei, wenn er eingetragen ist (`calc/cutting/shop.ts`).
+- **Mangel ↔ Projekt:** Ein Mangel merkt sich das Projekt, das daraus angelegt wurde (`RoomTask.projectId`). Statt ein zweites Projekt anzulegen, heißt der Knopf dann „Projekt öffnen".
+- **Inventar ↔ Ausleihe:** In der Geräteliste steht „ausgeliehen", im Gerät selbst an wen und bis wann.
+- **Werkstückprogramme:** Speichern fragt nach, bevor ein gleichnamiges Programm ersetzt wird, und speichert nicht, solange der Plan Fehler hat.
+- **Fräsen/Sägen:** doppelte Speicherleiste entfernt.
+- **Schwalbenschwanz:** die tote Auswahl „eigener Winkel" erscheint nur noch, wenn wirklich ein eigener Winkel eingetragen ist.
+- **Thermostatventile:** Buchstaben statt Zahl melden „Bitte eine Zahl eingeben, z. B. 30" statt still ignoriert zu werden.
+- **Notfall:** Beispiel im Telefonfeld.
+
+Geprüft: Tests (`audit-module.test.ts`, 18 Fälle), voller Testlauf, Zuschnitt-Knöpfe und Thermostat-Meldung im Browser. Nicht geprüft: unter Windows.
+
+Aus der Liste „Noch offen" damit erledigt: Programme überschreiben, doppelte Speicherleiste, „eigener Winkel", Thermostat-Meldung, Telefon-Beispiel, Zuschnitt → Einkaufszettel, Inventar zeigt Ausleihe, Mangel ↔ Projekt.

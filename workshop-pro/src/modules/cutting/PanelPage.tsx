@@ -1,9 +1,11 @@
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
-import { Archive, Check, ListChecks, Play, Plus, Printer, RotateCcw, Trash2, X } from 'lucide-react';
+import { Archive, Check, ListChecks, Play, Plus, Printer, RotateCcw, ShoppingCart, Trash2, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { optimizePanels, type Cut, type SheetLayout, type Grain, type PanelOptions, type PartSpec, type StockSpec } from '../../calc/cutting/panel';
 import { fmt, uid, money } from '../../core/num';
 import { fmtArea, fmtLength, type LengthUnit } from '../../core/units';
+import { cutShopItems } from '../../calc/cutting/shop';
+import { putOnShoppingList } from '../../store/shopping';
 import { addRemnant, removeRemnant, useRemnants } from '../../store/projects';
 import { useSettings } from '../../store/settings';
 import { useModuleState } from '../../store/useModuleState';
@@ -129,6 +131,7 @@ export function PanelPage() {
   const { state, setState, patch } = useModuleState<PanelState>(PANEL_MODULE, PANEL_DEFAULTS, sanitize);
   const [variant, setVariant] = useState(0);
   const [showCuts, setShowCuts] = useState(false);
+  const [shopMsg, setShopMsg] = useState('');
   const [booked, setBooked] = useState<Set<string>>(new Set());
   const lager = useRemnants().filter((r) => r.kind === 'platte');
 
@@ -271,10 +274,12 @@ export function PanelPage() {
             actions={
               <span className="no-print row-actions">
                 <label className="check"><input type="checkbox" checked={showCuts} onChange={(e) => setShowCuts(e.target.checked)} /> Schnittfolge</label>
+                <button className="btn" data-cut-shop onClick={() => { const items = cutShopItems(result.sheets.map((sh) => ({ stockId: sh.stockId, stockName: `${state.material} ${sh.stockName}`.trim(), price: sh.price, remnant: sh.remnant, detail: `${fmtLength(sh.length, lu)} × ${fmtLength(sh.width, lu)}, ${fmtLength(state.thickness, lu)} dick` })), 'Platten'); if (items.length === 0) { setShopMsg('Nichts zu kaufen – der Plan kommt mit deinen Reststücken aus.'); return; } putOnShoppingList('Zuschnitt Platten', 'zuschnitt:platten', items); setShopMsg(`${items.reduce((a, i) => a + i.qty, 0)} Platte(n) stehen jetzt auf dem Einkaufszettel.`); }}><ShoppingCart size={16} /> Auf den Einkaufszettel</button>
                 <button className="btn" onClick={() => window.print()}><Printer size={16} /> Drucken / PDF</button>
               </span>
             }
           >
+            {shopMsg && <Notice kind="ok"><span data-cut-shop-msg>{shopMsg}</span></Notice>}
             <p className="print-only"><strong>{state.material}</strong>, {fmtLength(state.thickness, lu)} · Schnittfuge {fmtLength(state.options.kerf, lu)} · Besäumung {fmtLength(state.options.trim, lu)}</p>
             {result.unplaced.length > 0 && (
               <Notice kind="error">

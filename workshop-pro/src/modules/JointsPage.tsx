@@ -91,7 +91,7 @@ function DovetailCalc({ state, onChange }: { state: JointState['dt']; onChange: 
             label="Zinkenverhältnis"
             value={[5, 6, 7, 8].includes(state.ratio) ? String(state.ratio) : 'frei'}
             onChange={(v) => { if (v !== 'frei') onChange({ ratio: Number(v) }); }}
-            options={[{ value: '6', label: '1 : 6 (Weichholz)' }, { value: '8', label: '1 : 8 (Hartholz)' }, { value: '7', label: '1 : 7' }, { value: '5', label: '1 : 5' }, { value: 'frei', label: 'eigener Winkel' }]}
+            options={[{ value: '6', label: '1 : 6 (Weichholz)' }, { value: '8', label: '1 : 8 (Hartholz)' }, { value: '7', label: '1 : 7' }, { value: '5', label: '1 : 5' }, ...([5, 6, 7, 8].includes(state.ratio) ? [] : [{ value: 'frei', label: 'eigener Winkel (Feld rechts)' }])]}
           />
           <NumField label="Zinkenwinkel" unit="°" value={Number.isFinite(angle) ? Math.round(angle * 100) / 100 : NaN} onChange={(v) => { try { onChange({ ratio: angleToRatio(v) }); } catch { onChange({ ratio: NaN }); } }} />
           <NumField label="Zinkenbreite (schmal)" length value={state.pinNarrow} onChange={(v) => onChange({ pinNarrow: v })} />

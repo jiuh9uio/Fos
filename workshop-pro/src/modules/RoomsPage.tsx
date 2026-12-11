@@ -10,7 +10,7 @@ import BuildingView from './BuildingView';
 import { listTotal } from '../calc/shopping';
 import { allOpenIssues, assetsInRoom, openIssues, setAssetRoom, useAssetDb, type Asset, type AssetIssue } from '../store/assets';
 import { removePhotosOf } from '../store/files';
-import { addRoom, addRoomRange, addRoomTask, openTasks, removeRoom, removeRoomTask, ROOM_KINDS, ROOM_STATUS, toggleRoomTask, updateRoom, useRooms, openDefects, type HotelRoom, type Priority, type RoomStatus } from '../store/rooms';
+import { addRoom, addRoomRange, addRoomTask, openTasks, linkRoomTaskProject, removeRoom, removeRoomTask, ROOM_KINDS, ROOM_STATUS, toggleRoomTask, updateRoom, useRooms, openDefects, type HotelRoom, type Priority, type RoomStatus } from '../store/rooms';
 import { useShopping } from '../store/shopping';
 import { Card, Notice, NumField, PageHeader, SelectField, Stat, Areas } from '../ui/components';
 import { LabelShortcuts } from './print/LabelShortcuts';
@@ -293,6 +293,7 @@ export default function RoomsPage() {
   const floors = useFloors();
   const areas = useMemo(() => [...new Set(rooms.map((r) => r.area).filter(Boolean))].sort(), [rooms]);
   const defects = openDefects(rooms);
+  const allProjects = useProjects();
   // Störungen an Geräten: mit Raum direkt in der Mängelliste, ohne Raum als Hinweis aufs Inventar
   const assetDb = useAssetDb();
   const deviceIssues = allOpenIssues(assetDb.assets);
@@ -326,7 +327,7 @@ export default function RoomsPage() {
                       <span className="grow"><strong>{t.title}</strong><span className="muted small"><Link to={`/raeume?id=${r.id}`}>{r.name}</Link>{r.area ? ` · ${r.area}` : ''} · seit {fmtDate(t.createdAt)}</span></span>
                       {t.priority === 'dringend' && <span className="badge bad">dringend</span>}
                       {guideForDefect(t.title) && <Link className="btn small no-print" to={`/anleitungen?id=${guideForDefect(t.title)}`}><BookOpen size={14} /> Anleitung</Link>}
-                      <button className="btn small no-print" onClick={() => { const p = createProject(`${r.name}: ${t.title}`); updateProject(p.id, { status: 'auftrag', hotelRoomId: r.id, notes: `Aus der Mängelliste – ${r.name}${r.area ? `, ${r.area}` : ''}.`, tasks: [{ id: uid('auf'), title: t.title, status: 'offen', due: '', who: '' }] }); navigate(`/projekte?id=${p.id}`); }}><FolderPlus size={14} /> Als Projekt</button>
+                      {t.projectId && allProjects.some((p) => p.id === t.projectId) ? <Link className="btn small no-print" data-defect-project="offen" to={`/projekte?id=${t.projectId}`}><FolderPlus size={14} /> Projekt öffnen</Link> : <button className="btn small no-print" data-defect-project="neu" onClick={() => { const p = createProject(`${r.name}: ${t.title}`); updateProject(p.id, { status: 'auftrag', hotelRoomId: r.id, notes: `Aus der Mängelliste – ${r.name}${r.area ? `, ${r.area}` : ''}.`, tasks: [{ id: uid('auf'), title: t.title, status: 'offen', due: '', who: '' }] }); linkRoomTaskProject(r.id, t.id, p.id); navigate(`/projekte?id=${p.id}`); }}><FolderPlus size={14} /> Als Projekt</button>}
                     </li>
                   ))}
                   {inRooms.map((i) => <AssetIssueRow key={i.log.id} issue={i} room={roomOf(i)} />)}

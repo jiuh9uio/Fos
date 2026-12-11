@@ -80,7 +80,9 @@ function Identify() {
   const [pin, setPin] = useState<'ja' | 'nein' | ''>('');
   const [brand, setBrand] = useState('');
   const d = dia.trim() ? Number(dia.replace(',', '.')) : null;
-  const tp = turns.trim() ? pitchFromTurns(Number(turns.replace(',', '.'))) : null;
+  const diaBad = d !== null && !(Number.isFinite(d) && d > 0);
+  const turnsBad = turns.trim() !== '' && !(Number(turns.replace(',', '.')) > 0);
+  const tp = turns.trim() && !turnsBad ? pitchFromTurns(Number(turns.replace(',', '.'))) : null;
   const pitch = tp === null ? null : nearestPitch(tp);
   const matches = classifyValve({ mount: mount || null, dia: d !== null && Number.isFinite(d) ? d : null, pitch, pinOut: pin ? pin === 'ja' : null, brand });
   const any = !!(mount || d !== null || pitch !== null || pin || brand.trim());
@@ -96,6 +98,7 @@ function Identify() {
         <Field label="Außendurchmesser in mm" help="Mit Schieblehre außen messen, beim Gewinde über die Spitzen. Auf 1 mm genau reicht.">
           <input type="text" inputMode="decimal" aria-label="Durchmesser in mm" placeholder="z. B. 30" value={dia} onChange={(e) => setDia(e.target.value)} />
         </Field>
+        {diaBad && <p className="small bad-text" data-th-error="dia">Bitte eine Zahl eingeben, z. B. 30.</p>}
         <div className="row-actions">{[20, 23, 26, 28, 30, 32, 34].map((v) => <button key={v} type="button" className={`choice-btn small ${dia === String(v) ? 'on' : ''}`} data-dia={v} onClick={() => setDia(String(v))}>{v} mm</button>)}</div>
       </Card>
       {mount !== 'klemm' && (
@@ -103,6 +106,7 @@ function Identify() {
           <Field label="Gewindegänge auf 1 cm" help="Lineal anlegen und die Gewindespitzen auf 10 mm zählen.">
             <input type="text" inputMode="decimal" aria-label="Gewindegänge auf 1 cm" placeholder="z. B. 7" value={turns} onChange={(e) => setTurns(e.target.value)} />
           </Field>
+          {turnsBad && <p className="small bad-text" data-th-error="turns">Bitte eine Zahl eingeben, z. B. 7.</p>}
           <div className="row-actions"><button type="button" className={`choice-btn small ${turns === '7' ? 'on' : ''}`} onClick={() => setTurns('7')}>knapp 7 Gänge (normal)</button><button type="button" className={`choice-btn small ${turns === '10' ? 'on' : ''}`} onClick={() => setTurns('10')}>etwa 10 Gänge (fein)</button></div>
           {tp !== null && <p className="small" data-pitch>Steigung ca. {String(tp).replace('.', ',')} mm{pitch !== null ? ` → ${String(pitch).replace('.', ',')} mm` : ' – passt zu keinem üblichen Maß, bitte nachzählen'}</p>}
         </Card>

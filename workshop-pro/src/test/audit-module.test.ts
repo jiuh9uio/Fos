@@ -136,3 +136,41 @@ describe('Audit: dritter Block', () => {
     expect(classifyDtc('P2101')!.area).toBe('');
   });
 });
+
+import { cutShopItems } from '../calc/cutting/shop';
+import { programExists, programStore, saveProgram } from '../store/programs';
+import { addRoom, addRoomTask, linkRoomTaskProject, normalizeRooms, roomStore } from '../store/rooms';
+
+describe('Überarbeitung Block 4', () => {
+  it('Zuschnitt → Einkaufszettel: gleiche Sorte gezählt, Reststücke nicht gekauft, Preis nur wenn bekannt', () => {
+    const items = cutShopItems([
+      { stockId: 'a', stockName: 'Stange', price: 12.5, remnant: false, detail: 'Länge 3000 mm' },
+      { stockId: 'a', stockName: 'Stange', price: 12.5, remnant: false, detail: 'Länge 3000 mm' },
+      { stockId: 'r', stockName: 'Rest', price: null, remnant: true, detail: 'Länge 900 mm' },
+      { stockId: 'b', stockName: '', price: null, remnant: false, detail: 'Länge 6000 mm' },
+    ], 'Stangen / Profile');
+    expect(items).toHaveLength(2);
+    expect(items[0]).toMatchObject({ name: 'Stange', qty: 2, unit: 'Stk', price: 12.5 });
+    expect(items[1].name).toBe('Stangen / Profile');
+    expect('price' in items[1]).toBe(false);
+    expect(cutShopItems([{ stockId: 'r', stockName: 'Rest', price: null, remnant: true, detail: '' }], 'Platten')).toEqual([]);
+  });
+  it('Werkstückprogramm: vorhandener Name wird erkannt', () => {
+    programStore.set(() => []);
+    expect(programExists('Seite links')).toBe(false);
+    saveProgram({ name: ' Seite links ', note: '', part: {} as never, ops: [] });
+    expect(programExists('Seite links')).toBe(true);
+    expect(programExists('  ')).toBe(false);
+  });
+  it('Mangel merkt sein Projekt und behält es beim Laden', () => {
+    roomStore.set(() => []);
+    const r = addRoom('101');
+    addRoomTask(r.id, 'Wasserhahn tropft');
+    const t = roomStore.get()[0].tasks[0];
+    linkRoomTaskProject(r.id, t.id, 'prj1');
+    expect(roomStore.get()[0].tasks[0].projectId).toBe('prj1');
+    const again = normalizeRooms(JSON.parse(JSON.stringify(roomStore.get())));
+    expect(again[0].tasks[0].projectId).toBe('prj1');
+    expect(normalizeRooms([{ id: 'x', name: 'y', tasks: [{ id: 't', title: 'a', projectId: 5 }] }])[0].tasks[0].projectId).toBeUndefined();
+  });
+});

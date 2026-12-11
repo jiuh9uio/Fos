@@ -6,6 +6,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Check, FileUp, Plus, Printer, Trash2 } from 'lucide-react';
 import { DUE_LABEL, dueInfo, dueList, INTERVAL_PRESETS, today, type DueStatus } from '../calc/maintenance';
 import { fmt, money } from '../core/num';
+import { useActiveLoans } from '../store/loans';
 import {
   addAsset, addLog, labelName, addSite, addTask, ASSET_CATEGORIES, assetCost, KIND_LABEL, LOG_LABEL, openIssues, POWER_LABEL, removeAsset, removeLog, removeSite, removeTask,
   assetByInventoryNo, setAssetRoom, updateAsset, updateLog, updateSite, updateTask, useAssetDb, type Asset, type AssetKind, type LogType, type PowerSource,
@@ -119,6 +120,7 @@ function AssetDetail({ asset, onBack }: { asset: Asset; onBack: () => void }) {
   const db = useAssetDb();
   const rooms = useRooms();
   const machines = machinesOfAsset(useMachines(), asset.id);
+  const out = useActiveLoans().filter((l) => l.item.assetId === asset.id);
   const [logFor, setLogFor] = useState<string | null | undefined>(undefined); // undefined = zu, null = freier Eintrag, string = Aufgabe
   const [newTask, setNewTask] = useState({ title: '', days: 365 });
   const set = (p: Partial<Asset>) => updateAsset(asset.id, p);
@@ -137,6 +139,9 @@ function AssetDetail({ asset, onBack }: { asset: Asset; onBack: () => void }) {
     <>
       <p className="no-print"><button className="btn ghost" onClick={onBack}><ArrowLeft size={16} /> Zur Liste</button></p>
       <Card title={`${asset.code} · ${asset.name}`} actions={<button className="btn icon" aria-label="Gerät löschen" title="Löschen" onClick={() => { if (confirm(`„${asset.name}“ mit Aufgaben und Historie löschen?`)) { removeAsset(asset.id); unlinkAsset(asset.id); onBack(); } }}><Trash2 size={16} /></button>}>
+        {out.map((l) => (
+          <Notice key={l.loan.id} kind={l.overdue ? 'warn' : 'info'}><span data-asset-loan>Gerade ausgeliehen an <strong>{l.loan.to}</strong>{l.loan.due ? ` – Rückgabe bis ${day(l.loan.due)}${l.overdue ? ' (überfällig)' : ''}` : ''}. <Link to="/ausleihe">Zur Ausleihe</Link></span></Notice>
+        ))}
         <div className="stats">
           <Stat primary label="Kennung" value={asset.code} sub={KIND_LABEL[asset.kind]} />
           <Stat label="Offene Mängel" value={openIssues(asset).length} />
@@ -274,6 +279,7 @@ export default function InventoryPage() {
   const [q, setQ] = useState('');
   const [name, setName] = useState('');
   const selected = db.assets.find((a) => a.id === params.get('id'));
+  const lent = new Set(useActiveLoans().map((l) => l.item.assetId).filter(Boolean));
   const open = (id: string) => setParams({ id });
   const t = today();
   const due = dueList(db.assets, t);
@@ -330,7 +336,7 @@ export default function InventoryPage() {
           <ul className="plain-list">
             {list.map((a) => {
               const worst = dueList([a], t)[0];
-              return <li key={a.id}><button className="linklike grow" onClick={() => open(a.id)}><strong>{a.code}{a.inventoryNo ? ` · Nr. ${a.inventoryNo}` : ''} · {a.name}</strong><br /><span className="small muted">{[a.category, a.batterySystem, a.capacityAh ? `${fmt(a.capacityAh, 1)} Ah` : '', db.sites.find((s) => s.id === a.siteId)?.name, rooms.find((r) => r.id === a.roomId)?.name, a.location, a.manufacturer, a.model].filter(Boolean).join(' · ')}</span></button>{worst && <StatusBadge status={worst.info.status} days={worst.info.daysLeft} />}{openIssues(a).length > 0 && <span className="badge bad">{openIssues(a).length} Mangel</span>}</li>;
+              return <li key={a.id}><button className="linklike grow" onClick={() => open(a.id)}><strong>{a.code}{a.inventoryNo ? ` · Nr. ${a.inventoryNo}` : ''} · {a.name}</strong><br /><span className="small muted">{[a.category, a.batterySystem, a.capacityAh ? `${fmt(a.capacityAh, 1)} Ah` : '', db.sites.find((s) => s.id === a.siteId)?.name, rooms.find((r) => r.id === a.roomId)?.name, a.location, a.manufacturer, a.model].filter(Boolean).join(' · ')}</span></button>{worst && <StatusBadge status={worst.info.status} days={worst.info.daysLeft} />}{lent.has(a.id) && <span className="badge warn" data-asset-lent>ausgeliehen</span>}{openIssues(a).length > 0 && <span className="badge bad">{openIssues(a).length} Mangel</span>}</li>;
             })}
           </ul>
           {list.length === 0 && <p className="muted">{needle ? 'Kein Treffer.' : 'Noch nichts angelegt.'}</p>}

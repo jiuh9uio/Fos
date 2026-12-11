@@ -1,9 +1,11 @@
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Archive, Check, ChevronLeft, ChevronRight, Play, Plus, Printer, Trash2, X } from 'lucide-react';
+import { Archive, Check, ChevronLeft, ChevronRight, Play, Plus, Printer, ShoppingCart, Trash2, X } from 'lucide-react';
 import { optimizeLinear, type Bar, type LinOptions, type LinPart, type LinStock } from '../../calc/cutting/linear';
 import { fmt, uid, money } from '../../core/num';
 import { fmtLength } from '../../core/units';
+import { cutShopItems } from '../../calc/cutting/shop';
+import { putOnShoppingList } from '../../store/shopping';
 import { addRemnant, removeRemnant, useRemnants } from '../../store/projects';
 import { useSettings } from '../../store/settings';
 import { useModuleState } from '../../store/useModuleState';
@@ -125,6 +127,7 @@ export function LinearPage() {
   const [variant, setVariant] = useState(0);
   const [booked, setBooked] = useState<Set<number>>(new Set());
   const [guide, setGuide] = useState(false);
+  const [shopMsg, setShopMsg] = useState('');
   const lager = useRemnants().filter((r) => r.kind === 'leiste');
   const deferred = useDeferredValue(state);
   const solution = useMemo(() => {
@@ -235,7 +238,8 @@ export function LinearPage() {
             <p className="muted small">Verfahren: {result.method}. Heuristik – ein guter, nicht garantiert optimaler Plan.</p>
           </Card>
 
-          <Card title={stepTitle(5, 'Zuschnittplan')} actions={<button className="btn primary no-print" onClick={() => setGuide(true)}><Play size={16} /> Schnittführung starten</button>}>
+          <Card title={stepTitle(5, 'Zuschnittplan')} actions={<span className="no-print row-actions"><button className="btn" data-cut-shop onClick={() => { const rem = new Set(deferred.stocks.filter((x) => x.remnant).map((x) => x.id)); const items = cutShopItems(result.bars.map((b) => ({ stockId: b.stockId, stockName: b.stockName, price: b.price, remnant: rem.has(b.stockId), detail: `Länge ${fmtLength(b.length, lu)}` })), 'Stangen / Profile'); if (items.length === 0) { setShopMsg('Nichts zu kaufen – der Plan kommt mit deinen Reststücken aus.'); return; } putOnShoppingList('Zuschnitt Stangen', 'zuschnitt:stangen', items); setShopMsg(`${items.reduce((a, i) => a + i.qty, 0)} Stange(n) stehen jetzt auf dem Einkaufszettel.`); }}><ShoppingCart size={16} /> Auf den Einkaufszettel</button><button className="btn primary" onClick={() => setGuide(true)}><Play size={16} /> Schnittführung starten</button></span>}>
+            {shopMsg && <Notice kind="ok"><span data-cut-shop-msg>{shopMsg}</span></Notice>}
             <div className="d3-stage d3-narrow no-print"><Bars3D bars={result.bars} /></div>
             <ol className="bar-list">
               {result.bars.map((b, bi) => (
