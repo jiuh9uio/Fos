@@ -126,9 +126,11 @@ export function hinges(i: HingeInput): HingeResult {
   const ce = requireNonNegative(i.cupEdgeDistance, 'Topfabstand');
   const suggested = suggestedHinges(H);
   const own = i.positions?.length ? cleanPositions(i.positions, cup / 2, H - cup / 2, cup) : [];
+  const given = i.positions?.length ?? 0;
   if (own.length >= 2) {
     const sp = Math.min(...own.slice(1).map((p, k) => p - own[k]));
     const w: string[] = [];
+    if (given > own.length) w.push(`${given - own.length} von ${given} eingetragenen Scharnier-Lagen wurden weggelassen (außerhalb der Tür oder zu dicht an einer anderen).`);
     if (own.length < suggested) w.push(`Für diese Türhöhe werden üblicherweise mindestens ${suggested} Scharniere empfohlen (Orientierungswert).`);
     if (sp < cup * 2) w.push('Zwei Scharniere liegen sehr dicht beieinander.');
     if (own[0] > H / 4 || own[own.length - 1] < H * 0.75) w.push('Das unterste oder oberste Scharnier sitzt weit von der Türkante entfernt – die Tür kann sich dort verziehen.');
@@ -140,6 +142,7 @@ export function hinges(i: HingeInput): HingeResult {
   const spacing = (H - 2 * e) / (count - 1);
   const positions = Array.from({ length: count }, (_, k) => e + k * spacing);
   const warnings: string[] = [];
+  if (given > 0) warnings.push(`Von den ${given} eingetragenen Scharnier-Lagen ${own.length === 1 ? 'ist nur eine' : 'ist keine'} brauchbar – die Scharniere wurden stattdessen gleichmäßig verteilt.`);
   if (count < suggested) warnings.push(`Für diese Türhöhe werden üblicherweise mindestens ${suggested} Scharniere empfohlen (Orientierungswert).`);
   if (spacing < cup * 2) warnings.push('Die Scharniere liegen sehr dicht beieinander.');
   return { count, suggested, positions, spacing, cupCenter: ce + cup / 2, warnings, manual: false };

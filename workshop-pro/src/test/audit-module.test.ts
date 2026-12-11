@@ -194,3 +194,34 @@ describe('Überarbeitung Block 5', () => {
     expect(loanStore.get().items[0].copies).toBe(2);
   });
 });
+
+import { cabinet } from '../calc/cabinet';
+import { hinges } from '../calc/furniture';
+import { addCustomContact, cardContacts, customContacts, emergencyStore } from '../store/emergency';
+
+describe('Überarbeitung Block 6', () => {
+  const korpus = { width: 800, height: 2000, depth: 580, thickness: 19, backThickness: 8, shelves: 4, doors: 2, construction: 'seiten' as const, backType: 'nut' as const, grooveDepth: 8, backInset: 15, backClearance: 1, plinthHeight: 0, doorGapOuter: 2, doorGapBetween: 3, shelfClearance: 1, shelfSetback: 10, edgeThickness: 0 };
+  it('Möbelbau: weggelassene Fachboden-Lagen werden gemeldet', () => {
+    expect(cabinet({ ...korpus, shelfPositions: [500, 1000] }).warnings.some((w) => /weggelassen|Keine der/.test(w))).toBe(false);
+    expect(cabinet({ ...korpus, shelfPositions: [500, 1000, 5000] }).warnings.some((w) => /1 von 3 eingetragenen Fachboden-Lagen/.test(w))).toBe(true);
+    expect(cabinet({ ...korpus, shelfPositions: [5000, 9000] }).warnings.some((w) => /Keine der 2 eingetragenen/.test(w))).toBe(true);
+  });
+  it('Möbelbau: weggelassene Scharnier-Lagen werden gemeldet', () => {
+    const t = { doorHeight: 1896, edgeDistance: 100, count: 0, cupDiameter: 35, cupEdgeDistance: 5 };
+    expect(hinges({ ...t, positions: [100, 900, 1800, 4000] }).warnings.some((w) => /1 von 4 eingetragenen Scharnier-Lagen/.test(w))).toBe(true);
+    const r = hinges({ ...t, positions: [4000, 100] });
+    expect(r.manual).toBe(false);
+    expect(r.warnings.some((w) => /nur eine brauchbar/.test(w))).toBe(true);
+    expect(hinges(t).warnings.some((w) => /eingetragenen/.test(w))).toBe(false);
+  });
+  it('Notfall: eigener Kontakt braucht Bezeichnung und Nummer und erscheint auf der Karte', () => {
+    emergencyStore.set(() => ({ address: '', points: [], contacts: [], updatedAt: '' }));
+    expect(() => addCustomContact('', 'x', '1')).toThrow();
+    expect(() => addCustomContact('Brandmeldeanlage (Wartung)', 'x', ' ')).toThrow(/Telefonnummer/);
+    expect(() => addCustomContact('Hausmeister', '', '0171 2345678')).toThrow(/gibt es schon/);
+    addCustomContact('Brandmeldeanlage (Wartung)', 'Sicherheitstechnik Muster', '0171 2345678');
+    expect(customContacts(emergencyStore.get())).toHaveLength(1);
+    expect(cardContacts(emergencyStore.get()).map((c) => c.role)).toContain('Brandmeldeanlage (Wartung)');
+    expect(() => addCustomContact('Brandmeldeanlage (Wartung)', '', '1')).toThrow(/gibt es schon/);
+  });
+});

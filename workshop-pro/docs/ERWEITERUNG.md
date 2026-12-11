@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.246.0 (Überarbeitung Block 5). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.247.0 (Überarbeitung Block 6). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2088,3 +2088,10 @@ Aus der Liste „Noch offen" damit erledigt: Programme überschreiben, doppelte 
 Geprüft: Tests (`audit-module.test.ts`, 20 Fälle), voller Testlauf. Nicht im Browser angesehen; die Netzwerksuche läuft nur im Windows-Programm und ist ungeprüft.
 
 **Weiter offen:** Möbelbau (verworfene Boden-/Bandpositionen melden, Lochreihe → Werkstückprogramm), Notfall (weitere Kontakte), Messen/Grundriss (vorbelegte Maße), Assistent (Werte im Link, Holz-Rechner), Druck (Abbrechen bei Windows/Seriell, Bon-Breite vom Drucker, 1-Bit-Vorschau, Herstellerbefehle gegen Handbuch prüfen), Zähler (Jahreszeit), Kalkulation (Vollkosten sauber trennen), Klartext-Urteil in den Sammel-Rechnern, Fotos am Gerät, Elektro-Etappen (Schutztechnik-Nachschlagewerk, Stromkreis ↔ Raum, Klemmenplan, weitere Schaltungen).
+
+## 0.247.0 – Überarbeitung aller Module, Block 6
+
+- **Möbelbau:** Liegen eingetragene Fachboden- oder Scharnier-Lagen außerhalb oder zu dicht, wurden sie bisher still weggelassen. Jetzt steht in den Hinweisen, wie viele weggelassen wurden – und wenn gar keine brauchbar war, dass stattdessen gleichmäßig verteilt wurde.
+- **Notfallkarte:** Unter „Wen anrufen?" lassen sich eigene Kontakte ergänzen (Bezeichnung und Telefonnummer sind Pflicht). Sie stehen auf der gedruckten Karte hinter den festen Zeilen.
+
+Geprüft: Tests (`audit-module.test.ts`, 23 Fälle), voller Testlauf, eigener Kontakt im Browser angelegt. Nicht geprüft: unter Windows, gedruckte Karte.

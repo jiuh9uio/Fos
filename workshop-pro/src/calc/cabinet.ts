@@ -177,6 +177,10 @@ export function cabinet(i: CabinetInput): CabinetResult {
   const edgeLength = k > 0 ? parts.reduce((a, p) => a + p.qty * (p.edgesLong * p.length + p.edgesShort * p.width), 0) : 0;
 
   const warnings: string[] = [];
+  const givenShelves = (i.shelfPositions ?? []).length;
+  if (givenShelves > own.length) warnings.push(own.length === 0
+    ? `Keine der ${givenShelves} eingetragenen Fachboden-Lagen liegt im Korpus – die Böden wurden stattdessen gleichmäßig verteilt.`
+    : `${givenShelves - own.length} von ${givenShelves} eingetragenen Fachboden-Lagen wurden weggelassen (außerhalb des Korpus oder zu dicht an einer anderen).`);
   if (n > 0 && shelfLength > 900) warnings.push('Fachböden über ca. 900 mm Spannweite biegen sich unter Last sichtbar durch – Mittelseite oder stärkeres Material erwägen (Erfahrungswert, kein Nachweis).');
   if (doors > 0 && doorW > 600) warnings.push('Türbreite über 600 mm: Zulässige Türbreite und -gewicht laut Scharnierhersteller prüfen.');
   if (doors > 0 && doorH / Math.min(...doorWidths) > 5) warnings.push('Sehr schlanke Türen neigen zum Verziehen.');

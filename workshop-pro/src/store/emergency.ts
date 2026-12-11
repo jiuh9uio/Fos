@@ -69,6 +69,17 @@ export function setContact(role: string, p: { name?: string; phone?: string }) {
   });
 }
 
+/** Eigener Kontakt (z. B. „Brandmeldeanlage (Wartung)“). Braucht eine Bezeichnung und eine Telefonnummer. */
+export function addCustomContact(role: string, name: string, phone: string) {
+  const r = role.trim();
+  if (!r) throw new Error('Bitte eintragen, wer das ist, z. B. „Brandmeldeanlage (Wartung)“.');
+  if (!phone.trim()) throw new Error('Bitte die Telefonnummer eintragen.');
+  if ((CONTACT_ROLES as readonly string[]).includes(r) || emergencyStore.get().contacts.some((c) => c.role === r)) throw new Error(`„${r}“ gibt es schon – bitte dort eintragen.`);
+  setContact(r, { name: name.trim(), phone: phone.trim() });
+}
+/** Eigene Kontakte (nicht die festen Zeilen). */
+export const customContacts = (db: EmergencyDb) => db.contacts.filter((c) => !(CONTACT_ROLES as readonly string[]).includes(c.role));
+
 /** Für die Karte: feste Stellen in fester Reihenfolge (nur ausgefüllte), danach die eigenen. */
 export function cardPoints(db: EmergencyDb): { point: EmergencyPoint; label: string }[] {
   const fixed = POINT_KINDS.flatMap((k) => { const p = db.points.find((x) => x.kind === k.id); return p ? [{ point: p, label: k.label }] : []; });

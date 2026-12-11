@@ -1,7 +1,7 @@
 import { fmtDate } from '../core/date';
 import { useState } from 'react';
 import { Plus, Printer, Trash2 } from 'lucide-react';
-import { addExtraPoint, cardContacts, cardPoints, CONTACT_ROLES, missingPoints, POINT_KINDS, removePoint, setAddress, setContact, setPoint, useEmergency } from '../store/emergency';
+import { addCustomContact, addExtraPoint, cardContacts, customContacts, cardPoints, CONTACT_ROLES, missingPoints, POINT_KINDS, removePoint, setAddress, setContact, setPoint, useEmergency } from '../store/emergency';
 import { useRooms } from '../store/rooms';
 import { Card, Field, Notice, PageHeader } from '../ui/components';
 
@@ -14,6 +14,7 @@ export default function EmergencyPage() {
   const [xLabel, setXLabel] = useState(''), [xPlace, setXPlace] = useState(''), [err, setErr] = useState('');
   const missing = missingPoints(db), pts = cardPoints(db), contacts = cardContacts(db);
   const roomName = (id?: string) => rooms.find((r) => r.id === id)?.name ?? '';
+  const [cRole, setCRole] = useState(''), [cName, setCName] = useState(''), [cPhone, setCPhone] = useState(''), [cErr, setCErr] = useState('');
   const addExtra = () => { try { addExtraPoint(xLabel, xPlace); setXLabel(''); setXPlace(''); setErr(''); } catch (e) { setErr(e instanceof Error ? e.message : 'Fehler'); } };
   return (
     <div data-emergency>
@@ -67,6 +68,17 @@ export default function EmergencyPage() {
               </div>
             );
           })}
+          {customContacts(db).map((c) => (
+            <p key={c.id} className="em-extra" data-em-custom><span><strong>{c.role}</strong>{c.name ? ` – ${c.name}` : ''} · {c.phone}</span><button type="button" className="btn small icon ghost" aria-label={`${c.role} entfernen`} onClick={() => { if (confirm(`„${c.role}“ entfernen?`)) setContact(c.role, { name: '', phone: '' }); }}><Trash2 size={16} /></button></p>
+          ))}
+          <h3 className="sub-h">Fehlt jemand?</h3>
+          <div className="em-row em-contact">
+            <Field label="Wer ist das?"><input type="text" aria-label="Bezeichnung eigener Kontakt" placeholder="z. B. Brandmeldeanlage (Wartung)" value={cRole} onChange={(e) => setCRole(e.target.value)} /></Field>
+            <Field label="Name / Firma"><input type="text" aria-label="Name eigener Kontakt" placeholder="z. B. Sicherheitstechnik Muster" value={cName} onChange={(e) => setCName(e.target.value)} /></Field>
+            <Field label="Telefon"><input type="tel" aria-label="Telefon eigener Kontakt" placeholder="z. B. 0171 2345678" value={cPhone} onChange={(e) => setCPhone(e.target.value)} /></Field>
+          </div>
+          {cErr && <Notice kind="error">{cErr}</Notice>}
+          <button type="button" className="btn" data-em-contact-add onClick={() => { try { addCustomContact(cRole, cName, cPhone); setCRole(''); setCName(''); setCPhone(''); setCErr(''); } catch (e) { setCErr(e instanceof Error ? e.message : 'Fehler'); } }}><Plus size={16} /> Kontakt hinzufügen</button>
         </Card>
         <Card title="4. Drucken und aufhängen">
           <p className="small muted">Eine Seite. Gut sichtbar aufhängen – zum Beispiel innen an der Tür zum Technikraum und im Büro. Nach jeder Änderung neu drucken.</p>
