@@ -17,6 +17,7 @@ import { LabelShortcuts } from './print/LabelShortcuts';
 import { Photos } from '../ui/Photos';
 import { guideForDefect } from '../data/defects';
 import { createProject, updateProject, useProjects } from '../store/projects';
+import { circuitsOfRoom, useDistribution } from '../store/distribution';
 import { ROOM_WORK_GROUPS, workUrl } from '../data/roomWorks';
 import { sketchOfRoom, useSketches } from '../store/sketches';
 import { roomArea, roomPerimeter } from '../calc/sketch';
@@ -142,6 +143,7 @@ function FloorsCard() {
  */
 function RoomWork({ room }: { room: HotelRoom }) {
   const projects = useProjects().filter((p) => p.hotelRoomId === room.id);
+  const circuits = circuitsOfRoom(useDistribution().boards, room.id);
   const floors = useFloors();
   useSketches();
   const sk = sketchOfRoom(room.id);
@@ -155,6 +157,17 @@ function RoomWork({ room }: { room: HotelRoom }) {
         <Link className="btn small" to={`/grundriss${floor ? `?etage=${floor.id}` : ''}`}>{sk ? 'Grundriss ändern' : 'Grundriss zeichnen'}</Link>
       </div>
       {sk && <Plan3D rooms={[{ pts: sk.room.pts, height: sk.room.height, name: room.name }]} small label={`${room.name} in 3D`} />}
+      {circuits.length > 0 && (
+        <>
+          <h3 className="sub-h">Stromkreise für diesen Raum ({circuits.length})</h3>
+          <ul className="plain-list" data-room-circuits>
+            {circuits.map(({ board, circuit: c }) => (
+              <li key={c.id}><Link className="linklike grow" to="/elektro?reiter=verteiler"><strong>{[c.nr, c.name].filter(Boolean).join(' · ') || 'Stromkreis'}</strong><br /><span className="muted small">{board.name} · {c.characteristic}{Number.isFinite(c.rated) ? c.rated : '?'} A{c.rcd ? ` · ${c.rcd}` : ''}</span></Link></li>
+            ))}
+          </ul>
+          <p className="small muted">So steht es in deiner Planung. Ob die Beschriftung im Verteiler stimmt, zeigt nur die Messung: vor Arbeiten immer Spannungsfreiheit feststellen.</p>
+        </>
+      )}
       {projects.length > 0 && (
         <>
           <h3 className="sub-h">Projekte hier ({projects.length})</h3>

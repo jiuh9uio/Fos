@@ -4,6 +4,7 @@ import { Pin, Plus, Printer, Trash2 } from 'lucide-react';
 import { balance, circuitCurrent, fixAssignment, rcdGroups, type DbCircuit, type Phase } from '../calc/distribution';
 import { addBoard, newCircuit, removeBoard, updateBoard, useDistribution } from '../store/distribution';
 import { Card, Field, Notice, NumInput, Stat } from '../ui/components';
+import { useRooms } from '../store/rooms';
 import { PrintDialog, pageApi } from '../ui/PrintDialog';
 import { BoardBuilder, BoardCheckCard } from './ElektroBoardBuilder';
 import { BoardPrecheckCard } from './ElektroBoardPrecheck';
@@ -29,6 +30,7 @@ const de = (v: number, d = 1) => (Number.isFinite(v) ? String(Math.round(v * 10 
 /** Verteiler planen: Stromkreisliste, Lastverteilung auf L1–L3, RCD-Gruppen, Beschriftung. */
 export function ElektroBoard() {
   const { boards } = useDistribution();
+  const rooms = useRooms();
   const [sel, setSel] = useState(''), [printing, setPrinting] = useState(false);
   const [stepRaw, setStep] = useState<Step | null>(null);
   const board = boards.find((b) => b.id === sel) ?? boards[0];
@@ -96,6 +98,7 @@ export function ElektroBoard() {
               <tr className="board-sub" data-circuit-sub={c.id}><td colSpan={10}><span className="board-sub-row">
                 <label className="bs-item"><span className="bs-label">Was hängt dran</span><UseCell c={c} set={(x) => setC(c.id, x)} /></label>
                 <label className="bs-item"><span className="bs-label">Leitungslänge</span><NumInput ariaLabel="Länge" unit="m" allowEmpty value={c.length ?? NaN} onChange={(v) => setC(c.id, { length: Number.isFinite(v) && v > 0 ? v : undefined })} /></label>
+                {rooms.length > 0 && <label className="bs-item"><span className="bs-label">Raum</span><select aria-label="Raum des Stromkreises" data-circuit-room value={c.roomId && rooms.some((r) => r.id === c.roomId) ? c.roomId : ''} onChange={(e) => setC(c.id, { roomId: e.target.value || undefined })}><option value="">–</option>{rooms.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select></label>}
                 <ExtraCell c={c} set={(x) => setC(c.id, x)} />
               </span></td></tr></Fragment>); })}</tbody>
           </table>

@@ -17,6 +17,7 @@ export function cleanCircuit(raw: unknown): DbCircuit | null {
   if (r.sleep === true) more.sleep = true;
   if (r.rcbo === true) more.rcbo = true;
   if (r.built === true) more.built = true;
+  if (typeof r.roomId === 'string' && r.roomId) more.roomId = r.roomId;
   return {
     ...more,
     id: r.id, nr: str(r.nr, 20), name: str(r.name), kind: r.kind === '3' ? '3' : '1',
@@ -66,3 +67,14 @@ export function addBoard(name = 'Unterverteilung'): string {
 }
 export const updateBoard = (id: string, f: (b: Board) => Board) => distributionStore.set((s) => ({ boards: s.boards.map((b) => (b.id === id ? f(b) : b)) }));
 export const removeBoard = (id: string) => distributionStore.set((s) => ({ boards: s.boards.filter((b) => b.id !== id) }));
+
+/** Raum gelöscht: Zuordnung an den Stromkreisen entfernen. */
+export function clearRoomFromCircuits(roomId: string) {
+  distributionStore.set((s) => (s.boards.some((b) => b.circuits.some((c) => c.roomId === roomId))
+    ? { boards: s.boards.map((b) => ({ ...b, circuits: b.circuits.map((c) => { if (c.roomId !== roomId) return c; const { roomId: _gone, ...rest } = c; return rest; }) })) }
+    : s));
+}
+/** Stromkreise, die einem Raum zugeordnet sind – mit ihrem Verteiler. */
+export function circuitsOfRoom(boards: Board[], roomId: string): { board: Board; circuit: DbCircuit }[] {
+  return boards.flatMap((board) => board.circuits.filter((c) => c.roomId === roomId).map((circuit) => ({ board, circuit })));
+}

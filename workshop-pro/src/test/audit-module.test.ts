@@ -238,3 +238,23 @@ describe('Überarbeitung Block 8', () => {
     expect(st({ a: 0 })).toBe('fehlt');
   });
 });
+
+import { boardStamp } from '../calc/boardBewertung';
+import { circuitsOfRoom, cleanBoards, distributionStore } from '../store/distribution';
+import { removeRoom } from '../store/rooms';
+
+describe('Überarbeitung Block 9', () => {
+  const circuit = { id: 'c1', nr: 'F1', name: 'Steckdosen', kind: '1' as const, phase: 'auto' as const, power: 2000, characteristic: 'B' as const, rated: 16, rcd: 'FI 1', area: 1.5 };
+  it('Stromkreis ↔ Raum: bleibt beim Laden, ändert die Freigabe nicht, wird mit dem Raum gelöst', () => {
+    roomStore.set(() => []);
+    const r = addRoom('Küche');
+    const boards = cleanBoards({ boards: [{ id: 'b1', name: 'UV', circuits: [{ ...circuit, roomId: r.id }] }] }).boards;
+    expect(boards[0].circuits[0].roomId).toBe(r.id);
+    expect(boardStamp(boards[0])).toBe(boardStamp({ ...boards[0], circuits: [circuit] }));
+    distributionStore.set(() => ({ boards }));
+    expect(circuitsOfRoom(distributionStore.get().boards, r.id)).toHaveLength(1);
+    removeRoom(r.id);
+    expect(distributionStore.get().boards[0].circuits[0].roomId).toBeUndefined();
+    expect(cleanBoards({ boards: [{ id: 'b1', name: 'UV', circuits: [{ ...circuit, roomId: 7 }] }] }).boards[0].circuits[0].roomId).toBeUndefined();
+  });
+});

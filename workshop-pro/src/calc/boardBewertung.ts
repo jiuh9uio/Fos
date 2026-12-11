@@ -22,8 +22,8 @@ const PLAN_STATE: Record<PlanCode, { state: Finding['state']; title: string; bas
   'rcd-einer': { state: 'warnung', title: 'Nur ein RCD', basis: 'Praxis' },
 };
 
-/** Fingerabdruck der Planung: alles, was die Bewertung beeinflusst – ohne Name, Artikelnummern und die Freigabe selbst. */
-export const boardStamp = (b: Board) => stampOf({ circuits: b.circuits, plan: b.plan ?? null, rcds: b.rcds ?? [], extras: b.extras ?? [], rcdInfo: b.rcdInfo ?? {}, risk: b.risk ?? {}, rowTe: b.rowTe ?? null, caseRows: b.caseRows ?? null });
+/** Fingerabdruck der Planung: alles, was die Bewertung beeinflusst – ohne Name, Artikelnummern, Raumzuordnung und die Freigabe selbst. */
+export const boardStamp = (b: Board) => stampOf({ circuits: b.circuits.map(({ roomId: _room, ...c }) => c), plan: b.plan ?? null, rcds: b.rcds ?? [], extras: b.extras ?? [], rcdInfo: b.rcdInfo ?? {}, risk: b.risk ?? {}, rowTe: b.rowTe ?? null, caseRows: b.caseRows ?? null });
 
 export function boardFindings(board: Board): Finding[] {
   const out: Finding[] = [];

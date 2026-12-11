@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.249.0 (Überarbeitung Block 8). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.250.0 (Überarbeitung Block 9). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2109,3 +2109,10 @@ Geprüft: `messen.test.tsx` angepasst (leere Öffnung → Bitte um Eingabe → E
 - **Lichtschalter anschließen:** zwei neue Schaltungen – **Bewegungsmelder (3-Leiter)** und **Ausschaltung mit Steckdose**. Wie bisher zum Antippen, mit „Welche Drähte müssen wohin?" und „Häufige Fehler". Klemmennamen, Mindestlast und zulässige Leuchtmittel des Bewegungsmelders sind Herstellerangaben und werden als solche benannt, nicht erfunden.
 
 Geprüft: Tests (`lichtschalter.test.tsx` 15 Fälle, `audit-module.test.ts` 24 Fälle), voller Testlauf, beide Schaltbilder im Browser angesehen. Nicht geprüft: unter Windows. Die Zustandszeile der Rechner wurde nicht im Browser angesehen.
+
+## 0.250.0 – Überarbeitung aller Module, Block 9
+
+- **Stromkreis ↔ Raum:** Im Verteiler-Planer lässt sich jedem Stromkreis ein Raum zuordnen (Zeile „Raum" unter dem Stromkreis; erscheint, sobald Räume angelegt sind). Beim Raum steht dann „Stromkreise für diesen Raum" mit Verteiler, Nummer, Sicherung und RCD – mit dem Hinweis, dass das die Planung ist und vor Arbeiten gemessen wird.
+- Die Zuordnung ändert die Bewertung nicht und hebt eine Freigabe nicht auf (`boardStamp` lässt `roomId` aus). Wird ein Raum gelöscht, wird die Zuordnung entfernt.
+
+Geprüft: Test in `audit-module.test.ts`, voller Testlauf, im Browser Raum zugeordnet und beim Raum angezeigt. Nicht geprüft: unter Windows.

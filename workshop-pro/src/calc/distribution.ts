@@ -23,6 +23,7 @@ export interface DbCircuit {
   /** Leiterquerschnitt in mm² */ area: number;
   /** was dranhängt (für Vorschläge zu RCD, AFDD und Querschnitt) */ use?: CircuitUse;
   /** einfache Leitungslänge in m */ length?: number;
+  /** Raum, den der Stromkreis versorgt (nur Zuordnung, ohne Einfluss auf die Bewertung) */ roomId?: string;
   /** Fehlerlichtbogen-Schutzeinrichtung eingeplant */ afdd?: boolean;
   /** versorgt Schlafräume (Hotelzimmer, Schlafzimmer, Heim) – für den AFDD-Hinweis */ sleep?: boolean;
   /** FI/LS-Schalter (RCBO): eigener 30-mA-Fehlerstromschutz im Gerät, hängt nicht hinter einem gemeinsamen RCD */ rcbo?: boolean;

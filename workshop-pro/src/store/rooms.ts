@@ -5,6 +5,7 @@
  */
 import { uid } from '../core/num';
 import { clearRoomFromAssets } from './assets';
+import { clearRoomFromCircuits } from './distribution';
 import { emergencyStore } from './emergency';
 import { loanStore } from './loans';
 import { meterStore } from './meters';
@@ -76,6 +77,7 @@ export const updateRoom = (id: string, p: Partial<Omit<HotelRoom, 'id'>>) => roo
 export function removeRoom(id: string) {
   roomStore.set((all) => all.filter((r) => r.id !== id));
   clearRoomFromAssets(id);
+  clearRoomFromCircuits(id);
   sketchStore.set((all) => { let hit = false; const next = Object.fromEntries(Object.entries(all).map(([k, s]) => [k, { ...s, rooms: s.rooms.map((r) => (r.roomId === id ? ((hit = true), { ...r, roomId: undefined }) : r)) }])); return hit ? next : all; });
   projectStore.set((all) => (all.some((p) => p.hotelRoomId === id) ? all.map((p) => (p.hotelRoomId === id ? { ...p, hotelRoomId: undefined } : p)) : all));
   shoppingStore.set((all) => (all.some((l) => l.roomId === id) ? all.map((l) => (l.roomId === id ? { ...l, roomId: null } : l)) : all));
