@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.258.0 (Kontrollschalter und Dimmer). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.259.0 (Verteiler-Material auf den Einkaufszettel). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2175,3 +2175,9 @@ Geprüft: automatische Tests (Punktgröße wie Bon-Druckweg, kein Knopf bei ZPL/
 - **Dimmer statt Schalter:** Verdrahtung wie die Ausschaltung; im Bild nur Ein/Aus. Hinweise: Leuchtmittel muss dimmbar sein, Mindest-/Höchstlast und Dimm-Art beim Hersteller nachlesen – es werden keine Lastwerte genannt.
 
 Geprüft: automatische Tests (Kontrolllampe nur mit N, kein Kurzschluss in allen Stellungen, keine Wattangaben im Dimmertext) und Bildkontrolle im Browser. Wie immer: Veranschaulichung, keine Prüfung einer echten Anlage.
+
+## 0.259.0 – Verteiler-Material auf den Einkaufszettel
+
+- Im Verteiler-Plan unter „Material“ legt **„Auf den Einkaufszettel“** die Liste als Einkaufszettel „Verteiler <Name>“ an (Gruppe Elektro). Selbst eingetragene Hersteller/Artikelnummern stehen dabei; Leitungen mit dem Vermerk „ohne Verschnittzuschlag“. Preise werden nicht erfunden – sie bleiben leer, bis man sie einträgt. Nochmals drücken ersetzt die Liste, statt sie doppelt anzulegen (Preise und Haken bleiben).
+
+Geprüft: automatische Tests (Mengen, Artikelnummer, Leitungsmeter, Ersetzen statt Verdoppeln). Nicht im Browser angesehen.

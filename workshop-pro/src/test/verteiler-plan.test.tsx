@@ -117,3 +117,26 @@ describe('Unterverteilung planen: Oberfläche', () => {
     expect(q('[data-plan-table]').textContent).toContain('AFDD + B10');
   });
 });
+
+describe('Verteiler-Material auf den Einkaufszettel', () => {
+  it('Positionen mit Artikelnummer, Leitung ohne Zuschlag; zweimal drücken ersetzt statt verdoppelt', async () => {
+    const { boardShopItems } = await import('../calc/boardPlan');
+    const { shoppingStore } = await import('../store/shopping');
+    const b: Board = { ...B([C({ rcd: 'FI 1', length: 12.2 }), C({ rcd: 'FI 1', length: 8 })]), articles: { 'Leitungsschutzschalter B16, 1-polig': { maker: 'Marke', nr: '123' } } };
+    const items = boardShopItems(b);
+    const ls = items.find((i) => i.name === 'Leitungsschutzschalter B16, 1-polig')!;
+    expect(ls.qty).toBe(2); expect(ls.unit).toBe('Stk'); expect(ls.detail).toContain('Marke 123');
+    const cable = items.find((i) => i.unit === 'm')!;
+    expect(cable.qty).toBe(21); expect(cable.detail).toContain('ohne Verschnittzuschlag');
+    expect(items.every((i) => i.price === undefined)).toBe(true);
+    distributionStore.set({ boards: [b] } as never);
+    shoppingStore.set([]);
+    const v = render(<MemoryRouter><ElektroBoard /></MemoryRouter>);
+    const btn = () => v.container.querySelector('[data-board-shop]') as HTMLElement | null;
+    if (!btn()) { const tab = [...v.container.querySelectorAll('button')].find((x) => /Unterlagen/.test(x.textContent ?? '')); if (tab) fireEvent.click(tab); }
+    fireEvent.click(btn()!); fireEvent.click(btn()!);
+    expect(shoppingStore.get()).toHaveLength(1);
+    expect(shoppingStore.get()[0].title).toBe('Verteiler UV');
+    expect(v.container.querySelector('[data-board-shop-msg]')!.textContent).toMatch(/Positionen stehen/);
+  });
+});

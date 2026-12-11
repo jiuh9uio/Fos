@@ -14,6 +14,7 @@
  *  - Anzugsmomente: stehen auf dem Gerät bzw. in der Herstellerunterlage. Das Programm gibt keine vor.
  * Der Plan ersetzt keine Planung und Prüfung durch die Elektrofachkraft.
  */
+import type { ShopItem } from './shopping';
 import { AMPACITY, CROSS_SECTIONS, type LayingMethod } from '../data/cableData';
 import { circuitCurrent, type Board, type CircuitUse, type DbCircuit, type ExtraId } from './distribution';
 
@@ -149,4 +150,12 @@ export function boardMaterial(board: Board): { lines: MaterialLine[]; units: num
   }
   const lines = [...count.values()].map((l) => (l.unit === 'm' ? { ...l, qty: Math.ceil(l.qty) } : l));
   return { lines, units, cableMissing: missing };
+}
+
+/** Materialliste → Einkaufszettel. Hersteller/Artikelnummer nur, wenn selbst eingetragen; Leitungslängen ohne Zuschlag. */
+export function boardShopItems(board: Board): ShopItem[] {
+  return boardMaterial(board).lines.map((l) => {
+    const a = board.articles?.[l.name], art = [a?.maker, a?.nr].map((x) => x?.trim()).filter(Boolean).join(' ');
+    return { key: `vt-${l.name}`, group: 'Elektro', name: l.name, qty: l.qty, unit: l.unit === 'Stück' ? 'Stk' : l.unit, detail: [art, l.unit === 'm' ? 'ohne Verschnittzuschlag' : l.note].filter(Boolean).join(' · ') };
+  });
 }

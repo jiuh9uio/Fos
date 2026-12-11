@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Minus, Plus, Wand2 } from 'lucide-react';
-import { EMPTY_SPEC, USES, afddApplies, boardMaterial, cableText, dropPercent, generateCircuits, planHints, useOf, type WizardSpec } from '../calc/boardPlan';
+import { EMPTY_SPEC, USES, afddApplies, boardMaterial, boardShopItems, cableText, dropPercent, generateCircuits, planHints, useOf, type WizardSpec } from '../calc/boardPlan';
 import { balance, circuitCurrent, type Board, type BoardPlan, type DbCircuit } from '../calc/distribution';
 import { uid } from '../core/num';
 import { CROSS_SECTIONS, LAYING_METHODS, type LayingMethod } from '../data/cableData';
 import { EMPTY_PLAN, updateBoard } from '../store/distribution';
+import { putOnShoppingList } from '../store/shopping';
 import { Card, Field, Notice, NumInput } from '../ui/components';
 
 const de = (v: number, d = 1) => (Number.isFinite(v) ? String(Math.round(v * 10 ** d) / 10 ** d).replace('.', ',') : '–');
@@ -93,6 +94,7 @@ export function BoardPlanCard({ board }: { board: Board }) {
   const p = board.plan ?? EMPTY_PLAN, hints = planHints(board), mat = boardMaterial(board), b = balance(board.circuits);
   const apply = (id: string, fix: Partial<DbCircuit>) => updateBoard(board.id, (x) => ({ ...x, circuits: x.circuits.map((c) => (c.id === id ? { ...c, ...fix } : c)) }));
   const fixable = hints.filter((h) => h.fix && 'area' in h.fix);
+  const [shopMsg, setShopMsg] = useState('');
   const torque = (v: string) => (v.trim() ? (/nm/i.test(v) ? v.trim() : `${v.trim()} Nm`) : 'laut Aufdruck auf dem Gerät');
   return (
     <Card title={`Verlegeplan ${board.name}`}>
@@ -123,6 +125,8 @@ export function BoardPlanCard({ board }: { board: Board }) {
         </>}
         <h3 className="sub-h">Material</h3>
         {mat.lines.length ? <ul className="plain-list" data-plan-material>{mat.lines.map((l) => { const a = board.articles?.[l.name]; return <li key={l.name}><span><b>{l.qty} {l.unit}</b> {l.name}{(a?.maker || a?.nr) && <strong data-plan-article> · {[a.maker, a.nr].filter(Boolean).join(' ')}</strong>}{l.note && <span className="small muted"> – {l.note}</span>}</span></li>; })}</ul> : <p className="muted">Noch keine Stromkreise.</p>}
+        {mat.lines.length > 0 && <p className="row-actions no-print"><button type="button" className="btn" data-board-shop onClick={() => { const items = boardShopItems(board); putOnShoppingList(`Verteiler ${board.name}`, 'verteiler', items); setShopMsg(`${items.length} ${items.length === 1 ? 'Position steht' : 'Positionen stehen'} auf dem Einkaufszettel „Verteiler ${board.name}“.`); }}>Auf den Einkaufszettel</button></p>}
+        {shopMsg && <Notice kind="ok" onClose={() => setShopMsg('')}><span data-board-shop-msg>{shopMsg}</span> <Link to="/einkauf">Zum Einkaufszettel</Link></Notice>}
         {mat.lines.length > 0 && (
           <details className="advanced no-print" data-plan-articles>
             <summary>Hersteller und Artikelnummer eintragen</summary>
