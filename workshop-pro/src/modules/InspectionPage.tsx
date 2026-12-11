@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Copy, Play, Plus, Printer, Save, Trash2 } from 'lucide-react';
-import { circuitVerdict, evaluateCircuit, guideSteps, summary, type CircuitRow, type InspectionLimits, type Verdict, type YesNo } from '../calc/inspection';
+import { circuitVerdict, evaluateCircuit, guideSteps, resultConflicts, suggestResult, summary, type CircuitRow, type InspectionLimits, type Verdict, type YesNo } from '../calc/inspection';
 import { Badge } from './ElektroTest';
 import { MeasureWizard } from '../ui/MeasureWizard';
 import { fmt, uid } from '../core/num';
@@ -152,9 +152,10 @@ function Detail({ p, onBack }: { p: Inspection; onBack: () => void }) {
             <select className="no-print" value={p.result} onChange={(e) => set({ result: e.target.value as Inspection['result'] })}>{(Object.keys(RESULT) as Inspection['result'][]).map((k) => <option key={k} value={k}>{RESULT[k]}</option>)}</select>
             <strong className="print-only">{RESULT[p.result]}</strong>
           </Field>
-          {(() => { const bad = verdicts.filter((x) => x.verdict === 'nio').length, open = verdicts.filter((x) => x.verdict === 'offen').length; const sug: Inspection['result'] = bad ? 'mit' : open ? '' : 'ohne'; return (
+          {(() => { const bad = verdicts.filter((x) => x.verdict === 'nio').length, open = verdicts.filter((x) => x.verdict === 'offen').length; const sug: Inspection['result'] = suggestResult(verdicts, p.visual); return (
             <p className="small no-print" data-suggestion>Aus den Messwerten: {verdicts.length - bad - open} Stromkreis(e) i. O., {bad} n. i. O., {open} unvollständig.{sug && p.result !== sug ? <> <button type="button" className="btn small" onClick={() => set({ result: sug })}>Vorschlag „{RESULT[sug].split(' (')[0]}“ übernehmen</button></> : null} Die Sichtprüfung und das Gesamturteil bleiben Sache des Prüfers.</p>
           ); })()}
+          {resultConflicts(p.result, verdicts, p.visual).map((t) => <Notice key={t} kind="warn"><span data-result-conflict>{t}</span></Notice>)}
           {p.result === 'ohne' && sum.fail > 0 && <Notice kind="warn">Es gibt {sum.fail} Stromkreis(e) mit Messwerten außerhalb der eingestellten Grenzwerte – bitte prüfen, ob „ohne Mängel“ zutrifft.</Notice>}
           <div className="signature print-only"><span>Ort, Datum</span><span>Unterschrift Prüfer</span></div>
           <div className="row-actions no-print">

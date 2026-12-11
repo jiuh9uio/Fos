@@ -113,3 +113,18 @@ describe('Elektro: Bauteile nach Gerät', () => {
     expect(heat()[1].parentElement!.textContent).toContain('offen');
   });
 });
+
+describe('Elektro: Ansicht Einfach / Alle Werkzeuge', () => {
+  it('Einfach blendet Fachkraft-Reiter aus, Alle zeigt sie; ein Link auf einen Fachkraft-Reiter funktioniert trotzdem', () => {
+    const labels = (c: HTMLElement) => c.textContent ?? '';
+    const a = render(<MemoryRouter initialEntries={['/elektro']}><ElektroPage /></MemoryRouter>);
+    expect(labels(a.container)).toContain('Lichtschalter anschließen');
+    expect(labels(a.container)).not.toContain('Verteiler planen');
+    fireEvent.click(a.container.querySelector('[data-mode="alle"]')!);
+    expect(labels(a.container)).toContain('Verteiler planen');
+    fireEvent.click(a.container.querySelector('[data-mode="einfach"]')!);
+    cleanup();
+    const b = render(<MemoryRouter initialEntries={['/elektro?reiter=verteiler']}><ElektroPage /></MemoryRouter>);
+    expect(labels(b.container)).toContain('Verteiler planen');
+  });
+});

@@ -294,6 +294,35 @@ export const ELECTRO_EXTRA: CalcDef[] = [
     },
   },
   {
+    id: 'typenschild', title: 'Motor-Typenschild auswerten (Drehstrom)', group: 'Leistung',
+    description: 'Werte vom Typenschild abschreiben: Daraus folgen Wirkungsgrad, Nennmoment, Polzahl und Schlupf – und ob die Angaben zusammenpassen.',
+    formula: ['η = P / (√3 · U · I · cos φ)', 'M = P / (2π · n / 60)', 'n_s = 60 · f / p  (p = Polpaarzahl)', 's = (n_s − n) / n_s'],
+    inputs: [num('p', 'Leistung P (Schild, abgegeben)', 'kW', 4), num('u', 'Spannung U (zur Schaltung passend)', 'V', 400), num('i', 'Strom I (zur selben Spannung)', 'A', 8.2), { key: 'cos', label: 'cos φ', kind: 'number', default: 0.82, min: 0.1, max: 1 }, num('n', 'Drehzahl n', '1/min', 1440), num('fr', 'Frequenz f', 'Hz', 50)],
+    compute: ({ p, u, i, cos, n, fr }) => {
+      const pin = Math.sqrt(3) * u * i * cos, eta = (p * 1000) / pin;
+      const m = (p * 1000) / (2 * Math.PI * n / 60);
+      // Synchrondrehzahl: kleinste n_s = 60 f / p, die über der Nenndrehzahl liegt
+      let pp = 1; while (pp < 12 && (60 * fr) / pp > n * 1.15) pp++;
+      const ns = (60 * fr) / pp, slip = (ns - n) / ns;
+      const notes: string[] = [];
+      if (eta > 1) notes.push(`Die Angaben passen nicht zusammen: Der Motor würde mehr Leistung abgeben (${f(p, 2)} kW), als er bei ${f(u, 0)} V und ${f(i, 2)} A aufnimmt (${f(pin / 1000, 2)} kW). Spannung und Strom derselben Schaltung (Stern oder Dreieck) eintragen.`);
+      else if (eta < 0.5) notes.push('Der Wirkungsgrad wäre unter 50 % – das ist für einen Drehstrommotor ungewöhnlich. Abgeschriebene Werte prüfen (Strom zur richtigen Spannung?).');
+      if (slip < 0 || slip > 0.15) notes.push('Drehzahl und Frequenz ergeben keinen üblichen Schlupf – Frequenz und Drehzahl vom Schild prüfen.');
+      notes.push('Auf vielen Schildern stehen zwei Spannungen, z. B. 230/400 V ∆/Y: Zum Strom gehört immer die Spannung derselben Schaltung. Welche Schaltung am Netz richtig ist, entscheidet die Netzspannung – im Zweifel die Elektrofachkraft fragen.');
+      return {
+        outputs: [
+          { label: 'Wirkungsgrad η (aus den Schildwerten)', value: eta * 100, kind: 'custom', unit: '%', decimals: 1, primary: true },
+          { label: 'Aufgenommene Wirkleistung', value: pin / 1000, kind: 'custom', unit: 'kW', decimals: 2 },
+          { label: 'Nennmoment', value: m, kind: 'custom', unit: 'Nm', decimals: 1 },
+          { label: 'Polzahl', value: 2 * pp, kind: 'custom', unit: '', decimals: 0 },
+          { label: 'Schlupf', value: slip * 100, kind: 'custom', unit: '%', decimals: 1 },
+        ],
+        steps: [`P_auf = 1,732 · ${f(u, 0)} · ${f(i, 2)} · ${f(cos, 2)} = ${f(pin, 0)} W`, `η = ${f(p * 1000, 0)} / ${f(pin, 0)} = ${f(eta * 100, 1)} %`, `M = ${f(p * 1000, 0)} / (2π · ${f(n, 0)} / 60) = ${f(m, 1)} Nm`, `n_s = 60 · ${f(fr, 0)} / ${pp} = ${f(ns, 0)} 1/min → ${2 * pp}-polig`, `s = (${f(ns, 0)} − ${f(n, 0)}) / ${f(ns, 0)} = ${f(slip * 100, 1)} %`],
+        notes,
+      };
+    },
+  },
+  {
     id: 'scheinleistung', title: 'Wirk-, Blind- und Scheinleistung', group: 'Leistung',
     formula: ['S = k · U · I   (k = 1 bzw. √3)', 'P = S · cos φ', 'Q = S · sin φ'],
     inputs: [{ key: 'ph', label: 'Netz', kind: 'custom', default: 3, min: 1, options: PHASES }, num('i', 'Strom', 'A', 16), { key: 'cos', label: 'cos φ', kind: 'number', default: 0.85, min: 0.01, max: 1 }],

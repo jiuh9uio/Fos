@@ -108,3 +108,23 @@ export function summary(rows: CircuitRow[], lim: InspectionLimits, tt = false): 
   for (const r of rows) { const v = circuitVerdict(r, lim, tt).verdict; out[v === 'nio' ? 'fail' : v === 'io' ? 'ok' : 'incomplete'] += 1; }
   return out;
 }
+
+/**
+ * Widersprüche zwischen gewählter Gesamtbeurteilung und den Daten. Das Programm gibt nie selbst frei –
+ * es weist nur darauf hin, wenn „ohne Mängel“ gewählt ist, obwohl etwas fehlt oder nicht passt.
+ */
+export function resultConflicts(result: '' | 'ohne' | 'mit' | 'nicht', verdicts: { verdict: string }[], visual: { state: '' | 'io' | 'nio' | 'na' }[]): string[] {
+  if (result !== 'ohne') return [];
+  const open = verdicts.filter((v) => v.verdict === 'offen').length, visOpen = visual.filter((v) => v.state === '').length, visBad = visual.filter((v) => v.state === 'nio').length;
+  return [
+    open > 0 && `Bei ${open} Stromkreis(en) fehlen Messwerte – ohne sie lässt sich „ohne Mängel“ nicht belegen.`,
+    visOpen > 0 && `${visOpen} Punkt(e) der Sichtprüfung sind noch nicht beurteilt.`,
+    visBad > 0 && `${visBad} Punkt(e) der Sichtprüfung sind „nicht in Ordnung“.`,
+  ].filter((x): x is string => !!x);
+}
+/** Vorschlag aus Messwerten und Sichtprüfung: Mangel → „mit“, Lücken → kein Vorschlag, sonst „ohne“. */
+export function suggestResult(verdicts: { verdict: string }[], visual: { state: '' | 'io' | 'nio' | 'na' }[]): '' | 'ohne' | 'mit' {
+  if (verdicts.some((v) => v.verdict === 'nio') || visual.some((v) => v.state === 'nio')) return 'mit';
+  if (verdicts.some((v) => v.verdict === 'offen') || visual.some((v) => v.state === '')) return '';
+  return 'ohne';
+}

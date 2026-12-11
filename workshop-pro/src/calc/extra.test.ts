@@ -261,3 +261,19 @@ describe('Weitere Elektro-Rechner', () => {
     for (const def of ELECTRO_EXTRA) expect(runCalc(def, defaultValues(def)).ok, def.id).toBe(true);
   });
 });
+
+describe('Motor-Typenschild', () => {
+  it('4 kW, 400 V, 8,2 A, cos 0,82, 1440 1/min: η ≈ 85,9 %, 4-polig, Schlupf 4 %, M ≈ 26,5 Nm; unpassende Werte werden gemeldet', () => {
+    const def = ELECTRO_EXTRA.find((c) => c.id === 'typenschild')!;
+    const r = def.compute({ p: 4, u: 400, i: 8.2, cos: 0.82, n: 1440, fr: 50 });
+    expect(r.outputs[0].value).toBeCloseTo(85.87, 1);
+    expect(r.outputs[2].value).toBeCloseTo(26.53, 1);
+    expect(r.outputs[3].value).toBe(4);
+    expect(r.outputs[4].value).toBeCloseTo(4, 5);
+    const bad = def.compute({ p: 4, u: 690, i: 8.2, cos: 0.82, n: 1440, fr: 50 });
+    expect(bad.notes!.join(' ')).toMatch(/ungewöhnlich|passen nicht/);
+    const wrongV = def.compute({ p: 4, u: 230, i: 8.2, cos: 0.82, n: 1440, fr: 50 });
+    expect(wrongV.notes!.join(' ')).toMatch(/passen nicht zusammen/);
+    expect(def.compute({ p: 0.75, u: 400, i: 2, cos: 0.75, n: 2820, fr: 50 }).outputs[3].value).toBe(2);
+  });
+});

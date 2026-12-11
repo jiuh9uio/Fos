@@ -2802,3 +2802,9 @@ input[type='tel'] { width: 100%; min-height: 46px; font: inherit; color: var(--t
 .bad-text { color: var(--danger); margin: 4px 0 0; }
 .calc-state { margin: 0.2rem 0 0.6rem; padding: 0.45rem 0.7rem; border-left: 4px solid var(--ok); background: color-mix(in srgb, var(--ok) 9%, transparent); border-radius: 6px; font-size: 0.93rem; }
 .calc-state.bad { border-left-color: var(--danger); background: color-mix(in srgb, var(--danger) 8%, transparent); }
+/* Klartext-Bewertung (Leitung, Prüfprotokoll): drei Stufen, nie „sicher“ */
+.verdict-box { border-radius: 12px; padding: 0.7rem 0.9rem; margin: 0.6rem 0; border: 1px solid var(--border); background: var(--surface-2); line-height: 1.5; }
+.verdict-box ul { margin: 0.35rem 0 0; padding-left: 1.2rem; font-size: 0.9rem; }
+.verdict-box.erfuellt { background: color-mix(in srgb, var(--ok) 10%, var(--surface)); border-color: color-mix(in srgb, var(--ok) 40%, transparent); }
+.verdict-box.vorbehalt { background: color-mix(in srgb, var(--warn) 11%, var(--surface)); border-color: color-mix(in srgb, var(--warn) 40%, transparent); }
+.verdict-box.nicht { background: color-mix(in srgb, var(--danger) 10%, var(--surface)); border-color: color-mix(in srgb, var(--danger) 40%, transparent); }

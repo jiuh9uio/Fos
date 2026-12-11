@@ -1,4 +1,5 @@
 import { dimensionCable, type CableInput } from '../calc/cable';
+import { cableVerdict } from '../calc/cableVerdict';
 import { CalcError, fmt } from '../core/num';
 import { BREAKER_RATINGS, LAYING_METHODS, TEMP_FACTORS, VERIFIED_SECTIONS, type LayingMethod } from '../data/cableData';
 import { useModuleState } from '../store/useModuleState';
@@ -46,6 +47,12 @@ export function CablePanel() {
         {error && <Errors errors={[error]} />}
         {r && (
           <>
+            {(() => { const v = cableVerdict(s, r); return (
+              <div className={`verdict-box ${v.level}`} data-cable-verdict={v.level}>
+                <strong>{v.title}</strong>
+                <ul>{v.points.map((p) => <li key={p}>{p}</li>)}</ul>
+              </div>
+            ); })()}
             <div className="stats">
               <Stat primary label="Mindestquerschnitt" value={r.chosen ? `${fmt(r.chosen.area, 1)} mm²` : '–'} sub={r.chosen ? `${r.loaded} belastete Adern, ${s.method}` : 'keiner bis 25 mm²'} />
               <Stat primary label="Schutzeinrichtung" value={`${s.characteristic}${r.breaker} A`} sub={`Ib ${fmt(s.current, 1)} A ≤ In`} />

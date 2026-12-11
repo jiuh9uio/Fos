@@ -22,9 +22,11 @@ import { ElectroInfo, TECH_SETS } from './TechnikPage';
 export const ELEKTRO_MODULE = 'elektro';
 type Tab = 'test' | 'pruefung' | 'bauteil' | 'seriell' | 'rechner' | 'leitung' | 'verteiler' | 'licht' | 'verbinden' | 'schalter' | 'nachschlagen';
 const TABS: Tab[] = ['test', 'pruefung', 'bauteil', 'seriell', 'rechner', 'leitung', 'verteiler', 'licht', 'verbinden', 'schalter', 'nachschlagen'];
-interface ElektroState extends CollectionState { tab: Tab }
+/** „Einfach“ zeigt nur, was man im Haus ohne Prüfgerät braucht; „Alle Werkzeuge“ alles für die Fachkraft. */
+const SIMPLE_TABS: Tab[] = ['test', 'schalter', 'licht', 'verbinden', 'rechner', 'nachschlagen'];
+interface ElektroState extends CollectionState { tab: Tab; mode?: 'einfach' | 'alle' }
 const CALCS = TECH_SETS.elektro;
-const DEFAULTS: ElektroState = { tab: 'test', calcId: CALCS[0].id, values: {} };
+const DEFAULTS: ElektroState = { tab: 'test', calcId: CALCS[0].id, values: {}, mode: 'einfach' };
 
 export default function ElektroPage() {
   const { state, patch } = useModuleState<ElektroState>(ELEKTRO_MODULE, DEFAULTS);
@@ -36,7 +38,11 @@ export default function ElektroPage() {
   return (
     <>
       <PageHeader moduleId={ELEKTRO_MODULE} title="Elektro" subtitle="Messwerte und Bauteile prüfen (i. O. / n. i. O.), Prüfprotokolle, Rechner, Leitungen, Verteiler, Lichtplaner, Klemmen, Nachschlagen" />
-      <Tabs menu="Was möchtest du machen?" tone="bau" value={tab} onChange={(t) => { if (params.has('reiter')) setParams({}, { replace: true }); patch({ tab: t }); }} tabs={[{ id: 'test', hint: 'Ist es in Ordnung oder nicht?', icon: TiCheckCircle2, label: 'Schnelltest: in Ordnung?' }, { id: 'pruefung', hint: 'Messwerte aufschreiben und drucken', icon: TiClipboardList, label: 'Prüfprotokolle' }, { id: 'bauteil', hint: 'Ein einzelnes Teil testen', icon: TiSearch, label: 'Bauteile prüfen' }, { id: 'seriell', hint: 'Geräte am seriellen Anschluss', icon: TiCable, label: 'Serielle Geräte' }, { id: 'rechner', hint: 'Strom, Leistung, Widerstand', icon: TiCalculator, label: 'Elektro-Rechner' }, { id: 'leitung', hint: 'Welches Kabel für welche Länge?', icon: TiRuler, label: 'Kabel auslegen' }, { id: 'verteiler', hint: 'Sicherungskasten planen', icon: TiLayoutGrid, label: 'Verteiler planen' }, { id: 'licht', hint: 'LED-Streifen und Netzteil', icon: TiLightbulb, label: 'LED-Licht planen' }, { id: 'verbinden', hint: 'Die passende Verbindung finden', icon: TiLink2, label: 'Klemmen & Crimpen' }, { id: 'schalter', hint: 'Aus-, Wechsel-, Kreuz- und Tasterschaltung', icon: TiToggleRight, label: 'Lichtschalter anschließen' }, { id: 'nachschlagen', hint: 'Farben, Schutzarten, Tabellen', icon: TiBookOpen, label: 'Nachschlagen' }]} />
+      <div className="choice-row no-print" role="group" aria-label="Ansicht" data-elektro-mode>
+        <button type="button" className={`choice-btn ${state.mode !== 'alle' ? 'on' : ''}`} aria-pressed={state.mode !== 'alle'} data-mode="einfach" onClick={() => patch({ mode: 'einfach' })}>Einfach</button>
+        <button type="button" className={`choice-btn ${state.mode === 'alle' ? 'on' : ''}`} aria-pressed={state.mode === 'alle'} data-mode="alle" onClick={() => patch({ mode: 'alle' })}>Alle Werkzeuge (Fachkraft)</button>
+      </div>
+      <Tabs menu="Was möchtest du machen?" tone="bau" value={tab} onChange={(t) => { if (params.has('reiter')) setParams({}, { replace: true }); patch({ tab: t as Tab }); }} tabs={([{ id: 'test', hint: 'Ist es in Ordnung oder nicht?', icon: TiCheckCircle2, label: 'Schnelltest: in Ordnung?' }, { id: 'pruefung', hint: 'Messwerte aufschreiben und drucken', icon: TiClipboardList, label: 'Prüfprotokolle' }, { id: 'bauteil', hint: 'Ein einzelnes Teil testen', icon: TiSearch, label: 'Bauteile prüfen' }, { id: 'seriell', hint: 'Geräte am seriellen Anschluss', icon: TiCable, label: 'Serielle Geräte' }, { id: 'rechner', hint: 'Strom, Leistung, Widerstand', icon: TiCalculator, label: 'Elektro-Rechner' }, { id: 'leitung', hint: 'Welches Kabel für welche Länge?', icon: TiRuler, label: 'Kabel auslegen' }, { id: 'verteiler', hint: 'Sicherungskasten planen', icon: TiLayoutGrid, label: 'Verteiler planen' }, { id: 'licht', hint: 'LED-Streifen und Netzteil', icon: TiLightbulb, label: 'LED-Licht planen' }, { id: 'verbinden', hint: 'Die passende Verbindung finden', icon: TiLink2, label: 'Klemmen & Crimpen' }, { id: 'schalter', hint: 'Aus-, Wechsel-, Kreuz- und Tasterschaltung', icon: TiToggleRight, label: 'Lichtschalter anschließen' }, { id: 'nachschlagen', hint: 'Farben, Schutzarten, Tabellen', icon: TiBookOpen, label: 'Nachschlagen' }]).filter((x) => state.mode === 'alle' || SIMPLE_TABS.includes(x.id as Tab) || x.id === tab)} />
       {tab === 'test' && <ElektroTest />}
       {tab === 'pruefung' && <InspectionPage />}
       {tab === 'bauteil' && <ElektroParts />}

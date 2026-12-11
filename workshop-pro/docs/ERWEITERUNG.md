@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.260.0 (kleine Audit-Reste). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.261.0 (Elektro: Klartext-Bewertung, Typenschild, Einfach-Ansicht). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2193,3 +2193,12 @@ Geprüft: automatische Tests (Mengen, Artikelnummer, Leitungsmeter, Ersetzen sta
 - Textbreite: war bereits geprüft (Überstand über den Rand, mehr als 30 % gestaucht) – keine Änderung nötig.
 
 Geprüft: automatische Tests zu jedem Punkt (Testetikett für 3,5–24 mm ohne Rand-/Druckbereichsmeldung). Nicht geprüft: Festool-Anzeige mit echten Akkus unter Windows, echter P-touch-Ausdruck.
+
+## 0.261.0 – Elektro: Klartext-Bewertung, Typenschild, Einfach-Ansicht
+
+- **Kabel auslegen:** Oben steht eine Bewertung in drei Stufen – „Rechnerisch erfüllt“, „… mit Vorbehalt“, „Nicht erfüllt“ – mit den drei Bedingungen in Zahlen. Vorbehalte werden benannt: Tabellenzeile oder Faktoren nicht gegen den Normtext geprüft, Vorimpedanz noch der Beispielwert 0,3 Ω. Nie „sicher“ oder „freigegeben“; immer der Hinweis, dass erst die Messung nach dem Errichten nachweist.
+- **Prüfprotokoll:** Der Vorschlag für die Gesamtbeurteilung berücksichtigt jetzt die Sichtprüfung (offen → kein Vorschlag, „nicht i. O.“ → „mit Mängeln“). Wählt der Prüfer „ohne Mängel“, obwohl Messwerte fehlen oder die Sichtprüfung offen bzw. bemängelt ist, erscheint ein Hinweis. Die Entscheidung bleibt beim Prüfer.
+- **Neuer Rechner „Motor-Typenschild auswerten“:** Aus abgeschriebenen Schildwerten (P, U, I, cos φ, n, f) folgen Wirkungsgrad, aufgenommene Leistung, Nennmoment, Polzahl und Schlupf; passen die Werte nicht zusammen (η über 100 % oder unter 50 %, unüblicher Schlupf), sagt der Rechner das. Hinweis zu Stern/Dreieck-Angaben.
+- **Ansicht „Einfach / Alle Werkzeuge (Fachkraft)“:** Einfach zeigt Schnelltest, Rechner, Licht, Klemmen, Lichtschalter, Nachschlagen; Fachkraft-Reiter (Prüfprotokolle, Bauteile, Seriell, Kabel, Verteiler) erst unter „Alle Werkzeuge“. Direkte Links auf einen Fachkraft-Reiter funktionieren in beiden Ansichten.
+
+Geprüft: automatische Tests (Bewertungsstufen, Prüfprotokoll-Widersprüche, Typenschild 4 kW/1440 1/min, Ansicht-Umschaltung) und im Browser (Bewertung, Einfach-Ansicht, keine Fehler).

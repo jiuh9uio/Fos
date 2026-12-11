@@ -94,6 +94,7 @@ export const CALC_HINTS: Record<string, string> = {
   'akku-laufzeit': 'Wie lange ein Akku einen Verbraucher versorgt.',
   leitungswiderstand: 'Widerstand eines Leiters aus Länge und Querschnitt.',
   motorstrom: 'Welchen Strom ein Drehstrommotor im Nennbetrieb zieht.',
+  typenschild: 'Typenschild abschreiben: Wirkungsgrad, Moment, Polzahl – und ob die Werte zusammenpassen.',
   scheinleistung: 'Wirk-, Blind- und Scheinleistung auseinanderrechnen.',
   kompensation: 'Welche Kondensatorleistung den Blindstrom ausgleicht.',
   'max-laenge': 'Wie lang eine Leitung höchstens sein darf.',
