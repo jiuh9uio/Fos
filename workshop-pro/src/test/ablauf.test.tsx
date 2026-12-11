@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { createGuidedProject, projectStore } from '../store/projects';
+import { createGuidedProject, projectStore, useProjects } from '../store/projects';
 import { addRoom, roomStore } from '../store/rooms';
 import { sketchStore } from '../store/sketches';
 import { putOnShoppingList, shoppingStore } from '../store/shopping';
@@ -32,5 +32,25 @@ describe('Ablauf im Projekt: vom Laser bis zu den Kosten', () => {
     fireEvent.click(container.querySelector('[data-flow-step="kosten"] button')!);
     expect(container.querySelector('.planned-cost')!.textContent).toContain('40,00');
     expect(getByRole('tab', { name: /Kosten/ }).getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('eigene Kostenpositionen (Entsorgung, Container) zählen in die Projektkosten und überstehen das Speichern', () => {
+    const p = createGuidedProject('Bad', { kind: 'raum', works: ['boden'] });
+    projectStore.set((all) => all.map((x) => (x.id === p.id ? { ...x, estHours: 2, hourRate: 50 } : x)));
+    function Live() { const all = useProjects(); const cur = all.find((x) => x.id === p.id)!; return <ProjectDetail p={cur} onBack={() => {}} />; }
+    const { container, getByRole } = render(<MemoryRouter><Live /></MemoryRouter>);
+    fireEvent.click(getByRole('tab', { name: /Kosten/ }));
+    fireEvent.click(container.querySelector('[data-extra-add]')!);
+    const row = container.querySelector('[data-extra-cost]')!;
+    fireEvent.change(row.querySelector('input[type="text"]')!, { target: { value: 'Container' } });
+    const amount = row.querySelector('input[aria-label="Betrag"]') as HTMLInputElement;
+    fireEvent.change(amount, { target: { value: '250' } });
+    fireEvent.blur(amount);
+    const saved = projectStore.get().find((x) => x.id === p.id)!.extraCosts!;
+    expect(saved).toEqual([expect.objectContaining({ text: 'Container', amount: 250 })]);
+    expect(container.querySelector('.planned-cost')!.textContent).toContain('350,00');
+    expect(container.querySelector('.planned-cost')!.textContent).toContain('Sonstiges');
+    fireEvent.click(container.querySelector('[data-extra-del]')!);
+    expect(projectStore.get().find((x) => x.id === p.id)!.extraCosts).toEqual([]);
   });
 });

@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.262.0 (Elektro: Klemmenplan, Schaltplan zeichnen). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.263.0 (Projektkosten: eigene Positionen). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2210,3 +2210,9 @@ Geprüft: automatische Tests (Bewertungsstufen, Prüfprotokoll-Widersprüche, Ty
 - Die Zeichnung zeigt nur die Funktion und prüft keine echte Anlage.
 
 Geprüft: automatische Tests (Klemmenplan 1- und 3-phasig, Editor: Verbinden, Verschieben, Hinweise, Vorlage) und im Browser (Vorlage laden, Lampe hinzufügen, Ziehen, Verdrahten, Ausprobieren, keine Fehler). Nicht geprüft: Bedienung per Finger auf Tablet/Touchscreen, Windows-EXE.
+
+## 0.263.0 – Eigene Positionen in den Projektkosten
+
+- **Projekt → Kosten & Nachkalkulation → Projektkosten (Plan):** Neben Material und Arbeit gibt es jetzt „Sonstige Kosten“ als freie Positionen (z. B. Entsorgung, Container, Gerätemiete, Anfahrt) mit Bezeichnung und Betrag. Sie zählen in die Projektkosten und in den Ablaufschritt „Projektkosten berechnen“. Leere oder negative Beträge zählen nicht. Damit gibt es freie Positionen in Kalkulation, Angebot, Einkauf und Projektkosten.
+
+Geprüft: automatische Tests (Summe, ungültige Beträge, Hinzufügen/Ändern/Löschen im Projekt, Speichern). Nicht geprüft: Windows-EXE.

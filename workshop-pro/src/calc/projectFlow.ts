@@ -24,15 +24,24 @@ export interface FlowInput {
   tasks: { title: string; done: boolean; path?: string }[];
   lists: number; positions: number; fromStock: number;
   material: number; missingPrices: number; hours: number; rate: number;
+  /** Summe eigener Kostenpositionen (z. B. Entsorgung, Container) */
+  extra?: number;
 }
 
-export interface ProjectCost { material: number; labor: number; total: number }
+export interface ProjectCost { material: number; labor: number; extra: number; total: number }
+/** Eigene Kostenposition im Projekt (Betrag in €, ohne Rechenweg). */
+export interface ExtraCost { id: string; text: string; amount: number }
+/** Summe der gültigen eigenen Positionen (nur endliche Beträge > 0). */
+export function extraSum(list: readonly ExtraCost[] | undefined): number {
+  return r2((list ?? []).reduce((a, x) => a + (Number.isFinite(x.amount) && x.amount > 0 ? x.amount : 0), 0));
+}
 const r2 = (v: number) => Math.round(v * 100) / 100;
-/** Projektkosten = Material (laut Einkauf, nach Lagerabzug) + Arbeitszeit × Stundensatz. */
-export function projectCost(material: number, hours: number, rate: number): ProjectCost {
+/** Projektkosten = Material (laut Einkauf, nach Lagerabzug) + Arbeitszeit × Stundensatz + eigene Positionen. */
+export function projectCost(material: number, hours: number, rate: number, extra = 0): ProjectCost {
   const m = Number.isFinite(material) && material > 0 ? material : 0;
   const l = Number.isFinite(hours) && Number.isFinite(rate) && hours > 0 && rate > 0 ? hours * rate : 0;
-  return { material: r2(m), labor: r2(l), total: r2(m + l) };
+  const e = Number.isFinite(extra) && extra > 0 ? extra : 0;
+  return { material: r2(m), labor: r2(l), extra: r2(e), total: r2(m + l + e) };
 }
 const eur = (v: number) => `${v.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
 const qm = (v: number) => `${v.toLocaleString('de-DE', { maximumFractionDigits: 2 })} m²`;
@@ -45,7 +54,7 @@ const T = {
   aufmass: (): Tpl => ({ id: 'aufmass', title: 'Raum vermessen', icon: 'laser', hint: 'Mit dem Laser Wand für Wand messen – die Werte landen direkt im Grundriss', data: (i) => !!i.floorArea || i.sketched, tasks: /skizzier/, text: (i) => (i.floorArea ? `${qm(i.floorArea)} Boden – Maße übernommen` : null) }),
   raum: (): Tpl => ({ id: 'raum', title: 'Raum im Gebäude speichern', icon: 'haus', hint: 'Raum wählen und im Etagen-Grundriss einzeichnen', data: (i) => !!i.hotelRoom && i.sketched, text: (i) => (i.hotelRoom ? `${i.hotelRoom.name}${i.hotelRoom.floor ? `, ${i.hotelRoom.floor}` : ''}${i.sketched ? ' – Grundriss hinterlegt' : ' – Grundriss noch nicht gezeichnet'}` : null) }),
   einkauf: (title = 'Einkaufsliste erstellen', hint = 'Material aus den Rechnern – vorhandener Lagerbestand wird abgezogen'): Tpl => ({ id: 'einkauf', title, icon: 'einkauf', href: '/einkauf', hint, data: (i) => i.lists > 0, tasks: /einkaufen|besorgen|bereitlegen/i, text: (i) => (i.lists ? `${i.positions} ${i.positions === 1 ? 'Position' : 'Positionen'}${i.fromStock ? `, ${i.fromStock} aus dem Lager` : ''}` : null) }),
-  kosten: (): Tpl => ({ id: 'kosten', title: 'Projektkosten berechnen', icon: 'kosten', hint: 'Material und Arbeitszeit kalkulieren', data: (i) => projectCost(i.material, i.hours, i.rate).total > 0, text: (i) => { const c = projectCost(i.material, i.hours, i.rate); return c.total > 0 ? `${eur(c.total)} (Material ${eur(c.material)}${c.labor ? ` + Arbeit ${eur(c.labor)}` : ''})${i.missingPrices ? ` – ${i.missingPrices} ${i.missingPrices === 1 ? 'Position' : 'Positionen'} ohne Preis` : ''}` : null; } }),
+  kosten: (): Tpl => ({ id: 'kosten', title: 'Projektkosten berechnen', icon: 'kosten', hint: 'Material und Arbeitszeit kalkulieren', data: (i) => projectCost(i.material, i.hours, i.rate, i.extra).total > 0, text: (i) => { const c = projectCost(i.material, i.hours, i.rate, i.extra); return c.total > 0 ? `${eur(c.total)} (Material ${eur(c.material)}${c.labor ? ` + Arbeit ${eur(c.labor)}` : ''}${c.extra ? ` + Sonstiges ${eur(c.extra)}` : ''})${i.missingPrices ? ` – ${i.missingPrices} ${i.missingPrices === 1 ? 'Position' : 'Positionen'} ohne Preis` : ''}` : null; } }),
   ausfuehren: (title = 'Ausführen und abnehmen', hint = 'Arbeitsschritte abhaken, Fotos machen'): Tpl => ({ id: 'ausfuehren', title, icon: 'werkzeug', hint, rest: true }),
 };
 

@@ -14,7 +14,7 @@ import { Card, Field, Notice, NumInput, Stat, Tabs } from '../ui/components';
 import { ProjectGuide, type RoomSelection } from './ProjectGuide';
 import { ProjectShopCard } from './ShopLists';
 import { ProjectFlow, useFlowData } from './ProjectFlow';
-import { projectCost } from '../calc/projectFlow';
+import { extraSum, projectCost } from '../calc/projectFlow';
 import { reward } from '../ui/reward';
 /** Kalendertag (Ortszeit) eines Zeitstempels – Stoppuhr bucht auf den Tag, an dem sie gestartet wurde */
 const dayOf = (iso: string) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? new Date().toLocaleDateString('sv') : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -337,7 +337,9 @@ function OfferTab({ p }: { p: Project }) {
 /** Projektkosten (Plan): Material laut Einkaufslisten nach Lagerabzug + geschätzte Arbeitszeit × Stundensatz. */
 function PlannedCost({ p, defaultRate }: { p: Project; defaultRate: number }) {
   const d = useFlowData(p, defaultRate);
-  const c = projectCost(d.plan.total, d.hours, d.rate);
+  const extras = p.extraCosts ?? [];
+  const c = projectCost(d.plan.total, d.hours, d.rate, extraSum(extras));
+  const setExtra = (id: string, patch: Partial<{ text: string; amount: number }>) => updateProject(p.id, { extraCosts: extras.map((x) => (x.id === id ? { ...x, ...patch } : x)) });
   return (
     <Card title="Projektkosten (Plan)" className="planned-cost">
       <div data-project-cost />
@@ -349,7 +351,18 @@ function PlannedCost({ p, defaultRate }: { p: Project; defaultRate: number }) {
         <Stat primary label="Projektkosten" value={money(c.total)} />
         <Stat label="Material laut Einkauf" value={money(c.material)} sub={d.plan.savedByStock > 0 ? `${money(d.plan.savedByStock)} aus dem Lager gespart` : d.plan.missingPrices ? `${d.plan.missingPrices} Positionen ohne Preis` : undefined} />
         <Stat label="Arbeit" value={money(c.labor)} sub={`${fmt(d.hours, 1)} h × ${money(d.rate)}`} />
+        {c.extra > 0 && <Stat label="Sonstiges" value={money(c.extra)} sub={`${extras.length} eigene ${extras.length === 1 ? 'Position' : 'Positionen'}`} />}
       </div>
+      <h4>Sonstige Kosten</h4>
+      {extras.length === 0 && <p className="small muted">Zum Beispiel Entsorgung, Container, Gerätemiete, Anfahrt.</p>}
+      {extras.map((x) => (
+        <div key={x.id} className="row-actions" data-extra-cost>
+          <input type="text" value={x.text} placeholder="z. B. Entsorgung Bauschutt" aria-label="Bezeichnung" onChange={(e) => setExtra(x.id, { text: e.target.value })} />
+          <NumInput value={x.amount} unit="€" ariaLabel="Betrag" onChange={(v) => setExtra(x.id, { amount: v })} />
+          <button className="btn icon ghost" aria-label="Position entfernen" data-extra-del onClick={() => updateProject(p.id, { extraCosts: extras.filter((y) => y.id !== x.id) })}><Trash2 size={16} /></button>
+        </div>
+      ))}
+      <button className="btn small" data-extra-add onClick={() => updateProject(p.id, { extraCosts: [...extras, { id: uid('kost'), text: '', amount: 0 }] })}><Plus size={15} /> Eigene Position</button>
       {d.plan.missingPrices > 0 && <p className="small muted">Preise trägst du im Einkaufszettel ein – sie werden gemerkt.</p>}
     </Card>
   );

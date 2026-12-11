@@ -53,6 +53,8 @@ export interface Project {
   /** Projektkosten: geschätzte Arbeitszeit (h) und Stundensatz (€/h) */
   estHours?: number;
   hourRate?: number;
+  /** eigene Kostenpositionen (z. B. Entsorgung, Container, Gerätemiete) */
+  extraCosts?: import('../calc/projectFlow').ExtraCost[];
   /** Elektro-Konfigurator (Raum renovieren → Elektro) */
   elektro?: import('../calc/elektroConfig').ElektroConfig;
 }
@@ -208,6 +210,7 @@ export function importProject(json: string): Project {
     hotelRoomId: typeof src.hotelRoomId === 'string' ? src.hotelRoomId : undefined,
     estHours: typeof src.estHours === 'number' && Number.isFinite(src.estHours) ? src.estHours : undefined,
     hourRate: typeof src.hourRate === 'number' && Number.isFinite(src.hourRate) ? src.hourRate : undefined,
+    extraCosts: Array.isArray(src.extraCosts) ? src.extraCosts.filter((x: unknown) => !!x && typeof (x as { id?: unknown }).id === 'string').map((x: { id: string; text?: unknown; amount?: unknown }) => ({ id: x.id, text: typeof x.text === 'string' ? x.text : '', amount: typeof x.amount === 'number' && Number.isFinite(x.amount) ? x.amount : 0 })) : undefined,
     elektro: src.elektro && typeof src.elektro === 'object' ? src.elektro : undefined,
     zone: src.zone && typeof src.zone.name === 'string' ? { name: src.zone.name, width: Number.isFinite(src.zone.width) ? src.zone.width : undefined, height: Number.isFinite(src.zone.height) ? src.zone.height : undefined } : undefined,
   };

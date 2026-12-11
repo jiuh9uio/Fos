@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { ArrowDown, BookOpen, Bluetooth, Calculator, Check, ClipboardCheck, Drill, House, Layers, Scissors, Search, ShieldAlert, ShoppingCart, Wrench, Zap, type LucideIcon } from 'lucide-react';
 import { draftsFor, PROJECT_KINDS, roomFigures, type StepAction } from '../calc/projectWizard';
 import { roomArea, sketchToPlan } from '../calc/sketch';
-import { projectFlow, nextFlowStep, type FlowIcon, type FlowInput } from '../calc/projectFlow';
+import { extraSum, projectFlow, nextFlowStep, type FlowIcon, type FlowInput } from '../calc/projectFlow';
 import { smartPlan } from '../calc/smartShopping';
 import { useFloors } from '../store/floors';
 import { readDraft, replaceDraft, updateProject, type Project } from '../store/projects';
@@ -33,7 +33,7 @@ export function useFlowData(p: Project, defaultRate: number) {
     saved: p.items.map((i) => i.moduleId), sources: lists.filter((l) => l.source !== FREE_SOURCE).map((l) => l.source),
     tasks: (p.tasks ?? []).filter((t) => t.guided).map((t) => ({ title: t.title, done: t.status === 'erledigt', path: t.path })),
     lists: lists.length, positions: plan.rows.filter((r) => r.need > 0).length, fromStock: plan.rows.filter((r) => r.fromStock > 0).length,
-    material: plan.total, missingPrices: plan.missingPrices, hours, rate,
+    material: plan.total, missingPrices: plan.missingPrices, hours, rate, extra: extraSum(p.extraCosts),
   };
   return { sketch: sk, hotel, floor: floors.find((f) => f.name === hotel?.area) ?? null, plan, hours, rate, input };
 }

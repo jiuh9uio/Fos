@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { flowTemplate, nextFlowStep, projectCost, projectFlow, type FlowInput } from './projectFlow';
+import { extraSum, flowTemplate, nextFlowStep, projectCost, projectFlow, type FlowInput } from './projectFlow';
 import { guidedSteps, KIND_SUBS, PROJECT_KINDS, type ProjectKind } from './projectWizard';
 
 const base: FlowInput = { floorArea: null, hotelRoom: null, sketched: false, saved: [], sources: [], tasks: [], lists: 0, positions: 0, fromStock: 0, material: 0, missingPrices: 0, hours: 0, rate: 0 };
@@ -51,8 +51,10 @@ describe('Ablauf je Projektart', () => {
     expect(s.find((x) => x.id === 'kosten')!.text).toContain('1.262,40 €');
   });
   it('Kosten: Material + Stunden × Satz, Unsinn zählt nicht', () => {
-    expect(projectCost(100, 2, 50)).toEqual({ material: 100, labor: 100, total: 200 });
-    expect(projectCost(NaN, -1, 50)).toEqual({ material: 0, labor: 0, total: 0 });
+    expect(projectCost(100, 2, 50)).toEqual({ material: 100, labor: 100, extra: 0, total: 200 });
+    expect(projectCost(NaN, -1, 50)).toEqual({ material: 0, labor: 0, extra: 0, total: 0 });
+    expect(projectCost(100, 2, 50, 80)).toEqual({ material: 100, labor: 100, extra: 80, total: 280 });
+    expect(extraSum([{ id: 'a', text: 'Container', amount: 250 }, { id: 'b', text: 'leer', amount: NaN }, { id: 'c', text: 'minus', amount: -5 }])).toBe(250);
     expect(flowTemplate(undefined).map((t) => t.id)).toEqual(['ausfuehren', 'einkauf', 'kosten']);
   });
 });
