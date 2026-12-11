@@ -5,7 +5,7 @@
  * Klemmenbezeichnungen und Aderfarben der Schaltdrähte sind je Hersteller und Anlage verschieden – es gilt der Aufdruck und die Messung.
  */
 export type WireRole = 'L' | 'geschaltet' | 'korrespondierend' | 'taster' | 'N' | 'PE';
-export type DeviceKind = 'aus' | 'serie' | 'wechsel' | 'kreuz' | 'taster' | 'relais' | 'lampe' | 'melder' | 'steckdose';
+export type DeviceKind = 'aus' | 'serie' | 'wechsel' | 'kreuz' | 'taster' | 'relais' | 'lampe' | 'melder' | 'steckdose' | 'kontroll' | 'dimmer';
 export interface SwDevice { id: string; kind: DeviceKind; label: string; x: number; y: number; /** Wechselschalter gespiegelt zeichnen (Abgänge links) */ flip?: boolean }
 export interface SwWire { from: string; to: string; role: WireRole; pts: [number, number][]; /** Verbindungspunkt (Abzweig) am Anfang zeichnen */ dot?: boolean }
 export interface SwCircuit {
@@ -45,6 +45,7 @@ function build(): SwCircuit[] {
   const t = lamp('E1', 'Lampe', 580, 205, 620);
   const bm = lamp('E1', 'Lampe', 500, 220, 545);
   const sd = lamp('E1', 'Lampe', 500, 180, 545);
+  const ko = lamp('E1', 'Lampe', 500, 220, 545), dm = lamp('E1', 'Lampe', 500, 220, 545);
   return [
     {
       id: 'aus', title: 'Ausschaltung', ask: 'Eine Lampe von einer Stelle schalten', what: 'Ein Schalter unterbricht den Außenleiter zur Lampe. Das ist die einfachste Schaltung.',
@@ -117,6 +118,22 @@ function build(): SwCircuit[] {
       needs: ['Zur Schalterstelle: Außenleiter L, Neutralleiter N und Schutzleiter PE.', 'Der Außenleiter L geht auf den Schalter und weiter (gebrückt) auf die Steckdose.', 'Zur Steckdose außerdem Neutralleiter N und Schutzleiter PE.', 'Vom Schalter: geschalteter Draht zur Lampe; zur Lampe außerdem N und PE.'],
       traps: ['Die Steckdose darf nicht am geschalteten Draht hängen – sonst hat sie nur Strom, wenn das Licht an ist.', 'Liegen an der Schalterstelle nur L und der geschaltete Draht, lässt sich dort keine Steckdose nachrüsten: Neutralleiter und Schutzleiter fehlen.', 'Ob Leitung, Sicherung und Fehlerstromschutz für eine zusätzliche Steckdose passen, muss für den Stromkreis geprüft werden.'],
     },
+    {
+      id: 'kontroll', title: 'Kontrollschaltung', ask: 'Am Schalter sehen, ob das Licht an ist', what: 'Ein Kontrollschalter ist ein Ausschalter mit eingebauter Kontrolllampe. Sie leuchtet, wenn die Lampe eingeschaltet ist – praktisch, wenn man die Lampe vom Schalter aus nicht sieht (Keller, Dachboden, Außenlicht).',
+      devices: [{ id: 'S1', kind: 'kontroll', label: 'Kontrollschalter', x: 220, y: 190 }, ko.dev],
+      wires: [feed('S1.L', 220, 190),
+        { from: 'S1.N', to: 'N', role: 'N', pts: [[255, 190], [255, RAIL.N]] },
+        { from: 'S1.1', to: 'E1.L', role: 'geschaltet', pts: [[290, 220], [482, 220]] }, ...ko.wires],
+      needs: ['Zum Schalter: Außenleiter L hin, geschalteter Draht zurück – und zusätzlich der Neutralleiter N für die Kontrolllampe.', 'Zur Lampe: geschalteter Draht, Neutralleiter N und Schutzleiter PE.'],
+      traps: ['Ohne Neutralleiter an der Schalterstelle leuchtet die Kontrolllampe nicht. In alten Schalterdosen liegt oft keiner.', 'Nicht verwechseln mit einem Schalter mit Orientierungslicht (beleuchteter Schalter): Der leuchtet, wenn die Lampe AUS ist, und braucht keinen Neutralleiter.', 'Wo die Kontrolllampe angeklemmt wird und wie die Klemme heißt, zeigt das Anschlussbild des Herstellers.'],
+    },
+    {
+      id: 'dimmer', title: 'Dimmer statt Schalter', ask: 'Licht heller und dunkler stellen', what: 'Ein Dimmer sitzt an der Stelle des Ausschalters im Außenleiter zur Lampe. Er schaltet ein und aus und stellt die Helligkeit ein. Im Bild ist nur Ein/Aus zu sehen.',
+      devices: [{ id: 'S1', kind: 'dimmer', label: 'Dimmer', x: 200, y: 190 }, dm.dev],
+      wires: [feed('S1.L', 200, 190), { from: 'S1.1', to: 'E1.L', role: 'geschaltet', pts: [[270, 220], [482, 220]] }, ...dm.wires],
+      needs: ['Wie bei der Ausschaltung: zum Dimmer Außenleiter L hin, geschalteter Draht zurück.', 'Manche Dimmer brauchen zusätzlich den Neutralleiter N – das steht im Anschlussbild des Herstellers.', 'Zur Lampe: geschalteter Draht, Neutralleiter N und Schutzleiter PE.'],
+      traps: ['Die Lampe muss dimmbar sein (Aufdruck auf Leuchtmittel oder Verpackung). Nicht dimmbare LED-Lampen flackern oder gehen kaputt.', 'Dimmer und Leuchtmittel müssen zusammenpassen: Mindest- und Höchstlast und die Dimm-Art (Phasenanschnitt oder -abschnitt) stehen beim Dimmer und beim Leuchtmittel – beide Angaben vergleichen, nicht raten.', 'Glimmt oder flackert die LED im ausgeschalteten Zustand, ist oft die Mindestlast unterschritten – Abhilfe nur nach Herstellerangabe.'],
+    },
   ];
 }
 export const SWITCH_CIRCUITS: SwCircuit[] = build();
@@ -127,13 +144,13 @@ export function terminals(d: SwDevice): { id: string; name: string; x: number; y
   const { x, y } = d, r = x + BOX.w, m = y + 30, t = y + 15, b = y + 45;
   const T = (n: string, tx: number, ty: number) => ({ id: `${d.id}.${n}`, name: n, x: tx, y: ty });
   switch (d.kind) {
-    case 'aus': case 'taster': return [T('L', x, m), T('1', r, m)];
+    case 'aus': case 'taster': case 'dimmer': return [T('L', x, m), T('1', r, m)];
     case 'serie': return [T('L', x, m), T('1', r, t), T('2', r, b)];
     case 'wechsel': return d.flip ? [T('1', x, t), T('2', x, b), T('L', r, m)] : [T('L', x, m), T('1', r, t), T('2', r, b)];
     case 'kreuz': return [T('1', x, t), T('2', x, b), T('3', r, t), T('4', r, b)];
     case 'relais': return [T('1', x + 18, y), T('2', r, t), T('A1', x, b), T('A2', r, b)];
     case 'lampe': return [T('L', x - 18, y), T('N', x + 18, y), T('PE', x, y + 18)];
-    case 'melder': return [T('L', x, m), T('N', x + BOX.w / 2, y), T('1', r, m)];
+    case 'melder': case 'kontroll': return [T('L', x, m), T('N', x + BOX.w / 2, y), T('1', r, m)];
     case 'steckdose': return [T('L', x, m), T('N', r, m), T('PE', x + BOX.w / 2, y + BOX.h)];
   }
 }
@@ -143,7 +160,7 @@ export type SwState = Record<string, number>;
 export function contacts(d: SwDevice, pos: number): [string, string][] {
   const p = (n: string) => `${d.id}.${n}`;
   switch (d.kind) {
-    case 'aus': case 'taster': case 'melder': return pos ? [[p('L'), p('1')]] : [];
+    case 'aus': case 'taster': case 'melder': case 'kontroll': case 'dimmer': return pos ? [[p('L'), p('1')]] : [];
     case 'steckdose': return [];
     case 'serie': return [...(pos & 1 ? [[p('L'), p('1')] as [string, string]] : []), ...(pos & 2 ? [[p('L'), p('2')] as [string, string]] : [])];
     case 'wechsel': return [[p('L'), p(pos ? '2' : '1')]];
@@ -152,7 +169,7 @@ export function contacts(d: SwDevice, pos: number): [string, string][] {
     case 'lampe': return [];
   }
 }
-export interface SwResult { /** je Lampe: leuchtet */ lamps: Record<string, boolean>; /** Klemmen/Schienen, die mit L verbunden sind */ live: Set<string>; /** Spule des Stromstoßschalters bekommt Spannung */ coil: boolean; /** L und N oder L und PE sind direkt verbunden */ short: boolean }
+export interface SwResult { /** je Lampe: leuchtet */ lamps: Record<string, boolean>; /** Kontrolllampe im Kontrollschalter: leuchtet (zwischen Klemme 1 und N) */ pilots: Record<string, boolean>; /** Klemmen/Schienen, die mit L verbunden sind */ live: Set<string>; /** Spule des Stromstoßschalters bekommt Spannung */ coil: boolean; /** L und N oder L und PE sind direkt verbunden */ short: boolean }
 export function simulate(c: SwCircuit, state: SwState): SwResult {
   const parent = new Map<string, string>();
   const find = (a: string): string => { if (!parent.has(a)) parent.set(a, a); const q = parent.get(a)!; if (q === a) return a; const r = find(q); parent.set(a, r); return r; };
@@ -164,8 +181,10 @@ export function simulate(c: SwCircuit, state: SwState): SwResult {
   const live = new Set([...all].filter((x) => find(x) === l));
   const lamps: Record<string, boolean> = {};
   for (const d of c.devices) if (d.kind === 'lampe') lamps[d.id] = find(`${d.id}.L`) === l && find(`${d.id}.N`) === n;
+  const pilots: Record<string, boolean> = {};
+  for (const d of c.devices) if (d.kind === 'kontroll') pilots[d.id] = find(`${d.id}.1`) === l && find(`${d.id}.N`) === n;
   const coil = c.devices.some((d) => d.kind === 'relais' && find(`${d.id}.A1`) === l && find(`${d.id}.A2`) === n);
-  return { lamps, live, coil, short: l === n || l === find('PE') };
+  return { lamps, pilots, live, coil, short: l === n || l === find('PE') };
 }
 /** Bedienen eines Geräts: Schalter kippt, Wippe kippt, Taster gibt einen Stromstoß (Stromstoßschalter schaltet um, wenn die Spule Spannung bekommt) */
 export function operate(c: SwCircuit, state: SwState, deviceId: string, rocker: 1 | 2 = 1): SwState {
@@ -179,6 +198,6 @@ export function operate(c: SwCircuit, state: SwState, deviceId: string, rocker: 
     for (const r of c.devices) if (r.kind === 'relais') next[r.id] = (state[r.id] ?? 0) ? 0 : 1;
     return next;
   }
-  if (d.kind === 'aus' || d.kind === 'wechsel' || d.kind === 'kreuz' || d.kind === 'melder') return { ...state, [d.id]: cur ? 0 : 1 };
+  if (d.kind === 'aus' || d.kind === 'wechsel' || d.kind === 'kreuz' || d.kind === 'melder' || d.kind === 'kontroll' || d.kind === 'dimmer') return { ...state, [d.id]: cur ? 0 : 1 };
   return state;
 }

@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.257.0 (Druckpunkt-Vorschau). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.258.0 (Kontrollschalter und Dimmer). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2168,3 +2168,10 @@ Geprüft: automatische Tests (Abbruch-Regeln, zu später Abbruch, Breitenwechsel
 - Bei ZPL/TSPL und Windows-Druckern rechnet der Drucker bzw. Treiber das Bild selbst; dort gibt es diesen Knopf nicht, statt eine ungenaue Vorschau vorzutäuschen.
 
 Geprüft: automatische Tests (Punktgröße wie Bon-Druckweg, kein Knopf bei ZPL/Windows) und im Browser (Zettel 575 × 184 Punkte gezeichnet, keine Fehler). Nicht geprüft: Vergleich mit einem echten Ausdruck.
+
+## 0.258.0 – Lichtschalter: Kontrollschaltung und Dimmer
+
+- **Kontrollschaltung:** Ausschalter mit Kontrolllampe, die leuchtet, wenn die Lampe an ist. Die Durchgangsrechnung zeigt: ohne Neutralleiter an der Schalterstelle bleibt die Kontrolllampe dunkel. Hinweis auf die Verwechslung mit dem Orientierungslicht (leuchtet bei „aus“, braucht kein N).
+- **Dimmer statt Schalter:** Verdrahtung wie die Ausschaltung; im Bild nur Ein/Aus. Hinweise: Leuchtmittel muss dimmbar sein, Mindest-/Höchstlast und Dimm-Art beim Hersteller nachlesen – es werden keine Lastwerte genannt.
+
+Geprüft: automatische Tests (Kontrolllampe nur mit N, kein Kurzschluss in allen Stellungen, keine Wattangaben im Dimmertext) und Bildkontrolle im Browser. Wie immer: Veranschaulichung, keine Prüfung einer echten Anlage.

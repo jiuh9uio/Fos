@@ -2795,6 +2795,7 @@ input[type='tel'] { width: 100%; min-height: 46px; font: inherit; color: var(--t
 .sw-tname { font-size: 11px; fill: #333; pointer-events: none; } .sw-label { font-size: 12px; fill: #222; font-weight: 600; } .sw-rail { font-size: 13px; font-weight: 700; fill: #222; }
 .sw-glow { fill: none; stroke: #f5c400; stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; opacity: 0.75; }
 .sw-lamp { fill: #fff; stroke: #222; stroke-width: 2; } .sw-lamp.on { fill: #ffe14d; filter: drop-shadow(0 0 8px #f5c400); } .sw-x { stroke: #222; stroke-width: 1.5; }
+.sw-pilot { fill: #fff; stroke: #222; stroke-width: 1.5; } .sw-pilot.on { fill: #ff8a1f; filter: drop-shadow(0 0 5px #ff8a1f); } .sw-knob { fill: #eee; stroke: #222; stroke-width: 1.5; }
 .sw-coil { fill: #fff; stroke: #111; stroke-width: 1.5; } .sw-in { stroke: #111; stroke-width: 1.5; }
 .sw-legend { list-style: none; padding: 0; } .sw-swatch { display: inline-block; width: 1.6rem; height: 0.45rem; border-radius: 3px; vertical-align: middle; margin-right: 0.3rem; }
 .calc-example { margin: 0.2rem 0 0.6rem; padding: 0.45rem 0.7rem; border-left: 4px solid #e0a31e; background: color-mix(in srgb, #e0a31e 10%, transparent); border-radius: 6px; font-size: 0.93rem; }

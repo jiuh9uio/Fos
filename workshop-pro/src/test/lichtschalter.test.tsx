@@ -10,8 +10,8 @@ const C = (id: string) => switchCircuit(id)!;
 const on = (id: string, s: SwState, lamp = 'E1') => simulate(C(id), s).lamps[lamp];
 
 describe('Lichtschaltungen: Durchgangsrechnung', () => {
-  it('es gibt sieben Schaltungen, jede mit Lampe, N und PE an der Lampe', () => {
-    expect(SWITCH_CIRCUITS.map((c) => c.id)).toEqual(['aus', 'serie', 'wechsel', 'kreuz', 'taster', 'melder', 'steckdose']);
+  it('es gibt neun Schaltungen, jede mit Lampe, N und PE an der Lampe', () => {
+    expect(SWITCH_CIRCUITS.map((c) => c.id)).toEqual(['aus', 'serie', 'wechsel', 'kreuz', 'taster', 'melder', 'steckdose', 'kontroll', 'dimmer']);
     for (const c of SWITCH_CIRCUITS) for (const d of c.devices.filter((x) => x.kind === 'lampe')) {
       expect(c.wires.some((w) => w.from === `${d.id}.N` && w.to === 'N' && w.role === 'N'), c.id).toBe(true);
       expect(c.wires.some((w) => w.from === `${d.id}.PE` && w.to === 'PE' && w.role === 'PE'), c.id).toBe(true);
@@ -94,7 +94,7 @@ describe('Lichtschaltungen: Durchgangsrechnung', () => {
 describe('Lichtschalter anschließen: Oberfläche', () => {
   it('Auswahl zeigt das Schaltbild; Antippen schaltet die Lampe', () => {
     const { container } = render(<ElektroSwitches />);
-    expect(container.querySelectorAll('[data-sw-choice]')).toHaveLength(7);
+    expect(container.querySelectorAll('[data-sw-choice]')).toHaveLength(9);
     expect(container.querySelector('[data-sw-svg]')).toBeNull();
     fireEvent.click(container.querySelector('[data-sw-choice="wechsel"]')!);
     const lamp = () => container.querySelector('[data-sw-lamp="E1"]')!.getAttribute('data-sw-on');
@@ -134,5 +134,36 @@ describe('Weitere Schaltungen', () => {
     expect(on.lamps.E1).toBe(true);
     expect(on.short).toBe(false);
     expect(operate(c, {}, 'X1')).toEqual({});
+  });
+});
+
+describe('Kontrollschalter und Dimmer', () => {
+  it('Kontrolllampe leuchtet genau dann, wenn die Lampe an ist – und nur mit N an der Schalterstelle', () => {
+    const c = switchCircuit('kontroll')!;
+    expect(simulate(c, {}).pilots.S1).toBe(false);
+    const on = simulate(c, operate(c, {}, 'S1'));
+    expect(on.lamps.E1).toBe(true);
+    expect(on.pilots.S1).toBe(true);
+    expect(on.short).toBe(false);
+    const ohneN = { ...c, wires: c.wires.filter((w) => w.from !== 'S1.N') };
+    expect(simulate(ohneN, { S1: 1 }).pilots.S1).toBe(false);
+    expect(simulate(ohneN, { S1: 1 }).lamps.E1).toBe(true);
+    expect(c.traps.join(' ')).toMatch(/Orientierungslicht/);
+  });
+  it('Dimmer: Ein/Aus wie Ausschaltung, Hinweise ohne erfundene Lastwerte', () => {
+    const c = switchCircuit('dimmer')!;
+    expect(simulate(c, {}).lamps.E1).toBe(false);
+    expect(simulate(c, operate(c, {}, 'S1')).lamps.E1).toBe(true);
+    const text = [...c.needs, ...c.traps].join(' ');
+    expect(text).toMatch(/dimmbar/);
+    expect(text).not.toMatch(/\d+\s*W\b/);
+  });
+  it('Oberfläche: Kontrolllampe im Bild geht mit an', () => {
+    const { container } = render(<ElektroSwitches />);
+    fireEvent.click(container.querySelector('[data-sw-choice="kontroll"]')!);
+    expect(container.querySelector('[data-sw-pilot]')!.getAttribute('data-sw-pilot')).toBe('0');
+    fireEvent.click(container.querySelector('[data-sw-device="S1"] rect')!);
+    expect(container.querySelector('[data-sw-pilot]')!.getAttribute('data-sw-pilot')).toBe('1');
+    expect(container.querySelector('[data-sw-lamp="E1"]')!.getAttribute('data-sw-on')).toBe('1');
   });
 });

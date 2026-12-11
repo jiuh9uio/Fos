@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { BOX, contacts, operate, RAIL, ROLE, simulate, SWITCH_CIRCUITS, terminals, VIEW, type SwCircuit, type SwDevice, type SwState, type WireRole } from '../calc/switchWiring';
 import { Card, Notice } from '../ui/components';
 
-const HOW: Record<SwDevice['kind'], string> = { aus: 'Antippen: ein / aus', serie: 'Jede Wippe einzeln antippen', wechsel: 'Antippen: umschalten', kreuz: 'Antippen: umschalten', taster: 'Antippen: drücken', relais: 'schaltet bei jedem Tasterdruck um', lampe: '', melder: 'Antippen: Bewegung erkannt / Zeit abgelaufen', steckdose: 'Die Steckdose hat immer Spannung' };
+const HOW: Record<SwDevice['kind'], string> = { aus: 'Antippen: ein / aus', serie: 'Jede Wippe einzeln antippen', wechsel: 'Antippen: umschalten', kreuz: 'Antippen: umschalten', taster: 'Antippen: drücken', relais: 'schaltet bei jedem Tasterdruck um', lampe: '', melder: 'Antippen: Bewegung erkannt / Zeit abgelaufen', steckdose: 'Die Steckdose hat immer Spannung', kontroll: 'Antippen: ein / aus – die kleine Lampe im Schalter zeigt „an“', dimmer: 'Antippen: ein / aus (Helligkeit stellt das Gerät)' };
 
-function Device({ d, pos, onTap }: { d: SwDevice; pos: number; onTap: (rocker?: 1 | 2) => void }) {
+function Device({ d, pos, onTap, pilot }: { d: SwDevice; pos: number; onTap: (rocker?: 1 | 2) => void; pilot?: boolean }) {
   const ts = terminals(d), at = (id: string) => ts.find((t) => t.id === id)!;
   if (d.kind === 'lampe') return null;
   const tappable = d.kind !== 'relais' && d.kind !== 'steckdose';
@@ -14,6 +14,8 @@ function Device({ d, pos, onTap }: { d: SwDevice; pos: number; onTap: (rocker?: 
       <rect x={d.x} y={d.y} width={BOX.w} height={BOX.h} rx={8} className={`sw-box ${tappable && d.kind !== 'serie' ? 'tap' : ''}`} onClick={tappable && d.kind !== 'serie' ? () => onTap() : undefined} />
       {d.kind === 'serie' && [1, 2].map((r) => <rect key={r} x={d.x + 4} y={d.y + (r === 1 ? 4 : 32)} width={BOX.w - 8} height={24} rx={5} className="sw-box tap rocker" data-sw-rocker={r} onClick={() => onTap(r as 1 | 2)} />)}
       {d.kind === 'relais' && <><rect x={d.x + 8} y={d.y + 36} width={20} height={16} className="sw-coil" /><line x1={d.x} y1={d.y + 45} x2={d.x + 8} y2={d.y + 45} className="sw-in" /><line x1={d.x + 28} y1={d.y + 45} x2={d.x + BOX.w} y2={d.y + 45} className="sw-in" /></>}
+      {d.kind === 'kontroll' && <circle cx={d.x + BOX.w / 2} cy={d.y + BOX.h - 10} r={6} className={`sw-pilot ${pilot ? 'on' : ''}`} data-sw-pilot={pilot ? '1' : '0'} pointerEvents="none" />}
+      {d.kind === 'dimmer' && <circle cx={d.x + BOX.w / 2} cy={d.y + 14} r={8} className="sw-knob" pointerEvents="none" />}
       {lines.map((l, i) => <line key={i} x1={l.a.x} y1={l.a.y} x2={l.b.x} y2={l.b.y} className="sw-contact" />)}
       {ts.map((t) => <g key={t.id}><circle cx={t.x} cy={t.y} r={4} className="sw-term" /><text x={t.x + (t.x <= d.x ? 7 : t.x >= d.x + BOX.w ? -7 : 8)} y={t.y + (t.y <= d.y ? 13 : 4)} textAnchor={t.x >= d.x + BOX.w ? 'end' : 'start'} className="sw-tname">{t.name}</text></g>)}
       {d.kind === 'steckdose'
@@ -43,12 +45,12 @@ function Diagram({ c, state, onTap }: { c: SwCircuit; state: SwState; onTap: (id
           <line x1={d.x - 12} y1={d.y - 12} x2={d.x + 12} y2={d.y + 12} className="sw-x" /><line x1={d.x - 12} y1={d.y + 12} x2={d.x + 12} y2={d.y - 12} className="sw-x" />
           <text x={d.x} y={d.y - 26} textAnchor="middle" className="sw-label">{d.label}{sim.lamps[d.id] ? ' – an' : ' – aus'}</text>
         </g>
-      ) : <Device key={d.id} d={d} pos={state[d.id] ?? 0} onTap={(r) => onTap(d.id, r)} />)}
+      ) : <Device key={d.id} d={d} pos={state[d.id] ?? 0} pilot={sim.pilots[d.id]} onTap={(r) => onTap(d.id, r)} />)}
     </svg>
   );
 }
 
-/** Lichtschalter anschließen: fünf Grundschaltungen als Schaltbild zum Ausprobieren. */
+/** Lichtschalter anschließen: die Grundschaltungen als Schaltbild zum Ausprobieren. */
 export function ElektroSwitches() {
   const [id, setId] = useState<string | null>(null);
   const [state, setState] = useState<SwState>({});
