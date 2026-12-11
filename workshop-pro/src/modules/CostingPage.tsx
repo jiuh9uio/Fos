@@ -65,7 +65,7 @@ export default function CostingPage() {
                     <option value="">+ aus Lager …</option>{stock.articles.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
                   </select>
                 )}
-                {g.key === 'labor' && h && <button className="btn small" title="Stundensatz aus dem Reiter „Stundensatz“" onClick={() => addLine('labor', { name: 'Arbeitszeit', qty: 1, price: Math.round(h!.rate * 100) / 100 })}>+ mit eigenem Stundensatz</button>}
+                {g.key === 'labor' && h && <button className="btn small" title="Stundensatz aus dem Reiter „Stundensatz“" onClick={() => addLine('labor', { name: 'Arbeitszeit', qty: 1, price: Math.round(h!.rate * 100) / 100, full: true })}>+ mit eigenem Stundensatz</button>}
                 <button className="btn" onClick={() => addLine(g.key, { name: '', qty: 1, price: 0 })}><Plus size={16} /> {g.add}</button>
               </>
             }>
@@ -73,7 +73,7 @@ export default function CostingPage() {
                 <div className="table-wrap"><table className="grid"><thead><tr><th>Bezeichnung</th><th>{g.qty}</th><th>{g.price}</th><th>Summe</th><th /></tr></thead>
                   <tbody>{s[g.key].map((l) => (
                     <tr key={l.id}>
-                      <td><input type="text" value={l.name} aria-label={`${g.title} Bezeichnung`} onChange={(e) => setLine(g.key, l.id, { name: e.target.value })} /></td>
+                      <td><input type="text" value={l.name} aria-label={`${g.title} Bezeichnung`} onChange={(e) => setLine(g.key, l.id, { name: e.target.value })} />{g.key === 'labor' && <label className="check small" title="Der Satz enthält schon Gemeinkosten und Gewinn – dann kommt kein weiterer Aufschlag dazu"><input type="checkbox" data-cost-full checked={!!l.full} onChange={(e) => setLine('labor', l.id, { full: e.target.checked || undefined })} /> Vollkostensatz (ohne Aufschlag)</label>}</td>
                       <td><NumInput value={l.qty} ariaLabel={`${g.title} ${g.qty}`} onChange={(v) => setLine(g.key, l.id, { qty: v })} /></td>
                       <td><NumInput value={l.price} unit="€" ariaLabel={`${g.title} ${g.price}`} onChange={(v) => setLine(g.key, l.id, { price: v })} /></td>
                       <td className="small">{Number.isFinite(l.qty * l.price) ? money(l.qty * l.price) : '–'}</td>
@@ -97,7 +97,7 @@ export default function CostingPage() {
             <label className="check"><input type="checkbox" checked={s.laborVariable} onChange={(e) => patch({ laborVariable: e.target.checked })} /> Arbeitskosten beim Deckungsbeitrag als variable Kosten behandeln</label>
           </Card>
           {error && <Errors errors={[error]} />}
-          {h && s.labor.some((l) => Math.abs(l.price - Math.round(h!.rate * 100) / 100) < 0.005) && (s.overheadPercent > 0 || s.profitPercent > 0) && <Notice kind="warn"><span data-cost-double>Achtung, doppelt gerechnet: Dein eigener Stundensatz enthält schon alle Jahreskosten, deinen Lohn und den Gewinn. Gemeinkosten und Gewinnaufschlag kommen hier noch einmal obendrauf. Entweder beide Aufschläge auf 0 setzen – oder für die Arbeitszeit nur den reinen Lohn je Stunde eintragen.</span></Notice>}
+          {h && s.labor.some((l) => !l.full && Math.abs(l.price - Math.round(h!.rate * 100) / 100) < 0.005) && (s.overheadPercent > 0 || s.profitPercent > 0) && <Notice kind="warn"><span data-cost-double>Achtung, doppelt gerechnet: Dein eigener Stundensatz enthält schon alle Jahreskosten, deinen Lohn und den Gewinn. Gemeinkosten und Gewinnaufschlag kommen hier noch einmal obendrauf. Entweder beide Aufschläge auf 0 setzen, oder bei der Zeile „Vollkostensatz (ohne Aufschlag)“ anhaken, oder für die Arbeitszeit nur den reinen Lohn je Stunde eintragen.</span></Notice>}
           {r && (
             <Card title={stepTitle(3, 'Ergebnis')} actions={<button className="btn no-print" onClick={() => window.print()}><Printer size={16} /> Drucken / PDF</button>}>
               <div className="stats">
@@ -105,7 +105,7 @@ export default function CostingPage() {
                 <Stat primary label="Angebotspreis brutto" value={money(r.gross)} sub={`inkl. ${money(r.vat)} USt (${fmt(s.vatPercent, 1)} %)`} />
                 <Stat label="Selbstkosten" value={money(r.cost)} sub={`Gewinn ${money(r.profit)}`} />
                 <Stat label="Deckungsbeitrag" value={money(r.contribution)} sub={`${fmt(r.contributionPercent, 1)} % vom Nettoerlös`} />
-                <Stat label="Marge" value={`${fmt(r.marginPercent, 1)} %`} sub="(Netto − Selbstkosten) / Netto" />
+                <Stat label="Marge" value={`${fmt(r.marginPercent, 1)} %`} sub={r.laborFull > 0 ? '(Netto − Selbstkosten − Vollkosten-Arbeit) / Netto' : '(Netto − Selbstkosten) / Netto'} />
                 <Stat label="Arbeitsstunden" value={fmt(r.laborHours, 1)} />
               </div>
               <div className="table-wrap"><table className="list sums">
@@ -119,6 +119,7 @@ export default function CostingPage() {
                   <tr><td>+ Verwaltungs-/Vertriebsgemeinkosten ({fmt(s.overheadPercent, 1)} %)</td><td>{money(r.overhead)}</td></tr>
                   <tr><td><strong>= Selbstkosten</strong></td><td><strong>{money(r.cost)}</strong></td></tr>
                   <tr><td>+ Gewinn ({fmt(s.profitPercent, 1)} %)</td><td>{money(r.profit)}</td></tr>
+                  {r.laborFull > 0 && <tr data-cost-fullrow><td>+ Arbeit zum Vollkostensatz (enthält Gemeinkosten und Gewinn, kein Aufschlag)</td><td>{money(r.laborFull)}</td></tr>}
                   {r.discount > 0 && <tr><td>− Rabatt ({fmt(s.discountPercent, 1)} %)</td><td>{money(r.discount)}</td></tr>}
                   <tr><td><strong>= Angebotspreis netto</strong></td><td><strong>{money(r.net)}</strong></td></tr>
                   <tr><td>+ Umsatzsteuer ({fmt(s.vatPercent, 1)} %)</td><td>{money(r.vat)}</td></tr>

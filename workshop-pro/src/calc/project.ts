@@ -35,9 +35,14 @@ export function offerFromCosting(r: CostingResult): { text: string; amount: numb
     { text: 'Maschineneinsatz', amount: r.machines },
     { text: 'Fremdleistungen', amount: r.external },
   ].filter((g) => g.amount > 0);
-  if (!groups.length || r.production <= 0) return [];
-  const factor = r.net / r.production;
-  const out = groups.map((g) => ({ text: g.text, amount: cents(g.amount * factor) }));
+  const full = r.laborFull ?? 0;
+  if ((!groups.length || r.production <= 0) && full <= 0) return [];
+  // Arbeit zum Vollkostensatz bekommt keinen Aufschlag, nur den Rabatt
+  const keep = r.listNet > 0 ? 1 - r.discount / r.listNet : 1;
+  const fullNet = full * keep;
+  const factor = r.production > 0 ? (r.net - fullNet) / r.production : 0;
+  const out = groups.map((g) => ({ text: g.text, amount: cents(g.amount * factor + (g.text === 'Arbeitsleistung' ? fullNet : 0)) }));
+  if (full > 0 && !groups.some((g) => g.text === 'Arbeitsleistung')) out.push({ text: 'Arbeitsleistung', amount: cents(fullNet) });
   const diff = cents(cents(r.net) - out.reduce((a, g) => a + g.amount, 0));
   if (diff !== 0) {
     const big = out.reduce((a, g) => (g.amount > a.amount ? g : a), out[0]);

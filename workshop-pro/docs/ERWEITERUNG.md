@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.250.0 (Überarbeitung Block 9). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.251.0 (Überarbeitung Block 10). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2116,3 +2116,10 @@ Geprüft: Tests (`lichtschalter.test.tsx` 15 Fälle, `audit-module.test.ts` 24 F
 - Die Zuordnung ändert die Bewertung nicht und hebt eine Freigabe nicht auf (`boardStamp` lässt `roomId` aus). Wird ein Raum gelöscht, wird die Zuordnung entfernt.
 
 Geprüft: Test in `audit-module.test.ts`, voller Testlauf, im Browser Raum zugeordnet und beim Raum angezeigt. Nicht geprüft: unter Windows.
+
+## 0.251.0 – Überarbeitung aller Module, Block 10
+
+- **Kalkulation – Vollkostensatz sauber getrennt:** Arbeitszeilen haben ein Häkchen „Vollkostensatz (ohne Aufschlag)". Angehakte Zeilen (automatisch bei „+ mit eigenem Stundensatz") gehen nicht in Herstellkosten, Gemeinkosten und Gewinn ein, sondern kommen danach unverändert dazu; nur ein Rabatt wirkt noch. Bisher bekam der eigene Stundensatz Gemeinkosten und Gewinn ein zweites Mal (es gab nur eine Warnung). Die Aufteilung ins Angebot (`offerFromCosting`) rechnet das mit und stimmt weiter auf den Cent. Die „Marge" zieht die Vollkosten-Arbeit ab; der darin steckende Gewinnanteil ist dort nicht enthalten.
+- **Zähler – Jahreszeit:** Liegt derselbe Zeitraum im Vorjahr zu mindestens 70 % in Ablesungen vor, wird der letzte Zeitraum damit verglichen statt mit dem Durchschnitt aller früheren Zeiträume. So fällt die Heizperiode nicht mehr als „auffällig hoch" auf. Die Seite sagt, womit verglichen wurde.
+
+Geprüft: Tests (`audit-module.test.ts`), bestehende Kalkulations- und Zählertests, voller Testlauf. Nicht im Browser angesehen, nicht unter Windows.

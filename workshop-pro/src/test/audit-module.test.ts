@@ -258,3 +258,52 @@ describe('Überarbeitung Block 9', () => {
     expect(cleanBoards({ boards: [{ id: 'b1', name: 'UV', circuits: [{ ...circuit, roomId: 7 }] }] }).boards[0].circuits[0].roomId).toBeUndefined();
   });
 });
+
+import { costing } from '../calc/costing';
+import { offerFromCosting } from '../calc/project';
+
+describe('Überarbeitung Block 10', () => {
+  const base = { materials: [{ id: 'm', name: 'Holz', qty: 1, price: 100 }], labor: [], machines: [], external: [], materialOverheadPercent: 0, overheadPercent: 20, profitPercent: 10, discountPercent: 0, vatPercent: 19, laborVariable: false };
+  it('Kalkulation: Vollkostensatz bekommt keinen zweiten Aufschlag', () => {
+    const r = costing({ ...base, labor: [{ id: 'a', name: 'Arbeit', qty: 2, price: 60, full: true }] });
+    // Material 100 → +20 % → 120 → +10 % → 132; Arbeit 2 × 60 = 120 kommt unverändert dazu
+    expect(r.laborFull).toBe(120);
+    expect(r.labor).toBe(0);
+    expect(r.production).toBe(100);
+    expect(r.net).toBeCloseTo(252, 9);
+    expect(r.laborHours).toBe(2);
+    const normal = costing({ ...base, labor: [{ id: 'a', name: 'Arbeit', qty: 2, price: 60 }] });
+    expect(normal.net).toBeCloseTo((100 + 120) * 1.2 * 1.1, 9);
+  });
+  it('Angebot aus der Kalkulation: Summe stimmt auf den Cent, auch mit Rabatt und nur Vollkosten-Arbeit', () => {
+    const r = costing({ ...base, discountPercent: 5, labor: [{ id: 'a', name: 'Arbeit', qty: 3, price: 55.55, full: true }] });
+    const o = offerFromCosting(r);
+    expect(o.reduce((a, g) => a + g.amount, 0)).toBeCloseTo(r.net, 9);
+    expect(o.find((g) => g.text === 'Arbeitsleistung')!.amount).toBeCloseTo(3 * 55.55 * 0.95, 1);
+    const only = costing({ ...base, materials: [], labor: [{ id: 'a', name: 'Arbeit', qty: 1, price: 80, full: true }] });
+    expect(offerFromCosting(only)).toEqual([{ text: 'Arbeitsleistung', amount: 80 }]);
+  });
+});
+
+import { anomaly, intervals } from '../calc/meters';
+
+describe('Zähler: Jahreszeit', () => {
+  const rd = (date: string, value: number) => ({ id: date, date, value, swap: false }) as never;
+  // Heizung: Winter 20/Tag, Sommer 2/Tag – ein Jahr Monatsablesungen, dann wieder Winter
+  const rows: [string, number][] = [];
+  let v = 0;
+  const per: Record<string, number> = { '01': 20, '02': 20, '03': 15, '04': 8, '05': 3, '06': 2, '07': 2, '08': 2, '09': 4, '10': 10, '11': 16, '12': 20 };
+  for (const ym of ['2024-01', '2024-02', '2024-03', '2024-04', '2024-05', '2024-06', '2024-07', '2024-08', '2024-09', '2024-10', '2024-11', '2024-12', '2025-01']) {
+    rows.push([`${ym}-01`, v]); v += per[ym.slice(5)] * 30;
+  }
+  it('Winter gegen Vorjahres-Winter: nicht auffällig; ohne Vorjahr gegen den Durchschnitt', () => {
+    const readings = [...rows.map(([d, x]) => rd(d, x)), rd('2025-01-31', v)];
+    const a = anomaly(intervals(readings), 1.5)!;
+    expect(a.basis).toBe('vorjahr');
+    expect(a.flag).toBeNull();
+    const spike = anomaly(intervals([...rows.map(([d, x]) => rd(d, x)), rd('2025-01-31', v + 600)]), 1.5)!;
+    expect(spike).toMatchObject({ basis: 'vorjahr', flag: 'hoch' });
+    const short = anomaly(intervals(readings.slice(6)), 1.5)!;
+    expect(short.basis).toBe('gesamt');
+  });
+});

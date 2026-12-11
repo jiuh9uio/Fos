@@ -221,7 +221,7 @@ export function compareYear(months: MonthAmount[], month: string): { current: Mo
 /** Letzter vollständig abgedeckter Monat. */
 export const lastCompleteMonth = (months: MonthAmount[]) => [...months].reverse().find((m) => m.complete);
 
-export interface Anomaly { latest: Interval; avgPerDay: number; ratio: number; flag: 'hoch' | 'niedrig' | null }
+export interface Anomaly { latest: Interval; avgPerDay: number; ratio: number; flag: 'hoch' | 'niedrig' | null; /** Vergleich mit derselben Jahreszeit im Vorjahr oder mit dem Durchschnitt aller früheren Zeiträume */ basis: 'vorjahr' | 'gesamt' }
 
 /**
  * Auffälligkeit nur gegenüber der eigenen Historie: Verbrauch pro Tag im letzten Zeitraum im Verhältnis
@@ -232,12 +232,23 @@ export function anomaly(ivs: Interval[], factor: number): Anomaly | null {
   if (usable.length < 2 || !(factor > 1)) return null;
   const latest = usable[usable.length - 1];
   const hist = usable.slice(0, -1);
+  // Jahreszeit: Heizung und Warmwasser schwanken übers Jahr. Ist derselbe Zeitraum im Vorjahr zu mindestens 70 %
+  // durch Ablesungen abgedeckt, wird damit verglichen – sonst mit dem Durchschnitt aller früheren Zeiträume.
+  const wFrom = addMonths(latest.from.date, -12), wTo = addMonths(latest.to.date, -12), wDays = daysBetween(wFrom, wTo);
+  let cov = 0, amt = 0;
+  for (const iv of hist) {
+    const a = iv.from.date > wFrom ? iv.from.date : wFrom, b = iv.to.date < wTo ? iv.to.date : wTo;
+    const d = daysBetween(a, b);
+    if (d > 0) { cov += d; amt += (iv.perDay as number) * d; }
+  }
+  const season = wDays > 0 && cov >= 0.7 * wDays;
   const days = hist.reduce((a, iv) => a + iv.days, 0);
-  const avgPerDay = hist.reduce((a, iv) => a + (iv.amount as number), 0) / days;
+  const avgPerDay = season ? amt / cov : hist.reduce((a, iv) => a + (iv.amount as number), 0) / days;
+  const basis: Anomaly['basis'] = season ? 'vorjahr' : 'gesamt';
   const cur = latest.perDay as number;
-  if (avgPerDay === 0) return { latest, avgPerDay, ratio: cur > 0 ? Infinity : 1, flag: cur > 0 ? 'hoch' : null };
+  if (avgPerDay === 0) return { latest, avgPerDay, ratio: cur > 0 ? Infinity : 1, flag: cur > 0 ? 'hoch' : null, basis };
   const ratio = cur / avgPerDay;
-  return { latest, avgPerDay, ratio, flag: ratio >= factor ? 'hoch' : ratio <= 1 / factor ? 'niedrig' : null };
+  return { latest, avgPerDay, ratio, flag: ratio >= factor ? 'hoch' : ratio <= 1 / factor ? 'niedrig' : null, basis };
 }
 
 export interface DueInfo { due: string; overdueDays: number }

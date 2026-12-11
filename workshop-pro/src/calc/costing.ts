@@ -17,7 +17,7 @@
  */
 import { CalcError, isNum } from '../core/num';
 
-export interface CostLine { id: string; name: string; qty: number; price: number }
+export interface CostLine { id: string; name: string; qty: number; price: number; /** Arbeitszeit zum eigenen Vollkostensatz: enthält Gemeinkosten und Gewinn schon – bekommt keinen weiteren Aufschlag */ full?: boolean }
 export interface CostingInput {
   materials: CostLine[];
   labor: CostLine[];
@@ -32,7 +32,7 @@ export interface CostingInput {
   laborVariable: boolean;
 }
 export interface CostingResult {
-  material: number; materialOverhead: number; labor: number; laborHours: number; machines: number; external: number;
+  material: number; materialOverhead: number; labor: number; /** Arbeit zum Vollkostensatz (ohne weiteren Aufschlag) */ laborFull: number; laborHours: number; machines: number; external: number;
   production: number; overhead: number; cost: number; profit: number; listNet: number; discount: number;
   net: number; vat: number; gross: number; contribution: number; contributionPercent: number; marginPercent: number;
 }
@@ -50,7 +50,8 @@ function pct(v: number, name: string, max = 1000): number {
 
 export function costing(i: CostingInput): CostingResult {
   const material = sum(i.materials, 'Material');
-  const labor = sum(i.labor, 'Arbeit');
+  const labor = sum(i.labor.filter((l) => !l.full), 'Arbeit');
+  const laborFull = sum(i.labor.filter((l) => l.full), 'Arbeit (Vollkostensatz)');
   const machines = sum(i.machines, 'Maschine');
   const external = sum(i.external, 'Fremdleistung');
   const materialOverhead = material * pct(i.materialOverheadPercent, 'Materialgemeinkosten');
@@ -58,17 +59,18 @@ export function costing(i: CostingInput): CostingResult {
   const overhead = production * pct(i.overheadPercent, 'Gemeinkosten');
   const cost = production + overhead;
   const profit = cost * pct(i.profitPercent, 'Gewinnaufschlag');
-  const listNet = cost + profit;
+  // Vollkostensatz enthält Gemeinkosten und Gewinn bereits: kommt erst hier dazu, ohne zweiten Aufschlag
+  const listNet = cost + profit + laborFull;
   const discount = listNet * pct(i.discountPercent, 'Rabatt', 100);
   // Netto auf Cent runden, USt aus dem gerundeten Netto: Netto + USt = Brutto stimmt auf den Cent (wie im Angebot)
   const net = Math.round((listNet - discount + Math.sign(listNet - discount) * 1e-9) * 100) / 100;
   const vat = Math.round((net * pct(i.vatPercent, 'Umsatzsteuer', 100) + 1e-9) * 100) / 100;
-  const variable = material + external + machines + (i.laborVariable ? labor : 0);
+  const variable = material + external + machines + (i.laborVariable ? labor + laborFull : 0);
   const contribution = net - variable;
   return {
-    material, materialOverhead, labor, laborHours: i.labor.reduce((a, l) => a + l.qty, 0), machines, external,
+    material, materialOverhead, labor, laborFull, laborHours: i.labor.reduce((a, l) => a + l.qty, 0), machines, external,
     production, overhead, cost, profit, listNet, discount, net, vat, gross: net + vat,
-    contribution, contributionPercent: net > 0 ? (contribution / net) * 100 : 0, marginPercent: net > 0 ? ((net - cost) / net) * 100 : 0,
+    contribution, contributionPercent: net > 0 ? (contribution / net) * 100 : 0, marginPercent: net > 0 ? ((net - cost - laborFull) / net) * 100 : 0, // Gewinnanteil im Vollkostensatz ist hier nicht enthalten
   };
 }
 
