@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.240.0 (Elektro: zentrale Bewertung, Normen-Register). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.241.0 (Elektro: Lichtschalter anschließen). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1957,3 +1957,20 @@ Nicht geprüft: Windows-EXE, Ausdruck. Grenz- und Tabellenwerte sind die bisheri
 **Offen (nächste Etappen):** Nachschlagewerk Schutztechnik und Netzsysteme · Kabeltypen-Datenbank · Stromkreis ↔ Raum ·
 Bewertungsskala auch in „Kabel auslegen“ und Prüfprotokoll · Klemmenplan · Motor-Typenschilder · Verteiler-Material auf
 die Einkaufsliste · Schaltplan-Editor · Geführt/Experte als Umschalter.
+
+## 0.241.0 – Elektro: Lichtschalter anschließen
+
+Neuer Reiter im Elektro-Modul (`/elektro?reiter=schalter`): Aus-, Serien-, Wechsel-, Kreuz- und Tasterschaltung
+(Stromstoßschalter) als Schaltbild zum Antippen.
+
+- `calc/switchWiring.ts`: jede Schaltung als Daten (Geräte, Klemmen, Drähte) plus Durchgangsrechnung `simulate`.
+  Das Bild und die Lampe folgen derselben Rechnung. Tests prüfen jede Schalterstellung (Wechsel: jeder Schalter
+  schaltet um; Kreuz: alle 8 Stellungen; Serie: Wippen unabhängig; nie Kurzschluss; N wird nie geschaltet).
+- Je Schaltung: welche Drähte wohin, Farblegende mit Hinweis „Farbe nicht festgelegt“ bei Schaltdrähten, häufige Fehler,
+  Sicherheitshinweis.
+- Klemmennamen im Bild (L, 1, 2 …) sind Erklärnamen; es gilt der Aufdruck des Herstellers. Gezeichnet ist ein
+  Stromstoßschalter mit 230-V-Spule – andere Bauarten nach Herstellerbild.
+
+**Stand der Prüfung:** 13 automatische Tests; Bilder im Browser (Linux) angesehen. Die Rechnung veranschaulicht die
+Funktion der gezeichneten Schaltung – sie prüft keine echte Anlage. Noch offen: Bewegungsmelder, Dimmer,
+Kontrollschalter, Schaltung mit Steckdose unter dem Schalter.

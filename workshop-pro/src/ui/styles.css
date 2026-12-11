@@ -2782,3 +2782,18 @@ input[type='tel'] { width: 100%; min-height: 46px; font: inherit; color: var(--t
 .norm-meta summary { cursor: pointer; color: var(--muted); }
 .norm-meta dl { display: grid; grid-template-columns: auto 1fr; gap: 0.15rem 0.7rem; margin: 0.35rem 0 0; }
 .norm-meta dt { color: var(--muted); } .norm-meta dd { margin: 0; }
+
+/* Elektro: Lichtschalter anschließen */
+.sw-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0.6rem; }
+.sw-choice { display: flex; flex-direction: column; gap: 0.2rem; text-align: left; padding: 0.8rem 0.9rem; border: 2px solid var(--border); border-radius: 12px; background: var(--card, transparent); color: inherit; cursor: pointer; font-size: 1rem; }
+.sw-choice span { color: var(--muted); font-size: 0.88rem; }
+.sw-choice.on { border-color: var(--primary, #1f7a3d); background: color-mix(in srgb, var(--primary, #1f7a3d) 8%, transparent); }
+.sw-svg { width: 100%; max-width: 46rem; height: auto; display: block; margin: 0.4rem 0; background: #fbfaf6; border: 1px solid var(--border); border-radius: 12px; }
+.sw-box { fill: #fff; stroke: #444; stroke-width: 1.5; } .sw-box.tap { cursor: pointer; } .sw-box.tap:hover { fill: #eef6ef; } .sw-box.rocker { fill: #f4f4f1; }
+.sw-contact { stroke: #111; stroke-width: 3; stroke-linecap: round; pointer-events: none; }
+.sw-term { fill: #fff; stroke: #111; stroke-width: 1.5; pointer-events: none; }
+.sw-tname { font-size: 11px; fill: #333; pointer-events: none; } .sw-label { font-size: 12px; fill: #222; font-weight: 600; } .sw-rail { font-size: 13px; font-weight: 700; fill: #222; }
+.sw-glow { fill: none; stroke: #f5c400; stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; opacity: 0.75; }
+.sw-lamp { fill: #fff; stroke: #222; stroke-width: 2; } .sw-lamp.on { fill: #ffe14d; filter: drop-shadow(0 0 8px #f5c400); } .sw-x { stroke: #222; stroke-width: 1.5; }
+.sw-coil { fill: #fff; stroke: #111; stroke-width: 1.5; } .sw-in { stroke: #111; stroke-width: 1.5; }
+.sw-legend { list-style: none; padding: 0; } .sw-swatch { display: inline-block; width: 1.6rem; height: 0.45rem; border-radius: 3px; vertical-align: middle; margin-right: 0.3rem; }
