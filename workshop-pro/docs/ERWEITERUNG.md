@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.239.0 (Schilder: passender Text, Kassettenfarbe und Schriftgröße von selbst). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.240.0 (Elektro: zentrale Bewertung, Normen-Register). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -1933,3 +1933,27 @@ Geprüft: Tests (Falz in der Mitte, obere Hälfte um 180° gedreht und vollstän
 - Unverändert gilt: Die Farbe kommt von der Kassette, die wirklich im Gerät liegt – das Programm kann sie nicht auslesen. Ein einfarbiges Band ist eine Beschriftung, kein Sicherheitsschild in den vorgeschriebenen Farben.
 
 Geprüft: Tests für alle Zeichen und Breiten (Text vorhanden und kurz, Vorschlag nur aus der Materialliste, automatische Größe, nichts ragt über das Band) und der Ablauf im Browser. Nicht geprüft: Druck auf dem P-touch.
+
+## 0.240.0 – Elektrotechnik, Etappe 1: zentrale Bewertung und Normen-Register
+
+Auftrag „Electrical Engineering Module“. Bestandsaufnahme: Verteiler-Planer, Kabel auslegen, Klemmen & Crimpen,
+Prüfprotokolle, Bauteile prüfen, Fehlersuche, Rechner und LED-Planung sind vorhanden und bleiben unverändert.
+
+**Neu**
+- `calc/bewertung.ts`: eine Skala für alle Elektro-Bereiche – Rechnerisch plausibel, Fachlich geprüft, Warnung,
+  Unzulässige Konfiguration, Unvollständige Daten, Prüfung erforderlich, Freigabe erforderlich. Rein deterministisch.
+  „Fachlich geprüft“ entsteht nur durch einen Freigabe-Eintrag (Name, Datum) und verfällt bei jeder Änderung der Planung
+  (Fingerabdruck). Ohne Befunde oder mit fehlenden Angaben gibt es nie einen guten Zustand.
+- `calc/boardBewertung.ts`: stuft die vorhandenen Prüfungen des Verteilers (Lastverteilung, Planungshinweise,
+  Mess-Vorschau, Meister-Check) einheitlich ein – ohne neu zu rechnen. Karte „Gesamtbewertung“ in Schritt 4.
+- Normen-Register: je Eintrag Art (technische Regel / gesetzliche Verpflichtung / Vorschrift der Unfallversicherung /
+  Vorgabe des Netzbetreibers / Herstelleranforderung / Empfehlung), Geltungsbereich, Ausgabestand, Überprüfungsdatum,
+  Quelle, Status. 18 neue Elektro-Einträge. **Alle Einträge stehen auf „nicht verifiziert“** – kein Ausgabestand wurde
+  gegen die Quelle geprüft, deshalb ist keiner eingetragen.
+
+**Stand der Prüfung:** 20 neue automatische Tests, Gesamtlauf siehe Commit; Anzeige einmal im Browser (Linux) angesehen.
+Nicht geprüft: Windows-EXE, Ausdruck. Grenz- und Tabellenwerte sind die bisherigen Richtwerte des Programms.
+
+**Offen (nächste Etappen):** Nachschlagewerk Schutztechnik und Netzsysteme · Kabeltypen-Datenbank · Stromkreis ↔ Raum ·
+Bewertungsskala auch in „Kabel auslegen“ und Prüfprotokoll · Klemmenplan · Motor-Typenschilder · Verteiler-Material auf
+die Einkaufsliste · Schaltplan-Editor · Geführt/Experte als Umschalter.

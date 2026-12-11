@@ -1,5 +1,5 @@
 /** Verteiler mit ihren Stromkreislisten (unabhängig vom Projekt, wie Inventar und Messprotokolle). */
-import { type ArticleInfo, EXTRA_IDS, PHASES, RISK_KEYS, type Board, type BoardPlan, type BoardRisk, type DbCircuit, type RcdInfo } from '../calc/distribution';
+import { type ArticleInfo, EXTRA_IDS, PHASES, RISK_KEYS, type Board, type BoardPlan, type BoardRelease, type BoardRisk, type DbCircuit, type RcdInfo } from '../calc/distribution';
 import { USES } from '../calc/boardPlan';
 import { LAYING_METHODS } from '../data/cableData';
 import { uid } from '../core/num';
@@ -50,7 +50,9 @@ export function cleanBoards(raw: unknown): { boards: Board[] } {
     const caseRows = Number.isInteger(x.caseRows) && (x.caseRows as number) >= 1 && (x.caseRows as number) <= 12 ? (x.caseRows as number) : undefined;
     const articles: Record<string, ArticleInfo> = {};
     if (x.articles && typeof x.articles === 'object') for (const [k, v] of Object.entries(x.articles as Record<string, ArticleInfo>).slice(0, 80)) { if (!v || typeof v !== 'object') continue; const maker = str(v.maker, 40).trim(), nr = str(v.nr, 40).trim(); if (maker || nr) articles[str(k, 160)] = { ...(maker ? { maker } : {}), ...(nr ? { nr } : {}) }; }
-    return [{ id: x.id, name: str(x.name, 60) || 'Verteiler', circuits: Array.isArray(x.circuits) ? x.circuits.map(cleanCircuit).filter((c): c is DbCircuit => !!c) : [], ...(plan ? { plan } : {}), ...(rcds.length ? { rcds } : {}), ...(rowTe ? { rowTe } : {}), ...(extras.length ? { extras } : {}), ...(Object.keys(risk).length ? { risk } : {}), ...(Object.keys(rcdInfo).length ? { rcdInfo } : {}), ...(caseRows ? { caseRows } : {}), ...(Object.keys(articles).length ? { articles } : {}) }];
+    const rl = x.release as Partial<BoardRelease> | undefined;
+    const release: BoardRelease | undefined = rl && typeof rl === 'object' && str(rl.name, 60).trim() && /^\d{4}-\d{2}-\d{2}$/.test(str(rl.date, 10)) && str(rl.stamp, 40) ? { name: str(rl.name, 60).trim(), date: str(rl.date, 10), stamp: str(rl.stamp, 40), ...(str(rl.note, 200).trim() ? { note: str(rl.note, 200).trim() } : {}) } : undefined;
+    return [{ id: x.id, name: str(x.name, 60) || 'Verteiler', circuits: Array.isArray(x.circuits) ? x.circuits.map(cleanCircuit).filter((c): c is DbCircuit => !!c) : [], ...(plan ? { plan } : {}), ...(rcds.length ? { rcds } : {}), ...(rowTe ? { rowTe } : {}), ...(extras.length ? { extras } : {}), ...(Object.keys(risk).length ? { risk } : {}), ...(Object.keys(rcdInfo).length ? { rcdInfo } : {}), ...(caseRows ? { caseRows } : {}), ...(Object.keys(articles).length ? { articles } : {}), ...(release ? { release } : {}) }];
   }) : [];
   return { boards };
 }

@@ -7,6 +7,7 @@ import { Card, Field, Notice, NumInput, Stat } from '../ui/components';
 import { PrintDialog, pageApi } from '../ui/PrintDialog';
 import { BoardBuilder, BoardCheckCard } from './ElektroBoardBuilder';
 import { BoardPrecheckCard } from './ElektroBoardPrecheck';
+import { BoardEvalCard } from './ElektroBoardBewertung';
 import { BoardPlanCard, BoardSupply, BoardWizard, ExtraCell, UseCell } from './ElektroBoardPlan';
 import { Board3DCard, BoardCaseCard, BoardLabelStrips, BoardSingleLine } from './ElektroBoardDocs';
 import { BoardWiring } from './ElektroBoardWiring';
@@ -128,6 +129,7 @@ export function ElektroBoard() {
       {nav(3)}
       </div>
       <div className={pane(4)} data-board-pane="4">
+      <BoardEvalCard board={board} />
       <BoardCheckCard board={board} />
       <BoardPrecheckCard board={board} />
       {nav(4)}

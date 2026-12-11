@@ -4,7 +4,25 @@
  * weil sie hier nicht verifiziert werden können; die gültige Ausgabe ist beim Herausgeber zu prüfen.
  * Die Liste stammt aus Fachwissen und wurde nicht einzeln gegen die Normenkataloge abgeglichen.
  */
-export interface NormEntry { id: string; area: string; title: string; note?: string }
+/** Verbindlichkeit einer Regel – bewusst unterschieden, weil „steht in einer Norm“ nicht „ist Gesetz“ heißt. */
+export type NormKind = 'technische Regel' | 'gesetzliche Verpflichtung' | 'Vorschrift der Unfallversicherung' | 'Vorgabe des Netzbetreibers' | 'Herstelleranforderung' | 'Empfehlung';
+export type NormStatus = 'nicht verifiziert' | 'verifiziert';
+export interface NormEntry {
+  id: string; area: string; title: string; note?: string;
+  /** Art der Regel; ohne Angabe: technische Regel */ kind?: NormKind;
+  /** wofür die Regel gilt – in eigenen Worten */ scope?: string;
+  /** Ausgabestand; nur gesetzt, wenn er gegen die Quelle geprüft wurde */ edition?: string;
+  /** Datum der letzten Überprüfung gegen die Quelle (JJJJ-MM) */ checked?: string;
+  /** wo die gültige Fassung zu beziehen ist */ source?: string;
+  /** ohne Angabe: nicht verifiziert */ status?: NormStatus;
+}
+export interface NormMeta { kind: NormKind; scope: string; edition: string; checked: string; source: string; status: NormStatus }
+const publisher = (id: string) => (/VDE/.test(id) ? 'VDE Verlag' : /^(DIN|EN|DIN EN)/.test(id) ? 'DIN Media (ehemals Beuth)' : /^ISO/.test(id) ? 'ISO bzw. DIN Media' : /^VDI/.test(id) ? 'VDI / DIN Media' : 'Herausgeber');
+/** Vollständige Angaben zu einem Eintrag. Fehlendes wird offen als „nicht hinterlegt“ ausgewiesen, nie geraten. */
+export function normMeta(n: NormEntry): NormMeta {
+  const status: NormStatus = n.status === 'verifiziert' && !!n.edition && !!n.checked ? 'verifiziert' : 'nicht verifiziert';
+  return { kind: n.kind ?? 'technische Regel', scope: n.scope ?? n.title, edition: n.edition ?? 'nicht hinterlegt – beim Herausgeber prüfen', checked: n.checked ?? 'nicht gegen die Quelle geprüft', source: n.source ?? publisher(n.id), status };
+}
 
 export const NORMS_CHECKED = '2026-11 (Zusammenstellung aus Fachwissen, ohne Abgleich mit den Normenkatalogen)';
 export const NORM_PUBLISHERS = 'Bezug und gültige Ausgabe: DIN Media (ehemals Beuth) für DIN, DIN EN und DIN ISO; VDE Verlag für VDE-Bestimmungen; ISO für internationale Normen.';
@@ -59,6 +77,24 @@ export const NORMS: NormEntry[] = [
   { id: 'DIN VDE 0105-100', area: 'Elektro', title: 'Betrieb von elektrischen Anlagen', note: 'enthält die fünf Sicherheitsregeln' },
   { id: 'DIN VDE 0293-308', area: 'Elektro', title: 'Kennzeichnung der Adern von Kabeln und Leitungen durch Farben' },
   { id: 'DIN 18015', area: 'Elektro', title: 'Elektrische Anlagen in Wohngebäuden', note: 'Teil 1 Planungsgrundlagen, Teil 3 Leitungsführung und Installationszonen' },
+  { id: 'DIN VDE 0100-410', area: 'Elektro', title: 'Schutz gegen elektrischen Schlag', scope: 'Schutzmaßnahmen in Niederspannungsanlagen: automatische Abschaltung, zusätzlicher Schutz durch RCD, Schutzkleinspannung' },
+  { id: 'DIN VDE 0100-430', area: 'Elektro', title: 'Schutz bei Überstrom', scope: 'Schutz von Kabeln und Leitungen bei Überlast und Kurzschluss' },
+  { id: 'DIN VDE 0100-420', area: 'Elektro', title: 'Schutz gegen thermische Auswirkungen', scope: 'Brandschutz in elektrischen Anlagen, unter anderem Fehlerlichtbogen-Schutzeinrichtungen (AFDD)' },
+  { id: 'DIN VDE 0100-443 / -534', area: 'Elektro', title: 'Überspannungsschutz – Erfordernis und Auswahl der Schutzeinrichtungen', scope: 'Schutz bei Überspannungen durch Blitz und Schalthandlungen; Auswahl und Einbau von Überspannungs-Schutzeinrichtungen (SPD)' },
+  { id: 'DIN VDE 0100-520', area: 'Elektro', title: 'Auswahl und Errichtung von Kabel- und Leitungsanlagen', scope: 'Verlegung, Verbindungen und Spannungsfall von Kabeln und Leitungen' },
+  { id: 'DIN VDE 0100-540', area: 'Elektro', title: 'Erdungsanlagen und Schutzleiter', scope: 'Erder, Schutzleiter, Schutzpotentialausgleich' },
+  { id: 'DIN VDE 0100-600', area: 'Elektro', title: 'Prüfungen – Erstprüfung', scope: 'Besichtigen, Erproben und Messen einer neuen, erweiterten oder geänderten Anlage vor der Inbetriebnahme' },
+  { id: 'DIN VDE 0100-701', area: 'Elektro', title: 'Räume mit Badewanne oder Dusche', scope: 'Schutzbereiche und zusätzliche Anforderungen in Bädern' },
+  { id: 'DIN EN 50678 (VDE 0701)', area: 'Elektro', title: 'Prüfung elektrischer Geräte nach der Reparatur', scope: 'Nachweis der Wirksamkeit der Schutzmaßnahmen an instand gesetzten Geräten' },
+  { id: 'DIN EN 50699 (VDE 0702)', area: 'Elektro', title: 'Wiederholungsprüfung elektrischer Geräte', scope: 'regelmäßige Prüfung ortsveränderlicher und ortsfester Geräte im Betrieb' },
+  { id: 'DIN EN 61439', area: 'Elektro', title: 'Niederspannungs-Schaltgerätekombinationen (Normenreihe)', scope: 'Anforderungen an Verteiler und Schaltschränke und an deren Nachweise' },
+  { id: 'DIN EN 60529', area: 'Elektro', title: 'Schutzarten durch Gehäuse (IP-Code)', scope: 'Kennzeichnung des Schutzes gegen Berührung, Fremdkörper und Wasser' },
+  { id: 'DIN EN 62262', area: 'Elektro', title: 'Schutzarten durch Gehäuse gegen äußere mechanische Beanspruchung (IK-Code)', scope: 'Kennzeichnung der Schlagfestigkeit von Gehäusen' },
+  { id: 'DIN 46228-4', area: 'Elektro', title: 'Aderendhülsen mit Kunststoffhülse', scope: 'Maße und Kennfarben isolierter Aderendhülsen', note: 'Hersteller verwenden zum Teil abweichende Farbreihen – nie allein nach Farbe auswählen' },
+  { id: 'VDE-AR-N 4100', area: 'Elektro', title: 'Technische Anschlussregeln Niederspannung', kind: 'Vorgabe des Netzbetreibers', scope: 'Anschluss von Kundenanlagen an das Niederspannungsnetz, Zählerplätze', note: 'dazu kommen die Technischen Anschlussbedingungen (TAB) des örtlichen Netzbetreibers', source: 'VDE Verlag; TAB beim örtlichen Netzbetreiber' },
+  { id: 'NAV § 13', area: 'Elektro', title: 'Niederspannungsanschlussverordnung – elektrische Anlage hinter dem Hausanschluss', kind: 'gesetzliche Verpflichtung', scope: 'Arbeiten an der Anlage hinter dem Hausanschluss (außer Instandhaltung hinter dem Zähler) nur durch ein in das Installateurverzeichnis eingetragenes Unternehmen', source: 'gesetze-im-internet.de (Bundesrecht)' },
+  { id: 'EnWG § 49', area: 'Elektro', title: 'Energiewirtschaftsgesetz – Anforderungen an Energieanlagen', kind: 'gesetzliche Verpflichtung', scope: 'Energieanlagen sind nach den allgemein anerkannten Regeln der Technik zu errichten und zu betreiben; bei Einhaltung der VDE-Regeln wird das vermutet', source: 'gesetze-im-internet.de (Bundesrecht)' },
+  { id: 'DGUV Vorschrift 3', area: 'Elektro', title: 'Elektrische Anlagen und Betriebsmittel', kind: 'Vorschrift der Unfallversicherung', scope: 'gilt für Betriebe: Errichten, Ändern und Instandhalten nur durch Elektrofachkräfte oder unter deren Leitung; Prüfung vor Inbetriebnahme und in festgelegten Abständen', source: 'DGUV bzw. zuständige Berufsgenossenschaft' },
   { id: 'DIN 1988-300 / EN 806-3', area: 'Sanitär & Heizung', title: 'Trinkwasser-Installationen – Ermittlung der Rohrdurchmesser' },
   { id: 'DIN 1986-100 / EN 12056', area: 'Sanitär & Heizung', title: 'Entwässerungsanlagen für Gebäude und Grundstücke' },
 ];

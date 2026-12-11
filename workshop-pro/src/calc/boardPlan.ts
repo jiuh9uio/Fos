@@ -85,7 +85,8 @@ export function generateCircuits(spec: WizardSpec, id: (n: number) => string, st
   return out;
 }
 
-export interface PlanHint { id: string; kind: 'warn' | 'info'; text: string; /** Vorschlag, der sich übernehmen lässt */ fix?: Partial<DbCircuit> }
+export type PlanCode = 'in-iz' | 'drop' | 'rcd-fehlt' | 'rcd-pruefen' | 'afdd' | 'afdd-unpassend' | 'rcd-voll' | 'rcd-einer' | 'vorsicherung' | 'zuleitung';
+export interface PlanHint { id: string; /** Art des Hinweises – für die zentrale Bewertung */ code: PlanCode; kind: 'warn' | 'info'; text: string; /** Vorschlag, der sich übernehmen lässt */ fix?: Partial<DbCircuit> }
 /** Prüfhinweise je Stromkreis: Querschnitt, Spannungsfall, RCD, AFDD */
 export function planHints(board: Board): PlanHint[] {
   const method = board.plan?.method ?? 'C', wood = board.plan?.wood === true, out: PlanHint[] = [];
@@ -94,27 +95,27 @@ export function planHints(board: Board): PlanHint[] {
     const iz = ampacity(c.area, c.kind, method), want = suggestArea(c.rated, c.kind, method);
     if (isNum(c.rated) && iz !== undefined && c.rated > iz + 1e-9) {
       out.push(want !== undefined
-        ? { id: c.id, kind: 'warn', text: `${label}: ${de(c.area)} mm² trägt in Verlegeart ${method} etwa ${de(iz)} A – zu wenig für ${c.characteristic}${c.rated}. Vorschlag: ${de(want)} mm² (Tabellenwert ohne Häufung, 30 °C).`, fix: { area: want } }
-        : { id: c.id, kind: 'warn', text: `${label}: Für ${c.characteristic}${c.rated} reicht in Verlegeart ${method} kein Querschnitt der Tabelle – mit dem Rechner „Leitung“ bemessen.` });
+        ? { id: c.id, code: 'in-iz', kind: 'warn', text: `${label}: ${de(c.area)} mm² trägt in Verlegeart ${method} etwa ${de(iz)} A – zu wenig für ${c.characteristic}${c.rated}. Vorschlag: ${de(want)} mm² (Tabellenwert ohne Häufung, 30 °C).`, fix: { area: want } }
+        : { id: c.id, code: 'in-iz', kind: 'warn', text: `${label}: Für ${c.characteristic}${c.rated} reicht in Verlegeart ${method} kein Querschnitt der Tabelle – mit dem Rechner „Leitung“ bemessen.` });
     }
     const du = dropPercent(c);
-    if (isNum(du) && du > DROP_LIMIT + 1e-9) out.push({ id: c.id, kind: 'warn', text: `${label}: Spannungsfall etwa ${de(du)} % bei ${de(c.length!)} m – über dem Richtwert von ${DROP_LIMIT} %. Größeren Querschnitt wählen oder mit dem Rechner „Leitung“ prüfen.` });
+    if (isNum(du) && du > DROP_LIMIT + 1e-9) out.push({ id: c.id, code: 'drop', kind: 'warn', text: `${label}: Spannungsfall etwa ${de(du)} % bei ${de(c.length!)} m – über dem Richtwert von ${DROP_LIMIT} %. Größeren Querschnitt wählen oder mit dem Rechner „Leitung“ prüfen.` });
     const u = useOf(c.use);
     if (u && !c.rcd.trim() && !c.rcbo) out.push(u.rcd === 'ja'
-      ? { id: c.id, kind: 'warn', text: `${label}: kein RCD eingetragen. Für ${u.label} ist zusätzlicher Schutz durch RCD mit höchstens 30 mA vorzusehen (DIN VDE 0100-410, siehe Hinweis bei den RCD-Gruppen).` }
-      : { id: c.id, kind: 'info', text: `${label}: kein RCD eingetragen – prüfen, ob hier einer nötig oder sinnvoll ist (Herstellerangabe des Geräts, Raumart).` });
-    if (afddAdvised(c, wood) && !c.afdd) out.push({ id: c.id, kind: 'info', text: `${label}: Fehlerlichtbogen-Schutzeinrichtung (AFDD) prüfen – ${c.sleep ? 'der Stromkreis versorgt Schlafräume' : 'Gebäude aus brennbaren Baustoffen'}. DIN VDE 0100-420 (Ausgabe 2022-06) verlangt dafür eine Risikobewertung und empfiehlt den AFDD dort – eine Einbaupflicht gibt es nicht (Angabe aus Fachartikeln zur Norm, Normtext nicht eingesehen; Entscheidung trifft die Elektrofachkraft).`, fix: { afdd: true } });
-    if (c.afdd && !afddApplies(c)) out.push({ id: c.id, kind: 'info', text: `${label}: AFDD ist angekreuzt, der Stromkreis ist aber ${c.kind === '3' ? 'dreiphasig' : 'über 16 A'} – übliche AFDD sind für einphasige Stromkreise bis 16 A gebaut. Herstellerangabe prüfen.` });
+      ? { id: c.id, code: 'rcd-fehlt', kind: 'warn', text: `${label}: kein RCD eingetragen. Für ${u.label} ist zusätzlicher Schutz durch RCD mit höchstens 30 mA vorzusehen (DIN VDE 0100-410, siehe Hinweis bei den RCD-Gruppen).` }
+      : { id: c.id, code: 'rcd-pruefen', kind: 'info', text: `${label}: kein RCD eingetragen – prüfen, ob hier einer nötig oder sinnvoll ist (Herstellerangabe des Geräts, Raumart).` });
+    if (afddAdvised(c, wood) && !c.afdd) out.push({ id: c.id, code: 'afdd', kind: 'info', text: `${label}: Fehlerlichtbogen-Schutzeinrichtung (AFDD) prüfen – ${c.sleep ? 'der Stromkreis versorgt Schlafräume' : 'Gebäude aus brennbaren Baustoffen'}. DIN VDE 0100-420 (Ausgabe 2022-06) verlangt dafür eine Risikobewertung und empfiehlt den AFDD dort – eine Einbaupflicht gibt es nicht (Angabe aus Fachartikeln zur Norm, Normtext nicht eingesehen; Entscheidung trifft die Elektrofachkraft).`, fix: { afdd: true } });
+    if (c.afdd && !afddApplies(c)) out.push({ id: c.id, code: 'afdd-unpassend', kind: 'info', text: `${label}: AFDD ist angekreuzt, der Stromkreis ist aber ${c.kind === '3' ? 'dreiphasig' : 'über 16 A'} – übliche AFDD sind für einphasige Stromkreise bis 16 A gebaut. Herstellerangabe prüfen.` });
   }
   const behind = board.circuits.filter((c) => c.rcd.trim() && !c.rcbo);
   const used = new Set(behind.map((c) => c.rcd.trim()));
-  for (const r of used) { const k = behind.filter((c) => c.rcd.trim() === r).length; if (k > RCD_MAX_CIRCUITS) out.push({ id: `rcd-voll-${r}`, kind: 'info', text: `${r}: ${k} Stromkreise hinter einem RCD. Als Planungswert gelten höchstens ${RCD_MAX_CIRCUITS} Endstromkreise je 4-poligem RCD (Angabe aus einer Herstellerunterlage zur DIN 18015, nicht am Normtext geprüft) – besser aufteilen oder FI/LS-Schalter nehmen.` }); }
-  if (used.size === 1 && behind.length > 3 && !board.circuits.some((c) => c.rcbo)) out.push({ id: 'rcd-einer', kind: 'info', text: 'Alle Stromkreise hängen an einem einzigen RCD: Löst er aus, ist alles dunkel. Licht und Steckdosen besser auf mindestens zwei RCDs verteilen.' });
+  for (const r of used) { const k = behind.filter((c) => c.rcd.trim() === r).length; if (k > RCD_MAX_CIRCUITS) out.push({ id: `rcd-voll-${r}`, code: 'rcd-voll', kind: 'info', text: `${r}: ${k} Stromkreise hinter einem RCD. Als Planungswert gelten höchstens ${RCD_MAX_CIRCUITS} Endstromkreise je 4-poligem RCD (Angabe aus einer Herstellerunterlage zur DIN 18015, nicht am Normtext geprüft) – besser aufteilen oder FI/LS-Schalter nehmen.` }); }
+  if (used.size === 1 && behind.length > 3 && !board.circuits.some((c) => c.rcbo)) out.push({ id: 'rcd-einer', code: 'rcd-einer', kind: 'info', text: 'Alle Stromkreise hängen an einem einzigen RCD: Löst er aus, ist alles dunkel. Licht und Steckdosen besser auf mindestens zwei RCDs verteilen.' });
   const p = board.plan;
   if (p && isNum(p.supplyFuse)) {
     const big = board.circuits.filter((c) => isNum(c.rated) && c.rated > p.supplyFuse);
-    if (big.length) out.push({ id: 'vorsicherung', kind: 'warn', text: `Vorsicherung ${de(p.supplyFuse, 0)} A ist kleiner als der Schutz von ${big.map((c) => c.nr || c.name).join(', ')}.` });
-    if (isNum(p.supplyArea)) { const iz = ampacity(p.supplyArea, '3', p.method); if (iz !== undefined && p.supplyFuse > iz + 1e-9) out.push({ id: 'zuleitung', kind: 'warn', text: `Zuleitung ${de(p.supplyArea)} mm² trägt in Verlegeart ${p.method} etwa ${de(iz)} A (drei belastete Adern) – zu wenig für ${de(p.supplyFuse, 0)} A Vorsicherung. Mit dem Rechner „Leitung“ bemessen.` }); }
+    if (big.length) out.push({ id: 'vorsicherung', code: 'vorsicherung', kind: 'warn', text: `Vorsicherung ${de(p.supplyFuse, 0)} A ist kleiner als der Schutz von ${big.map((c) => c.nr || c.name).join(', ')}.` });
+    if (isNum(p.supplyArea)) { const iz = ampacity(p.supplyArea, '3', p.method); if (iz !== undefined && p.supplyFuse > iz + 1e-9) out.push({ id: 'zuleitung', code: 'zuleitung', kind: 'warn', text: `Zuleitung ${de(p.supplyArea)} mm² trägt in Verlegeart ${p.method} etwa ${de(iz)} A (drei belastete Adern) – zu wenig für ${de(p.supplyFuse, 0)} A Vorsicherung. Mit dem Rechner „Leitung“ bemessen.` }); }
   }
   return out;
 }

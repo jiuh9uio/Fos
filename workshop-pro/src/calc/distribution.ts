@@ -37,7 +37,8 @@ export interface BoardPlan {
   torqueLs: string; torqueRcd: string; torqueClamp: string;
   /** Schleifenimpedanz am Verteiler (L–PE) in Ω: gemessen oder vom Netzbetreiber – für die Mess-Vorschau */ zv?: number;
 }
-export interface Board { id: string; name: string; circuits: DbCircuit[]; plan?: BoardPlan; /** im Baukasten angelegte RCDs (auch noch ohne Stromkreis) */ rcds?: string[]; /** Teilungseinheiten je Reihe im Baukasten */ rowTe?: number; /** Zusatzgeräte im Einspeisefeld */ extras?: ExtraId[]; /** Typ und Bemessungsstrom je RCD (vom Nutzer gewählt) */ rcdInfo?: Record<string, RcdInfo>; /** Risikofragen für den Meister-Check */ risk?: BoardRisk; /** Hutschienenreihen im gewählten Gehäuse (für die Platzprüfung) */ caseRows?: number; /** vom Nutzer eingetragene Hersteller- und Artikelangaben je Materialzeile – das Programm gibt keine vor */ articles?: Record<string, ArticleInfo> }
+export interface Board { id: string; name: string; circuits: DbCircuit[]; plan?: BoardPlan; /** im Baukasten angelegte RCDs (auch noch ohne Stromkreis) */ rcds?: string[]; /** Teilungseinheiten je Reihe im Baukasten */ rowTe?: number; /** Zusatzgeräte im Einspeisefeld */ extras?: ExtraId[]; /** Typ und Bemessungsstrom je RCD (vom Nutzer gewählt) */ rcdInfo?: Record<string, RcdInfo>; /** Risikofragen für den Meister-Check */ risk?: BoardRisk; /** Hutschienenreihen im gewählten Gehäuse (für die Platzprüfung) */ caseRows?: number; /** vom Nutzer eingetragene Hersteller- und Artikelangaben je Materialzeile – das Programm gibt keine vor */ articles?: Record<string, ArticleInfo>; /** Freigabe-Eintrag einer Fachkraft (vom Nutzer eingetragen; das Programm prüft die Qualifikation nicht) */ release?: BoardRelease }
+export interface BoardRelease { name: string; /** Datum JJJJ-MM-TT */ date: string; note?: string; /** Fingerabdruck der Planung zum Zeitpunkt der Freigabe */ stamp: string }
 export interface ArticleInfo { maker?: string; nr?: string }
 export type ExtraId = 'haupt' | 'spd' | 'loesch';
 export const EXTRA_IDS: ExtraId[] = ['haupt', 'spd', 'loesch'];
@@ -58,7 +59,7 @@ export interface Balance {
   neutral: number;
   /** Unterschied größter − kleinster Außenleiterstrom */ spread: number;
   totalPower: number;
-  issues: { id: string; kind: 'warn' | 'info'; text: string }[];
+  issues: { id: string; /** Art – für die zentrale Bewertung */ code: 'leistung-fehlt' | 'ib-in' | 'in-iz'; kind: 'warn' | 'info'; text: string }[];
 }
 
 export function balance(circuits: DbCircuit[]): Balance {
@@ -83,13 +84,13 @@ export function balance(circuits: DbCircuit[]): Balance {
   }
   for (const c of circuits) {
     const i = circuitCurrent(c), label = c.nr || c.name || 'Stromkreis';
-    if (!isNum(c.power)) issues.push({ id: c.id, kind: 'info', text: `${label}: Leistung fehlt – zählt in den Summen mit 0.` });
-    else if (isNum(c.rated) && c.rated > 0 && i > c.rated + 1e-9) issues.push({ id: c.id, kind: 'warn', text: `${label}: Betriebsstrom ${fmt(i)} A liegt über dem Nennstrom der Schutzeinrichtung (${c.characteristic}${c.rated}). Leistung prüfen oder aufteilen.` });
+    if (!isNum(c.power)) issues.push({ id: c.id, code: 'leistung-fehlt', kind: 'info', text: `${label}: Leistung fehlt – zählt in den Summen mit 0.` });
+    else if (isNum(c.rated) && c.rated > 0 && i > c.rated + 1e-9) issues.push({ id: c.id, code: 'ib-in', kind: 'warn', text: `${label}: Betriebsstrom ${fmt(i)} A liegt über dem Nennstrom der Schutzeinrichtung (${c.characteristic}${c.rated}). Leistung prüfen oder aufteilen.` });
     // Schutz gegen Überlast: In ≤ Iz – hier nur die Grobprüfung gegen die GÜNSTIGSTE Verlegeart der Tabelle (30 °C, ohne Häufung)
     const k = CROSS_SECTIONS.findIndex((a) => Math.abs(a - c.area) < 1e-9);
     if (k >= 0 && isNum(c.rated) && c.rated > 0) {
       const izMax = Math.max(...(Object.keys(AMPACITY) as (keyof typeof AMPACITY)[]).map((m) => AMPACITY[m][c.kind === '3' ? 1 : 0][k]));
-      if (c.rated > izMax + 1e-9) issues.push({ id: c.id, kind: 'warn', text: `${label}: ${c.characteristic}${c.rated} ist für ${fmt(c.area)} mm² zu groß – selbst bei der günstigsten Verlegeart liegt die Strombelastbarkeit nur bei etwa ${fmt(izMax)} A (Richtwert-Tabelle Cu/PVC, 30 °C, ohne Häufung). Querschnitt erhöhen oder kleiner absichern; genau prüfen mit „Leitungsdimensionierung“.` });
+      if (c.rated > izMax + 1e-9) issues.push({ id: c.id, code: 'in-iz', kind: 'warn', text: `${label}: ${c.characteristic}${c.rated} ist für ${fmt(c.area)} mm² zu groß – selbst bei der günstigsten Verlegeart liegt die Strombelastbarkeit nur bei etwa ${fmt(izMax)} A (Richtwert-Tabelle Cu/PVC, 30 °C, ohne Häufung). Querschnitt erhöhen oder kleiner absichern; genau prüfen mit „Leitungsdimensionierung“.` });
     }
   }
   const cur = PHASES.map((p) => load[p].current);

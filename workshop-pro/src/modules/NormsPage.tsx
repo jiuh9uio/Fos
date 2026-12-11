@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ExternalLink, Search } from 'lucide-react';
-import { GRIT_STEPS, NORM_PUBLISHERS, NORMS, NORMS_CHECKED, PAPER_FORMATS, TOOTH_FORMS } from '../data/normsData';
+import { GRIT_STEPS, NORM_PUBLISHERS, normMeta, NORMS, NORMS_CHECKED, PAPER_FORMATS, TOOTH_FORMS } from '../data/normsData';
 import { METRIC_ROWS, SCREW_NOTE } from '../data/screwData';
 import { searchUrl } from '../store/references';
 import { fmt } from '../core/num';
@@ -20,6 +20,7 @@ export function NormsTab({ tab }: { tab: 'normen' | 'tabellen' }) {
         <Card>
           <Notice kind="warn">
             Das Verzeichnis nennt, welche Norm welches Thema regelt – es gibt keine Norminhalte wieder. Ausgabestände sind bewusst nicht angegeben, weil sie hier nicht geprüft werden können.
+            Jeder Eintrag zeigt unter „Art, Stand und Quelle“, ob er eine technische Regel, ein Gesetz, eine Vorschrift der Unfallversicherung oder eine Vorgabe des Netzbetreibers ist – und dass er noch nicht gegen die Quelle geprüft wurde.
             Stand der Zusammenstellung: {NORMS_CHECKED}. Normen werden geändert und zurückgezogen. {NORM_PUBLISHERS}
           </Notice>
           <label className="search"><Search size={18} aria-hidden /><input type="search" placeholder="Normnummer oder Thema suchen …" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Normen durchsuchen" /></label>
@@ -31,7 +32,17 @@ export function NormsTab({ tab }: { tab: 'normen' | 'tabellen' }) {
                 {list.map((n) => (
                   <tr key={n.id}>
                     <td><strong>{n.id}</strong></td>
-                    <td>{n.title}{n.note && <><br /><span className="muted small">{n.note}</span></>}</td>
+                    <td>{n.title}{n.note && <><br /><span className="muted small">{n.note}</span></>}
+                      <details className="norm-meta" data-norm-meta={n.id}><summary>Art, Stand und Quelle</summary>
+                        {(() => { const m = normMeta(n); return <dl>
+                          <dt>Art</dt><dd data-norm-kind>{m.kind}</dd>
+                          <dt>Gilt für</dt><dd>{m.scope}</dd>
+                          <dt>Ausgabestand</dt><dd data-norm-edition>{m.edition}</dd>
+                          <dt>Überprüft</dt><dd>{m.checked}</dd>
+                          <dt>Quelle</dt><dd>{m.source}</dd>
+                          <dt>Status</dt><dd data-norm-status><strong>{m.status}</strong></dd>
+                        </dl>; })()}
+                      </details></td>
                     <td className="small">{n.area}</td>
                     <td><a className="btn small no-print" href={searchUrl(`${n.id} aktuelle Ausgabe`)} target="_blank" rel="noopener noreferrer" title="Aktuelle Ausgabe im Web suchen">Suchen <ExternalLink size={12} /></a></td>
                   </tr>

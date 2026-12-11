@@ -2771,3 +2771,14 @@ input[type='tel'] { width: 100%; min-height: 46px; font: inherit; color: var(--t
 .slip-block.active { border: 2px solid var(--accent, #1e5aa0); background: rgba(30, 90, 160, .07); }
 .slip-block.empty { border: 2px dashed #b45309; background: #fff7ed; }
 .slip-block:active { cursor: grabbing; }
+
+/* Elektro: zentrale Bewertung */
+.ev-state { display: inline-flex; align-items: center; gap: 0.5rem; margin: 0 0 0.35rem; padding: 0.45rem 0.9rem; border-radius: 999px; border: 2px solid currentColor; font-size: 1.1rem; }
+.ev-state.ok { color: #2e9e3e; } .ev-state.todo { color: #d93025; } .ev-state.pruef { color: #b7791f; } .ev-state.info { color: var(--muted); }
+.ev-release { margin: 0.6rem 0 0.9rem; padding: 0.7rem 0.85rem; border: 1px dashed var(--border); border-radius: 10px; }
+.ev-release h4 { margin: 0 0 0.35rem; }
+.ev-sure { display: flex; gap: 0.5rem; align-items: flex-start; margin: 0.5rem 0; }
+.norm-meta { margin-top: 0.3rem; font-size: 0.85rem; }
+.norm-meta summary { cursor: pointer; color: var(--muted); }
+.norm-meta dl { display: grid; grid-template-columns: auto 1fr; gap: 0.15rem 0.7rem; margin: 0.35rem 0 0; }
+.norm-meta dt { color: var(--muted); } .norm-meta dd { margin: 0; }
