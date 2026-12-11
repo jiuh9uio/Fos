@@ -15,6 +15,12 @@ import { PrinterPanel } from './PrinterPanel';
 
 /** Für Zettel taugen: der Epson-Bondrucker, die PDF-Ausgabe (zum Ansehen) und ein Windows-Drucker mit schmaler Endlosrolle. */
 const forSlips = (p: PrinterProfile) => isBon(p) || p.adapter === 'pdf' || (p.adapter === 'windows' && p.media.continuous && p.media.w >= 45 && p.media.w <= 85);
+/** Papierbreite für den Zettel aus dem gewählten Drucker – bei PDF (nur zum Ansehen) keine eigene Breite. */
+export function slipWidthFor(p: PrinterProfile | null | undefined): number | undefined {
+  if (!p) return undefined;
+  if (isBon(p)) return bonWidth(p)?.mm ?? (p.media.w > 0 ? p.media.w : undefined);
+  return p.adapter === 'windows' && p.media.w > 0 ? p.media.w : undefined;
+}
 const WAYS: { id: AdapterId; label: string; hint: string }[] = [
   { id: 'escpos-tcp', label: 'Netzwerk – IP-Adresse eingeben', hint: 'Am einfachsten: Der Drucker hängt am Router (Kabel oder WLAN). Seine Adresse steht auf dem Statusblatt, das er beim Einschalten mit gedrückter Vorschubtaste druckt.' },
   { id: 'escpos-win', label: 'USB-Kabel', hint: 'Der Drucker ist in Windows eingerichtet (Epson-Treiber installiert).' },
@@ -64,7 +70,9 @@ export function PrintSlips() {
   const setData = (fn: (d: Record<string, string>) => Record<string, string>) => setDataRaw((d) => { const n = fn(d); const keep = new Set(SLIPS.filter((x) => x.remember).map((x) => x.id as string)); slipMemoStore.set(Object.fromEntries(Object.entries(n).filter(([k]) => keep.has(k.split('.')[0])))); return n; });
   const [stamp, setStamp] = useState(true);
   const def = slipDef(kind), bon = db.profiles.find(isBon);
-  const width = (bon && bonWidth(bon)?.mm) || db.profiles.find(forSlips)?.media.w || BON_WIDTHS[0].mm;
+  const [chosen, setChosen] = useState<PrinterProfile | null>(null);
+  // Breite vom Drucker, der unten gewählt ist; sonst vom ersten Bondrucker
+  const width = slipWidthFor(chosen) || slipWidthFor(bon) || slipWidthFor(db.profiles.find(forSlips)) || BON_WIDTHS[0].mm;
   const key = (id: string) => (def.share && slipDef(def.share).fields.some((f) => f.id === id) ? `${def.share}.${id}` : `${kind}.${id}`);
   const linkField = def.fields.find((f) => f.link);
   const linkOk = !linkField || slipLinkOk(data[key(linkField.id)] ?? '');
@@ -108,7 +116,7 @@ export function PrintSlips() {
       </Card>
       {db.profiles.some(forSlips) ? (
         <Card title="3 · Drucken">
-          <PrinterPanel docs={[doc]} title={`Zettel ${mine ? mine.name : def.name}`} only={forSlips} prepare={() => [build()]} goLabel="Zettel drucken" waitText={wait} />
+          <PrinterPanel docs={[doc]} title={`Zettel ${mine ? mine.name : def.name}`} only={forSlips} prepare={() => [build()]} goLabel="Zettel drucken" waitText={wait} onPrinter={setChosen} />
           {!bon && <p className="small muted">Noch kein Bondrucker eingerichtet – das geht unten.</p>}
         </Card>
       ) : null}

@@ -16,10 +16,11 @@ import { Field, Notice, NumInput, useHiddenHint } from '../../ui/components';
  * Drucker wählen, Druck prüfen, drucken, Ergebnis zeigen – gemeinsam für den Schnelldruck und das Geräte-Etikett.
  * `prepare` liefert beim Antippen die endgültigen Etiketten (z. B. erst nach dem Speichern ins Inventar); null = abbrechen.
  */
-export function PrinterPanel({ docs, title, waitText, blockText, initialPrinter, prepare, goLabel, extraCheck, only, none }: {
+export function PrinterPanel({ docs, title, waitText, blockText, initialPrinter, prepare, goLabel, extraCheck, only, none, onPrinter }: {
   docs: LabelDoc[]; title: string; /** solange gesetzt: noch nicht druckbereit (Hinweis am Knopf) */ waitText?: string; blockText?: string;
   initialPrinter?: string; prepare?: () => LabelDoc[] | null; goLabel?: string; extraCheck?: ReactNode;
   /** nur diese Drucker anbieten (z. B. Bondrucker für Zettel) */ only?: (p: PrinterProfile) => boolean; /** Anzeige, wenn keiner davon eingerichtet ist */ none?: ReactNode;
+  /** meldet den gewählten Drucker (z. B. damit der Zettel dessen Papierbreite bekommt) */ onPrinter?: (p: PrinterProfile | null) => void;
 }) {
   const db = usePrinters(), jobs = useJobs();
   const [printerId, setPrinterId] = useState(initialPrinter ?? ''), [lastJob, setLastJob] = useState(''), [copies, setCopies] = useState(1);
@@ -27,6 +28,7 @@ export function PrinterPanel({ docs, title, waitText, blockText, initialPrinter,
   const [noPrinterHidden, hideNoPrinter] = useHiddenHint('keinDrucker');
   const list = only ? db.profiles.filter(only) : db.profiles;
   const printer: PrinterProfile | null = list.find((p) => p.id === printerId) ?? (only ? list[0] ?? null : printerFor('etikett', db));
+  useEffect(() => { onPrinter?.(printer); }, [printer?.id, printer?.dpi, printer?.media.w]); // eslint-disable-line react-hooks/exhaustive-deps
   // Erreichbarkeit des gewählten Druckers prüfen (ohne zu drucken)
   useEffect(() => {
     let live = true;

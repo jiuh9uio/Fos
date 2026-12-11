@@ -1,6 +1,6 @@
 import { Eraser, RotateCcw, X } from 'lucide-react';
 import { fmtDateTime } from '../../core/date';
-import { cancelJob, clearHistory, reprint, STATUS_LABEL, useJobs, type JobStatus } from '../../print/queue';
+import { cancelJob, cancellable, clearHistory, reprint, STATUS_LABEL, useJobs, type JobStatus } from '../../print/queue';
 import { Card, Notice } from '../../ui/components';
 
 const TONE: Record<JobStatus, string> = { wartend: '', laeuft: '', uebergeben: 'good', bestaetigt: 'good', gespeichert: 'good', gestoert: 'bad', unklar: 'bad', fehler: 'bad', abgebrochen: '' };
@@ -17,7 +17,8 @@ export function PrintJobs() {
               <span className="small muted">{j.printerName} · {j.docs.length} Etikett(e){j.copies > 1 ? ` × ${j.copies}` : ''} · {fmtDateTime(j.created)}</span>
               {j.message && <span className="small"><br />{j.message}</span>}
               {j.notes.map((n) => <span key={n} className="small muted"><br />{n}</span>)}</span>
-            {(j.status === 'wartend' || j.status === 'laeuft') ? <button type="button" className="btn small" onClick={() => void cancelJob(j.id)}><X size={15} /> Abbrechen</button>
+            {cancellable(j) ? <button type="button" className="btn small" data-job-cancel onClick={() => void cancelJob(j.id)}><X size={15} /> Abbrechen</button>
+              : j.status === 'laeuft' ? <span className="small muted" data-job-nocancel>Läuft schon bei Windows bzw. am Anschluss – stoppen nur im Windows-Druckerfenster oder am Drucker.</span>
               : <button type="button" className="btn small" data-reprint onClick={() => { if (j.status !== 'unklar' && j.status !== 'gestoert' || confirm('Der Ausgang dieses Auftrags ist nicht sicher. Wirklich noch einmal drucken? (Sonst kommt das Etikett womöglich doppelt.)')) reprint(j.id); }}><RotateCcw size={15} /> Erneut drucken</button>}
           </li>
         ))}</ul>

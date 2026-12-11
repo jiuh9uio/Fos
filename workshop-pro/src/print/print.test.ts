@@ -86,3 +86,26 @@ describe('Ausgabe als TSPL (TSC)', () => {
     expect(tsplNotes({ w: 30, h: 10, elements: [{ id: 't', type: 'text', x: 0, y: 0, size: 8, text: 'x', align: 'center', w: 20 }] })[0]).toMatch(/linksbündig/);
   });
 });
+
+describe('Druckauftrag abbrechen – nur wo es wirklich geht', () => {
+  it('laufende Aufträge sind nur auf Netzwerk-/MakeID-Wegen abbrechbar', async () => {
+    const { canCancelRunning, cancellable, cancelJob, jobStore } = await import('./queue');
+    const { printerStore } = await import('./printers');
+    expect(canCancelRunning('zpl-tcp')).toBe(true);
+    expect(canCancelRunning('makeid')).toBe(true);
+    for (const a of ['windows', 'pdf', 'zpl-win', 'zpl-serial', 'ptouch-serial', 'escpos-win', 'escpos-serial', undefined]) expect(canCancelRunning(a)).toBe(false);
+    printerStore.set({ profiles: [{ id: 'p1', adapter: 'zpl-serial' } as never, { id: 'p2', adapter: 'zpl-tcp' } as never], defaults: {} });
+    expect(cancellable({ status: 'wartend', profileId: 'p1' })).toBe(true);
+    expect(cancellable({ status: 'laeuft', profileId: 'p1' })).toBe(false);
+    expect(cancellable({ status: 'laeuft', profileId: 'p2' })).toBe(true);
+    expect(cancellable({ status: 'laeuft', profileId: 'weg' })).toBe(false);
+    expect(cancellable({ status: 'uebergeben', profileId: 'p2' })).toBe(false);
+    // Abbruch kommt zu spät: kein vorgetäuschtes „abgebrochen“, sondern ein ehrlicher Hinweis
+    jobStore.set([{ id: 'j1', title: 't', profileId: 'p2', printerName: 'x', docs: [], copies: 1, status: 'laeuft', message: '', notes: [], created: '' } as never]);
+    await cancelJob('j1', { cancel: async () => false } as never);
+    const j = jobStore.get()[0];
+    expect(j.status).toBe('laeuft');
+    expect(j.message).toMatch(/nicht mehr möglich/);
+    jobStore.set([]); printerStore.set({ profiles: [], defaults: {} });
+  });
+});

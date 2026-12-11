@@ -185,3 +185,19 @@ describe('Tüten-Zettel zum Falten', () => {
     expect(docOf('umschlag', { ...base, link: '' }, 72).elements.some((e) => e.type === 'qr')).toBe(false);
   });
 });
+
+describe('Zettelbreite folgt dem gewählten Drucker', () => {
+  it('zweiter Bondrucker mit 58-mm-Papier gewählt → Zettel wird 52,5 mm breit', async () => {
+    const { slipWidthFor } = await import('../modules/print/PrintSlips');
+    expect(slipWidthFor(bon())).toBe(72);
+    expect(slipWidthFor(bon(bonMedia(BON_WIDTHS[1])))).toBe(52.5);
+    expect(slipWidthFor(emptyProfile({ adapter: 'pdf' }))).toBeUndefined();
+    expect(slipWidthFor(null)).toBeUndefined();
+    printerStore.set({ profiles: [bon(), bon({ id: 'bon2', name: 'Kleiner Bon', ...bonMedia(BON_WIDTHS[1]) })], defaults: {} });
+    render(<MemoryRouter initialEntries={['/zettel']}><SlipPage /></MemoryRouter>);
+    fireEvent.change(screen.getByLabelText(/^Notiz|Text/, { selector: 'textarea' }), { target: { value: 'Hallo' } });
+    expect(document.querySelector('[data-slip-preview]')!.textContent).toMatch(/72 mm breit/);
+    fireEvent.change(screen.getByLabelText('Drucker'), { target: { value: 'bon2' } });
+    expect(document.querySelector('[data-slip-preview]')!.textContent).toMatch(/52,5 mm breit/);
+  });
+});

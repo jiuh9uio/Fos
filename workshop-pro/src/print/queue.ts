@@ -247,12 +247,26 @@ export function enqueue(o: { title: string; profile: PrinterProfile; docs: Label
   void runQueue(api);
   return job.id;
 }
-/** Abbrechen: wartende Aufträge sofort; ein laufender Netzwerkauftrag wird an der Verbindung abgebrochen. */
+/** Nur bei diesen Wegen meldet das Windows-Programm einen Abbruch für laufende Aufträge an (Netzwerkverbindung bzw. MakeID-Schleife).
+ *  Windows-Druckerwarteschlange, PDF und serielle Anschlüsse lassen sich von hier aus nicht mehr stoppen. */
+const CANCEL_RUNNING = new Set(['zpl-tcp', 'tspl-tcp', 'brother-tcp', 'escpos-tcp', 'makeid']);
+export function canCancelRunning(adapter: string | undefined): boolean { return !!adapter && CANCEL_RUNNING.has(adapter); }
+/** Darf für diesen Auftrag ein „Abbrechen“-Knopf erscheinen? Wartende immer, laufende nur auf abbrechbaren Wegen. */
+export function cancellable(j: Pick<PrintJob, 'status' | 'profileId'>): boolean {
+  if (j.status === 'wartend') return true;
+  if (j.status !== 'laeuft') return false;
+  return canCancelRunning(printerStore.get().profiles.find((p) => p.id === j.profileId)?.adapter);
+}
+/** Abbrechen: wartende Aufträge sofort; ein laufender Netzwerkauftrag wird an der Verbindung abgebrochen.
+ *  Gibt es keinen Abbruch mehr (schon fertig gesendet), wird das ehrlich vermerkt – nichts wird als abgebrochen vorgetäuscht. */
 export async function cancelJob(id: string, api: PrintApi | undefined = printApi()): Promise<void> {
   const j = jobStore.get().find((x) => x.id === id);
   if (!j) return;
   if (j.status === 'wartend') patch(id, { status: 'abgebrochen', message: 'Vor dem Senden abgebrochen.', finished: new Date().toISOString() });
-  else if (j.status === 'laeuft') await api?.cancel(id);
+  else if (j.status === 'laeuft') {
+    const ok = await api?.cancel(id);
+    if (!ok && jobStore.get().find((x) => x.id === id)?.status === 'laeuft') patch(id, { message: 'Abbrechen war nicht mehr möglich – die Daten sind womöglich schon beim Drucker. Bitte am Drucker nachsehen.' });
+  }
 }
 /** Wiederholungsdruck: immer ein neuer, eigener Auftrag – nie ein stilles erneutes Senden. */
 export function reprint(id: string, api?: PrintApi): string | null {

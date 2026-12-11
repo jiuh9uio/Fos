@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.255.0 (Fotos am Gerät). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.256.0 (Druck: Abbrechen ehrlich, Bonbreite vom Drucker). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2154,3 +2154,10 @@ Geprüft: Tests (`assistant.test.ts` angepasst, `audit-module.test.ts`), voller 
 - **Hinweis unter allen Fotos korrigiert:** Vorher stand dort pauschal „nicht in der Datensicherung enthalten". Richtig ist: Die Sicherungsdatei aus den Einstellungen enthält keine Fotos, die automatische Ordner-Sicherung im Windows-Programm sichert sie mit (`store/folderBackup.ts`).
 
 Geprüft: voller Testlauf, im Browser Gerät geöffnet und ein Foto hinzugefügt. Kein eigener Unit-Test (Fotos liegen in IndexedDB, das die Testumgebung nicht hat). Nicht unter Windows.
+
+## 0.256.0 – Druck: Abbrechen ehrlich, Bonbreite vom gewählten Drucker
+
+- **Abbrechen nur, wo es geht:** Laufende Aufträge zeigen „Abbrechen“ nur noch bei Wegen, für die das Windows-Programm wirklich einen Abbruch kennt (Netzwerk: Zebra/TSC/Brother/Epson über IP, MakeID). Bei Windows-Druckerwarteschlange, PDF und COM/Bluetooth steht stattdessen, dass der Auftrag nur noch im Windows-Druckerfenster oder am Drucker gestoppt werden kann. Kommt ein Abbruch zu spät, wird das vermerkt – der Auftrag wird nicht als „abgebrochen“ vorgetäuscht.
+- **Zettelbreite:** Der Zettel bekommt die Papierbreite des Druckers, der unter „3 · Drucken“ gewählt ist (vorher immer vom ersten Bondrucker). PDF hat keine eigene Breite und übernimmt die des Bondruckers.
+
+Geprüft: automatische Tests (Abbruch-Regeln, zu später Abbruch, Breitenwechsel 72 → 52,5 mm beim Druckerwechsel). Nicht geprüft: an echten Druckern unter Windows.
