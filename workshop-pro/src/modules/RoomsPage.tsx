@@ -1,6 +1,7 @@
 import { sketchStore } from '../store/sketches';
 import { RoomDeviceAdd } from './rooms/RoomDeviceAdd';
-import { AlertTriangle as TiAlertTriangle, DoorOpen as TiDoorOpen, Layers as TiLayers, ListChecks as TiListChecks, Plus as TiPlus, Tag as TiTag } from 'lucide-react';
+import { KeyBoardSheet } from './rooms/KeyBoardSheet';
+import { AlertTriangle as TiAlertTriangle, DoorOpen as TiDoorOpen, KeyRound as TiKey, Layers as TiLayers, ListChecks as TiListChecks, Plus as TiPlus, Tag as TiTag } from 'lucide-react';
 import { PhoneLink } from '../ui/DesktopCards';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -367,7 +368,7 @@ export default function RoomsPage() {
       {room ? <RoomDetail key={room.id} room={room} /> : (
         <>
           {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
-          <Areas<'maengel' | 'raeume' | 'neu' | 'etagen' | 'arten' | 'schilder'> ask="Was möchtest du machen?" initial={toDefects ? 'maengel' : undefined} areas={[
+          <Areas<'maengel' | 'raeume' | 'neu' | 'etagen' | 'arten' | 'schilder' | 'brett'> key={params.get('ansicht') ?? ''} ask="Was möchtest du machen?" initial={toDefects ? 'maengel' : params.get('ansicht') === 'alle' ? 'raeume' : params.get('ansicht') === 'brett' ? 'brett' : undefined} areas={[
             ...(rooms.length > 0 || deviceIssues.length > 0 ? [{ id: 'maengel' as const, label: `Offene Mängel (${total})`, hint: 'Was kaputt ist und noch gemacht werden muss', icon: TiAlertTriangle, content: <>{(rooms.length > 0 || deviceIssues.length > 0) && (
             <Card className="maengel-card" title={`Offene Mängel (${total})`} actions={rooms.length > 0 ? <Link className="btn primary no-print" to="/rundgang"><Footprints size={16} /> Rundgang</Link> : undefined}>
               {inRooms.length > 0 && <p className="muted small">{defects.length} in Räumen, {inRooms.length} an Geräten in Räumen (mit „Gerät:“ gekennzeichnet, abhaken im Inventar).</p>}
@@ -470,6 +471,7 @@ export default function RoomsPage() {
             { id: 'etagen' as const, label: 'Etagen', hint: 'Stockwerke anlegen und ordnen', icon: TiLayers, content: <FloorsCard /> },
             { id: 'arten' as const, label: 'Raumarten', hint: 'z. B. „Gästezimmer“ in „Hotelzimmer“ umbenennen', icon: TiListChecks, content: <RoomKindsCard /> },
             ...(rooms.length > 0 ? [{ id: 'schilder' as const, label: 'Türschilder', hint: 'Räume und Türen beschriften', icon: TiTag, content: <LabelShortcuts cat="Räume & Gebäude" sub="raeume" title="Räume und Türen beschriften" /> }] : []),
+            ...(rooms.length > 0 ? [{ id: 'brett' as const, label: 'Schlüsselbrett', hint: 'Bogen mit großen QR-Codes zum Aufhängen', icon: TiKey, content: <KeyBoardSheet /> }] : []),
           ]} />
           <p className="muted small">Geräte, Wartungen, Störungen an Geräten und Prüffristen stehen in <Link to="/inventar">Werkstatt & Lager</Link>.</p>
         </>

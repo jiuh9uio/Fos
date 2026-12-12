@@ -32,6 +32,10 @@ export function roomShort(id: string): string {
   return h.toString(36).toUpperCase().padStart(7, '0');
 }
 export const shortRoomIdent = (id: string) => `FOS:R:${roomShort(id)}`;
+/** Großer Code am Schlüsselbrett: öffnet die Liste aller Zimmer (kurz, damit er groß und grob gedruckt wird). */
+export const ROOM_LIST_IDENT = 'FOS:R:ZIMMER';
+/** Internetadresse der Zimmerliste (nur in der Browser-Version, sonst leer). */
+export const roomListUrl = (appUrl = '') => pageUrl('/raeume?ansicht=alle', appUrl);
 export const identOf = (kind: IdentKind, id: string) => `FOS:${kind}:${kind === 'platz' ? encodeURIComponent(id) : id}`;
 
 /** Gescannten Text zerlegen. Scanner liefern manchmal Leerzeichen oder Zeilenumbrüche mit. */
@@ -50,7 +54,12 @@ const safeDecode = (v: string) => { try { return decodeURIComponent(v); } catch 
 export interface ScanHit { kind: IdentKind; id: string; title: string; sub: string; path: string; /** Eckdaten zum Anzeigen (Bezeichnung, Wert) */ details?: [string, string][]; /** Lagerartikel: aktueller Bestand */ qty?: number; unit?: string }
 /** Code einem Datensatz zuordnen – offline, nur aus den lokalen Daten. */
 export function resolveScan(raw: string): ScanHit | { error: string } {
-  const short = /^FOS:R:([0-9A-Z]{7})$/i.exec(raw.trim().replace(/[\r\n]+/g, ''));
+  const clean = raw.trim().replace(/[\r\n]+/g, '');
+  if (/^FOS:R:ZIMMER$/i.test(clean) || /#\/raeume\?ansicht=alle$/.test(clean)) {
+    const n = roomStore.get().length;
+    return { kind: 'raum', id: '', title: 'Alle Zimmer', sub: n === 1 ? '1 Raum angelegt' : `${n} Räume angelegt`, path: '/raeume?ansicht=alle' };
+  }
+  const short = /^FOS:R:([0-9A-Z]{7})$/i.exec(clean);
   if (short) {
     const code = short[1].toUpperCase();
     const hits = roomStore.get().filter((r) => roomShort(r.id) === code);

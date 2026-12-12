@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.267.0 (kurzer Zimmer-QR für 12-mm-Band). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.268.0 (Schlüsselbrett-Bogen). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2283,3 +2283,12 @@ Geprüft: automatische Tests (nur Text „Zimmer 111“ und QR-Code, kein Fehler
 
 Geprüft: tsc, alle Tests (1777), bwip-js liefert 21 Module ohne Druckwarnung, Vorschau im Browser.
 Nicht geprüft: echter Druck auf 12-mm-Band, echtes Scannen mit dem Handy.
+
+## 0.268.0 – Schlüsselbrett-Bogen
+
+- Räume & Mängel → „Schlüsselbrett“: A4-Bogen für den normalen Drucker. Oben steht ein großer Code (5,5 cm) für die Zimmerliste, darunter je Zimmer ein Code (2,5 / 3 / 4 cm) mit der Zimmernummer zum Aufhängen über den Haken. Auf Wunsch nur eine Etage.
+- Der Listen-Code `FOS:R:ZIMMER` ergibt die kleinste QR-Größe. „Scannen“ in FacilityOS zeigt „Alle Zimmer“, und „Öffnen“ springt direkt in „Alle Räume“ (`/raeume?ansicht=alle`). In der Browser-Version kann man stattdessen Internetadressen für die Handy-Kamera drucken.
+- Gedruckt wird nur der Bogen, ohne Menü und Bedienelemente. FacilityOS öffnet das Zimmer in der App, Türen schließt es nicht auf.
+
+Geprüft: tsc, alle Tests (1780), Bildschirm- und Druckansicht im Browser (eine A4-Seite bei 12 Zimmern).
+Nicht geprüft: echter Druck, Scannen mit echten Handys am Schlüsselbrett, Windows-Druckdialog.

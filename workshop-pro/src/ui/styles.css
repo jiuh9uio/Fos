@@ -2820,3 +2820,16 @@ input[type='tel'] { width: 100%; min-height: 46px; font: inherit; color: var(--t
 .kind-row > * { margin: 0; }
 .kind-count { white-space: nowrap; min-width: 7.5rem; }
 @media (max-width: 560px) { .kind-row { grid-template-columns: minmax(0, 1fr) auto; } .kind-count { grid-column: 1 / -1; min-width: 0; } }
+
+/* Schlüsselbrett-Bogen */
+.key-sheet { background: #fff; color: #111; border-radius: 16px; padding: 1.2rem; margin-bottom: 1rem; }
+.key-sheet-list { display: flex; align-items: center; gap: 1.2rem; padding-bottom: 1rem; margin-bottom: 1rem; border-bottom: 2px solid #111; }
+.key-sheet-list h2 { margin: 0 0 0.3rem; font-size: 2rem; color: #111; }
+.key-sheet-list p { margin: 0; color: #333; }
+.key-grid { display: grid; gap: 4mm 3mm; }
+.key-cell { display: flex; flex-direction: column; align-items: center; gap: 1mm; break-inside: avoid; text-align: center; }
+.key-cell strong { font-size: 1.05rem; color: #111; line-height: 1.1; word-break: break-word; }
+@media print {
+  body:has(.area-on [data-key-sheet]) main *:not(:has([data-key-sheet])):not([data-key-sheet]):not([data-key-sheet] *) { display: none !important; }
+  body:has(.area-on [data-key-sheet]) [data-key-sheet] { padding: 0; border-radius: 0; margin: 0; }
+}
