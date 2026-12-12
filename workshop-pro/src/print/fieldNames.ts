@@ -9,7 +9,7 @@ export const FIELD_NAMES: Record<string, string> = {
   pruefart: 'Prüfart', pruefdatum: 'Prüfdatum', pruefer: 'Prüfer', ergebnis: 'Ergebnis', naechste: 'Nächste Prüfung',
   aufgabe: 'Aufgabe', intervall: 'Intervall', zuletzt: 'Zuletzt erledigt', faellig: 'Fällig am',
   nummer: 'Artikel-Nr.', lagerplatz: 'Lagerplatz', einheit: 'Einheit', inhalt: 'Inhalt',
-  bereich: 'Bereich', adresse: 'Internetadresse', notiz: 'Notiz',
+  bereich: 'Bereich', adresse: 'Internetadresse', kurz: 'Kurzer QR-Code (12-mm-Band)', notiz: 'Notiz',
   schutz: 'Schutzorgan', rcd: 'FI/RCD', querschnitt: 'Querschnitt', anlage: 'Anlage', protokoll: 'Protokoll',
   datum: 'Heutiges Datum',
 };

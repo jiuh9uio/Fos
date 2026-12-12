@@ -22,6 +22,16 @@ function pageUrl(route: string, appUrl: string): string {
   const base = appUrl.trim() || (typeof location !== 'undefined' && location.protocol.startsWith('http') ? location.origin + location.pathname : '');
   return base ? `${base.replace(/#.*$/, '').replace(/\/?$/, '/')}#${route}` : '';
 }
+/**
+ * Kurzer Raum-Code für schmale Bänder (12 mm): „FOS:R:“ + 7 Zeichen (0–9, A–Z), aus der festen Raum-Kennung berechnet.
+ * So passt der Inhalt in den kleinsten QR-Code (21 × 21 Module statt 25 × 25) – die Module werden größer und sicherer lesbar.
+ */
+export function roomShort(id: string): string {
+  let h = 0x811c9dc5; // FNV-1a, 32 Bit
+  for (let i = 0; i < id.length; i++) { h ^= id.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return h.toString(36).toUpperCase().padStart(7, '0');
+}
+export const shortRoomIdent = (id: string) => `FOS:R:${roomShort(id)}`;
 export const identOf = (kind: IdentKind, id: string) => `FOS:${kind}:${kind === 'platz' ? encodeURIComponent(id) : id}`;
 
 /** Gescannten Text zerlegen. Scanner liefern manchmal Leerzeichen oder Zeilenumbrüche mit. */
@@ -40,6 +50,13 @@ const safeDecode = (v: string) => { try { return decodeURIComponent(v); } catch 
 export interface ScanHit { kind: IdentKind; id: string; title: string; sub: string; path: string; /** Eckdaten zum Anzeigen (Bezeichnung, Wert) */ details?: [string, string][]; /** Lagerartikel: aktueller Bestand */ qty?: number; unit?: string }
 /** Code einem Datensatz zuordnen – offline, nur aus den lokalen Daten. */
 export function resolveScan(raw: string): ScanHit | { error: string } {
+  const short = /^FOS:R:([0-9A-Z]{7})$/i.exec(raw.trim().replace(/[\r\n]+/g, ''));
+  if (short) {
+    const code = short[1].toUpperCase();
+    const hits = roomStore.get().filter((r) => roomShort(r.id) === code);
+    if (hits.length === 1) return resolveScan(identOf('raum', hits[0].id));
+    return { error: hits.length ? 'Dieser kurze Raum-Code passt zu mehreren Räumen – bitte das Etikett neu drucken.' : 'Diesen Raum gibt es auf diesem Gerät nicht.' };
+  }
   const p = parseIdent(raw);
   const plain = raw.trim();
   // ältere Geräteetiketten aus der Web-Version: Adresse mit „#/inventar?id=…“

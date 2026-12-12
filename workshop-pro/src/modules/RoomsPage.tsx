@@ -251,7 +251,7 @@ function RoomQr({ room }: { room: HotelRoom }) {
             <Link className="btn" to={bandLabelPath('raum-kurz', 12, [room.id])} data-room-qr-12 title="Für den P-touch mit 12-mm-Band">Auf 12-mm-Band</Link>
             {web && <Link className="btn" to={quickLabelPath('raum-web', [room.id])} data-room-qr-web>Für die Handy-Kamera drucken</Link>}
           </p>
-          <p className="small muted" data-room-qr-12-hint>12-mm-Band: nur der Name (z. B. „Zimmer 111“) und der QR-Code. Der Code wird knapp 1 cm groß – aus der Nähe scannen (etwa 5–10 cm). Auf 18 oder 24 mm liest er sich sicherer. Die Druckprüfung vor dem Druck zeigt das ebenfalls an.</p>
+          <p className="small muted" data-room-qr-12-hint>12-mm-Band: nur der Name (z. B. „Zimmer 111“) und ein kurzer QR-Code mit größeren Kästchen. Mit „Scannen“ in FacilityOS aus etwa 5–10 cm lesen.</p>
           <p className="small muted">{web ? 'Handy-Kamera: Der Code enthält die Internetadresse – jede Kamera-App öffnet den Raum im Browser. Zu sehen ist, was in diesem Browser gespeichert ist.' : 'Im Windows-Programm gibt es keine Internetadresse – der Code wird mit „Scannen“ in FacilityOS gelesen (Kamera am Tablet oder Handscanner).'} Der Code enthält nur die feste Kennung des Raums – Umbenennen macht das Etikett nicht ungültig.</p>
         </div>
       </div>

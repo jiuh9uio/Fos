@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.266.0 (Zimmer-QR auf 12 mm: nur Name und Code). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.267.0 (kurzer Zimmer-QR für 12-mm-Band). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2274,3 +2274,12 @@ Geprüft: automatische Tests (Vorlage 12 mm ohne Fehler in der Druckprüfung, Fo
 - Der Code bleibt auf 12 mm knapp 1 cm groß (Warnung der Druckprüfung: 2,7 statt 3 Druckpunkte je Modul). Aus der Nähe scannen.
 
 Geprüft: automatische Tests (nur Text „Zimmer 111“ und QR-Code, kein Fehler in der Druckprüfung, Formatwahl, Knopf-Adressen) und die Vorschau im Browser. Nicht geprüft: echter Druck und Scan.
+
+## 0.267.0 – Zimmer-QR auf 12-mm-Band: kurzer Code (21 Module)
+
+- Das 12-mm-Zimmeretikett trägt jetzt einen kurzen Code `FOS:R:XXXXXXX` (7 Zeichen, fest aus der Raum-ID berechnet). Damit nutzt der QR-Code die kleinste Größe (21 statt 25 Module, ca. 3,2 statt 2,7 Druckpunkte je Modul).
+- „Scannen“ in FacilityOS erkennt den kurzen Code (auch klein geschrieben) und öffnet das Zimmer. Umbenennen ändert den Code nicht. Ein unbekannter oder doppelt passender Code führt zu einer verständlichen Meldung, nie zu einem falschen Raum.
+- Alte 12-mm-Etiketten und alle 24-mm-Etiketten funktionieren weiter. Für die normale Handy-Kamera (ohne FacilityOS) bleibt das 24-mm-Etikett „Für die Handy-Kamera drucken“, weil der Web-Link für 12 mm zu lang ist.
+
+Geprüft: tsc, alle Tests (1777), bwip-js liefert 21 Module ohne Druckwarnung, Vorschau im Browser.
+Nicht geprüft: echter Druck auf 12-mm-Band, echtes Scannen mit dem Handy.
