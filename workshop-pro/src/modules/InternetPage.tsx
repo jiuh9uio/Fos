@@ -1,11 +1,12 @@
-import { MonitorSmartphone as TiMonitorSmartphone, Router as TiRouter, Users as TiUsers, Wifi as TiWifi } from 'lucide-react';
+import { MonitorSmartphone as TiMonitorSmartphone, Plug as TiPlug, Router as TiRouter, Users as TiUsers, Wifi as TiWifi } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Copy, Printer, RefreshCw, Router, Search, Wifi, WifiOff } from 'lucide-react';
 import { DEVICE_KINDS, guessDevice, stripLocalDomain, type DeviceKind } from '../calc/net/devicekind';
 import { EVENT_KIND, dbText, kbitText, lineSummary, providerText } from '../calc/net/line';
 import { mbit, outageDuration, uptimeText, wifiProblem, wifiQrText } from '../calc/net/wifi';
-import { browserOnline, fritzLinkStore, nameDevice, netApi, type FritzLast, type RemoteView, setRules, setWifi, useNet, type FritzInfo, type FritzSettings, type BoxEvent, type BoxEventKind, type LineData, type NetOutage, type NetScan, type NetStatus, type NetUsage, type NetDevice } from '../store/net';
+import { guestNet, smartState, smartValues, wlanKind } from '../calc/net/fritzExtra';
+import { browserOnline, fritzLinkStore, nameDevice, netApi, type FritzWlanNet, type Res, type SmartDevice, type FritzLast, type RemoteView, setRules, setWifi, useNet, type FritzInfo, type FritzSettings, type BoxEvent, type BoxEventKind, type LineData, type NetOutage, type NetScan, type NetStatus, type NetUsage, type NetDevice } from '../store/net';
 import { useRooms } from '../store/rooms';
 import { Card, Field, Notice, PageHeader, Stat, Tabs } from '../ui/components';
 import { QrCode } from '../ui/QrCode';
@@ -17,7 +18,7 @@ import { useStore } from '../store/storage';
 import { parseRemoteLink, remoteHost } from '../calc/net/remote';
 
 export const INTERNET_MODULE = 'internet';
-type Tab = 'verbindung' | 'box' | 'geraete' | 'wlan';
+type Tab = 'verbindung' | 'box' | 'geraete' | 'wlan' | 'smarthome';
 const fmt = (iso: string) => new Date(iso).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' });
 const DesktopOnly = ({ what }: { what: string }) => <Notice>{what} gibt es nur im Windows-Programm am Rechner im Haus – ein Tablet oder Browser darf das Hausnetz nicht durchsuchen bzw. die FRITZ!Box nicht direkt ansprechen.</Notice>;
 
@@ -65,7 +66,7 @@ function FritzCard() {
   const api = netApi()!;
   const [s, setS] = useState<FritzSettings | null>(null), [pw, setPw] = useState(''), [msg, setMsg] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const [info, setInfoRaw] = useState<FritzInfo | null>(null), [usage, setUsage] = useState<NetUsage | null>(null), [busy, setBusy] = useState('');
-  const [last, setLast] = useState<FritzLast | null>(null);
+  const [last, setLast] = useState<FritzLast | null>(null), [upd, setUpd] = useState<{ available: boolean; version: string } | null>(null);
   useEffect(() => { void api.fritzGet().then((r) => r.value && setS(r.value)); void api.fritzLast?.().then((r) => r.value && setLast(r.value)); }, [api]);
   const setInfo = (v: FritzInfo) => { setInfoRaw(v); setLast({ model: v.model, version: v.version, uptimeSec: v.uptimeSec, connection: v.connection, readAt: new Date().toISOString() }); };
   if (!s) return null;
@@ -85,7 +86,7 @@ function FritzCard() {
       <div className="row-actions">
         <button className="btn primary" disabled={!!busy} onClick={() => run('save', () => api.fritzSave({ ...s, password: pw }), (v) => { setS(v); setPw(''); setMsg({ kind: 'ok', text: 'Gespeichert.' }); reward('done', 'FRITZ!Box gespeichert'); })}>Speichern</button>
         {s.enabled && s.hasPassword && <>
-          <button className="btn" disabled={!!busy} onClick={() => run('info', api.fritzInfo, setInfo)}>{busy === 'info' ? 'Frage ab …' : 'Verbindung testen'}</button>
+          <button className="btn" disabled={!!busy} onClick={() => run('info', api.fritzInfo, (v) => { setInfo(v); void api.fritzUpdate?.().then((r) => setUpd(r.value ?? null)).catch(() => setUpd(null)); })}>{busy === 'info' ? 'Frage ab …' : 'Verbindung testen'}</button>
           <button className="btn" disabled={!!busy} onClick={() => run('usage', api.fritzUsage, setUsage)}>Datendurchsatz</button>
           <button className="btn" disabled={!!busy} onClick={() => { if (confirm('Internetverbindung trennen? Die FRITZ!Box baut sie von selbst neu auf (meist unter einer Minute).')) void run('reconnect', () => api.fritzAction('reconnect'), () => { setMsg({ kind: 'ok', text: 'Die Verbindung wird neu aufgebaut – der Neustart-Timer läuft.' }); startRestart('reconnect'); }); }}>Verbindung neu aufbauen</button>
           <button className="btn danger" disabled={!!busy} onClick={() => { if (confirm('FRITZ!Box neu starten? Internet, WLAN und Telefon fallen dabei einige Minuten aus.')) void run('reboot', () => api.fritzAction('reboot'), () => { setMsg({ kind: 'ok', text: 'Die FRITZ!Box startet neu – der Neustart-Timer läuft.' }); startRestart('reboot'); }); }}>Neu starten</button>
@@ -93,7 +94,7 @@ function FritzCard() {
       </div>
       {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
       {!info && last && <div className="stats" data-fritz-last><Stat label="FRITZ!Box" value={last.model || '–'} sub={`zuletzt gelesen ${fmt(last.readAt)}`} />{last.version && <Stat label="FRITZ!OS" value={last.version} />}</div>}
-      {info && <div className="stats"><Stat primary label="Modell" value={info.model || '–'} sub={info.version ? `FRITZ!OS ${info.version}` : undefined} /><Stat label="Internet" value={info.connection === 'Connected' ? 'verbunden' : info.connection || '–'} sub={info.externalIp ? `öffentliche Adresse ${info.externalIp}` : undefined} />{info.uptimeSec !== null && <Stat label="Läuft seit" value={uptimeText(info.uptimeSec)} />}</div>}
+      {info && <div className="stats"><Stat primary label="Modell" value={info.model || '–'} sub={info.version ? `FRITZ!OS ${info.version}` : undefined} /><Stat label="Internet" value={info.connection === 'Connected' ? 'verbunden' : info.connection || '–'} sub={info.externalIp ? `öffentliche Adresse ${info.externalIp}` : undefined} />{info.uptimeSec !== null && <Stat label="Läuft seit" value={uptimeText(info.uptimeSec)} />}{upd && <span data-fritz-update><Stat label="FRITZ!OS-Update" value={upd.available ? 'neue Version da' : 'aktuell'} sub={upd.available ? `${upd.version ? `Version ${upd.version} – ` : ''}einspielen in der Box unter System → Update` : 'laut FRITZ!Box'} /></span>}</div>}
       {usage && <div className="stats"><Stat primary label="Empfangen" value={mbit(usage.downBps)} sub={usage.maxDownBps ? `von höchstens ${mbit(usage.maxDownBps)}` : undefined} /><Stat label="Senden" value={mbit(usage.upBps)} sub={usage.maxUpBps ? `von höchstens ${mbit(usage.maxUpBps)}` : undefined} /></div>}
       <p className="muted small">Steuerung über die TR-064-Schnittstelle der FRITZ!Box (an der Box unter Heimnetz → Netzwerk → Netzwerkeinstellungen „Zugriff für Anwendungen zulassen“). Nach AVMs Beschreibung umgesetzt und nur gegen eine nachgebaute Box getestet – ob dein Modell alle Aktionen annimmt, zeigt erst der Versuch.</p>
     </Card>
@@ -180,6 +181,12 @@ export function Devices() {
       else { setScan((sc) => (sc ? { ...sc, devices: sc.devices.map((x) => (x.mac === d.mac ? { ...x, blocked: r.value!.blocked } : x)) } : sc)); setMsg(r.value!.blocked ? `„${label}“ ist gesperrt.` : `„${label}“ ist wieder freigegeben.`); }
     } finally { setBlocking(''); }
   };
+  /** Weckruf über die FRITZ!Box – ob das Gerät wirklich startet, kann das Programm nicht sehen. */
+  const wake = async (d: NetDevice, label: string) => {
+    if (!api.fritzWake) return;
+    setBlocking(d.mac); setErr(''); setMsg('');
+    try { const r = await api.fritzWake(d.mac); if (r.error) setErr(r.error); else setMsg(`Weckruf an „${label}“ gesendet. Ob das Gerät startet, zeigt „Neu suchen“ in etwa einer Minute.`); } finally { setBlocking(''); }
+  };
   const rows = rowsAll.filter(({ d, sv }) => show === 'alle' || (show === 'unbekannt' ? d.online && !d.self && !d.gateway && !sv?.name : show === 'gesperrt' ? !!d.blocked : !!d.box?.guest)).filter(({ d, sv, guess }) => !needle || [d.ip, d.mac, d.hostname, d.box?.name, sv?.name, guess.label].join(' ').toLowerCase().includes(needle));
   return (
     <Card title="Geräte im Netz" actions={<button className="btn primary" disabled={busy} onClick={go}><Search size={16} /> {busy ? 'Suche … (etwa 10 Sekunden)' : scan ? 'Neu suchen' : 'Geräte suchen'}</button>}>
@@ -204,7 +211,7 @@ export function Devices() {
                 <td className="mono small">{d.ip || '–'}<br />{d.mac}{d.randomMac && <span className="muted"> (zufällig)</span>}</td>
                 <td><input type="text" value={sv?.name ?? ''} placeholder="z. B. Drucker Rezeption" aria-label={`Name für ${d.mac}`} onChange={(e) => nameDevice(d.mac, e.target.value, sv?.kind ?? '', sv?.room)} /></td>
                 <td><select value={sv?.room ?? ''} aria-label={`Raum für ${d.mac}`} onChange={(e) => nameDevice(d.mac, sv?.name ?? '', sv?.kind ?? '', e.target.value || undefined)}><option value="">–</option>{rooms.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select></td>
-                <td data-block-cell>{!d.online || d.self || d.gateway || !d.ip ? <span className="muted small">–</span> : !scan.canBlock || !api.fritzBlock ? <span className="muted small" title="Sperren geht nur mit verbundener FRITZ!Box">–</span> : d.blocked
+                <td data-block-cell>{!d.online && api.fritzWake && !d.randomMac ? <button className="btn small" data-wake={d.mac} title="Weckruf (Wake on LAN) über die FRITZ!Box senden – klappt nur bei Geräten am Kabel, bei denen das Aufwecken eingeschaltet ist" disabled={blocking === d.mac} onClick={() => void wake(d, sv?.name || stripLocalDomain(d.box?.name || d.hostname) || d.mac)}>Aufwecken</button> : !d.online || d.self || d.gateway || !d.ip ? <span className="muted small">–</span> : !scan.canBlock || !api.fritzBlock ? <span className="muted small" title="Sperren geht nur mit verbundener FRITZ!Box">–</span> : d.blocked
                   ? <><span className="badge bad">gesperrt</span> <button className="btn small" data-unblock={d.mac} disabled={blocking === d.mac} onClick={() => void block(d, false, sv?.name || stripLocalDomain(d.box?.name || d.hostname) || d.ip)}>Freigeben</button></>
                   : <button className="btn small danger" data-block={d.mac} disabled={blocking === d.mac} onClick={() => void block(d, true, sv?.name || stripLocalDomain(d.box?.name || d.hostname) || d.ip)}>{blocking === d.mac ? 'Sperre …' : 'Sperren'}</button>}</td>
               </tr>
@@ -246,7 +253,8 @@ function WifiCard() {
   const problem = wifiProblem(wifi);
   return (
     <>
-      <Card title="Gäste-WLAN" className="no-print">
+      <FritzWlanCard />
+      <Card title="Gäste-WLAN-Aushang" className="no-print">
         <div className="form-grid">
           <Field label="WLAN-Name (SSID)"><input type="text" value={wifi.ssid} maxLength={32} onChange={(e) => setWifi({ ...wifi, ssid: e.target.value })} /></Field>
           <Field label="Passwort"><input type="text" value={wifi.password} maxLength={63} disabled={wifi.open} onChange={(e) => setWifi({ ...wifi, password: e.target.value })} /></Field>
@@ -267,6 +275,107 @@ function WifiCard() {
         </div>
       )}
     </>
+  );
+}
+
+/** Was das Programm bewusst nicht schaltet bzw. wofür AVM keine Schnittstelle beschreibt. */
+function BoxOnly() {
+  return (
+    <details className="advanced" data-box-only>
+      <summary>Was nur in der FRITZ!Box selbst geht</summary>
+      <p className="small">Für diese Einstellungen beschreibt AVM keine Schnittstelle, die das Programm nutzen könnte: DNS-Filterlisten für Heim- und Gastnetz, Smart Check, Smart-Home-Routinen, Überlastschaltung der Steckdosen, „Einfacher Modus“ am FRITZ!Fon.</p>
+      <p className="small">Bewusst nicht im Programm, obwohl es technisch ginge: Heim-WLAN abschalten (dann wären auch dieser Rechner und die Kasse ohne Netz), WLAN-Kennwörter ändern, FRITZ!OS-Update einspielen.</p>
+      <p className="small">Dafür im Browser <span className="mono">http://fritz.box</span> öffnen oder die MyFRITZ!App nehmen.</p>
+    </details>
+  );
+}
+
+/** WLAN-Netze der FRITZ!Box; das Gastnetz ein-/ausschalten und für den Aushang übernehmen. */
+function FritzWlanCard() {
+  const api = netApi();
+  const { wifi } = useNet();
+  const [nets, setNets] = useState<FritzWlanNet[] | null>(null), [busy, setBusy] = useState(''), [msg, setMsg] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
+  if (!api?.fritzWlan) return null;
+  const run = async <T,>(label: string, fn: () => Promise<Res<T>>, ok: (v: T) => void) => {
+    setBusy(label); setMsg(null);
+    try { const r = await fn(); if (r.error) setMsg({ kind: 'error', text: r.error }); else if (r.value !== undefined) ok(r.value); } finally { setBusy(''); }
+  };
+  const g = nets ? guestNet(nets) : null;
+  return (
+    <Card title="WLAN der FRITZ!Box" className="no-print" actions={<button className="btn" data-wlan-read disabled={!!busy} onClick={() => void run('read', api.fritzWlan!, (v) => setNets(v.nets))}><RefreshCw size={16} /> {busy === 'read' ? 'Lese …' : nets ? 'Neu lesen' : 'WLAN lesen'}</button>}>
+      {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
+      {!nets ? <p className="muted">Zeigt, welche WLAN-Netze die FRITZ!Box hat, ob sie an sind und wie viele Geräte gerade verbunden sind. Das Gastnetz lässt sich hier ein- und ausschalten.</p> : (
+        <>
+          <div className="table-wrap"><table className="list">
+            <thead><tr><th>Netz</th><th>Art</th><th>Zustand</th><th>Geräte</th></tr></thead>
+            <tbody>{nets.map((n) => (
+              <tr key={n.index} data-wlan-net={n.index}>
+                <td><strong>{n.ssid || '(ohne Namen)'}</strong>{n.channel ? <span className="muted small"> · Kanal {n.channel}</span> : null}</td>
+                <td>{wlanKind(n)}</td>
+                <td>{n.enabled ? <span className="badge good">an</span> : <span className="badge">aus</span>}</td>
+                <td>{n.clients ?? '–'}</td>
+              </tr>
+            ))}</tbody>
+          </table></div>
+          {g ? (
+            <div className="row-actions" data-guest>
+              <button className={`btn ${g.enabled ? 'danger' : 'primary'}`} data-guest-toggle disabled={!!busy} onClick={() => {
+                if (g.enabled && !confirm('Gast-WLAN ausschalten?\n\nAlle Gäste verlieren sofort das Internet.')) return;
+                void run('guest', () => api.fritzGuest!(!g.enabled), (v) => { setNets(v.nets); const now = guestNet(v.nets); setMsg({ kind: 'ok', text: now ? (now.enabled ? 'Das Gast-WLAN ist an.' : 'Das Gast-WLAN ist aus.') : 'Geschaltet.' }); });
+              }}>{busy === 'guest' ? 'Schalte …' : g.enabled ? 'Gast-WLAN ausschalten' : 'Gast-WLAN einschalten'}</button>
+              {api.fritzGuestKey && <button className="btn" data-guest-take disabled={!!busy} onClick={() => void run('key', api.fritzGuestKey!, (k) => { setWifi({ ...wifi, ssid: k.ssid, password: k.password, open: k.open }); setMsg({ kind: 'ok', text: 'Name und Passwort des Gastnetzes stehen jetzt im Aushang unten.' }); })}>Name und Passwort für den Aushang übernehmen</button>}
+            </div>
+          ) : <Notice>Die FRITZ!Box kennzeichnet kein Gastnetz über die Schnittstelle. Das Gast-WLAN dann in der Oberfläche der Box unter WLAN → Gastzugang schalten.</Notice>}
+          <p className="muted small">Das Heim-WLAN schaltet das Programm absichtlich nicht ab: Sonst wären auch dieser Rechner, die Kasse und alle eigenen Geräte sofort ohne Netz.</p>
+        </>
+      )}
+      <BoxOnly />
+    </Card>
+  );
+}
+
+/** Smart-Home-Geräte der FRITZ!Box: Steckdosen schalten, Leistung, Energie und Temperatur ablesen. */
+function SmartHome() {
+  const api = netApi();
+  const [list, setList] = useState<SmartDevice[] | null>(null), [readAt, setReadAt] = useState(''), [busy, setBusy] = useState(''), [msg, setMsg] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
+  if (!api) return <Card title="Steckdosen & Smart Home"><DesktopOnly what="Das Schalten von Steckdosen über die FRITZ!Box" /></Card>;
+  if (!api.fritzSmart || !api.fritzSwitch) return <Card title="Steckdosen & Smart Home"><Notice>Dafür ist das Windows-Programm zu alt – bitte das Programm aktualisieren.</Notice></Card>;
+  const run = async <T,>(label: string, fn: () => Promise<Res<T>>, ok: (v: T) => void) => {
+    setBusy(label); setMsg(null);
+    try { const r = await fn(); if (r.error) setMsg({ kind: 'error', text: r.error }); else if (r.value !== undefined) ok(r.value); } finally { setBusy(''); }
+  };
+  const read = () => void run('read', api.fritzSmart!, (v) => { setList(v.devices); setReadAt(v.readAt); });
+  const sw = (d: SmartDevice, on: boolean) => {
+    const name = d.name || d.ain;
+    if (!on && !confirm(`„${name}“ ausschalten?\n\nAlles, was an dieser Steckdose hängt, ist dann ohne Strom – zum Beispiel Kühlschrank, Pumpe oder Rechner. Vorher prüfen, ob das in Ordnung ist.`)) return;
+    void run(d.ain, () => api.fritzSwitch!(d.ain, on), (v) => { setList((l) => l?.map((x) => (x.ain === v.ain ? v : x)) ?? null); setMsg({ kind: 'ok', text: `„${v.name || v.ain}“ ist ${v.on === true ? 'an' : v.on === false ? 'aus' : 'geschaltet – den Zustand bitte am Gerät prüfen'}.` }); });
+  };
+  return (
+    <Card title="Steckdosen & Smart Home" actions={<button className="btn primary" data-smart-read disabled={!!busy} onClick={read}><RefreshCw size={16} /> {busy === 'read' ? 'Lese …' : list ? 'Neu lesen' : 'Geräte lesen'}</button>}>
+      {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
+      {!list ? <p className="muted">Liest die Smart-Home-Geräte der FRITZ!Box (zum Beispiel Steckdosen wie FRITZ!Smart Energy 200/210, Thermostate, Sensoren): Name, an oder aus, aktuelle Leistung, bisher verbrauchte Energie und Temperatur. Steckdosen lassen sich hier ein- und ausschalten. Der FRITZ!Box-Benutzer braucht dafür das Recht „Smart Home“.</p>
+        : list.length === 0 ? <p className="muted">Die FRITZ!Box meldet keine Smart-Home-Geräte.</p> : (
+          <div className="smart-list">{list.map((d) => {
+            const st = smartState(d), vals = smartValues(d);
+            return (
+              <div key={d.ain} className={`smart-item ${st.tone}`} data-smart={d.ain}>
+                <div className="smart-head"><strong>{d.name || d.ain}</strong><span className={`badge ${st.tone === 'ok' ? 'good' : ''}`} data-smart-state>{st.text}</span>{d.switchable && d.auto && <span className="badge" title="Die FRITZ!Box schaltet diese Steckdose nach Zeitplan oder Regel – sie kann sie später wieder umschalten.">Automatik</span>}{d.locked && <span className="badge warn" title="An der FRITZ!Box ist für dieses Gerät eine Schaltsperre eingestellt.">Sperre</span>}</div>
+                <div className="muted small">{[d.product, d.ain].filter(Boolean).join(' · ')}</div>
+                {vals.length > 0 && <div data-smart-values>{vals.join(' · ')}</div>}
+                {d.switchable && d.present && (
+                  <div className="row-actions">
+                    {d.on !== true && <button className="btn small primary" data-smart-on={d.ain} disabled={!!busy} onClick={() => sw(d, true)}>{busy === d.ain ? 'Schalte …' : 'Einschalten'}</button>}
+                    {d.on !== false && <button className="btn small" data-smart-off={d.ain} disabled={!!busy} onClick={() => sw(d, false)}>{busy === d.ain ? 'Schalte …' : 'Ausschalten'}</button>}
+                  </div>
+                )}
+              </div>
+            );
+          })}</div>
+        )}
+      {readAt && <p className="muted small">Gelesen {fmt(readAt)}. Werte so, wie die FRITZ!Box sie meldet – kein geeichter Zähler. Für neue Werte „Neu lesen“.</p>}
+      <p className="muted small">Steuerung über die TR-064-Schnittstelle der FRITZ!Box nach AVMs Beschreibung; nur gegen eine nachgebaute Box getestet, nicht an einer echten.</p>
+      <BoxOnly />
+    </Card>
   );
 }
 
@@ -348,16 +457,18 @@ export function BoxTab() {
 /** Internet und Hausnetz – aus dem Schützenhaus-PMS übernommen. */
 export default function InternetPage() {
   const [params] = useSearchParams();
-  const [tab, setTab] = useState<Tab>(() => (params.get('tab') === 'box' ? 'box' : 'verbindung'));
-  useEffect(() => { if (params.get('tab') === 'box') setTab('box'); }, [params]);
+  const fromUrl = (): Tab | null => { const t = params.get('tab'); return t === 'box' || t === 'smarthome' || t === 'wlan' || t === 'geraete' ? t : null; };
+  const [tab, setTab] = useState<Tab>(() => fromUrl() ?? 'verbindung');
+  useEffect(() => { const t = fromUrl(); if (t) setTab(t); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [params]);
   return (
     <>
-      <PageHeader moduleId={INTERNET_MODULE} title="Internet & Hausnetz" subtitle="Verbindung und Ausfälle, FRITZ!Box, Geräte im Netz, Gäste-WLAN-Aushang" />
-      <Tabs<Tab> menu="Was möchtest du machen?" tone="bau" value={tab} onChange={setTab} tabs={[{ id: 'verbindung', hint: 'Geht das Internet?', icon: TiWifi, label: 'Verbindung' }, { id: 'box', hint: 'Was die FRITZ!Box meldet', icon: TiRouter, label: 'FRITZ!Box-Meldungen' }, { id: 'geraete', hint: 'Wer ist gerade im Netz?', icon: TiMonitorSmartphone, label: 'Geräte im Netz' }, { id: 'wlan', hint: 'Zugang für Gäste', icon: TiUsers, label: 'Gäste-WLAN' }]} />
+      <PageHeader moduleId={INTERNET_MODULE} title="Internet & Hausnetz" subtitle="Verbindung und Ausfälle, FRITZ!Box, Geräte im Netz, Gäste-WLAN, Steckdosen" />
+      <Tabs<Tab> menu="Was möchtest du machen?" tone="bau" value={tab} onChange={setTab} tabs={[{ id: 'verbindung', hint: 'Geht das Internet?', icon: TiWifi, label: 'Verbindung' }, { id: 'box', hint: 'Was die FRITZ!Box meldet', icon: TiRouter, label: 'FRITZ!Box-Meldungen' }, { id: 'geraete', hint: 'Wer ist gerade im Netz?', icon: TiMonitorSmartphone, label: 'Geräte im Netz' }, { id: 'wlan', hint: 'Zugang für Gäste', icon: TiUsers, label: 'Gäste-WLAN' }, { id: 'smarthome', hint: 'Steckdosen schalten, Verbrauch sehen', icon: TiPlug, label: 'Steckdosen & Smart Home' }]} />
       {tab === 'verbindung' && <Connection />}
       {tab === 'box' && <BoxTab />}
       {tab === 'geraete' && <Devices />}
       {tab === 'wlan' && <WifiCard />}
+      {tab === 'smarthome' && <SmartHome />}
     </>
   );
 }

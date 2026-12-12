@@ -50,9 +50,20 @@ export interface NetApi {
   fritzLog: (fresh?: boolean) => Promise<Res<BoxLog>>; fritzLine: () => Promise<Res<LineData>>;
   /** zuletzt gelesene Box-Angaben (bleiben gespeichert) */
   fritzLast?: () => Promise<Res<FritzLast | null>>;
+  /** WLAN-Netze der Box; Gastnetz schalten und für den Aushang übernehmen */
+  fritzWlan?: () => Promise<Res<{ nets: FritzWlanNet[] }>>; fritzGuest?: (on: boolean) => Promise<Res<{ nets: FritzWlanNet[] }>>;
+  fritzGuestKey?: () => Promise<Res<{ ssid: string; password: string; open: boolean }>>;
+  /** Smart Home: Steckdosen, Thermostate, Sensoren */
+  fritzSmart?: () => Promise<Res<{ devices: SmartDevice[]; readAt: string }>>; fritzSwitch?: (ain: string, on: boolean) => Promise<Res<SmartDevice>>;
+  fritzWake?: (mac: string) => Promise<Res<{ sent: boolean; mac: string }>>;
+  fritzUpdate?: () => Promise<Res<{ available: boolean; version: string }>>;
   /** Fernbedienung im Hausnetz für iPad/Handy */
   remoteGet?: () => Promise<Res<RemoteView>>; remoteSave?: (v: { enabled: boolean; port?: number; newToken?: boolean }) => Promise<Res<RemoteView>>;
 }
+/** WLAN-Netz der FRITZ!Box; guest = null, wenn die Box die Art nicht meldet */
+export interface FritzWlanNet { index: number; ssid: string; enabled: boolean; status: string; channel: number | null; standard: string; guest: boolean | null; clients: number | null }
+/** Smart-Home-Gerät der FRITZ!Box; null = Wert nicht vorhanden oder nicht gültig */
+export interface SmartDevice { ain: string; name: string; product: string; maker: string; present: boolean; switchable: boolean; on: boolean | null; locked: boolean; auto: boolean; powerW: number | null; energyKwh: number | null; tempC: number | null }
 export interface FritzLast { model: string; version: string; uptimeSec: number | null; connection: string; readAt: string }
 export interface RemoteView { enabled: boolean; port: number; running: boolean; error: string; urls: string[] }
 /** Auf dem iPad/Handy: Link zur Fernbedienung des Rechners – bleibt gespeichert, auch ohne Internet */

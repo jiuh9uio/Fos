@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.263.0 (Projektkosten: eigene Positionen). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.264.0 (FRITZ!Box: WLAN, Gastnetz, Smart Home, Aufwecken, Update-Hinweis). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2216,3 +2216,41 @@ Geprüft: automatische Tests (Klemmenplan 1- und 3-phasig, Editor: Verbinden, Ve
 - **Projekt → Kosten & Nachkalkulation → Projektkosten (Plan):** Neben Material und Arbeit gibt es jetzt „Sonstige Kosten“ als freie Positionen (z. B. Entsorgung, Container, Gerätemiete, Anfahrt) mit Bezeichnung und Betrag. Sie zählen in die Projektkosten und in den Ablaufschritt „Projektkosten berechnen“. Leere oder negative Beträge zählen nicht. Damit gibt es freie Positionen in Kalkulation, Angebot, Einkauf und Projektkosten.
 
 Geprüft: automatische Tests (Summe, ungültige Beträge, Hinzufügen/Ändern/Löschen im Projekt, Speichern). Nicht geprüft: Windows-EXE.
+
+## 0.264.0 – FRITZ!Box: mehr steuern (nur dokumentierte Schnittstellen)
+
+Alles läuft über die TR-064-Schnittstelle der FRITZ!Box (nur im Windows-Programm, `electron/fritz-extra.cjs`). Diensttyp und
+Steueradresse liest das Programm jedes Mal aus der Beschreibung der Box selbst (`tr64desc.xml`). Aktionen und Argumentnamen
+stammen aus AVMs Dienstbeschreibungen (wlanconfigSCPD, x_homeautoSCPD, hostsSCPD, userifSCPD). Abgeglichen wurden sie mit
+Beschreibungsdateien einer FRITZ!Box 7690 mit FRITZ!OS 8.25 aus einem öffentlichen Testdaten-Satz und mit den quelloffenen
+Bibliotheken fritzconnection und fritz_tr64. avm.de war aus der Entwicklungsumgebung nicht erreichbar.
+
+- **Internet → Gäste-WLAN → „WLAN der FRITZ!Box“:**
+  - Zeigt alle WLAN-Netze mit Name, Art (Heimnetz 2,4/5 GHz, Gastnetz), an/aus und Zahl der verbundenen Geräte.
+  - Das Gastnetz lässt sich ein- und ausschalten. Vor dem Ausschalten kommt eine Rückfrage.
+  - Das Gastnetz wird nur erkannt, wenn die Box es mit der Kennung „guest“ meldet (`X_AVM-DE_GetWLANExtInfo`). Ohne diese Kennung wird nichts geschaltet und nicht nach Reihenfolge geraten.
+  - „Name und Passwort für den Aushang übernehmen“ liest nur das Kennwort des Gastnetzes.
+  - Das Heim-WLAN schaltet das Programm absichtlich nicht ab.
+- **Neuer Reiter „Steckdosen & Smart Home“:**
+  - Zeigt die Smart-Home-Geräte der Box (z. B. FRITZ!Smart Energy 200/210, Thermostate, Sensoren) mit an/aus, aktueller Leistung, bisher verbrauchter Energie und Temperatur. Einheiten laut AVM: 1/100 W, Wh, 1/10 °C.
+  - Steckdosen lassen sich ein- und ausschalten, immer mit ausdrücklichem ON/OFF, nie „umschalten“. Ausschalten nur nach Rückfrage. Nicht verbundene Geräte werden nicht geschaltet.
+  - „Automatik“ heißt: Die Box schaltet nach Zeitplan und kann wieder umschalten. Die Werte sind kein geeichter Zähler.
+  - Der Box-Benutzer braucht das Recht „Smart Home“. Fehlt es, sagt das Programm genau das.
+- **Geräte im Netz → „Aufwecken“** (Wake on LAN über die Box) für nicht erreichbare Geräte. Die Meldung sagt nur „Weckruf gesendet“; ob das Gerät startet, hängt vom Gerät ab.
+- **Verbindung testen** zeigt zusätzlich, ob ein neues FRITZ!OS bereitsteht. Eingespielt wird es nicht; das geht in der Box unter System → Update.
+- **Nicht möglich, weil AVM dafür keine Schnittstelle beschreibt:** DNS-Filterlisten, Smart Check, Smart-Home-Routinen, Überlastschaltung, „Einfacher Modus“ am FRITZ!Fon. Das gilt für die Box-Beschreibung von FRITZ!OS 8.25. Im Programm steht das unter „Was nur in der FRITZ!Box selbst geht“.
+- **Bewusst nicht eingebaut:** Heim-WLAN abschalten, WLAN-Kennwörter ändern, FRITZ!OS-Update starten.
+- Werte in Aktionen werden jetzt für XML maskiert (z. B. „&“ im Namen).
+
+Geprüft: automatische Tests gegen eine nachgebaute Box. Geprüft wurden:
+- Gastnetz nur mit Kennung „guest“, Heim-WLAN bleibt unangetastet
+- Kennwort nur vom Gastnetz
+- Smart-Home-Liste bis Listenende, Einheiten
+- ON/OFF ohne TOGGLE, Schutz bei unbekannten und getrennten Geräten
+- fehlendes Recht
+- Weckruf, Update-Hinweis
+- Oberfläche: Rückfragen, Aushang übernehmen, Aufwecken
+
+Außerdem im Browser mit nachgestellten Antworten angesehen (keine Fehler).
+
+Nicht geprüft: an einer echten FRITZ!Box und mit echten FRITZ!Smart-Energy-Steckdosen sowie unter Windows.

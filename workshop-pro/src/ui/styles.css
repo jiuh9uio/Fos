@@ -2808,3 +2808,9 @@ input[type='tel'] { width: 100%; min-height: 46px; font: inherit; color: var(--t
 .verdict-box.erfuellt { background: color-mix(in srgb, var(--ok) 10%, var(--surface)); border-color: color-mix(in srgb, var(--ok) 40%, transparent); }
 .verdict-box.vorbehalt { background: color-mix(in srgb, var(--warn) 11%, var(--surface)); border-color: color-mix(in srgb, var(--warn) 40%, transparent); }
 .verdict-box.nicht { background: color-mix(in srgb, var(--danger) 10%, var(--surface)); border-color: color-mix(in srgb, var(--danger) 40%, transparent); }
+/* Smart Home (Internet → Steckdosen & Smart Home) */
+.smart-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0.7rem; margin-bottom: 0.7rem; }
+.smart-item { border: 1px solid var(--border); border-radius: 12px; padding: 0.7rem 0.8rem; display: grid; gap: 0.35rem; }
+.smart-item.ok { border-color: var(--ok); }
+.smart-item.muted { opacity: 0.75; }
+.smart-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem; }

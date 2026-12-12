@@ -7,6 +7,7 @@ const { createSocket } = require('node:dgram');
 const { reverse } = require('node:dns/promises');
 const fs = require('node:fs');
 const { networkInterfaces } = require('node:os');
+const { createFritzExtra } = require('./fritz-extra.cjs');
 
 const MAX_HOSTS = 1024;
 const ipToInt = (ip) => ip.split('.').reduce((n, p) => n * 256 + Number(p), 0);
@@ -92,7 +93,8 @@ function digestHeader(www, method, path, user, password, cnonce = randomBytes(8)
 }
 async function tr064(fetchFn, c, path, service, action, timeoutMs = 10_000, args = {}) {
   const url = `http://${c.host}:${c.port}${path}`;
-  const inner = Object.keys(args).length ? `<u:${action} xmlns:u="${service}">${Object.entries(args).map(([k, v]) => `<${k}>${v}</${k}>`).join('')}</u:${action}>` : `<u:${action} xmlns:u="${service}"/>`;
+  const esc = (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const inner = Object.keys(args).length ? `<u:${action} xmlns:u="${service}">${Object.entries(args).map(([k, v]) => `<${k}>${esc(v)}</${k}>`).join('')}</u:${action}>` : `<u:${action} xmlns:u="${service}"/>`;
   const body = `<?xml version="1.0" encoding="utf-8"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"><s:Body>${inner}</s:Body></s:Envelope>`;
   const headers = { 'Content-Type': 'text/xml; charset="utf-8"', SOAPACTION: `"${service}#${action}"` };
   const post = (extra = {}) => fetchFn(url, { method: 'POST', headers: { ...headers, ...extra }, body, signal: AbortSignal.timeout(timeoutMs) });
@@ -225,17 +227,25 @@ function createNet({ file, fetchFn = fetch, crypt, now = () => new Date() }) {
 
   // Internetzugang einzelner Geräte sperren/freigeben: AVM-Dienst X_AVM-DE_HostFilter (Aktionen DisallowWANAccessByIP / GetWANAccessByIP,
   // siehe x_hostfilterSCPD von AVM). Steueradresse und Diensttyp kommen aus der Beschreibung der Box selbst (tr64desc.xml), nicht aus dem Gedächtnis.
-  let hostFilter = null;
-  async function hostFilterService(c) {
-    if (hostFilter && hostFilter.host === c.host) return hostFilter;
+  /** Dienste, die die Box selbst in ihrer Beschreibung (tr64desc.xml) meldet: Diensttyp und Steueradresse. */
+  let svcCache = null;
+  async function boxServices(c) {
+    if (svcCache && svcCache.host === c.host && svcCache.list.length) return svcCache.list;
     const res = await fetchFn(`http://${c.host}:${c.port}/tr64desc.xml`, { signal: AbortSignal.timeout(8000) }).catch(() => null);
     const xml = res && res.ok ? await res.text() : '';
-    const m = [...xml.matchAll(/<service>([\s\S]*?)<\/service>/g)].map((x) => x[1]).find((x) => /X_AVM-DE_HostFilter/.test(x));
-    const tag = (k) => ((m && new RegExp(`<${k}>([^<]*)</${k}>`).exec(m)) || [])[1] || '';
-    if (!m || !tag('controlURL').startsWith('/') || !tag('serviceType')) throw new Tr064Error('Diese FRITZ!Box bietet das Sperren einzelner Geräte über die Schnittstelle nicht an (Dienst „HostFilter“ fehlt). Sperren geht dann nur in der Oberfläche der Box unter Internet → Filter.');
-    hostFilter = { host: c.host, path: tag('controlURL'), service: tag('serviceType') };
-    return hostFilter;
+    const list = [...xml.matchAll(/<service>([\s\S]*?)<\/service>/g)].map((x) => {
+      const tag = (k) => ((new RegExp(`<${k}>([^<]*)</${k}>`).exec(x[1])) || [])[1] || '';
+      return { service: tag('serviceType').trim(), path: tag('controlURL').trim() };
+    }).filter((s) => s.service && s.path.startsWith('/'));
+    svcCache = { host: c.host, list };
+    return list;
   }
+  async function hostFilterService(c) {
+    const hf = (await boxServices(c)).find((s) => /X_AVM-DE_HostFilter/.test(s.service));
+    if (!hf) throw new Tr064Error('Diese FRITZ!Box bietet das Sperren einzelner Geräte über die Schnittstelle nicht an (Dienst „HostFilter“ fehlt). Sperren geht dann nur in der Oberfläche der Box unter Internet → Filter.');
+    return hf;
+  }
+  const extra = createFritzExtra({ call: (c, s, action, args, ms) => tr064(fetchFn, c, s.path, s.service, action, ms, args), config: () => fritzConfig(), services: boxServices, Tr064Error, decodeXml });
   const IPV4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
   async function fritzAccess(ip) {
     const c = fritzConfig(), hf = await hostFilterService(c);
@@ -461,6 +471,7 @@ function createNet({ file, fetchFn = fetch, crypt, now = () => new Date() }) {
     },
     fritzAction,
     fritzBlock,
+    ...extra,
     async fritzUsage() {
       const r = await tr064(fetchFn, fritzConfig(), '/upnp/control/wancommonifconfig1', 'urn:dslforum-org:service:WANCommonInterfaceConfig:1', 'X_AVM-DE_GetOnlineMonitor', 8000, { NewSyncGroupIndex: 0 });
       const list = (k) => (r[k] || '').split(',').map(Number).filter((n) => Number.isFinite(n)).map((n) => n * 8);

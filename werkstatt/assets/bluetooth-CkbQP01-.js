@@ -1,1 +1,0 @@
-import{hn as e}from"./components-Cd8bxdQy.js";var t={name:`bluetooth`,size:24,node:[[`path`,{d:`m7 7 10 10-5 5V2l5 5L7 17`,key:`1q5490`}]]};t.node;var n=e(t);export{n as t};
