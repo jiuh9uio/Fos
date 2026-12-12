@@ -1,6 +1,6 @@
 import { sketchStore } from '../store/sketches';
 import { RoomDeviceAdd } from './rooms/RoomDeviceAdd';
-import { AlertTriangle as TiAlertTriangle, DoorOpen as TiDoorOpen, Layers as TiLayers, Plus as TiPlus, Tag as TiTag } from 'lucide-react';
+import { AlertTriangle as TiAlertTriangle, DoorOpen as TiDoorOpen, Layers as TiLayers, ListChecks as TiListChecks, Plus as TiPlus, Tag as TiTag } from 'lucide-react';
 import { PhoneLink } from '../ui/DesktopCards';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -10,7 +10,7 @@ import BuildingView from './BuildingView';
 import { listTotal } from '../calc/shopping';
 import { allOpenIssues, assetsInRoom, openIssues, setAssetRoom, useAssetDb, type Asset, type AssetIssue } from '../store/assets';
 import { removePhotosOf } from '../store/files';
-import { addRoom, addRoomRange, addRoomTask, openTasks, linkRoomTaskProject, removeRoom, removeRoomTask, ROOM_KINDS, ROOM_STATUS, toggleRoomTask, updateRoom, useRooms, openDefects, type HotelRoom, type Priority, type RoomStatus } from '../store/rooms';
+import { addRoom, addRoomRange, addRoomTask, openTasks, linkRoomTaskProject, removeRoom, removeRoomTask, addRoomKind, defaultRoomKind, moveRoomKindFirst, removeRoomKind, renameRoomKind, useRoomKinds, ROOM_STATUS, toggleRoomTask, updateRoom, useRooms, openDefects, type HotelRoom, type Priority, type RoomStatus } from '../store/rooms';
 import { useShopping } from '../store/shopping';
 import { Card, Notice, NumField, PageHeader, SelectField, Stat, Areas } from '../ui/components';
 import { LabelShortcuts } from './print/LabelShortcuts';
@@ -25,7 +25,7 @@ import { Plan3D } from '../ui/Plan3D';
 import { PROJECT_STATUS } from '../store/projects';
 import { updateSettings, useSettings } from '../store/settings';
 import { identOf, roomUrl } from '../store/ident';
-import { quickLabelPath } from '../print/quickLabel';
+import { bandLabelPath, quickLabelPath } from '../print/quickLabel';
 import { QrCode } from '../ui/QrCode';
 import { money, uid } from '../core/num';
 import { reward } from '../ui/reward';
@@ -202,6 +202,40 @@ function RoomWork({ room }: { room: HotelRoom }) {
   );
 }
 
+/** Raumarten selbst pflegen: umbenennen (auch bei allen Räumen dieser Art), ergänzen, entfernen, Vorgabe festlegen. */
+function RoomKindsCard() {
+  const kinds = useRoomKinds();
+  const rooms = useRooms();
+  const [draft, setDraft] = useState<Record<string, string>>({}), [fresh, setFresh] = useState(''), [msg, setMsg] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
+  const safe = (fn: () => string) => { try { setMsg({ kind: 'ok', text: fn() }); } catch (e) { setMsg({ kind: 'error', text: (e as Error).message }); } };
+  const count = (k: string) => rooms.filter((r) => r.kind === k).length;
+  return (
+    <Card title="Raumarten" className="no-print">
+      <p className="muted small">Das ist die Auswahl bei „Art“ – sie steht auch auf Türschildern und QR-Etiketten. Umbenennen ändert die Art gleich bei allen Räumen mit, z. B. „Gästezimmer“ → „Hotelzimmer“. Die oberste Art ist die Vorgabe für neue Räume.</p>
+      {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
+      <div className="kind-list">
+        {kinds.map((k, i) => {
+          const v = draft[k] ?? k, n = count(k), changed = v.trim() !== k;
+          return (
+            <div key={k} className="kind-row" data-room-kind={k}>
+              <input type="text" value={v} maxLength={40} aria-label={`Raumart ${k}`} onChange={(e) => setDraft((d) => ({ ...d, [k]: e.target.value }))} onKeyDown={(e) => { if (e.key === 'Enter' && changed) safe(() => { const hit = renameRoomKind(k, v); setDraft(({ [k]: _x, ...d }) => d); return `„${k}“ heißt jetzt „${v.trim()}“${hit ? ` – bei ${hit === 1 ? 'einem Raum' : `${hit} Räumen`} geändert` : ''}.`; }); }} />
+              <span className="muted small kind-count">{n === 0 ? 'kein Raum' : n === 1 ? '1 Raum' : `${n} Räume`}{i === 0 ? ' · Vorgabe' : ''}</span>
+              {changed && <button className="btn small primary" data-room-kind-save={k} onClick={() => safe(() => { const hit = renameRoomKind(k, v); setDraft(({ [k]: _x, ...d }) => d); return `„${k}“ heißt jetzt „${v.trim()}“${hit ? ` – bei ${hit === 1 ? 'einem Raum' : `${hit} Räumen`} geändert` : ''}.`; })}>Umbenennen</button>}
+              {i === 0 && !changed && <span aria-hidden />}
+              {i > 0 && !changed && <button className="btn small ghost" data-room-kind-first={k} title="Als Vorgabe für neue Räume" onClick={() => { moveRoomKindFirst(k); setMsg({ kind: 'ok', text: `Neue Räume bekommen jetzt die Art „${k}“.` }); }}>Als Vorgabe</button>}
+              <button className="btn icon ghost" aria-label={`Raumart ${k} entfernen`} data-room-kind-del={k} disabled={n > 0} title={n > 0 ? 'Wird noch verwendet – erst umbenennen oder den Räumen eine andere Art geben' : 'Aus der Liste entfernen'} onClick={() => safe(() => { removeRoomKind(k); return `„${k}“ ist aus der Liste entfernt.`; })}><Trash2 size={16} /></button>
+            </div>
+          );
+        })}
+      </div>
+      <div className="row-actions">
+        <input type="text" value={fresh} maxLength={40} placeholder="Neue Raumart, z. B. Ferienwohnung" aria-label="Neue Raumart" onChange={(e) => setFresh(e.target.value)} />
+        <button className="btn" data-room-kind-add disabled={!fresh.trim()} onClick={() => safe(() => { const n = addRoomKind(fresh); setFresh(''); return `„${n}“ ist dazugekommen.`; })}><Plus size={16} /> Hinzufügen</button>
+      </div>
+    </Card>
+  );
+}
+
 /** QR-Code am Raum: davor stehen, scannen – der Raum mit Mängelliste öffnet sich. */
 function RoomQr({ room }: { room: HotelRoom }) {
   const settings = useSettings();
@@ -214,8 +248,10 @@ function RoomQr({ room }: { room: HotelRoom }) {
           <p>Etikett an die Tür oder den Rahmen kleben. Wer davorsteht und mit <strong>„Scannen“</strong> in FacilityOS den Code liest, sieht Zustand und offene Mängel – „Öffnen“ zeigt diesen Raum mit der ganzen Liste.</p>
           <p className="row-actions">
             <Link className="btn primary" to={quickLabelPath('raum', [room.id])} data-room-qr-print><QrIcon size={16} /> QR-Etikett drucken</Link>
+            <Link className="btn" to={bandLabelPath('raum', 12, [room.id])} data-room-qr-12 title="Für den P-touch mit 12-mm-Band">Auf 12-mm-Band</Link>
             {web && <Link className="btn" to={quickLabelPath('raum-web', [room.id])} data-room-qr-web>Für die Handy-Kamera drucken</Link>}
           </p>
+          <p className="small muted" data-room-qr-12-hint>12-mm-Band: Der Code wird knapp 1 cm groß – aus der Nähe scannen (etwa 5–10 cm). Auf 18 oder 24 mm liest er sich sicherer. Die Druckprüfung vor dem Druck zeigt das ebenfalls an.</p>
           <p className="small muted">{web ? 'Handy-Kamera: Der Code enthält die Internetadresse – jede Kamera-App öffnet den Raum im Browser. Zu sehen ist, was in diesem Browser gespeichert ist.' : 'Im Windows-Programm gibt es keine Internetadresse – der Code wird mit „Scannen“ in FacilityOS gelesen (Kamera am Tablet oder Handscanner).'} Der Code enthält nur die feste Kennung des Raums – Umbenennen macht das Etikett nicht ungültig.</p>
         </div>
       </div>
@@ -225,6 +261,7 @@ function RoomQr({ room }: { room: HotelRoom }) {
 
 function RoomDetail({ room }: { room: HotelRoom }) {
   const navigate = useNavigate();
+  const kinds = useRoomKinds();
   const lists = useShopping().filter((l) => l.roomId === room.id);
   const [task, setTask] = useState('');
   const [prio, setPrio] = useState<Priority>('normal');
@@ -238,7 +275,7 @@ function RoomDetail({ room }: { room: HotelRoom }) {
         <div className="form-grid">
           <label className="field"><span className="field-label">Bezeichnung</span><input type="text" value={room.name} onChange={(e) => updateRoom(room.id, { name: e.target.value })} onBlur={(e) => { const n = e.target.value.trim(); if (!n) { alert('Der Raum braucht einen Namen.'); updateRoom(room.id, { name: 'Raum ohne Namen' }); } else if (n !== e.target.value) updateRoom(room.id, { name: n }); }} /></label>
           <FloorSelect value={room.area} onChange={(area) => updateRoom(room.id, { area })} />
-          <SelectField label="Art" value={room.kind} onChange={(v) => updateRoom(room.id, { kind: v })} options={[...new Set([...ROOM_KINDS, room.kind])].map((k) => ({ value: k, label: k }))} />
+          <SelectField label="Art" value={room.kind} onChange={(v) => updateRoom(room.id, { kind: v })} options={[...new Set([...kinds, room.kind])].map((k) => ({ value: k, label: k }))} />
           <SelectField<RoomStatus> label="Zustand" value={room.status} onChange={(v) => updateRoom(room.id, { status: v })} options={(Object.keys(ROOM_STATUS) as RoomStatus[]).map((k) => ({ value: k, label: ROOM_STATUS[k] }))} />
         </div>
         <label className="field"><span className="field-label">Notiz</span><textarea rows={2} value={room.note} placeholder="Ausstattung, Besonderheiten, letzte Renovierung …" onChange={(e) => updateRoom(room.id, { note: e.target.value })} /></label>
@@ -299,7 +336,9 @@ export default function RoomsPage() {
   const room = rooms.find((r) => r.id === params.get('id'));
   const toDefects = params.get('ansicht') === 'maengel';
   useEffect(() => { if (toDefects) setTimeout(() => document.querySelector('.maengel-card')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }), 60); }, [toDefects]);
-  const [name, setName] = useState(''), [area, setArea] = useState(''), [kind, setKind] = useState<string>('Gästezimmer');
+  const [name, setName] = useState(''), [area, setArea] = useState(''), [kindRaw, setKind] = useState<string>(() => defaultRoomKind());
+  const kinds = useRoomKinds();
+  const kind = kinds.includes(kindRaw) ? kindRaw : kinds[0];
   const [prefix, setPrefix] = useState('Zimmer'), [from, setFrom] = useState(101), [to, setTo] = useState(110);
   const [filter, setFilter] = useState<'alle' | RoomStatus>('alle'), [areaFilter, setAreaFilter] = useState('alle');
   const [msg, setMsg] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
@@ -328,7 +367,7 @@ export default function RoomsPage() {
       {room ? <RoomDetail key={room.id} room={room} /> : (
         <>
           {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
-          <Areas<'maengel' | 'raeume' | 'neu' | 'etagen' | 'schilder'> ask="Was möchtest du machen?" initial={toDefects ? 'maengel' : undefined} areas={[
+          <Areas<'maengel' | 'raeume' | 'neu' | 'etagen' | 'arten' | 'schilder'> ask="Was möchtest du machen?" initial={toDefects ? 'maengel' : undefined} areas={[
             ...(rooms.length > 0 || deviceIssues.length > 0 ? [{ id: 'maengel' as const, label: `Offene Mängel (${total})`, hint: 'Was kaputt ist und noch gemacht werden muss', icon: TiAlertTriangle, content: <>{(rooms.length > 0 || deviceIssues.length > 0) && (
             <Card className="maengel-card" title={`Offene Mängel (${total})`} actions={rooms.length > 0 ? <Link className="btn primary no-print" to="/rundgang"><Footprints size={16} /> Rundgang</Link> : undefined}>
               {inRooms.length > 0 && <p className="muted small">{defects.length} in Räumen, {inRooms.length} an Geräten in Räumen (mit „Gerät:“ gekennzeichnet, abhaken im Inventar).</p>}
@@ -367,6 +406,7 @@ export default function RoomsPage() {
             </Card>
           )}{(rooms.length > 0 || floors.length > 0) && (
             <Card title="Gebäude & Räume" actions={shown.length > 0 ? <Link className="btn small no-print" to={quickLabelPath('raum', shown.map((r) => r.id))} data-rooms-qr-all><QrIcon size={14} /> QR-Etiketten für {shown.length === 1 ? 'diesen Raum' : `diese ${shown.length} Räume`}</Link> : undefined}>
+              {shown.length > 0 && <p className="small no-print" style={{ marginTop: 0 }}><Link to={bandLabelPath('raum', 12, shown.map((r) => r.id))} data-rooms-qr-12>QR-Etiketten auf 12-mm-Band</Link> <span className="muted">(Code knapp 1 cm – aus der Nähe scannen)</span></p>}
               <div className="variants no-print" role="tablist" aria-label="Darstellung">
                 {([['gebaeude', 'Gebäude'], ['karten', 'Karten'], ['liste', 'Liste']] as const).map(([id, label]) => <button key={id} role="tab" aria-selected={view === id} className={`btn small ${view === id ? 'active' : ''}`} data-rooms-view={id} onClick={() => roomsViewStore.set((v) => ({ ...v, view: id }))}>{label}</button>)}
               </div>
@@ -413,7 +453,7 @@ export default function RoomsPage() {
             <div className="form-grid">
               <label className="field"><span className="field-label">Bezeichnung</span><input type="text" value={name} placeholder="z. B. Frühstücksraum" onChange={(e) => setName(e.target.value)} /></label>
               <FloorSelect value={area} onChange={setArea} />
-              <SelectField label="Art" value={kind} onChange={setKind} options={ROOM_KINDS.map((k) => ({ value: k, label: k }))} />
+              <SelectField label="Art" value={kind} onChange={setKind} options={kinds.map((k) => ({ value: k, label: k }))} />
             </div>
             <button className="btn primary" disabled={!name.trim()} onClick={() => safe(() => { const r = addRoom(name, area, kind); setName(''); return `„${r.name}“ angelegt.`; })}><Plus size={16} /> Raum anlegen</button>
             <details className="advanced">
@@ -428,6 +468,7 @@ export default function RoomsPage() {
             </details>
           </Card></> },
             { id: 'etagen' as const, label: 'Etagen', hint: 'Stockwerke anlegen und ordnen', icon: TiLayers, content: <FloorsCard /> },
+            { id: 'arten' as const, label: 'Raumarten', hint: 'z. B. „Gästezimmer“ in „Hotelzimmer“ umbenennen', icon: TiListChecks, content: <RoomKindsCard /> },
             ...(rooms.length > 0 ? [{ id: 'schilder' as const, label: 'Türschilder', hint: 'Räume und Türen beschriften', icon: TiTag, content: <LabelShortcuts cat="Räume & Gebäude" sub="raeume" title="Räume und Türen beschriften" /> }] : []),
           ]} />
           <p className="muted small">Geräte, Wartungen, Störungen an Geräten und Prüffristen stehen in <Link to="/inventar">Werkstatt & Lager</Link>.</p>

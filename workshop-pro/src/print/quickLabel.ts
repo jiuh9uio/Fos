@@ -30,6 +30,13 @@ export function designTemplate(d: string, db: PrinterDb = printerStore.get()): s
   return (all.find((t) => canPrint(t.doc, db.profiles)) ?? all[0])?.id;
 }
 
+/** Adresse des Druckmoduls für ein bestimmtes Band (z. B. 12 mm), unabhängig vom eingelegten Band. */
+export function bandLabelPath(kind: keyof typeof DESIGN, mm: 6 | 9 | 12 | 18 | 24, ids: string[]): string {
+  const id = `lib-${DESIGN[kind]}-band${mm}`;
+  if (!LIBRARY.some((t) => t.id === id)) throw new Error(`Diese Vorlage gibt es nicht auf ${mm}-mm-Band.`);
+  return `/drucken?vorlage=${id}&${ids.length === 1 ? 'satz' : 'saetze'}=${ids.map(encodeURIComponent).join(',')}`;
+}
+
 /** Adresse des Druckmoduls mit Vorlage und den gewählten Datensätzen (mehrere auf einmal; Kennungen von Geräten und Artikeln enthalten kein Komma). */
 export function quickLabelPath(kind: keyof typeof DESIGN, ids: string[], db?: PrinterDb): string {
   return `/drucken?vorlage=${quickTemplate(kind, db)}&${ids.length === 1 ? 'satz' : 'saetze'}=${ids.map(encodeURIComponent).join(',')}`;

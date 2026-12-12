@@ -19,6 +19,47 @@ export type RoomStatus = 'ok' | 'mangel' | 'arbeit' | 'gesperrt';
 export const ROOM_STATUS: Record<RoomStatus, string> = { ok: 'In Ordnung', mangel: 'Mangel', arbeit: 'In Arbeit', gesperrt: 'Gesperrt' };
 export const ROOM_KINDS = ['Gästezimmer', 'Bad', 'Flur / Treppenhaus', 'Foyer / Eingang', 'Gastraum / Restaurant', 'Küche', 'Wohnung', 'Mietwohnung', 'Technik / Lager', 'Außenbereich', 'Sonstiges'] as const;
 
+/* ---------- Raumarten: Vorschlagsliste, selbst umbenennbar (z. B. „Gästezimmer“ → „Hotelzimmer“) ---------- */
+const kindName = (v: unknown) => (typeof v === 'string' ? v.trim().replace(/\s+/g, ' ').slice(0, 40) : '');
+export const roomKindStore = createStore<string[]>('wp.raumarten', [...ROOM_KINDS], (raw) => {
+  if (!Array.isArray(raw)) return [...ROOM_KINDS];
+  const list = [...new Set(raw.map(kindName).filter(Boolean))];
+  return list.length ? list : [...ROOM_KINDS];
+});
+export const useRoomKinds = () => useStore(roomKindStore);
+/** Art für neue Räume: die erste der Liste. */
+export const defaultRoomKind = () => roomKindStore.get()[0] ?? 'Sonstiges';
+const kindExists = (list: string[], n: string, except?: string) => list.some((k) => k.toLowerCase() === n.toLowerCase() && k !== except);
+/** Benennt eine Raumart um – auch bei allen Räumen, die diese Art haben. Gibt die Zahl der geänderten Räume zurück. */
+export function renameRoomKind(from: string, to: string): number {
+  const n = kindName(to);
+  if (!n) throw new Error('Bitte einen Namen eingeben, z. B. Hotelzimmer.');
+  const list = roomKindStore.get();
+  if (!list.includes(from)) throw new Error(`„${from}“ gibt es in der Liste nicht.`);
+  if (n === from) return 0;
+  if (kindExists(list, n, from)) throw new Error(`„${n}“ gibt es schon.`);
+  roomKindStore.set(list.map((k) => (k === from ? n : k)));
+  const hit = roomStore.get().filter((r) => r.kind === from).length;
+  if (hit) roomStore.set((all) => all.map((r) => (r.kind === from ? { ...r, kind: n } : r)));
+  return hit;
+}
+export function addRoomKind(name: string): string {
+  const n = kindName(name);
+  if (!n) throw new Error('Bitte einen Namen eingeben, z. B. Ferienwohnung.');
+  if (kindExists(roomKindStore.get(), n)) throw new Error(`„${n}“ gibt es schon.`);
+  roomKindStore.set((l) => [...l, n]);
+  return n;
+}
+/** Entfernt eine Raumart aus der Liste – nur, wenn kein Raum sie mehr hat (sonst erst umbenennen oder Räume ändern). */
+export function removeRoomKind(name: string) {
+  const used = roomStore.get().filter((r) => r.kind === name).length;
+  if (used) throw new Error(`„${name}“ haben noch ${used === 1 ? 'ein Raum' : `${used} Räume`} – erst umbenennen oder den Räumen eine andere Art geben.`);
+  if (roomKindStore.get().length <= 1) throw new Error('Mindestens eine Raumart muss bleiben.');
+  roomKindStore.set((l) => l.filter((k) => k !== name));
+}
+/** Nach oben schieben (die erste ist die Vorgabe für neue Räume). */
+export const moveRoomKindFirst = (name: string) => roomKindStore.set((l) => (l.includes(name) ? [name, ...l.filter((k) => k !== name)] : l));
+
 export type Priority = 'dringend' | 'normal';
 export interface RoomTask { id: string; title: string; done: boolean; createdAt: string; doneAt?: string; priority?: Priority; /** Projekt, das aus diesem Mangel angelegt wurde */ projectId?: string }
 export interface HotelRoom { id: string; name: string; area: string; kind: string; status: RoomStatus; note: string; tasks: RoomTask[]; createdAt: string; /** zuletzt beim Rundgang angesehen */ lastCheck?: string }
@@ -49,7 +90,7 @@ export const useRooms = () => useStore(roomStore);
 
 const blank = (name: string, area: string, kind: string): HotelRoom => ({ id: uid('rm'), name, area: area.trim(), kind, status: 'ok', note: '', tasks: [], createdAt: new Date().toISOString() });
 
-export function addRoom(name: string, area = '', kind = 'Gästezimmer'): HotelRoom {
+export function addRoom(name: string, area = '', kind = defaultRoomKind()): HotelRoom {
   const n = name.trim();
   if (!n) throw new Error('Bitte eine Bezeichnung eingeben.');
   if (roomStore.get().some((r) => r.name === n)) throw new Error(`„${n}“ gibt es schon.`);
@@ -59,7 +100,7 @@ export function addRoom(name: string, area = '', kind = 'Gästezimmer'): HotelRo
 }
 
 /** Legt eine Nummernfolge an, z. B. „Zimmer“ 101–112. Vorhandene Namen werden übersprungen. */
-export function addRoomRange(prefix: string, from: number, to: number, area = '', kind = 'Gästezimmer'): { added: number; skipped: number } {
+export function addRoomRange(prefix: string, from: number, to: number, area = '', kind = defaultRoomKind()): { added: number; skipped: number } {
   if (!Number.isInteger(from) || !Number.isInteger(to) || from < 0 || to < from) throw new Error('„von“ und „bis“ müssen ganze Zahlen sein, „bis“ nicht kleiner als „von“.');
   if (to - from + 1 > 200) throw new Error('Höchstens 200 Räume auf einmal.');
   const have = new Set(roomStore.get().map((r) => r.name));

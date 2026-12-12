@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.264.0 (FRITZ!Box: WLAN, Gastnetz, Smart Home, Aufwecken, Update-Hinweis). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.265.0 (Räume: QR auf 12-mm-Band, Raumarten umbenennen). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2254,3 +2254,15 @@ Geprüft: automatische Tests gegen eine nachgebaute Box. Geprüft wurden:
 Außerdem im Browser mit nachgestellten Antworten angesehen (keine Fehler).
 
 Nicht geprüft: an einer echten FRITZ!Box und mit echten FRITZ!Smart-Energy-Steckdosen sowie unter Windows.
+
+## 0.265.0 – Räume: QR auf 12-mm-Band, Raumarten selbst bearbeiten
+
+- **QR-Etikett auf 12-mm-Band:** Die Vorlage „Raum mit QR-Code“ gibt es jetzt auch für 12-mm-Band (P-touch). Am Raum gibt es den Knopf „Auf 12-mm-Band“, in der Raumliste „QR-Etiketten auf 12-mm-Band“ für alle gezeigten Räume. Ist am Standarddrucker 12-mm-Band eingelegt, wählt „QR-Etikett drucken“ das 12-mm-Format von selbst (bisher das nächstliegende 18-mm-Band).
+  - **Ehrlicher Hinweis:** Auf 12 mm wird der Code etwa 9,6 mm groß. Bei der Raum-Kennung (25 × 25 Module) sind das rechnerisch 2,7 Druckpunkte je Modul. Der Richtwert ist 3. Die eingebaute Druckprüfung meldet das als Warnung, nicht als Fehler. Am Knopf steht: aus der Nähe scannen (etwa 5–10 cm), 18 oder 24 mm lesen sich sicherer. Nicht mit echtem Band und echter Kamera erprobt.
+- **Raumarten selbst bearbeiten** (Räume → „Raumarten“):
+  - Die Auswahl bei „Art“ (bisher fest, z. B. „Gästezimmer“) lässt sich umbenennen, ergänzen und entfernen.
+  - Umbenennen ändert die Art gleich bei allen Räumen mit, z. B. „Gästezimmer“ → „Hotelzimmer“. Sie steht dann auch so auf Türschildern und QR-Etiketten.
+  - Entfernen geht nur, wenn kein Raum die Art mehr hat. Doppelte Namen werden abgefangen.
+  - Die oberste Art ist die Vorgabe für neue Räume („Als Vorgabe“). Gespeichert wird unter `wp.raumarten`; die Liste ist in der Datensicherung enthalten.
+
+Geprüft: automatische Tests (Vorlage 12 mm ohne Fehler in der Druckprüfung, Formatwahl bei eingelegtem 12-mm-Band, Umbenennen samt Räumen, Entfernen-Schutz, Doppel, Vorgabe, kaputte gespeicherte Liste, Oberfläche). Im Browser: Umbenennen, Knopf am Raum, Druckseite mit 12-mm-Vorschau (keine Fehler). Nicht geprüft: echter Druck auf 12-mm-Band und Scannen des gedruckten Codes.

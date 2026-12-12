@@ -2814,3 +2814,9 @@ input[type='tel'] { width: 100%; min-height: 46px; font: inherit; color: var(--t
 .smart-item.ok { border-color: var(--ok); }
 .smart-item.muted { opacity: 0.75; }
 .smart-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem; }
+/* Raumarten (Räume → Raumarten) */
+.kind-list { display: grid; gap: 0.45rem; margin-bottom: 0.8rem; }
+.kind-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 0.5rem; align-items: center; }
+.kind-row > * { margin: 0; }
+.kind-count { white-space: nowrap; min-width: 7.5rem; }
+@media (max-width: 560px) { .kind-row { grid-template-columns: minmax(0, 1fr) auto; } .kind-count { grid-column: 1 / -1; min-width: 0; } }
