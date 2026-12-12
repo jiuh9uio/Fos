@@ -102,16 +102,48 @@ export function PhoneLink() {
 /** Link der Handy-Seite mit vorgewähltem Raum (die Seite liest „#raum=…"). */
 export const roomQrUrl = (url: string, roomId: string) => `${url.split('#')[0]}#raum=${encodeURIComponent(roomId)}`;
 
+/** Druckt nur den Inhalt, der mit der Klasse auf <html> sichtbar wird (Bogen außerhalb von #root). */
+function printOnly(cls: string) {
+  const root = document.documentElement;
+  root.classList.add(cls);
+  const done = () => { root.classList.remove(cls); window.removeEventListener('afterprint', done); };
+  window.addEventListener('afterprint', done);
+  window.print();
+}
+
+/** Aushang „Reparatur melden“: ein großer Code für alle – scannen, Namen eintragen, Raum wählen, Mangel melden. */
+export function ReportPoster({ url }: { url: string }) {
+  const [place, setPlace] = useState('');
+  return (
+    <details className="guide-more" data-report-poster open>
+      <summary>Aushang „Reparatur melden“ für die Mitarbeiter</summary>
+      <p className="small muted">Ein Blatt mit einem großen QR-Code – zum Beispiel ans Schlüsselbrett, in den Personalraum oder an die Rezeption. Wer etwas Kaputtes findet, scannt mit der Handy-Kamera, trägt einmal seinen Namen ein, wählt den Raum und meldet den Mangel – auf Wunsch mit Foto. Der Mangel steht dann hier in „Räume &amp; Mängel“, mit dem Namen dazu.</p>
+      <Notice kind="warn">Der Code enthält den Zugang zur Handy-Seite. Er funktioniert nur im <strong>Haus-WLAN</strong> und nur, solange FacilityOS auf diesem Rechner läuft. Der Name ist keine Anmeldung mit Passwort – jeder mit dem Code kann einen beliebigen Namen eintragen. Nur dort aufhängen, wo Gäste ihn nicht sehen. „Zugang erneuern“ macht alte Aushänge ungültig.</Notice>
+      <div className="qr-preview">
+        <QrCode text={url} sizeMm={28} />
+        <label className="field"><span className="field-label">Zusatz auf dem Aushang (freiwillig)</span><input type="text" maxLength={60} value={place} placeholder="z. B. Bei Notfällen: Haustechnik 0171 1234567" data-report-extra onChange={(e) => setPlace(e.target.value)} /></label>
+      </div>
+      <button type="button" className="btn primary" data-report-print onClick={() => printOnly('print-poster')}><Printer size={16} /> Aushang drucken</button>
+      {createPortal(
+        <div className="report-poster" data-report-sheet>
+          <h1>Etwas kaputt?</h1>
+          <p className="report-lead">Mit dem Handy scannen und melden.</p>
+          <QrCode text={url} sizeMm={110} />
+          <ol>
+            <li>Handy ins Haus-WLAN (nicht Gäste-WLAN)</li>
+            <li>Kamera auf den Code halten, Link antippen</li>
+            <li>Namen eintragen, Raum wählen, kurz beschreiben – fertig</li>
+          </ol>
+          {place.trim() && <p className="report-extra">{place.trim()}</p>}
+        </div>, document.body)}
+    </details>
+  );
+}
+
 /** QR-Aufkleber je Raum: scannen → Handy-Seite öffnet sich mit diesem Raum, Mangel melden. Druckt nur den Bogen (html.print-qr). */
 export function RoomQrStickers({ url }: { url: string }) {
   const rooms = roundOrder(useRooms());
-  const print = () => {
-    const root = document.documentElement;
-    root.classList.add('print-qr');
-    const done = () => { root.classList.remove('print-qr'); window.removeEventListener('afterprint', done); };
-    window.addEventListener('afterprint', done);
-    window.print();
-  };
+  const print = () => printOnly('print-qr');
   return (
     <details className="guide-more" data-room-qr>
       <summary>QR-Aufkleber für die Räume drucken</summary>
@@ -178,6 +210,7 @@ export function PhoneCaptureCard() {
           {arrived ? <p data-phone-arrived><strong>Es funktioniert.</strong> Was vom Handy kommt, steht hier und gleich an der richtigen Stelle im Programm.</p> : <p className="small muted">Melde am Handy zur Probe einen Mangel. Er erscheint nach ein paar Sekunden hier.</p>}
           {log.length > 0 && <ul className="plain-list small" data-phone-log>{log.slice(-6).reverse().map((e) => <li key={e.id}><span><strong>{e.at ? when(e.at) : ''}</strong>{e.ok ? '' : ' · nicht übernommen'}<br /><span className={e.ok ? 'muted' : 'err-text'}>{e.text}</span></span></li>)}</ul>}
         </Step>
+        {ready && <ReportPoster url={url} />}
         {ready && <RoomQrStickers url={url} />}
         {on && <details className="guide-more" data-phone-more>
           <summary>Es klappt nicht?</summary>

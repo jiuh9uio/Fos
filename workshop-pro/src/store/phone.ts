@@ -8,7 +8,7 @@ import { addReading, meterStore } from './meters';
 import { addRoomTask, checkRoom, openTasks, roomStore, roundOrder, toggleRoomTask } from './rooms';
 import { createStore, useStore } from './storage';
 
-export interface PhoneItem { id: string; type: 'mangel' | 'zaehler' | 'erledigt' | 'geprueft'; at: number; roomId?: string; taskId?: string; title?: string; urgent?: boolean; meterId?: string; value?: number; date?: string; note?: string; photo?: string }
+export interface PhoneItem { id: string; type: 'mangel' | 'zaehler' | 'erledigt' | 'geprueft'; at: number; roomId?: string; taskId?: string; title?: string; urgent?: boolean; /** Name, den die Person am Handy eingetragen hat */ by?: string; meterId?: string; value?: number; date?: string; note?: string; photo?: string }
 export interface PhoneView { enabled: boolean; port: number; running: boolean; error: string; waiting: number; urls: string[] }
 type Res<T> = Promise<{ value?: T; error?: string }>;
 export interface PhoneApi {
@@ -45,8 +45,9 @@ export async function applyPhoneItem(item: PhoneItem, savePhoto: typeof putPhoto
       const title = (item.title ?? '').trim();
       if (!room) return fail(`Mangel „${title}“ nicht übernommen: Den Raum gibt es nicht mehr.`);
       if (!title) return fail('Mangel ohne Text nicht übernommen.');
-      addRoomTask(room.id, title, item.urgent ? 'dringend' : 'normal');
-      owner = `raum:${room.id}`; text = `Mangel in ${room.name}: ${title}${item.urgent ? ' (dringend)' : ''}`;
+      const by = (item.by ?? '').trim().slice(0, 40);
+      addRoomTask(room.id, title, item.urgent ? 'dringend' : 'normal', by || undefined);
+      owner = `raum:${room.id}`; text = `Mangel in ${room.name}: ${title}${item.urgent ? ' (dringend)' : ''}${by ? ` · von ${by}` : ''}`;
     } else if (item.type === 'erledigt' || item.type === 'geprueft') {
       const room = roomStore.get().find((r) => r.id === item.roomId);
       if (!room) return fail('Meldung vom Rundgang nicht übernommen: Den Raum gibt es nicht mehr.');

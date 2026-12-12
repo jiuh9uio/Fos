@@ -52,6 +52,7 @@ button.pri{background:var(--pri);border-color:var(--pri);color:#fff}button:disab
 <div id="msg" role="status"></div>
 <div class="tabs"><button id="tM" class="on">Mangel</button><button id="tR">Rundgang</button><button id="tZ">Zähler</button></div>
 <div class="card" id="cM"><h2>Mangel melden</h2>
+<label for="mWho">Dein Name</label><input id="mWho" maxlength="40" autocomplete="name" placeholder="z. B. Anna"><p class="muted">Wird auf diesem Handy gemerkt – damit klar ist, wer gemeldet hat.</p>
 <label for="mRoom">Wo?</label><select id="mRoom"></select>
 <label for="mText">Was ist los?</label><textarea id="mText" maxlength="300" placeholder="z. B. Wasserhahn tropft"></textarea>
 <div class="row" style="margin-top:.8rem"><input type="checkbox" id="mUrg"><label for="mUrg" style="margin:0">dringend</label></div>
@@ -72,6 +73,7 @@ const base=location.pathname.replace(/\\/$/,'');const $=(id)=>document.getElemen
 // QR-Aufkleber an einem Raum: der Link endet auf #raum=<Kennung> – dieser Raum wird vorgewählt
 let want=(location.hash.match(/raum=([A-Za-z0-9_-]{1,60})/)||[])[1]||'';
 function say(t,c){$('msg').className=c||'';$('msg').textContent=t}
+try{$('mWho').value=localStorage.getItem('fosName')||''}catch(e){}
 function tab(k){['M','R','Z'].forEach(x=>{$('c'+x).classList.toggle('hide',x!==k);$('t'+x).classList.toggle('on',x===k)});say('');if(k==='R')round()}
 $('tM').onclick=()=>tab('M');$('tR').onclick=()=>tab('R');$('tZ').onclick=()=>tab('Z');
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -124,8 +126,8 @@ $('barB').onclick=flush;window.addEventListener('online',flush);document.addEven
 /* was noch wartet, zeigt die Seite schon als erledigt an */
 function overlay(){q.forEach(it=>{const b=it.body;if(it.what==='geprueft'){const r=(ctx.rooms||[]).find(x=>x.id===b.roomId);if(r)r.lastCheck=new Date(it.at).toISOString()}
 if(it.what==='erledigt')ctx.defects=(ctx.defects||[]).filter(d=>d.taskId!==b.taskId);if(it.what==='zaehler'){const m=(ctx.meters||[]).find(x=>x.id===b.meterId);if(m&&(m.last==null||b.value>m.last)){m.last=b.value;m.lastDate=b.date}}})}
-$('mSend').onclick=()=>{const t=$('mText').value.trim();if(!$('mRoom').value)return say('Bitte einen Raum wählen.','err');if(!t)return say('Bitte kurz beschreiben, was los ist.','err');
-send('mangel',{roomId:$('mRoom').value,title:t,urgent:$('mUrg').checked,photo:pics.m},$('mSend'),()=>{$('mText').value='';$('mUrg').checked=false;$('mPhoto').value='';pics.m='';$('mPrev').style.display='none'})};
+$('mSend').onclick=()=>{const t=$('mText').value.trim(),who=$('mWho').value.trim();if(!who){$('mWho').focus();return say('Bitte oben deinen Namen eintragen.','err')}try{localStorage.setItem('fosName',who)}catch(e){}if(!$('mRoom').value)return say('Bitte einen Raum wählen.','err');if(!t)return say('Bitte kurz beschreiben, was los ist.','err');
+send('mangel',{roomId:$('mRoom').value,title:t,urgent:$('mUrg').checked,by:who,photo:pics.m},$('mSend'),()=>{$('mText').value='';$('mUrg').checked=false;$('mPhoto').value='';pics.m='';$('mPrev').style.display='none'})};
 $('zSend').onclick=()=>{const m=ctx.meters.find(x=>x.id===$('zMeter').value);if(!m)return say('Bitte einen Zähler wählen.','err');const v=Number($('zVal').value.replace(/\\s/g,'').replace(',','.'));
 if(!$('zVal').value.trim()||!isFinite(v)||v<0)return say('Bitte den Zählerstand als Zahl eingeben.','err');if(m.last!=null&&v<m.last)return say('Der Wert ist kleiner als der letzte Stand ('+num(m.last)+'). Zählerwechsel bitte am Rechner eintragen.','err');
 send('zaehler',{meterId:m.id,value:v,date:$('zDate').value||today(),note:$('zNote').value.trim(),photo:pics.z},$('zSend'),()=>{m.last=v;m.lastDate=$('zDate').value||today();$('zVal').value='';$('zNote').value='';$('zPhoto').value='';pics.z='';$('zPrev').style.display='none';last()})};
@@ -231,7 +233,9 @@ function createPhone({ token, getContext, inbox, onItem = () => {}, now = () => 
         const title = String(o.title || '').trim().slice(0, 300);
         if (!ID.test(String(o.roomId)) || !c.rooms.some((r) => r.id === o.roomId)) return send(res, 200, { error: 'Diesen Raum gibt es am Rechner nicht (mehr). Seite neu laden.' });
         if (!title) return send(res, 200, { error: 'Bitte kurz beschreiben, was los ist.' });
-        item = { type: 'mangel', at, roomId: o.roomId, title, urgent: o.urgent === true };
+        // Name der meldenden Person (freiwillig vom Handy, nur Text, kein Konto)
+        const by = typeof o.by === 'string' ? o.by.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 40) : '';
+        item = { type: 'mangel', at, roomId: o.roomId, title, urgent: o.urgent === true, ...(by ? { by } : {}) };
       } else if (what === 'erledigt') {
         if (!ID.test(String(o.roomId)) || !ID.test(String(o.taskId)) || !c.defects.some((d) => d.roomId === o.roomId && d.taskId === o.taskId)) return send(res, 200, { error: 'Diesen Mangel gibt es am Rechner nicht (mehr) oder er ist schon erledigt.' });
         item = { type: 'erledigt', at, roomId: o.roomId, taskId: o.taskId };

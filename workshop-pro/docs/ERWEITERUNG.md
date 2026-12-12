@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.268.0 (Schlüsselbrett-Bogen). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.269.0 (Aushang „Reparatur melden“). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2292,3 +2292,12 @@ Nicht geprüft: echter Druck auf 12-mm-Band, echtes Scannen mit dem Handy.
 
 Geprüft: tsc, alle Tests (1780), Bildschirm- und Druckansicht im Browser (eine A4-Seite bei 12 Zimmern).
 Nicht geprüft: echter Druck, Scannen mit echten Handys am Schlüsselbrett, Windows-Druckdialog.
+
+## 0.269.0 – Aushang „Reparatur melden“ und Name der meldenden Person
+
+- Einstellungen → Handy verbinden → „Aushang ‚Reparatur melden‘“: Druckt ein A4-Blatt mit „Etwas kaputt?“, einem großen QR-Code (11 cm) zur Handy-Seite, drei Schritten und einem freien Zusatz (z. B. Notfallnummer). Gedruckt wird nur das Blatt. Ein Hinweis beim Schlüsselbrett-Bogen führt dorthin.
+- Auf der Handy-Seite gibt es beim Mangel jetzt „Dein Name“. Das Feld muss ausgefüllt sein und wird auf dem Handy gemerkt. Der Rechner nimmt höchstens 40 Zeichen ohne Steuerzeichen an. Der Name steht am Mangel („gemeldet von …“) und im Protokoll („· von …“).
+- Der Name ist keine Anmeldung mit Passwort. Zugang hat, wer den Code hat und im Haus-WLAN ist, wie bisher. Die Seite läuft auf dem Windows-Rechner mit FacilityOS, ein eigener Server ist nicht nötig.
+
+Geprüft: tsc, alle Tests (1783). Handy-Seite im Browser mit echtem lokalem Server: Name fehlt → Hinweis; mit Name → Meldung kommt im Eingang an; Name bleibt nach Neuladen. Aushang in Bildschirm- und Druckansicht (eine A4-Seite).
+Nicht geprüft: echtes Handy im WLAN, echter Ausdruck, Windows-Druckdialog und Windows-Firewall.

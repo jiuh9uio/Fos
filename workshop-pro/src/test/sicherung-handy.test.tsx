@@ -331,3 +331,36 @@ describe('Karten in den Einstellungen', () => {
     await waitFor(() => expect(container.textContent).toContain('schon belegt'));
   });
 });
+
+describe('Reparatur melden: Name und Aushang', () => {
+  it('Handy-Seite fragt nach dem Namen; Name kommt bereinigt im Eingang an', async () => {
+    const { post, inbox, handler } = setup();
+    const page = await call(handler, { url: `/h/${TOKEN}` });
+    expect(page.body).toContain('id="mWho"');
+    expect(page.body).toContain('Bitte oben deinen Namen eintragen.');
+    await post('mangel', { roomId: 'r1', title: 'Licht flackert', by: '  Anna\u0007 ' + 'x'.repeat(60) });
+    const [item] = inbox.list();
+    expect(item.by).toBe(('Anna ' + 'x'.repeat(60)).slice(0, 40));
+    await post('mangel', { roomId: 'r1', title: 'ohne Name', by: 42 });
+    expect(inbox.list().find((i) => i.title === 'ohne Name')!.by).toBeUndefined();
+  });
+  it('App übernimmt den Namen in den Mangel und zeigt ihn', async () => {
+    const room = addRoom('Zimmer 7', 'EG');
+    const e = await applyPhoneItem({ id: 'n1', type: 'mangel', at: Date.now(), roomId: room.id, title: 'Tür klemmt', by: 'Anna' }, (async () => undefined) as never);
+    expect(e).toMatchObject({ ok: true, text: 'Mangel in Zimmer 7: Tür klemmt · von Anna' });
+    expect(roomStore.get()[0].tasks[0]).toMatchObject({ title: 'Tür klemmt', reportedBy: 'Anna' });
+    addRoomTask(room.id, 'ohne Namen');
+    expect(roomStore.get()[0].tasks[1].reportedBy).toBeUndefined();
+  });
+  it('Aushang „Reparatur melden“ erscheint mit dem Link der Handy-Seite', async () => {
+    const view = { enabled: true, port: 47781, running: true, error: '', waiting: 0, urls: [`http://192.168.178.20:47781/h/${TOKEN}`] };
+    (window as unknown as { workshopDesktop?: unknown }).workshopDesktop = ({ phone: { get: async () => ({ value: view }), save: async () => ({ value: view }), onInbox: () => () => {}, inboxList: async () => ({ value: [] }), inboxDone: async () => ({ value: true }), context: async () => ({ value: true }) } });
+    const { container } = render(<MemoryRouter><PhoneCaptureCard /></MemoryRouter>);
+    await waitFor(() => expect(container.querySelector('[data-report-poster]')).not.toBeNull());
+    fireEvent.change(container.querySelector('[data-report-extra]')!, { target: { value: 'Notfall: Haustechnik' } });
+    const sheet = document.body.querySelector('[data-report-sheet]')!;
+    expect(sheet.textContent).toContain('Etwas kaputt?');
+    expect(sheet.textContent).toContain('Notfall: Haustechnik');
+    expect(sheet.querySelector('svg')).not.toBeNull();
+  });
+});

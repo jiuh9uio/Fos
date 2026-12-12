@@ -298,7 +298,7 @@ function RoomDetail({ room }: { room: HotelRoom }) {
             {[...room.tasks].sort((a, b) => Number(a.done) - Number(b.done)).map((t) => (
               <li key={t.id} data-task={t.id} className={t.done ? 'got' : ''} onClick={() => toggleRoomTask(room.id, t.id)}>
                 <input type="checkbox" checked={t.done} aria-label={`${t.title} erledigt`} onChange={() => toggleRoomTask(room.id, t.id)} onClick={(e) => e.stopPropagation()} />
-                <span className="grow"><strong>{t.title}</strong>{t.priority === 'dringend' && !t.done && <span className="badge bad">dringend</span>}<span className="muted small">{t.done && t.doneAt ? `erledigt am ${fmtDate(t.doneAt)}` : `seit ${fmtDate(t.createdAt)}`}</span></span>
+                <span className="grow"><strong>{t.title}</strong>{t.priority === 'dringend' && !t.done && <span className="badge bad">dringend</span>}<span className="muted small">{t.done && t.doneAt ? `erledigt am ${fmtDate(t.doneAt)}` : `seit ${fmtDate(t.createdAt)}${t.reportedBy ? ` · gemeldet von ${t.reportedBy}` : ''}`}</span></span>
                 {!t.done && guideForDefect(t.title) && <Link className="btn small no-print" to={`/anleitungen?id=${guideForDefect(t.title)}`} onClick={(e) => e.stopPropagation()}><BookOpen size={14} /> Anleitung</Link>}
                 <button className="btn icon ghost no-print" aria-label={`${t.title} löschen`} onClick={(e) => { e.stopPropagation(); if (confirm(`„${t.title}“ wirklich löschen? Erledigen geht über das Häkchen.`)) removeRoomTask(room.id, t.id); }}><Trash2 size={16} /></button>
               </li>
@@ -377,7 +377,7 @@ export default function RoomsPage() {
                   {defects.map(({ room: r, task: t }) => (
                     <li key={t.id} data-defect-row={t.id} className={t.priority === 'dringend' ? 'urgent' : ''}>
                       <input type="checkbox" checked={false} aria-label={`${t.title} in ${r.name} erledigt`} onChange={() => { toggleRoomTask(r.id, t.id); reward('done', 'Erledigt'); }} />
-                      <span className="grow"><strong>{t.title}</strong><span className="muted small"><Link to={`/raeume?id=${r.id}`}>{r.name}</Link>{r.area ? ` · ${r.area}` : ''} · seit {fmtDate(t.createdAt)}</span></span>
+                      <span className="grow"><strong>{t.title}</strong><span className="muted small"><Link to={`/raeume?id=${r.id}`}>{r.name}</Link>{r.area ? ` · ${r.area}` : ''} · seit {fmtDate(t.createdAt)}{t.reportedBy && <span data-defect-by> · gemeldet von {t.reportedBy}</span>}</span></span>
                       {t.priority === 'dringend' && <span className="badge bad">dringend</span>}
                       {guideForDefect(t.title) && <Link className="btn small no-print" to={`/anleitungen?id=${guideForDefect(t.title)}`}><BookOpen size={14} /> Anleitung</Link>}
                       {t.projectId && allProjects.some((p) => p.id === t.projectId) ? <Link className="btn small no-print" data-defect-project="offen" to={`/projekte?id=${t.projectId}`}><FolderPlus size={14} /> Projekt öffnen</Link> : <button className="btn small no-print" data-defect-project="neu" onClick={() => { const p = createProject(`${r.name}: ${t.title}`); updateProject(p.id, { status: 'auftrag', hotelRoomId: r.id, notes: `Aus der Mängelliste – ${r.name}${r.area ? `, ${r.area}` : ''}.`, tasks: [{ id: uid('auf'), title: t.title, status: 'offen', due: '', who: '' }] }); linkRoomTaskProject(r.id, t.id, p.id); navigate(`/projekte?id=${p.id}`); }}><FolderPlus size={14} /> Als Projekt</button>}

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Printer } from 'lucide-react';
 import { useRooms } from '../../store/rooms';
 import { useSettings } from '../../store/settings';
@@ -39,6 +40,7 @@ export function KeyBoardSheet() {
         <label className="check"><input type="checkbox" checked={withList} data-key-withlist onChange={(e) => setWithList(e.target.checked)} /> Großen Code für die Zimmerliste oben drucken</label>
         {shown.length === 0 ? <Notice>Noch keine Zimmer angelegt – zuerst unter „Raum anlegen“ Zimmer hinzufügen.</Notice> : <p><button className="btn primary" data-key-print onClick={() => window.print()}><Printer size={16} /> Bogen drucken ({shown.length} Zimmer)</button></p>}
         <p className="small muted">{camera ? 'Handy-Kamera: Die Codes enthalten Internetadressen – jede Kamera-App öffnet sie im Browser. Zu sehen ist, was in diesem Browser gespeichert ist.' : 'Die Codes werden mit „Scannen“ in FacilityOS gelesen (Handy, Tablet oder Handscanner) und funktionieren auch ohne Internet. Umbenennen macht sie nicht ungültig.'} FacilityOS öffnet das Zimmer in der App – Türen aufschließen kann es nicht. Mit echten Handys am Schlüsselbrett noch nicht getestet.</p>
+        <p className="small" data-key-report>Sollen Mitarbeiter Schäden selbst mit dem Handy melden? Dafür gibt es den Aushang <Link to="/einstellungen?zeige=handy">„Reparatur melden“ unter „Handy verbinden“</Link>.</p>
       </Card>
       {shown.length > 0 && (
         <div className="key-sheet" data-key-sheet>

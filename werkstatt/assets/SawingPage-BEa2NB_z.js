@@ -1,1 +1,0 @@
-export{n as default}from"./MachiningPage-Bez2t7ZC.js";

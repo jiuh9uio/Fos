@@ -2833,3 +2833,15 @@ input[type='tel'] { width: 100%; min-height: 46px; font: inherit; color: var(--t
   body:has(.area-on [data-key-sheet]) main *:not(:has([data-key-sheet])):not([data-key-sheet]):not([data-key-sheet] *) { display: none !important; }
   body:has(.area-on [data-key-sheet]) [data-key-sheet] { padding: 0; border-radius: 0; margin: 0; }
 }
+
+/* Aushang „Reparatur melden“ – nur beim Drucken sichtbar */
+.report-poster { display: none; }
+@media print {
+  html.print-poster, html.print-poster body { margin: 0; padding: 0; background: #fff; color: #000; }
+  html.print-poster #root { display: none !important; }
+  html.print-poster .report-poster { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 18mm 15mm; font: 14pt Arial, Helvetica, sans-serif; color: #000; }
+  html.print-poster .report-poster h1 { font-size: 40pt; margin: 0 0 3mm; }
+  html.print-poster .report-poster .report-lead { font-size: 20pt; margin: 0 0 10mm; }
+  html.print-poster .report-poster ol { text-align: left; font-size: 15pt; margin: 10mm 0 0; line-height: 1.6; }
+  html.print-poster .report-poster .report-extra { margin-top: 8mm; font-size: 14pt; font-weight: 700; }
+}

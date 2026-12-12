@@ -61,7 +61,7 @@ export function removeRoomKind(name: string) {
 export const moveRoomKindFirst = (name: string) => roomKindStore.set((l) => (l.includes(name) ? [name, ...l.filter((k) => k !== name)] : l));
 
 export type Priority = 'dringend' | 'normal';
-export interface RoomTask { id: string; title: string; done: boolean; createdAt: string; doneAt?: string; priority?: Priority; /** Projekt, das aus diesem Mangel angelegt wurde */ projectId?: string }
+export interface RoomTask { id: string; title: string; done: boolean; createdAt: string; doneAt?: string; priority?: Priority; /** wer den Mangel gemeldet hat (Name vom Handy) */ reportedBy?: string; /** Projekt, das aus diesem Mangel angelegt wurde */ projectId?: string }
 export interface HotelRoom { id: string; name: string; area: string; kind: string; status: RoomStatus; note: string; tasks: RoomTask[]; createdAt: string; /** zuletzt beim Rundgang angesehen */ lastCheck?: string }
 
 const valid = (r: unknown): r is HotelRoom => {
@@ -130,10 +130,10 @@ export function removeRoom(id: string) {
 export const openTasks = (r: HotelRoom) => r.tasks.filter((t) => !t.done);
 
 /** Neue Aufgabe / neuer Mangel. Ein Raum „in Ordnung“ wechselt dabei auf „Mangel“. */
-export function addRoomTask(id: string, title: string, priority: Priority = 'normal') {
+export function addRoomTask(id: string, title: string, priority: Priority = 'normal', reportedBy?: string) {
   const t = title.trim();
   if (!t) return;
-  roomStore.set((all) => all.map((r) => (r.id === id ? { ...r, status: r.status === 'ok' ? 'mangel' : r.status, tasks: [...r.tasks, { id: uid('rt'), title: t, done: false, createdAt: new Date().toISOString(), priority }] } : r)));
+  roomStore.set((all) => all.map((r) => (r.id === id ? { ...r, status: r.status === 'ok' ? 'mangel' : r.status, tasks: [...r.tasks, { id: uid('rt'), title: t, done: false, createdAt: new Date().toISOString(), priority, ...(reportedBy?.trim() ? { reportedBy: reportedBy.trim().slice(0, 40) } : {}) }] } : r)));
 }
 /** Hakt eine Aufgabe ab bzw. wieder an. Ist danach nichts mehr offen, wird aus „Mangel“ wieder „In Ordnung“. */
 export function toggleRoomTask(id: string, taskId: string) {
