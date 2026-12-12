@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.265.0 (Räume: QR auf 12-mm-Band, Raumarten umbenennen). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.266.0 (Zimmer-QR auf 12 mm: nur Name und Code). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2266,3 +2266,11 @@ Nicht geprüft: an einer echten FRITZ!Box und mit echten FRITZ!Smart-Energy-Stec
   - Die oberste Art ist die Vorgabe für neue Räume („Als Vorgabe“). Gespeichert wird unter `wp.raumarten`; die Liste ist in der Datensicherung enthalten.
 
 Geprüft: automatische Tests (Vorlage 12 mm ohne Fehler in der Druckprüfung, Formatwahl bei eingelegtem 12-mm-Band, Umbenennen samt Räumen, Entfernen-Schutz, Doppel, Vorgabe, kaputte gespeicherte Liste, Oberfläche). Im Browser: Umbenennen, Knopf am Raum, Druckseite mit 12-mm-Vorschau (keine Fehler). Nicht geprüft: echter Druck auf 12-mm-Band und Scannen des gedruckten Codes.
+
+## 0.266.0 – Zimmer-QR auf 12-mm-Band: nur Name und Code
+
+- Neue Vorlage **„Zimmernummer mit QR-Code (nur Name und Code)“** für 12-, 18- und 24-mm-Band sowie 50 × 25 mm. Darauf stehen nur der QR-Code und der Name groß, z. B. „Zimmer 111“, ohne Art und Etage. Auf 12 mm ist das Etikett 50 × 12 mm groß.
+- „Auf 12-mm-Band“ am Zimmer und in der Raumliste nimmt jetzt diese Vorlage. Liegt im P-touch Band bis 12 mm, nimmt auch „QR-Etikett drucken“ sie von selbst. Die ausführliche Vorlage „Raum mit QR-Code“ gibt es wieder nur ab 18 mm.
+- Der Code bleibt auf 12 mm knapp 1 cm groß (Warnung der Druckprüfung: 2,7 statt 3 Druckpunkte je Modul). Aus der Nähe scannen.
+
+Geprüft: automatische Tests (nur Text „Zimmer 111“ und QR-Code, kein Fehler in der Druckprüfung, Formatwahl, Knopf-Adressen) und die Vorschau im Browser. Nicht geprüft: echter Druck und Scan.

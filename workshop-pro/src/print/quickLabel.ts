@@ -7,10 +7,14 @@ import { canPrint } from './compat';
 import { designOf, LIBRARY } from './library';
 import { printerFor, printerStore, type PrinterDb } from './printers';
 
-const DESIGN = { inv: 'werkzeug-qr', art: 'artikel-qr', raum: 'raum-qr', 'raum-web': 'raum-qr-web', fach: 'fach-qr' } as const;
+const DESIGN = { inv: 'werkzeug-qr', art: 'artikel-qr', raum: 'raum-qr', 'raum-kurz': 'raum-qr-kurz', 'raum-web': 'raum-qr-web', fach: 'fach-qr' } as const;
+/** Auf schmalem Band (bis 12 mm) nur Name und QR-Code statt der ausführlichen Gestaltung. */
+const NARROW: Partial<Record<keyof typeof DESIGN, keyof typeof DESIGN>> = { raum: 'raum-kurz' };
 
 /** Vorlagen-Kennung im Format des Standarddruckers, z. B. „lib-werkzeug-qr-band24“. */
 export function quickTemplate(kind: keyof typeof DESIGN, db: PrinterDb = printerStore.get()): string {
+  const p = printerFor('etikett', db), narrow = NARROW[kind];
+  if (narrow && p && (p.adapter === 'ptouch-win' || p.adapter === 'ptouch-serial') && p.ptTape <= 12) return quickTemplate(narrow, db);
   return designTemplate(DESIGN[kind], db) ?? `lib-${DESIGN[kind]}-e62x29`;
 }
 

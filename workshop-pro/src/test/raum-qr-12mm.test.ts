@@ -10,19 +10,22 @@ const PT = (mm = 12) => emptyProfile({ adapter: 'ptouch-win', deviceName: 'PT', 
 
 describe('Raum-QR auf 12-mm-Band', () => {
   it('gibt es als Vorlage; QR-Code passt in den Druckbereich und hat keine Fehler', () => {
-    const t = LIBRARY.find((x) => x.id === 'lib-raum-qr-band12')!;
+    const t = LIBRARY.find((x) => x.id === 'lib-raum-qr-kurz-band12')!;
     expect(t).toBeTruthy();
-    const data = { name: 'Zimmer 104', bereich: '1. OG', art: 'Hotelzimmer', kennung: 'FOS:raum:rm_mj2k3x9a_4f2', adresse: '' };
+    const data = { name: 'Zimmer 111', bereich: '1. OG', art: 'Hotelzimmer', kennung: 'FOS:raum:rm_mj2k3x9a_4f2', adresse: '' };
     const doc = resolve(t.doc, data);
     const qr = doc.elements.find((e) => e.type === 'qr')!;
     expect(qr).toBeTruthy();
     const issues = validateDoc(doc, PT(12));
     console.log(JSON.stringify({ size: (qr as { size: number }).size, modules: codeModules('qrcode', data.kennung), issues: issues.map((i) => `${i.level}: ${i.text}`) }));
     expect(issues.filter((i) => i.level === 'fehler')).toEqual([]);
+    // nur Name und Code – keine Art, keine Etage
+    const texts = doc.elements.filter((e) => e.type === 'text').map((e) => (e as { text: string }).text);
+    expect(texts).toEqual(['Zimmer 111']);
   });
   it('bei eingelegtem 12-mm-Band wählt „QR-Etikett drucken“ das 12-mm-Format', () => {
     const db = { profiles: [{ ...PT(12), id: 'p1' }], defaults: { etikett: 'p1' } } as never;
-    expect(quickLabelPath('raum', ['rm_1'], db)).toBe('/drucken?vorlage=lib-raum-qr-band12&satz=rm_1');
+    expect(quickLabelPath('raum', ['rm_1'], db)).toBe('/drucken?vorlage=lib-raum-qr-kurz-band12&satz=rm_1');
   });
 });
 
@@ -72,7 +75,8 @@ describe('Raumarten selbst bearbeiten', () => {
     expect(roomStore.get()[0].kind).toBe('Hotelzimmer');
     cleanup();
     const v = render(createElement(MemoryRouter, { initialEntries: [`/raeume?id=${r.id}`] }, createElement(RoomsPage)));
-    expect(v.container.querySelector('[data-room-qr-12]')!.getAttribute('href')).toBe(`/drucken?vorlage=lib-raum-qr-band12&satz=${r.id}`);
-    expect(bandLabelPath('raum', 12, ['a', 'b'])).toBe('/drucken?vorlage=lib-raum-qr-band12&saetze=a,b');
+    expect(v.container.querySelector('[data-room-qr-12]')!.getAttribute('href')).toBe(`/drucken?vorlage=lib-raum-qr-kurz-band12&satz=${r.id}`);
+    expect(bandLabelPath('raum-kurz', 12, ['a', 'b'])).toBe('/drucken?vorlage=lib-raum-qr-kurz-band12&saetze=a,b');
+    expect(() => bandLabelPath('raum', 12, ['a'])).toThrow(/12-mm/);
   });
 });

@@ -248,10 +248,10 @@ function RoomQr({ room }: { room: HotelRoom }) {
           <p>Etikett an die Tür oder den Rahmen kleben. Wer davorsteht und mit <strong>„Scannen“</strong> in FacilityOS den Code liest, sieht Zustand und offene Mängel – „Öffnen“ zeigt diesen Raum mit der ganzen Liste.</p>
           <p className="row-actions">
             <Link className="btn primary" to={quickLabelPath('raum', [room.id])} data-room-qr-print><QrIcon size={16} /> QR-Etikett drucken</Link>
-            <Link className="btn" to={bandLabelPath('raum', 12, [room.id])} data-room-qr-12 title="Für den P-touch mit 12-mm-Band">Auf 12-mm-Band</Link>
+            <Link className="btn" to={bandLabelPath('raum-kurz', 12, [room.id])} data-room-qr-12 title="Für den P-touch mit 12-mm-Band">Auf 12-mm-Band</Link>
             {web && <Link className="btn" to={quickLabelPath('raum-web', [room.id])} data-room-qr-web>Für die Handy-Kamera drucken</Link>}
           </p>
-          <p className="small muted" data-room-qr-12-hint>12-mm-Band: Der Code wird knapp 1 cm groß – aus der Nähe scannen (etwa 5–10 cm). Auf 18 oder 24 mm liest er sich sicherer. Die Druckprüfung vor dem Druck zeigt das ebenfalls an.</p>
+          <p className="small muted" data-room-qr-12-hint>12-mm-Band: nur der Name (z. B. „Zimmer 111“) und der QR-Code. Der Code wird knapp 1 cm groß – aus der Nähe scannen (etwa 5–10 cm). Auf 18 oder 24 mm liest er sich sicherer. Die Druckprüfung vor dem Druck zeigt das ebenfalls an.</p>
           <p className="small muted">{web ? 'Handy-Kamera: Der Code enthält die Internetadresse – jede Kamera-App öffnet den Raum im Browser. Zu sehen ist, was in diesem Browser gespeichert ist.' : 'Im Windows-Programm gibt es keine Internetadresse – der Code wird mit „Scannen“ in FacilityOS gelesen (Kamera am Tablet oder Handscanner).'} Der Code enthält nur die feste Kennung des Raums – Umbenennen macht das Etikett nicht ungültig.</p>
         </div>
       </div>
@@ -406,7 +406,7 @@ export default function RoomsPage() {
             </Card>
           )}{(rooms.length > 0 || floors.length > 0) && (
             <Card title="Gebäude & Räume" actions={shown.length > 0 ? <Link className="btn small no-print" to={quickLabelPath('raum', shown.map((r) => r.id))} data-rooms-qr-all><QrIcon size={14} /> QR-Etiketten für {shown.length === 1 ? 'diesen Raum' : `diese ${shown.length} Räume`}</Link> : undefined}>
-              {shown.length > 0 && <p className="small no-print" style={{ marginTop: 0 }}><Link to={bandLabelPath('raum', 12, shown.map((r) => r.id))} data-rooms-qr-12>QR-Etiketten auf 12-mm-Band</Link> <span className="muted">(Code knapp 1 cm – aus der Nähe scannen)</span></p>}
+              {shown.length > 0 && <p className="small no-print" style={{ marginTop: 0 }}><Link to={bandLabelPath('raum-kurz', 12, shown.map((r) => r.id))} data-rooms-qr-12>QR-Etiketten auf 12-mm-Band</Link> <span className="muted">(Code knapp 1 cm – aus der Nähe scannen)</span></p>}
               <div className="variants no-print" role="tablist" aria-label="Darstellung">
                 {([['gebaeude', 'Gebäude'], ['karten', 'Karten'], ['liste', 'Liste']] as const).map(([id, label]) => <button key={id} role="tab" aria-selected={view === id} className={`btn small ${view === id ? 'active' : ''}`} data-rooms-view={id} onClick={() => roomsViewStore.set((v) => ({ ...v, view: id }))}>{label}</button>)}
               </div>
