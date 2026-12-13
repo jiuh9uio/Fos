@@ -1,1 +1,0 @@
-import{gn as e}from"./components-BWVKY1Ks.js";var t={name:`text-align-justify`,size:24,node:[[`path`,{d:`M3 5h18`,key:`1u36vt`}],[`path`,{d:`M3 12h18`,key:`1i2n21`}],[`path`,{d:`M3 19h18`,key:`awlh7x`}]],aliases:[`align-justify`]};t.node;var n=e(t);export{n as t};

@@ -11,6 +11,25 @@ const DEFAULTS: CableInput = { phases: 1, current: 16, cosPhi: 1, length: 20, me
 
 const Mark = ({ ok }: { ok: boolean }) => <span className={ok ? 'ok-mark' : 'bad-mark'}>{ok ? '✓' : '✗'}</span>;
 
+/** Schemabild: Verteiler mit Sicherung → Leitung → Verbraucher. Zeigt nur die eingegebenen und berechneten Werte. */
+function CircuitPicture({ breaker, area, length, current }: { breaker: string; area: string; length: string; current: string }) {
+  return (
+    <svg className="circuit-pic" viewBox="0 0 520 120" role="img" aria-label={`Bild: Sicherung ${breaker}, Leitung ${area} über ${length}, Verbraucher ${current}`} data-cable-pic>
+      <rect x="10" y="22" width="110" height="76" rx="10" className="cp-box" />
+      <rect x="48" y="38" width="34" height="44" rx="4" className="cp-mcb" />
+      <text x="65" y="112" textAnchor="middle" className="cp-sub">Sicherung</text>
+      <text x="65" y="16" textAnchor="middle" className="cp-text">{breaker}</text>
+      <path d="M120 54 H400 M120 66 H400" className="cp-wire" />
+      <text x="260" y="44" textAnchor="middle" className="cp-text">{area}</text>
+      <text x="260" y="88" textAnchor="middle" className="cp-sub">Leitung · {length}</text>
+      <circle cx="440" cy="60" r="34" className="cp-box" />
+      <path d="M416 36 l48 48 M464 36 l-48 48" className="cp-wire" style={{ opacity: 0.35 }} />
+      <text x="440" y="112" textAnchor="middle" className="cp-sub">Verbraucher</text>
+      <text x="440" y="16" textAnchor="middle" className="cp-text">{current}</text>
+    </svg>
+  );
+}
+
 export function CablePanel() {
   const { state: s, patch } = useModuleState<CableInput>(CABLE_MODULE, DEFAULTS, (raw, d) => ({ ...d, ...(raw as Partial<CableInput>), factorOverride: typeof (raw as CableInput).factorOverride === 'number' ? (raw as CableInput).factorOverride : NaN }));
   let r: ReturnType<typeof dimensionCable> | null = null;
@@ -53,15 +72,20 @@ export function CablePanel() {
                 <ul>{v.points.map((p) => <li key={p}>{p}</li>)}</ul>
               </div>
             ); })()}
+            <CircuitPicture breaker={`${s.characteristic}${r.breaker} A`} area={r.chosen ? `${fmt(r.chosen.area, 1)} mm²` : '–'} length={`${fmt(s.length, 0)} m`} current={`${fmt(s.current, 1)} A`} />
             <div className="stats">
               <Stat primary label="Mindestquerschnitt" value={r.chosen ? `${fmt(r.chosen.area, 1)} mm²` : '–'} sub={r.chosen ? `${r.loaded} belastete Adern, ${s.method}` : 'keiner bis 25 mm²'} />
               <Stat primary label="Schutzeinrichtung" value={`${s.characteristic}${r.breaker} A`} sub={`Ib ${fmt(s.current, 1)} A ≤ In`} />
+            </div>
+            {r.warnings.map((w, i) => <Notice key={i} kind="warn">{w}</Notice>)}
+            <details className="advanced" data-cable-more>
+              <summary>Prüfwerte und alle Querschnitte im Vergleich</summary>
+            <div className="stats">
               {r.chosen && <Stat label="Belastbarkeit Iz" value={`${fmt(r.chosen.iz, 1)} A`} sub={`Tabelle ${fmt(r.chosen.tableValue, 1)} A · Faktor ${fmt(r.factor, 3)}`} />}
               {r.chosen && <Stat label="Spannungsfall" value={`${fmt(r.chosen.dropPercent, 2)} %`} sub={`${fmt(r.chosen.dropVolt, 2)} V`} />}
               {r.chosen && <Stat label="Schleifenimpedanz Zs" value={`${fmt(r.chosen.zs, 3)} Ω`} sub={`Ik ≈ ${fmt(r.chosen.ik, 0)} A · zulässig ${fmt(r.zsMax, 3)} Ω`} />}
               {r.chosen && <Stat label="Maximale Länge" value={`${fmt(Math.min(r.maxLengthDrop, r.maxLengthTrip), 1)} m`} sub={`Spannungsfall ${fmt(r.maxLengthDrop, 1)} m · Abschaltung ${fmt(r.maxLengthTrip, 1)} m`} />}
             </div>
-            {r.warnings.map((w, i) => <Notice key={i} kind="warn">{w}</Notice>)}
             <div className="table-wrap">
               <table className="list">
                 <thead><tr><th>Querschnitt</th><th>Iz</th><th>In ≤ Iz</th><th>Δu</th><th>≤ {fmt(s.dropLimitPercent, 1)} %</th><th>Zs</th><th>Abschaltung</th></tr></thead>
@@ -77,6 +101,7 @@ export function CablePanel() {
                 </tbody>
               </table>
             </div>
+            </details>
             <Notice kind="warn">
               Bemessungsvorschlag für die Elektrofachkraft, kein Nachweis. Belastbarkeitswerte: PVC-Kupferleitung, 70 °C, 30 °C Umgebung, wie in DIN VDE 0298-4 tabelliert. Die Zeilen 1,5 / 2,5 / 4 mm² sind gegen veröffentlichte Herstellerunterlagen abgeglichen;
               mit * markierte Zeilen sowie die Temperatur- und Häufungsfaktoren sind nicht gegen den Normtext geprüft – vor Verwendung an der aktuellen Normausgabe kontrollieren oder den eigenen Faktor eintragen.

@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.270.0 (Gewinde und Schrauben geführt). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.271.0 (Leitung auslegen mit Bild). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2310,4 +2310,12 @@ Nicht geprüft: echtes Handy im WLAN, echter Ausdruck, Windows-Druckdialog und W
 - Hydraulikpumpe: Das Vorschaubild zeigt jetzt eine Zahnradpumpe statt eines Speichensterns, der an ein Markenzeichen erinnern konnte.
 
 Geprüft: tsc, alle Tests (1786), Ansicht im Browser hell, dunkel und am Handy.
+Nicht geprüft: Windows-EXE.
+
+## 0.271.0 – Leitung auslegen: Schemabild, weniger Zahlen auf einmal
+
+- Elektro → Kabel auslegen: Unter dem Urteil steht ein Schemabild Sicherung → Leitung → Verbraucher mit den eingegebenen und berechneten Werten, zum Beispiel B16 A, 2,5 mm² über 20 m, 16 A. Sofort sichtbar sind nur Mindestquerschnitt und Schutzeinrichtung. Belastbarkeit, Spannungsfall, Schleifenimpedanz, maximale Länge und die Vergleichstabelle aller Querschnitte stehen unter „Prüfwerte und alle Querschnitte im Vergleich“.
+- Das Urteil, alle Warnungen und die Hinweise „Bemessungsvorschlag, kein Nachweis“ und „Nicht berücksichtigt“ bleiben unverändert sichtbar. An der Rechnung hat sich nichts geändert.
+
+Geprüft: tsc, alle Tests (1787), Ansicht im Browser.
 Nicht geprüft: Windows-EXE.

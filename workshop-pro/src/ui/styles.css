@@ -2868,3 +2868,11 @@ input[type='tel'] { width: 100%; min-height: 46px; font: inherit; color: var(--t
 .thread-steps li { display: flex; gap: 0.7rem; align-items: flex-start; }
 .thread-steps div { display: flex; flex-direction: column; gap: 0.15rem; }
 .thread-steps strong { font-size: 1.1rem; }
+
+/* Leitung: Schemabild Stromkreis */
+.circuit-pic { width: 100%; max-width: 34rem; height: auto; margin: 0.6rem 0; display: block; }
+.circuit-pic .cp-box { fill: var(--surface-2); stroke: var(--text); stroke-width: 1.5; }
+.circuit-pic .cp-mcb { fill: var(--accent-bg); stroke: var(--accent); stroke-width: 2; }
+.circuit-pic .cp-wire { stroke: var(--accent); stroke-width: 4; stroke-linecap: round; fill: none; }
+.circuit-pic .cp-text { fill: var(--text); font-size: 15px; font-weight: 700; }
+.circuit-pic .cp-sub { fill: var(--muted); font-size: 12px; }
