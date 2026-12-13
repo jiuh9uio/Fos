@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.269.0 (Aushang „Reparatur melden“). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.270.0 (Gewinde und Schrauben geführt). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2301,3 +2301,13 @@ Nicht geprüft: echter Druck, Scannen mit echten Handys am Schlüsselbrett, Wind
 
 Geprüft: tsc, alle Tests (1783). Handy-Seite im Browser mit echtem lokalem Server: Name fehlt → Hinweis; mit Name → Meldung kommt im Eingang an; Name bleibt nach Neuladen. Aushang in Bildschirm- und Druckansicht (eine A4-Seite).
 Nicht geprüft: echtes Handy im WLAN, echter Ausdruck, Windows-Druckdialog und Windows-Firewall.
+
+## 0.270.0 – Gewinde und Schrauben geführt, Bilder statt Zahlenwand
+
+- Gewinde: Statt eines Formulars mit zehn Messwerten gibt es jetzt große Knöpfe M3–M12 („6 mm dick“). Danach folgt „So schneidest du M8“ mit Schemabild (Loch im Werkstück und Schraube mit Steigung) und den Schritten Vorbohren, Gewinde schneiden und Steigung. Dazu kommt das passende Werkzeug: Schlüsselweite, Inbus und Durchgangsloch aus der vorhandenen Tabelle für metrische Schrauben. Feingewinde und eigene Maße stehen unter „Andere Größe“. Die Fachwerte (d2, D1, d3, h3, As, Überdeckung, Gänge, Rechenweg) sind unter „Mehr Maße für Fachleute“, die ganze Tabelle unter „Alle Gewinde als Tabelle“. Werte und Rechnung sind unverändert.
+- Schrauben: Holzschraube mit Schemabild (Anbauteil, Grundholz, Schraube) und drei Schritten: Länge, Vorbohren, Durchgangsloch. Abstände sind unter „Abstände und mehr Werte“, die Tabelle für metrische Schrauben ist zugeklappt.
+- Metall, Bau und weitere Fachseiten: Jede Kachel hat ein eigenes Bild (Flamme, Tropfen, Zahnrad …) statt überall dem Taschenrechner.
+- Hydraulikpumpe: Das Vorschaubild zeigt jetzt eine Zahnradpumpe statt eines Speichensterns, der an ein Markenzeichen erinnern konnte.
+
+Geprüft: tsc, alle Tests (1786), Ansicht im Browser hell, dunkel und am Handy.
+Nicht geprüft: Windows-EXE.

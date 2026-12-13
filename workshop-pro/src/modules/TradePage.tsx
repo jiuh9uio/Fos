@@ -1,4 +1,7 @@
-import { Calculator } from 'lucide-react';
+import { BrickWall, Calculator, Cog, DoorOpen, Droplets, Flame, Grid2x2, Home, Leaf, PaintRoller, Settings2, SquareStack, Wind, type LucideIcon } from 'lucide-react';
+
+/** Bild je Reiter – damit man das Thema auf einen Blick erkennt */
+const TAB_ICON: Record<string, LucideIcon> = { rohbau: BrickWall, maler: PaintRoller, fliesen: Grid2x2, dach: Home, fenster: DoorOpen, garten: Leaf, profile: SquareStack, zerspanung: Settings2, schweissen: Flame, mechanik: Cog, hydraulik: Droplets, druckluft: Wind };
 import { Link } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import type { CalcDef } from '../core/calcdef';
@@ -26,7 +29,7 @@ export function TradePage({ moduleId, title, subtitle, tabs, legacy = [], links 
   return (
     <>
       <PageHeader moduleId={moduleId} title={title} subtitle={subtitle} />
-      <Tabs menu="Worum geht es?" tone="bau" value={tab.id} onChange={(id) => patch({ calcId: tabs.find((t) => t.id === id)!.calcs[0].id })} tabs={tabs.map((t) => ({ id: t.id, label: t.label, icon: Calculator, hint: shortHint(t.calcs) }))} />
+      <Tabs menu="Worum geht es?" tone="bau" value={tab.id} onChange={(id) => patch({ calcId: tabs.find((t) => t.id === id)!.calcs[0].id })} tabs={tabs.map((t) => ({ id: t.id, label: t.label, icon: TAB_ICON[t.id] ?? Calculator, hint: shortHint(t.calcs) }))} />
       {tab.notice && !old && <Notice kind="warn">{tab.notice}</Notice>}
       {old && <Notice>Dieser Schnellrechner ist in ein eigenes Modul gewandert und wird hier nur noch für gespeicherte Berechnungen gezeigt. <button className="btn small" onClick={() => patch({ calcId: tabs[0].calcs[0].id })}>Zur Übersicht</button></Notice>}
       <CalcCollection moduleId={moduleId} calcs={old ? [old] : tab.calcs} state={state} patch={patch} />

@@ -2845,3 +2845,26 @@ input[type='tel'] { width: 100%; min-height: 46px; font: inherit; color: var(--t
   html.print-poster .report-poster ol { text-align: left; font-size: 15pt; margin: 10mm 0 0; line-height: 1.6; }
   html.print-poster .report-poster .report-extra { margin-top: 8mm; font-size: 14pt; font-weight: 700; }
 }
+
+/* Gewinde: geführt mit Bild */
+.thread-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: 0.5rem; margin: 0.6rem 0 0.8rem; }
+.thread-chip { display: flex; flex-direction: column; align-items: center; gap: 0.1rem; padding: 0.7rem 0.4rem; border-radius: 14px; border: 1.5px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; font: inherit; }
+.thread-chip strong { font-size: 1.35rem; }
+.thread-chip span { font-size: 0.78rem; color: var(--muted); }
+.thread-chip.on { border-color: var(--accent); background: var(--accent-bg); box-shadow: 0 0 0 2px var(--accent) inset; }
+.thread-how { display: grid; grid-template-columns: minmax(14rem, 20rem) 1fr; gap: 1.2rem; align-items: center; }
+@media (max-width: 720px) { .thread-how { grid-template-columns: 1fr; } }
+.thread-pic { width: 100%; height: auto; }
+.thread-pic .tp-block { fill: var(--surface-2); stroke: var(--border); stroke-width: 2; }
+.thread-pic .tp-hole { fill: var(--bg); stroke: var(--text); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.thread-pic .tp-bolt { fill: var(--surface-2); stroke: var(--text); stroke-width: 1.5; }
+.thread-pic .tp-head { fill: var(--surface-2); stroke: var(--text); stroke-width: 1.5; }
+.thread-pic .tp-teeth { fill: none; stroke: var(--text); stroke-width: 1.5; }
+.thread-pic .tp-dim { stroke: var(--accent); stroke-width: 1.5; }
+.thread-pic .tp-arrow { fill: var(--accent); }
+.thread-pic .tp-text { fill: var(--text); font-size: 13px; font-weight: 700; }
+.thread-pic .tp-sub { fill: var(--muted); font-size: 11px; }
+.thread-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.8rem; }
+.thread-steps li { display: flex; gap: 0.7rem; align-items: flex-start; }
+.thread-steps div { display: flex; flex-direction: column; gap: 0.15rem; }
+.thread-steps strong { font-size: 1.1rem; }
