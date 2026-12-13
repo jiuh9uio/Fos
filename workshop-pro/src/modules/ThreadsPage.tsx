@@ -1,4 +1,5 @@
 import { Anchor as TiAnchor, CircleDot as TiCircleDot, Tag as TiTag, Wrench as TiWrench } from 'lucide-react';
+import { TermHelp } from '../ui/TermHelp';
 import { threadEngagement, threadGeometry, threadTurns } from '../calc/threads';
 import { CalcError, fmt } from '../core/num';
 import { COARSE_THREADS, FINE_THREADS, THREAD_CHECKED, threadLabel, type ThreadSize } from '../data/threadData';
@@ -125,10 +126,10 @@ function ThreadTabView() {
           <div className="thread-how" data-thread-how>
             <ThreadPicture label={label} drill={drill} pitch={g.p} d={g.d} />
             <ol className="thread-steps">
-              <li><span className="step-no">1</span><div><strong>Vorbohren mit <span data-thread-drill>{mm(drill, 1)}</span></strong><span className="muted small">{Number.isFinite(s.drill) ? 'eigene Vorgabe' : sel.drill !== undefined ? 'Wert aus der Gewindetabelle' : 'Faustformel: Durchmesser minus Steigung'}</span></div></li>
+              <li><span className="step-no">1</span><div><strong>Vorbohren mit <span data-thread-drill>{mm(drill, 1)}</span><TermHelp label="Kernloch" /></strong><span className="muted small">{Number.isFinite(s.drill) ? 'eigene Vorgabe' : sel.drill !== undefined ? 'Wert aus der Gewindetabelle' : 'Faustformel: Durchmesser minus Steigung'}</span></div></li>
               <li><span className="step-no">2</span><div><strong>Gewinde schneiden mit Gewindebohrer {label}</strong><span className="muted small">Gerade ansetzen, mit Schneidöl arbeiten, ab und zu ein Stück zurückdrehen, damit die Späne brechen.</span></div></li>
-              <li><span className="step-no">3</span><div><strong>Steigung {mm(g.p, 2)}</strong><span className="muted small">So weit wandert die Schraube bei einer ganzen Umdrehung.</span></div></li>
-              {tool && <li data-thread-tool><span className="step-no">4</span><div><strong>Passendes Werkzeug: Schlüssel {fmt(tool.sw, 1)}{tool.swDin ? ` (alt: ${tool.swDin})` : ''} · Inbus {fmt(tool.hex, 1)}</strong><span className="muted small">Durchgangsloch für die Schraube: {mm(tool.clearance, 1)} (Tabellenwert aus Fachwissen, nicht gegen die Normausgabe geprüft)</span></div></li>}
+              <li><span className="step-no">3</span><div><strong>Steigung {mm(g.p, 2)}<TermHelp label="Steigung" /></strong><span className="muted small">So weit wandert die Schraube bei einer ganzen Umdrehung.</span></div></li>
+              {tool && <li data-thread-tool><span className="step-no">4</span><div><strong>Passendes Werkzeug: Schlüssel {fmt(tool.sw, 1)}{tool.swDin ? ` (alt: ${tool.swDin})` : ''} · Inbus {fmt(tool.hex, 1)}<TermHelp label="Schlüsselweite" /></strong><span className="muted small">Durchgangsloch für die Schraube: {mm(tool.clearance, 1)} (Tabellenwert aus Fachwissen, nicht gegen die Normausgabe geprüft)</span></div></li>}
             </ol>
           </div>
           {engagement! > 100 && <Notice kind="warn">Das Loch ist kleiner als nötig – der Gewindebohrer kann abbrechen.</Notice>}

@@ -1,3 +1,4 @@
+import { TermHelp } from './TermHelp';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { PrintDialog, pageApi } from './PrintDialog';
 import { AlertTriangle, ArrowLeft, Check, ChevronDown, History, Info, Printer, Save, Star, X, type LucideIcon } from 'lucide-react';
@@ -168,7 +169,7 @@ export function NumInput({ value, onChange, length, unit, placeholder, ariaLabel
 export function Field({ label, help, children, htmlFor }: { label: string; help?: string; children: ReactNode; htmlFor?: string }) {
   return (
     <label className="field" htmlFor={htmlFor}>
-      <span className="field-label">{label}</span>
+      <span className="field-label">{label}<TermHelp label={label} /></span>
       {children}
       {help && <span className="field-help">{help}</span>}
     </label>
@@ -241,7 +242,7 @@ export function formatValue(value: number, kind: ValueKind, lu: LengthUnit, unit
 export function Stat({ label, value, sub, primary }: { label: string; value: ReactNode; sub?: ReactNode; primary?: boolean }) {
   return (
     <div className={`stat ${primary ? 'primary' : ''}`}>
-      <div className="stat-label">{label}</div>
+      <div className="stat-label">{label}<TermHelp label={label} /></div>
       <div key={typeof value === 'string' || typeof value === 'number' ? String(value) : undefined} className="stat-value">{value}</div>
       {sub && <div className="stat-sub">{sub}</div>}
     </div>

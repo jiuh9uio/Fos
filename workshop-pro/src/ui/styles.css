@@ -2876,3 +2876,13 @@ input[type='tel'] { width: 100%; min-height: 46px; font: inherit; color: var(--t
 .circuit-pic .cp-wire { stroke: var(--accent); stroke-width: 4; stroke-linecap: round; fill: none; }
 .circuit-pic .cp-text { fill: var(--text); font-size: 15px; font-weight: 700; }
 .circuit-pic .cp-sub { fill: var(--muted); font-size: 12px; }
+
+/* Fachbegriff erklären: kleines „?“ und Sprechblase */
+.term { position: relative; display: inline-block; margin-left: 0.3em; vertical-align: 0.05em; text-transform: none; letter-spacing: normal; font-weight: normal; }
+.term-q { width: 1.05rem; height: 1.05rem; padding: 0; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); color: var(--muted); font: 700 0.68rem/1 system-ui, sans-serif; cursor: help; display: inline-grid; place-items: center; opacity: 0.75; }
+.term-q:hover, .term-q:focus-visible, .term-q[aria-expanded="true"] { opacity: 1; color: var(--accent); border-color: var(--accent); }
+.term-q::before { content: "?"; }
+@media (pointer: coarse) { .term-q { width: 1.4rem; height: 1.4rem; font-size: 0.8rem; } }
+.term-pop { position: fixed; z-index: 1000; width: min(18rem, calc(100vw - 16px)); display: flex; flex-direction: column; gap: 0.3rem; padding: 0.7rem 0.8rem; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text); box-shadow: 0 12px 30px -12px rgba(0,0,0,0.45); font-size: 0.88rem; line-height: 1.4; text-align: left; white-space: normal; cursor: default; }
+.term-pop strong { font-size: 0.95rem; }
+.term-pop .term-ex { color: var(--muted); font-size: 0.82rem; }

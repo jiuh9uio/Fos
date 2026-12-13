@@ -1,4 +1,5 @@
 import { woodScrew } from '../calc/screws';
+import { TermHelp } from '../ui/TermHelp';
 import { CalcError, fmt } from '../core/num';
 import { METRIC_ROWS, SCREW_NOTE, SCREW_TYPES } from '../data/screwData';
 import { useModuleState } from '../store/useModuleState';
@@ -62,8 +63,8 @@ export function ScrewsTab() {
             <div className="thread-how" data-screw-how>
               <ScrewPicture part={s.partThickness} base={s.baseThickness} length={r.suggestedLength} />
               <ol className="thread-steps">
-                <li><span className="step-no">1</span><div><strong data-screw-length>{r.suggestedLength ? `Schraube ${fmt(s.d, 1)} × ${r.suggestedLength} mm nehmen` : 'Keine passende Länge'}</strong><span className="muted small">{r.suggestedLength ? `${mm(r.embed)} davon stecken im Grundholz` : 'Das Grundholz ist zu dünn für diese Schraube – dünnere Schraube oder dickeres Holz.'}</span></div></li>
-                <li><span className="step-no">2</span><div><strong data-screw-pilot>Im Grundholz {mm(r.pilot)} vorbohren</strong><span className="muted small">{s.hardwood ? 'Hartholz: immer vorbohren, sonst reißt es.' : 'Verhindert Risse, besonders nah am Rand.'}</span></div></li>
+                <li><span className="step-no">1</span><div><strong data-screw-length>{r.suggestedLength ? `Schraube ${fmt(s.d, 1)} × ${r.suggestedLength} mm nehmen` : 'Keine passende Länge'}</strong><span className="muted small">{r.suggestedLength ? <>{mm(r.embed)} davon stecken im Grundholz<TermHelp label="Grundholz" /></> : 'Das Grundholz ist zu dünn für diese Schraube – dünnere Schraube oder dickeres Holz.'}</span></div></li>
+                <li><span className="step-no">2</span><div><strong data-screw-pilot>Im Grundholz {mm(r.pilot)} vorbohren<TermHelp label="Vorbohren" /></strong><span className="muted small">{s.hardwood ? 'Hartholz: immer vorbohren, sonst reißt es.' : 'Verhindert Risse, besonders nah am Rand.'}</span></div></li>
                 <li><span className="step-no">3</span><div><strong>Im Anbauteil {mm(r.clearance)} durchbohren</strong><span className="muted small">Etwas größer als die Schraube – dann zieht sie die Teile fest zusammen.</span></div></li>
               </ol>
             </div>

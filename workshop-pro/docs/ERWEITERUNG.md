@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.271.0 (Leitung auslegen mit Bild). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.272.0 (Fachbegriffe mit Erklärung). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2319,3 +2319,24 @@ Nicht geprüft: Windows-EXE.
 
 Geprüft: tsc, alle Tests (1787), Ansicht im Browser.
 Nicht geprüft: Windows-EXE.
+
+## 0.272.0 – Fachbegriffe mit Erklärung („?“)
+
+- Neues Verzeichnis `src/data/glossary.ts` mit 109 Fachbegriffen in Alltagssprache (Gewinde, Zerspanung, Schweißen,
+  Mechanik, Elektro, Bau/SHK, Holz, Kalkulation), teils mit Beispiel. Erklärungen sind allgemein verständliche
+  Beschreibungen, keine Grenz- oder Normwerte.
+- `src/ui/TermHelp.tsx`: kleines „?“ hinter jeder Feld- und Ergebnisbeschriftung (`Field`, `Stat`), in der ein Begriff
+  vorkommt – damit automatisch in allen Rechnern. Antippen öffnet die Erklärung; erneut antippen, daneben tippen oder Esc
+  schließt. Die Erklärung wird am Bildschirmrand ausgerichtet (Portal, `position: fixed`) und klappt bei Platzmangel nach oben.
+- Kein `<button>` im `<label>` (würde dem Eingabefeld die Beschriftung wegnehmen): `span role="button"`, per Tastatur
+  mit Enter/Leertaste bedienbar; das „?“ kommt per CSS und steht nicht im Beschriftungstext. Nicht im Druck.
+- Mehrdeutige Wörter werden ausgeschlossen (`not`): Treppen-Steigung, PE-X-Rohr, Rohrreibungszahl λ, Feder (Mechanik),
+  Schnittbreite, Widerstands-Belastbarkeit, Beton netto, Material-Zuschlag vs. Kalkulations-Zuschlag u. a. Geprüft an
+  allen rund 3.800 Beschriftungen des Programms (314 Treffer gesichtet, Fehlzuordnungen korrigiert).
+- Zusätzlich „?“ in den geführten Schritten von Gewinde (Kernloch, Steigung, Schlüsselweite) und Holzschraube
+  (Grundholz, Vorbohren).
+
+Geprüft: `tsc`, gesamte Testreihe, neuer Test `fachbegriffe.test.tsx` (Zuordnung, Ausschlüsse, Öffnen/Schließen,
+Beschriftung gehört weiter zum Eingabefeld). Browser (Chromium) hell, dunkel und 390 px: Erklärung bleibt im Bild,
+keine Seitenfehler.
+Nicht geprüft: Bildschirmleser, Windows-EXE, echtes Touch-Gerät.
