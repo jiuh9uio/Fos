@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.273.0 (Name f.os). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.274.0 (Logo Penrose-Dreieck). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2352,3 +2352,15 @@ Nicht geprüft: Bildschirmleser, Windows-EXE, echtes Touch-Gerät.
 
 Geprüft: `tsc`, gesamte Testreihe (Testtexte angepasst).
 Nicht geprüft: Windows-EXE (Fenstertitel, Taskleiste).
+
+## 0.274.0 – Logo: unmögliches Dreieck
+
+- Neues f.os-Logo: eigenes „unmögliches Dreieck“ (Penrose-Dreieck, frei verwendbare geometrische Figur) aus drei
+  Flächentönen, in der Öffnung ein Punkt (der „.“ aus f.os). Kein Schriftzug auf den Balken, keine Übernahme
+  fremder Markengestaltung.
+- In allen sieben Designs in deren Farben, Hintergründe der Designs (Glas-Glanz, Wellen, Warnstreifen, Papier) bleiben.
+- Neu erzeugt mit `scripts/make-logos.mjs`: `public/logos/*.svg`, `public/icon.svg`, `build/icon.{svg,png,ico}`,
+  `build/splash.bmp` (Entpack-Bild mit „f.os“), `electron/icons/*.{png,ico}` (ICO mit 16–256 px als PNG-Einträge).
+
+Geprüft: Testreihe, `tsc`, Sichtprüfung aller Logos groß und in 16/32 px, Startbild, Seitenleiste im Browser.
+Nicht geprüft: EXE-Symbol, Taskleiste und Desktop-Verknüpfung unter Windows.
