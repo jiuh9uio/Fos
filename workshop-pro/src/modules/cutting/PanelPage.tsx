@@ -12,6 +12,7 @@ import { useSettings } from '../../store/settings';
 import { useModuleState } from '../../store/useModuleState';
 import { Card, Errors, Notice, NumField, NumInput, SaveBar, Stat } from '../../ui/components';
 import { SAW_TYPES } from '../../calc/cutting/machines';
+import { GK_FORMATS, gkCutLength, gkEdges, isGipskarton } from '../../calc/cutting/gipskarton';
 import { MachinePark } from './MachinePark';
 import { SawGuide } from './SawGuide';
 import { partColor, SheetSvg } from './SheetSvg';
@@ -26,9 +27,11 @@ export interface PanelState {
   options: PanelOptions;
   stocks: StockSpec[];
   parts: PartSpec[];
+  /** Gipskarton: Längskanten ab Werk gefasst (HRAK/HRK) */
+  gkGefasst: boolean;
 }
 
-export const PANEL_MATERIALS = ['Spanplatte', 'Spanplatte beschichtet', 'MDF', 'Multiplex', 'Sperrholz', 'OSB', 'Massivholzplatte', 'HPL-beschichtete Platte'];
+export const PANEL_MATERIALS = ['Spanplatte', 'Spanplatte beschichtet', 'MDF', 'Multiplex', 'Sperrholz', 'OSB', 'Massivholzplatte', 'HPL-beschichtete Platte', 'Gipskartonplatte GKB', 'Gipskartonplatte imprägniert GKBI', 'Gipskartonplatte Feuerschutz GKF', 'Gipskartonplatte Feuerschutz imprägniert GKFI'];
 
 export const PANEL_DEFAULTS: PanelState = {
   material: 'Spanplatte beschichtet',
@@ -41,6 +44,7 @@ export const PANEL_DEFAULTS: PanelState = {
     { id: 'p3', name: 'Fachboden', length: 760, width: 540, qty: 3, grain: 'laengs' },
     { id: 'p4', name: 'Sockelblende', length: 762, width: 100, qty: 1, grain: 'egal' },
   ],
+  gkGefasst: true,
 };
 
 function sanitize(raw: unknown, d: PanelState): PanelState {
@@ -51,6 +55,7 @@ function sanitize(raw: unknown, d: PanelState): PanelState {
     options: { ...d.options, ...(r.options ?? {}) },
     stocks: Array.isArray(r.stocks) && r.stocks.length ? r.stocks.map((s) => ({ ...s, qty: s.qty ?? null })) : d.stocks,
     parts: Array.isArray(r.parts) ? r.parts : d.parts,
+    gkGefasst: typeof r.gkGefasst === 'boolean' ? r.gkGefasst : d.gkGefasst,
   };
 }
 
@@ -81,7 +86,8 @@ export function cutText(c: Cut, lu: LengthUnit): string {
 }
 
 /** Platte mit antippbaren Teilen, Sägefortschritt und Schnittfolge Schritt für Schritt. */
-function SheetCard({ sh, si, sig, thickness, trim, kerf, partIndex, showCuts, selected, onSelect, done, toggleDone, children }: {
+function SheetCard({ sh, si, sig, thickness, trim, kerf, partIndex, showCuts, selected, onSelect, done, toggleDone, factoryEdges = false, children }: {
+  factoryEdges?: boolean;
   sh: SheetLayout; si: number; sig: string; thickness: number; trim: number; kerf: number; partIndex: (id: string) => number; showCuts: boolean;
   selected: string | null; onSelect: (l: string | null) => void; done: Set<string>; toggleDone: (l: string) => void; children?: React.ReactNode;
 }) {
@@ -92,7 +98,7 @@ function SheetCard({ sh, si, sig, thickness, trim, kerf, partIndex, showCuts, se
   const doneHere = sh.placements.filter((p) => done.has(p.label)).length;
   return (
     <Card className="sheet-card" title={`Platte ${si + 1} – ${sh.stockName} (${fmtLength(sh.length, lu)} × ${fmtLength(sh.width, lu)})`} actions={<span className="badge no-print">{doneHere} / {sh.placements.length} gesägt</span>}>
-      <SheetSvg sheet={sh} trim={trim} partIndex={partIndex} showCuts={showCuts} sheetNo={si + 1} selected={selected} onSelect={onSelect} done={done} />
+      <SheetSvg sheet={sh} trim={trim} partIndex={partIndex} showCuts={showCuts} sheetNo={si + 1} selected={selected} onSelect={onSelect} done={done} factoryEdges={factoryEdges} />
       {sel && (
         <div className="part-info no-print" role="status">
           <span className="chip" style={{ background: partColor(partIndex(sel.partId)) }}>{sel.label}</span>
@@ -124,6 +130,14 @@ function SheetCard({ sh, si, sig, thickness, trim, kerf, partIndex, showCuts, se
       </div>
       {children}
     </Card>
+  );
+}
+
+function GkChip({ f, on, pick }: { f: (typeof GK_FORMATS)[number]; on: boolean; pick: (f: (typeof GK_FORMATS)[number]) => void }) {
+  return (
+    <button type="button" className={`thread-chip ${on ? 'on' : ''}`} aria-pressed={on} data-gk-format={f.id} onClick={() => pick(f)}>
+      <strong>{fmt(f.length, 0)} × {fmt(f.width, 0)}</strong><span className="small">{String(f.thickness).replace('.', ',')} mm · {f.edge}{f.unverified ? ' · nur Händlerangabe' : ''}</span>
+    </button>
   );
 }
 
@@ -163,6 +177,17 @@ export function PanelPage() {
   const setPart = (id: string, p: Partial<PartSpec>) => setState((s) => ({ ...s, parts: s.parts.map((x) => (x.id === id ? { ...x, ...p } : x)) }));
   const setStock = (id: string, p: Partial<StockSpec>) => setState((s) => ({ ...s, stocks: s.stocks.map((x) => (x.id === id ? { ...x, ...p } : x)) }));
   const setOpt = (p: Partial<PanelOptions>) => patch({ options: { ...state.options, ...p } });
+  const gk = isGipskarton(state.material);
+  const [gkNote, setGkNote] = useState(false);
+  // Wechsel auf Gipskarton: Messerschnitt (keine Schnittfuge) und keine Randzugabe – sonst wäre die Werkskante weg
+  const setMaterial = (m: string) => {
+    if (isGipskarton(m) && !gk) { setGkNote(true); setState((s) => ({ ...s, material: m, thickness: 12.5, options: { ...s.options, kerf: 0, trim: 0 } })); }
+    else patch({ material: m });
+  };
+  const useGkFormat = (f: (typeof GK_FORMATS)[number]) => setState((s) => ({
+    ...s, thickness: f.thickness,
+    stocks: [...s.stocks.filter((x) => x.remnant), { id: uid('st'), name: f.label, length: f.length, width: f.width, qty: null, price: null, remnant: false }],
+  }));
   const partIndex = (id: string) => state.parts.findIndex((p) => p.id === id);
 
   return (
@@ -171,13 +196,35 @@ export function PanelPage() {
         <div className="form-grid">
           <label className="field">
             <span className="field-label">Plattenwerkstoff</span>
-            <input type="text" list="panel-materials" value={state.material} onChange={(e) => patch({ material: e.target.value })} />
+            <input type="text" list="panel-materials" value={state.material} onChange={(e) => setMaterial(e.target.value)} />
             <datalist id="panel-materials">{PANEL_MATERIALS.map((m) => <option key={m} value={m} />)}</datalist>
           </label>
           <NumField label="Materialstärke" length value={state.thickness} onChange={(v) => patch({ thickness: v })} />
-          <NumField label="Schnittfuge (Sägeblatt)" length value={state.options.kerf} onChange={(v) => setOpt({ kerf: v })} help="Schnittbreite des Sägeblatts" />
+          <NumField label={gk ? 'Schnittfuge (Messer: 0)' : 'Schnittfuge (Sägeblatt)'} length value={state.options.kerf} onChange={(v) => setOpt({ kerf: v })} help="Schnittbreite des Sägeblatts" />
           <NumField label="Besäumzugabe je Kante" length value={state.options.trim} onChange={(v) => setOpt({ trim: v })} help="Randabstand rundum (Besäumschnitt / Sicherheitsabstand)" />
         </div>
+        {gk && (
+          <div data-gk>
+            {gkNote && <Notice kind="ok"><span data-gk-note>Für Gipskarton eingestellt: Schnittfuge 0 und Randzugabe 0 mm (Platte wird mit dem Cuttermesser angeritzt und gebrochen, eine Randzugabe würde die fertige Werkskante abschneiden). Stärke 12,5 mm – bei Bedarf ändern.</span></Notice>}
+            <div className="gk-formats">
+              <h4>Einmannplatte <span className="muted small">– schmal, trägt eine Person</span></h4>
+              <div className="thread-pick">{GK_FORMATS.filter((f) => f.kind === 'einmann').map((f) => <GkChip key={f.id} f={f} on={state.stocks.some((x) => !x.remnant && x.length === f.length && x.width === f.width)} pick={useGkFormat} />)}</div>
+              <h4>Zweimannplatte <span className="muted small">– 1250 mm breit, zu zweit tragen</span></h4>
+              <div className="thread-pick">{GK_FORMATS.filter((f) => f.kind === 'zweimann').map((f) => <GkChip key={f.id} f={f} on={state.stocks.some((x) => !x.remnant && x.length === f.length && x.width === f.width)} pick={useGkFormat} />)}</div>
+            </div>
+            <div className="thread-pick" role="group" aria-label="Kanten der Platte">
+              <button type="button" className={`thread-chip ${state.gkGefasst ? 'on' : ''}`} aria-pressed={state.gkGefasst} data-gk-gefasst onClick={() => patch({ gkGefasst: true })}><strong>Längskanten gefasst</strong><span className="small">ab Werk geformt (z. B. HRAK, HRK)</span></button>
+              <button type="button" className={`thread-chip ${!state.gkGefasst ? 'on' : ''}`} aria-pressed={!state.gkGefasst} data-gk-ungefasst onClick={() => patch({ gkGefasst: false })}><strong>Ungefasst</strong><span className="small">alle Kanten scharfkantig</span></button>
+            </div>
+            {state.gkGefasst && state.options.trim > 0 && <Notice kind="warn">Randzugabe {fmt(state.options.trim, 1)} mm: Damit wird die gefasste Werkskante rundum abgeschnitten. Für Gipskarton meist 0 eintragen.</Notice>}
+            <p className="small muted">{state.gkGefasst ? 'Die gefassten Längskanten sind im Plan grün. Teile, die an einer grünen Kante liegen, behalten dort die fertige Kante – alle anderen Kanten (Schnittkanten und kurze Plattenenden) vor dem Spachteln mit dem Kantenhobel anfasen.' : 'Alle Kanten der Teile vor dem Spachteln mit dem Kantenhobel anfasen.'} Fasenwinkel und -tiefe gibt S.OS nicht vor – Herstellerangaben beachten.</p>
+            <details className="advanced">
+              <summary>Woher kommen die Formate?</summary>
+              <p className="small">Übliche Formate laut Hersteller- und Händlerseiten (Stand Dezember 2026) – vor dem Kauf beim Händler prüfen, nicht jedes Format ist überall lieferbar. Andere Größen einfach bei Schritt 2 eintragen.</p>
+              <ul className="plain-list small">{GK_FORMATS.map((f) => <li key={f.id}>{f.label} mm, {String(f.thickness).replace('.', ',')} mm, Längskanten {f.edge}: {f.source}{f.unverified && <span className="badge warn">nicht auf Herstellerseite gefunden</span>}</li>)}</ul>
+            </details>
+          </div>
+        )}
         <details className="advanced">
           <summary>Erweiterte Einstellungen</summary>
           <div className="form-grid">
@@ -242,9 +289,10 @@ export function PanelPage() {
       >
         {measuring ? (
           <PanelMeasureWizard material={state.material} thickness={state.thickness} stocks={state.stocks} trim={state.options.trim}
-            onAdd={(p) => setState((s) => ({ ...s, parts: [...s.parts, { id: uid('p'), ...p }] }))} onClose={() => setMeasuring(false)} />
+            onAdd={(p) => setState((s) => ({ ...s, parts: [...s.parts, { id: uid('p'), ...p }] }))}
+            onAddStock={(st) => setState((s) => ({ ...s, stocks: [...s.stocks, { id: uid('st'), ...st, qty: 1, price: null, remnant: true }] }))} onClose={() => setMeasuring(false)} />
         ) : (
-          <div className="part-capture no-print"><button type="button" className="btn" data-measure-start onClick={() => setMeasuring(true)}><Ruler size={16} /> Mit Maßband messen</button><span className="small muted">Geführt: Platte prüfen, Maßband verbinden, Breite und Länge messen, Zweck wählen.</span></div>
+          <div className="part-capture no-print"><button type="button" className="btn" data-measure-start onClick={() => setMeasuring(true)}><Ruler size={16} /> Mit Maßband messen</button><span className="small muted">Geführt: Platte prüfen (oder erst ausmessen), Maßband verbinden, Breite und Länge messen, Zweck wählen.</span></div>
         )}
         <div className="table-wrap">
           <table className="grid">
@@ -329,8 +377,23 @@ export function PanelPage() {
             <p className="muted small">Strategie: {result.strategy}. Heuristische Optimierung mit durchgehenden (Guillotine-)Schnitten – ein guter, nicht garantiert der mathematisch beste Plan. Maße vor dem Zuschnitt prüfen.</p>
           </Card>
 
+          {gk && (
+            <Card title="Kanten anfasen" className="gk-chamfer">
+              <p><span data-gk-total>Selbst anzufasen: <strong>{fmt(gkCutLength(result.sheets, state.gkGefasst) / 1000, 2)} m</strong> Kante</span>{state.gkGefasst && <> · <span className="gk-key" aria-hidden />grün im Plan = ab Werk gefasst</>}</p>
+              <div className="table-wrap">
+                <table className="list">
+                  <thead><tr><th>Nr.</th><th>Teil</th><th>ab Werk gefasst</th><th>selbst anfasen</th></tr></thead>
+                  <tbody>{result.sheets.flatMap((sh) => gkEdges(sh, state.gkGefasst)).map((e) => (
+                    <tr key={e.label} data-gk-row={e.label}><td>{e.label}</td><td>{e.name}</td><td>{e.factory ? `${e.factory} (${e.factorySides.join(' + ')})` : '–'}</td><td>{e.cut} Kanten · {fmt(e.cutLength / 1000, 2)} m</td></tr>
+                  ))}</tbody>
+                </table>
+              </div>
+              <p className="muted small">„oben/unten“ bezieht sich auf die Zeichnung. Kurze Plattenenden sind ab Werk scharfkantig und zählen als selbst anzufasen.</p>
+            </Card>
+          )}
+
           {result.sheets.map((sh, si) => (
-            <SheetCard key={si} sh={sh} si={si} sig={sig} thickness={deferred.thickness} trim={deferred.options.trim} kerf={deferred.options.kerf} partIndex={partIndex} showCuts={showCuts} selected={selected} onSelect={setSelected} done={done} toggleDone={toggleDone}>
+            <SheetCard key={si} factoryEdges={gk && state.gkGefasst} sh={sh} si={si} sig={sig} thickness={deferred.thickness} trim={deferred.options.trim} kerf={deferred.options.kerf} partIndex={partIndex} showCuts={showCuts} selected={selected} onSelect={setSelected} done={done} toggleDone={toggleDone}>
               {sh.remnants.length > 0 && (
                 <>
                   <h3>Verwertbare Reststücke</h3>
@@ -339,7 +402,7 @@ export function PanelPage() {
                       const key = `${si}-${ri}`;
                       return (
                         <li key={key}>
-                          <span>{fmtLength(Math.max(r.w, r.h), lu)} × {fmtLength(Math.min(r.w, r.h), lu)} <span className="muted">({fmtArea(r.w * r.h, lu)}{r.h > r.w ? ', Faser quer zur langen Seite' : ''})</span></span>
+                          <span>{fmtLength(Math.max(r.w, r.h), lu)} × {fmtLength(Math.min(r.w, r.h), lu)} <span className="muted">({fmtArea(r.w * r.h, lu)}{r.h > r.w && !gk ? ', Faser quer zur langen Seite' : ''})</span></span>
                           <button
                             className="btn small no-print"
                             disabled={booked.has(key)}

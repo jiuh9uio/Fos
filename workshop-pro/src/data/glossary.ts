@@ -112,6 +112,9 @@ export const GLOSSARY: Term[] = [
   { term: 'Hydraulischer Abgleich', match: W('hydraulische[rn]? Abgleich'), text: 'Jeder Heizkörper wird so eingestellt, dass er genau so viel warmes Wasser bekommt, wie er braucht – damit nicht der nächste zu heiß wird und der fernste kalt bleibt.' },
 
   // Holz
+  { term: 'Einmannplatte', match: W('Einmannplatte'), text: 'Umgangssprachlich für eine schmale Gipskartonplatte (etwa 600 oder 625 mm breit), die eine Person allein tragen und anschrauben kann.' },
+  { term: 'Zweimannplatte', match: W('Zweimannplatte'), text: 'Umgangssprachlich für die große Gipskartonplatte mit 1250 mm Breite – zum Tragen und Anschrauben braucht man zwei Leute.' },
+  { term: 'Gefasste Kante', match: W('gefasst|HRAK|HRK|anfasen'), text: 'Eine Kante, die schräg oder rund abgeflacht ist, damit Spachtel in die Fuge passt. Gipskartonplatten haben das an den Längskanten ab Werk (z. B. HRAK, HRK). Geschnittene Kanten sind scharfkantig und werden mit dem Kantenhobel angefast.', not: /ungefasst/i },
   { term: 'Schnittfuge', match: W('Schnittfuge|Sägeblattstärke'), text: 'Die Breite, die das Sägeblatt beim Schneiden wegnimmt – meist ein paar Millimeter. Beim Zuschnitt muss sie mit eingerechnet werden.' },
   { term: 'Kantenband', match: W('Kantenband|Umleimer'), text: 'Dünner Streifen, der auf die sichtbare Kante einer Platte geklebt wird.' },
   { term: 'Zinken', match: W('Zinken'), text: 'Holzverbindung an Kistenecken, bei der die Teile wie verschränkte Finger ineinandergreifen.' },

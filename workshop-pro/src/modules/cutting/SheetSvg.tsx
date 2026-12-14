@@ -17,9 +17,11 @@ export interface SheetInteraction {
   done?: Set<string>;
   /** Schritt-für-Schritt: Anzahl der bereits gezeigten Schnitte (der letzte ist der aktuelle) */
   cutStep?: number | null;
+  /** Gipskarton: Längskanten der Platte sind ab Werk gefasst – grün markieren */
+  factoryEdges?: boolean;
 }
 
-export function SheetSvg({ sheet, trim, partIndex, showCuts, sheetNo, selected = null, onSelect, done, cutStep = null }: { sheet: SheetLayout; trim: number; partIndex: (partId: string) => number; showCuts: boolean; sheetNo: number } & SheetInteraction) {
+export function SheetSvg({ sheet, trim, partIndex, showCuts, sheetNo, selected = null, onSelect, done, cutStep = null, factoryEdges = false }: { sheet: SheetLayout; trim: number; partIndex: (partId: string) => number; showCuts: boolean; sheetNo: number } & SheetInteraction) {
   const selPart = selected ? sheet.placements.find((p) => p.label === selected)?.partId ?? null : null;
   const cuts = cutStep !== null ? sheet.cuts.slice(0, cutStep) : showCuts ? sheet.cuts : [];
   const { length: L, width: W } = sheet;
@@ -68,6 +70,12 @@ export function SheetSvg({ sheet, trim, partIndex, showCuts, sheetNo, selected =
           </g>
         );
       })}
+      {factoryEdges && (
+        <g data-factory-edges className="gk-edge">
+          <line x1={0} y1={stroke * 3} x2={L} y2={stroke * 3} strokeWidth={stroke * 6} />
+          <line x1={0} y1={W - stroke * 3} x2={L} y2={W - stroke * 3} strokeWidth={stroke * 6} />
+        </g>
+      )}
       {cuts.map((c, ci) => (
         <g key={c.seq} data-cut={c.seq} className={cutStep !== null && ci === cuts.length - 1 ? 'cut-current' : cutStep !== null ? 'cut-past' : undefined}>
           <line x1={c.x1} y1={c.y1} x2={c.x2} y2={c.y2} className="cut-line" strokeWidth={stroke * (cutStep !== null && ci === cuts.length - 1 ? 5 : 2)} strokeDasharray={`${fs / 3} ${fs / 4}`} />

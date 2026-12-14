@@ -162,6 +162,10 @@ table.list tr.current td { background: var(--accent-bg); }
 .sheet-svg, .bar-svg, .joint-svg { display: block; width: 100%; height: auto; max-height: 75vh; margin: 0.25rem 0 0.5rem; }
 .sheet-bg { fill: var(--sheet); stroke: var(--muted); }
 .sheet-trim { fill: none; stroke: var(--muted); }
+.gk-edge line { stroke: var(--ok); }
+.gk-formats { display: grid; gap: 0.5rem; margin: 0.6rem 0; }
+.gk-formats h4 { margin: 0.2rem 0 0; font-size: 0.9rem; }
+.gk-key { display: inline-block; width: 1.4em; height: 0.35em; background: var(--ok); vertical-align: middle; border-radius: 2px; margin-right: 0.3em; }
 .part { stroke: var(--part-stroke); }
 .part-label { fill: var(--part-text); font-family: var(--font); pointer-events: none; }
 .remnant { stroke: var(--muted); }

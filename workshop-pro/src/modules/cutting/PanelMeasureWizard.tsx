@@ -5,7 +5,8 @@ import { Notice, NumInput } from '../../ui/components';
 import { useCito } from '../../ui/CitoPanel';
 import { citoSupported, connectCito, useCitoSetup } from '../../ui/citoLink';
 import { laserState, onLaser, setMeasureCapture } from '../../ui/laser';
-import { fitsOnStock, PART_USES, suggestGrain, type PartUse } from '../../calc/cutting/measureWizard';
+import { fitsOnStock, GK_USES, PART_USES, suggestGrain, type PartUse } from '../../calc/cutting/measureWizard';
+import { isGipskarton } from '../../calc/cutting/gipskarton';
 import type { Grain, PartSpec, StockSpec } from '../../calc/cutting/panel';
 import { fmt } from '../../core/num';
 
@@ -19,10 +20,14 @@ const GRAIN_TEXT: Record<Grain, string> = { laengs: 'Maserung längs zum Teil', 
  * Geführtes Messen im Plattenzuschnitt: Platte prüfen → Maßband verbinden → Breite messen → Länge messen → Zweck wählen.
  * Danach steht das Teil in der Liste und der Schnittplan rechnet es sofort auf die Platte. Ohne Maßband: Werte eintippen.
  */
-export function PanelMeasureWizard({ material, thickness, stocks, trim, onAdd, onClose }: {
+export function PanelMeasureWizard({ material, thickness, stocks, trim, onAdd, onAddStock, onClose }: {
   material: string; thickness: number; stocks: StockSpec[]; trim: number;
-  onAdd: (p: Omit<PartSpec, 'id'>) => void; onClose: () => void;
+  onAdd: (p: Omit<PartSpec, 'id'>) => void; onAddStock: (s: { name: string; length: number; width: number }) => void; onClose: () => void;
 }) {
+  // Was wird gerade gemessen: die Platte selbst (Reststück/vorhandene Platte) oder ein Teil daraus
+  const [target, setTarget] = useState<'teil' | 'platte'>('teil');
+  const [plateMsg, setPlateMsg] = useState('');
+  const uses = isGipskarton(material) ? GK_USES : PART_USES;
   const cito = useCito(), setup = useCitoSetup();
   const [laser, setLaser] = useState(laserState().status);
   useEffect(() => onLaser(() => setLaser(laserState().status)), []);
@@ -33,14 +38,25 @@ export function PanelMeasureWizard({ material, thickness, stocks, trim, onAdd, o
   const [use, setUse] = useState<PartUse | null>(null), [grain, setGrain] = useState<Grain>('egal'), [qty, setQty] = useState(1);
   const [added, setAdded] = useState<string[]>([]), [got, setGot] = useState(false);
   const stepRef = useRef(step); stepRef.current = step;
+  const targetRef = useRef(target); targetRef.current = target;
+  const widthRef = useRef(width); widthRef.current = width;
+  // Gemessene Platte als Rohplatte übernehmen, danach geht es mit den Teilen weiter
+  const takePlate = (w: number, l: number) => {
+    if (!(w > 0 && l > 0)) return;
+    const L = Math.max(w, l), B = Math.min(w, l);
+    onAddStock({ name: `Gemessene Platte ${fmt(L, 0)} × ${fmt(B, 0)}`, length: L, width: B });
+    setPlateMsg(`Platte ${fmt(L, 0)} × ${fmt(B, 0)} mm übernommen – sie wird zuerst verplant. Jetzt die Teile messen.`);
+    setTarget('teil'); setWidth(NaN); setLength(NaN); setStep('breite');
+  };
 
   // Maßband verbunden und angelernt (oder Bosch-Laser verbunden): Schritt „Maßband“ überspringen
   useEffect(() => { if (step === 'verbinden' && ready) setStep('breite'); }, [step, ready]);
   // Messwerte abnehmen, solange Breite oder Länge gefragt ist
   useEffect(() => {
     if (step !== 'breite' && step !== 'laenge') return;
-    return setMeasureCapture(step === 'breite' ? 'Zuschnitt: Breite' : 'Zuschnitt: Länge', (mm) => {
+    return setMeasureCapture(`Zuschnitt: ${targetRef.current === 'platte' ? 'Platte ' : ''}${step === 'breite' ? 'Breite' : 'Länge'}`, (mm) => {
       if (stepRef.current === 'breite') { setWidth(mm); setGot(true); setStep('laenge'); }
+      else if (targetRef.current === 'platte') { setGot(true); takePlate(widthRef.current, mm); }
       else { setLength(mm); setGot(true); setStep('zweck'); }
       window.setTimeout(() => setGot(false), 1200);
       return true;
@@ -72,7 +88,11 @@ export function PanelMeasureWizard({ material, thickness, stocks, trim, onAdd, o
           <ul className="plain-list small">{stocks.map((s) => <li key={s.id}>{s.name}: {fmt(s.length, 0)} × {fmt(s.width, 0)} mm{s.qty !== null ? ` · ${s.qty} Stück` : ''}</li>)}</ul>
           {!(thickness > 0) || !material ? <Notice kind="warn">Bitte oben bei Schritt 1 Werkstoff und Stärke eintragen.</Notice> : null}
           <p className="small muted">Stimmt etwas nicht? Oben bei Schritt 1 (Werkstoff, Stärke) und Schritt 2 (Plattengröße) ändern – der Assistent bleibt offen.</p>
-          <button type="button" className="btn primary" data-wiz-next disabled={!(thickness > 0) || !material} onClick={() => setStep(ready || manual ? 'breite' : 'verbinden')}>Ja, weiter <ArrowRight size={16} /></button>
+          <p className="row-actions">
+            <button type="button" className="btn primary" data-wiz-next disabled={!(thickness > 0) || !material} onClick={() => { setTarget('teil'); setStep(ready || manual ? 'breite' : 'verbinden'); }}>Ja, Teile messen <ArrowRight size={16} /></button>
+            <button type="button" className="btn" data-wiz-plate disabled={!(thickness > 0) || !material} onClick={() => { setTarget('platte'); setStep(ready || manual ? 'breite' : 'verbinden'); }}><Ruler size={16} /> Erst die Platte ausmessen</button>
+          </p>
+          <p className="small muted">„Platte ausmessen“: für ein Reststück oder eine Platte, die schon da liegt. Erst die Platte messen, dann schauen, was draus wird.</p>
         </div>
       )}
 
@@ -97,12 +117,13 @@ export function PanelMeasureWizard({ material, thickness, stocks, trim, onAdd, o
 
       {(step === 'breite' || step === 'laenge') && (
         <div data-wiz-step={step} className={got ? 'laser-got' : ''}>
-          <h3 className="measure-big"><Ruler size={22} aria-hidden /> {step === 'breite' ? 'Breite messen' : 'Länge messen'}</h3>
+          <h3 className="measure-big"><Ruler size={22} aria-hidden /> {target === 'platte' ? (step === 'breite' ? 'Platte: Breite messen' : 'Platte: Länge messen') : step === 'breite' ? 'Breite messen' : 'Länge messen'}</h3>
+          {plateMsg && target === 'teil' && <Notice kind="ok"><span data-wiz-plate-ok>{plateMsg}</span></Notice>}
           <p className="small muted">{ready ? 'Messen und am Maßband senden – der Wert erscheint hier und es geht von allein weiter.' : 'Maß eintippen und „Weiter“ drücken.'}</p>
           {step === 'laenge' && width > 0 && <p className="small">Breite: <strong>{fmt(width, 1)} mm</strong></p>}
           <div className="door-row">
             <NumInput length value={step === 'breite' ? width : length} allowEmpty ariaLabel={step === 'breite' ? 'Gemessene Breite' : 'Gemessene Länge'} onChange={(v) => (step === 'breite' ? setWidth(v) : setLength(v))} />
-            <button type="button" className="btn primary" data-wiz-next disabled={!((step === 'breite' ? width : length) > 0)} onClick={() => setStep(step === 'breite' ? 'laenge' : 'zweck')}>Weiter <ArrowRight size={16} /></button>
+            <button type="button" className="btn primary" data-wiz-next disabled={!((step === 'breite' ? width : length) > 0)} onClick={() => (step === 'breite' ? setStep('laenge') : target === 'platte' ? takePlate(width, length) : setStep('zweck'))}>{target === 'platte' && step === 'laenge' ? 'Platte übernehmen' : 'Weiter'} <ArrowRight size={16} /></button>
           </div>
         </div>
       )}
@@ -111,7 +132,7 @@ export function PanelMeasureWizard({ material, thickness, stocks, trim, onAdd, o
         <div data-wiz-step="zweck">
           <h3>Wofür ist das Teil?</h3>
           <p className="measure-plate" data-wiz-size><strong>{fmt(length, 1)} × {fmt(width, 1)} mm</strong> · {thickness > 0 ? `${fmt(thickness, 1)} mm ${material}` : material}</p>
-          <div className="thread-pick">{PART_USES.map((u) => <button key={u.id} type="button" className={`thread-chip ${use?.id === u.id ? 'on' : ''}`} data-wiz-use={u.id} aria-pressed={use?.id === u.id} onClick={() => { setUse(u); setGrain(suggestGrain(u, material)); }}><strong>{u.label}</strong></button>)}</div>
+          <div className="thread-pick">{uses.map((u) => <button key={u.id} type="button" className={`thread-chip ${use?.id === u.id ? 'on' : ''}`} data-wiz-use={u.id} aria-pressed={use?.id === u.id} onClick={() => { setUse(u); setGrain(suggestGrain(u, material)); }}><strong>{u.label}</strong></button>)}</div>
           {use?.hint && <p className="small muted">{use.hint}{grain === 'egal' && use.grain !== 'egal' ? ' – bei diesem Werkstoff ohne Maserung ist die Richtung egal.' : ''}</p>}
           <div className="form-grid">
             <label className="field"><span className="field-label">Faserrichtung</span>

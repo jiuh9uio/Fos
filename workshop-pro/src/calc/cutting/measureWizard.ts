@@ -15,9 +15,17 @@ export const PART_USES: PartUse[] = [
   { id: 'blende', label: 'Blende / Sockel', grain: 'laengs', hint: 'Maserung meist längs' },
   { id: 'sonst', label: 'Sonstiges', grain: 'egal', hint: '' },
 ];
+/** Zwecke für Gipskartonplatten – ohne Maserung, Richtung egal. */
+export const GK_USES: PartUse[] = [
+  { id: 'wand', label: 'Wandstück', grain: 'egal', hint: '' },
+  { id: 'decke', label: 'Deckenstück', grain: 'egal', hint: '' },
+  { id: 'laibung', label: 'Laibung', grain: 'egal', hint: 'Fenster- oder Türlaibung' },
+  { id: 'koffer', label: 'Verkleidung / Koffer', grain: 'egal', hint: 'z. B. Rohr- oder Schachtverkleidung' },
+  { id: 'sonst', label: 'Sonstiges', grain: 'egal', hint: '' },
+];
 /** Rohe Werkstoffe ohne sichtbare Maserung: Faserrichtung standardmäßig egal (bessere Ausnutzung). Beschichtet/Dekor/Furnier
  *  kann ein Holzbild haben – dann gilt der Vorschlag des Zwecks. */
-export const NO_GRAIN = /\b(mdf|span|hdf|osb)/i;
+export const NO_GRAIN = /\b(mdf|span|hdf|osb)|gips/i;
 const DECOR = /beschicht|dekor|furnier|hpl|melamin/i;
 export const suggestGrain = (use: PartUse, material: string): Grain => (NO_GRAIN.test(material) && !DECOR.test(material) ? 'egal' : use.grain);
 

@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.277.0 (Mess-Assistent im Plattenzuschnitt). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.278.0 (Gipskarton im Zuschnitt, Platte ausmessen). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2416,3 +2416,24 @@ Nicht geprüft: echter SOLA CITO (ob er sich ohne SOLA-App verbinden und so ausl
 
 Geprüft: `tsc`, gesamte Testreihe (u. a. kompletter Assistent-Durchlauf mit simulierten Messwerten), Browser 390 px dunkel.
 Nicht geprüft: mit echtem SOLA CITO, Windows-EXE.
+
+## 0.278.0 – Gipskarton im Plattenzuschnitt, „Platte ausmessen“
+
+- **Gipskartonplatten als Werkstoff** (GKB, GKBI, GKF, GKFI). Beim Wechsel auf Gipskarton: Schnittfuge 0 und Randzugabe 0
+  (Messerschnitt; eine Randzugabe würde die gefasste Werkskante abschneiden), Stärke 12,5 mm – alles änderbar.
+- **Formate zum Antippen:** Einmannplatte 2000 × 600 und 2500 × 625 (HRK), Zweimannplatte 2000/2600/2750/3000 × 1250 (HRAK).
+  Quellen: Knauf-Produktseiten (DE/CH) und Händlerangaben; 2600 × 1250 nur bei Händlern gefunden → in der App gekennzeichnet.
+  „Übliche Formate – beim Händler prüfen“. Einmann-/Zweimannplatte als Umgangssprache erklärt (Glossar).
+- **Gefasst / ungefasst:** Bei gefassten Platten sind die Längskanten im Plan grün. Neue Karte „Kanten anfasen“: je Teil,
+  welche Kanten ab Werk gefasst sind und wie viel Meter selbst mit dem Kantenhobel anzufasen sind (Schnittkanten und kurze
+  Plattenenden). Keine Angabe zu Fasenwinkel/-tiefe (keine belastbare Quelle) – Herstellerangaben beachten.
+  Rechenlogik: `src/calc/cutting/gipskarton.ts`.
+- **Mess-Assistent:** neuer Weg „Erst die Platte ausmessen“ – Reststück oder vorhandene Platte mit dem Maßband messen, sie wird
+  als Reststück (zuerst verplant) übernommen, danach geht es mit den Teilen weiter. Bei Gipskarton passende Zwecke
+  (Wandstück, Deckenstück, Laibung, Verkleidung).
+- Der Zuschnitt-Optimierer legt Teile nicht gezielt an die Werkskanten; er zeigt nur, wo sie liegen.
+
+Geprüft: `tsc`, gesamte Testreihe (neu: `gipskarton-zuschnitt.test.tsx`), Browser (1100 px hell, 390 px dunkel, keine
+Seitenfehler, kein Querscrollen, grüne Werkskanten sichtbar).
+Nicht geprüft: echter Zuschnitt einer Gipskartonplatte nach dem Plan, echtes CITO-Maßband, Windows-EXE, echtes Handy.
+Formate nicht mit einem Händler bestätigt.
