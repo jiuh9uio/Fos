@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.275.0 (Name S.OS). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.276.0 (Maßband SOLA CITO, Teile messen). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2375,3 +2375,26 @@ Nicht geprüft: EXE-Symbol, Taskleiste und Desktop-Verknüpfung unter Windows.
 
 Geprüft: `tsc`, gesamte Testreihe, Seitenleiste und Entpack-Bild im Browser.
 Nicht geprüft: Windows-EXE.
+
+## 0.276.0 – Digitales Maßband SOLA CITO und „Teile messen“ im Zuschnitt
+
+- Quellenlage: SOLA beschreibt den CITO als digitales Maßband (bis 5 m, ±1,0 mm), das per Bluetooth mit der
+  eigenen App „SOLA Measures“ (bzw. SOLAFLEX) verbunden wird. Ein Protokoll/SDK für fremde Programme wurde nicht
+  gefunden (sola.at war aus der Arbeitsumgebung nicht erreichbar; nur Suchergebnisse/App-Store-Eintrag gesichtet).
+  Darum wird **kein Format behauptet**:
+  - `src/calc/measureDecode.ts`: Anlernen aus zwei Messungen mit verschiedenen Längen (≥ 5 cm Unterschied).
+    Geprüft werden Ganzzahlen (16/32 Bit, beide Byte-Reihenfolgen), Kommazahlen (32 Bit) und Textzahlen in mm,
+    0,1 mm, 0,01 mm, cm, m, Zoll; übrig bleibt nur, was bei beiden Messungen auf 0,5 mm den Display-Wert ergibt.
+    Binärlesart zusätzlich an Meldungslänge und erstes Byte gebunden. Unplausibles (≤ 0, > 100 m) wird verworfen.
+  - `src/ui/citoLink.ts`: Web Bluetooth (wie Kreuzlinienlaser: übliche Dienst-Kennungen + selbst eingetragene),
+    hört auf alle meldenden Merkmale, sendet nichts. Ohne Anlernen werden keine Werte übernommen.
+  - Windows-Programm: eigener Suchmodus „cito“ (wählt nur ein gemerktes Maßband oder ein Gerät mit „CITO“/„SOLA“
+    im Namen automatisch), gemerkte Kennung in `massband.json`.
+- Laser-Seite: neuer Reiter „Maßband“ (Bild, 3 Schritte, Anlernen, Mitschnitt, Dienst-Kennung).
+- Übernahme über `applyMeasurement` wie beim Bosch-Laser (angeklicktes Längenfeld). Neu `setMeasureCapture`:
+  Zuschnitt „Teile messen“ – Leisten: jede Messung ein neues Teil; Platten: erst Länge, dann Breite. Gilt für
+  Maßband und Bosch-Laser.
+
+Geprüft: `tsc`, gesamte Testreihe, neuer Test `massband-cito.test.tsx` (mit erfundenen Beispielmeldungen, nicht
+dem echten CITO-Format), Browser: Reiter Maßband (hell, dunkel, 390 px), Zuschnitt mit „Teile messen“.
+Nicht geprüft: echter SOLA CITO (ob er sich ohne SOLA-App verbinden und so auslesen lässt), Windows-EXE.

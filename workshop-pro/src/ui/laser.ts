@@ -134,7 +134,16 @@ export function laserTarget(): HTMLInputElement | null {
 }
 
 /** Messwert (mm) übernehmen: Feld füllen, danach zum nächsten Längenfeld springen. Liefert die Feldbezeichnung oder null. */
+/** Ein Modul kann Messwerte direkt abnehmen (z. B. Zuschnitt: jede Messung wird ein neues Teil). Liefert eine Abmeldefunktion. */
+let capture: { label: string; take: (mm: number) => boolean } | null = null;
+export function setMeasureCapture(label: string, take: (mm: number) => boolean): () => void {
+  const c = { label, take }; capture = c;
+  return () => { if (capture === c) capture = null; };
+}
+export const measureCaptureActive = () => !!capture;
+
 export function applyMeasurement(mm: number, advance = true): string | null {
+  if (capture?.take(mm)) { set({ history: [{ mm, at: Date.now(), target: capture.label }, ...state.history].slice(0, 12) }); return capture.label; }
   const t = laserTarget();
   const label = t?.getAttribute('aria-label') ?? (t ? 'Feld' : undefined);
   set({ history: [{ mm, at: Date.now(), target: label ?? undefined }, ...state.history].slice(0, 12) });

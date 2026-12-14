@@ -83,9 +83,12 @@ function createWindow() {
     const list = btPick.describeDevices(devices, btSeen, btStart, Date.now());
     try { win.webContents.send('bt-devices', list); } catch { /* Fenster zu */ }
     // Kreuzlinienlaser: nie den gemerkten Entfernungsmesser nehmen – nur den gemerkten Linienlaser oder ein Gerät mit passendem Namen
+    // Maßband SOLA CITO: nur das gemerkte Maßband oder ein Gerät, dessen Name CITO/SOLA enthält
     const pick = btMode === 'linie'
       ? ((devices.find((d) => d.deviceId === linePreferred()) || devices.find((d) => /cigman|kaiweets|cm-s0|laser ?level/i.test(d.deviceName || '')) || {}).deviceId || null)
-      : btPick.autoPick(devices, btPreferred().id, btExcluded);
+      : btMode === 'cito'
+        ? ((devices.find((d) => d.deviceId === citoPreferred()) || devices.find((d) => /\bcito\b|\bsola\b/i.test(d.deviceName || '')) || {}).deviceId || null)
+        : btPick.autoPick(devices, btPreferred().id, btExcluded);
     if (pick && btCallback) btFinish(pick);
   });
   btChooseFn = (id) => { if (btCallback) btFinish(String(id || '')); };
@@ -490,8 +493,10 @@ ipcMain.handle('open-settings', async (event, page) => {
 let btMode = 'glm';
 const lineFile = () => path.join(app.getPath('userData'), 'linienlaser.json');
 const linePreferred = () => { try { const j = JSON.parse(fs.readFileSync(lineFile(), 'utf8')); return typeof j.id === 'string' ? j.id : ''; } catch { return ''; } };
-ipcMain.handle('bt-mode', (_e, m) => { btMode = m === 'linie' ? 'linie' : 'glm'; return true; });
-ipcMain.handle('bt-line-result', (_e, ok) => { try { if (ok && btLastPicked) fs.writeFileSync(lineFile(), JSON.stringify({ id: btLastPicked })); else fs.rmSync(lineFile(), { force: true }); } catch { /* egal */ } return true; });
+const citoFile = () => path.join(app.getPath('userData'), 'massband.json');
+const citoPreferred = () => { try { const j = JSON.parse(fs.readFileSync(citoFile(), 'utf8')); return typeof j.id === 'string' ? j.id : ''; } catch { return ''; } };
+ipcMain.handle('bt-mode', (_e, m) => { btMode = m === 'linie' || m === 'cito' ? m : 'glm'; return true; });
+ipcMain.handle('bt-line-result', (_e, ok) => { const f = btMode === 'cito' ? citoFile() : lineFile(); try { if (ok && btLastPicked) fs.writeFileSync(f, JSON.stringify({ id: btLastPicked })); else fs.rmSync(f, { force: true }); } catch { /* egal */ } return true; });
 ipcMain.handle('bt-choose', (_e, id) => { btChooseFn(String(id || '')); return true; });
 ipcMain.handle('bt-result', (_e, ok, name) => {
   if (!btLastPicked) return false;

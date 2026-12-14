@@ -1,4 +1,5 @@
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { PartCapture } from '../../ui/PartCapture';
 import { Archive, Check, ListChecks, Play, Plus, Printer, RotateCcw, ShoppingCart, Trash2, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { optimizePanels, type Cut, type SheetLayout, type Grain, type PanelOptions, type PartSpec, type StockSpec } from '../../calc/cutting/panel';
@@ -238,6 +239,7 @@ export function PanelPage() {
           </>
         }
       >
+        <PartCapture kind="platte" onPanel={(length, width) => setState((s) => ({ ...s, parts: [...s.parts, { id: uid('p'), name: `Teil ${s.parts.length + 1}`, length, width, qty: 1, grain: 'egal' }] }))} />
         <div className="table-wrap">
           <table className="grid">
             <thead><tr><th>Nr.</th><th>Bezeichnung</th><th>Länge</th><th>Breite</th><th>Anzahl</th><th>Faser / Dekor</th><th /></tr></thead>

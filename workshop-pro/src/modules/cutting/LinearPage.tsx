@@ -1,4 +1,5 @@
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { PartCapture } from '../../ui/PartCapture';
 import { createPortal } from 'react-dom';
 import { Archive, Check, ChevronLeft, ChevronRight, Play, Plus, Printer, ShoppingCart, Trash2, X } from 'lucide-react';
 import { optimizeLinear, type Bar, type LinOptions, type LinPart, type LinStock } from '../../calc/cutting/linear';
@@ -190,6 +191,7 @@ export function LinearPage() {
       </Card>
 
       <Card title={stepTitle(3, 'Welche Längen brauchst du?')} className="no-print" actions={<button className="btn primary" onClick={() => setState((s) => ({ ...s, parts: [...s.parts, { id: uid('p'), name: `Teil ${s.parts.length + 1}`, length: 500, qty: 1 }] }))}><Plus size={16} /> Werkstück</button>}>
+        <PartCapture kind="leiste" onLength={(mm) => setState((s) => ({ ...s, parts: [...s.parts, { id: uid('p'), name: `Teil ${s.parts.length + 1}`, length: mm, qty: 1 }] }))} />
         <div className="table-wrap">
           <table className="grid">
             <thead><tr><th>Nr.</th><th>Bezeichnung</th><th>Länge</th><th>Anzahl</th><th /></tr></thead>
