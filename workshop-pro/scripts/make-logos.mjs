@@ -1,4 +1,4 @@
-// Erzeugt das f.os-Logo (eigenes „unmögliches Dreieck“ / Penrose-Dreieck, frei verwendbare geometrische Figur)
+// Erzeugt das S.OS-Logo (eigenes „unmögliches Dreieck“ / Penrose-Dreieck, frei verwendbare geometrische Figur)
 // in allen Designs: public/logos/*.svg, public/icon.svg, build/icon.{svg,png,ico}, build/splash.bmp,
 // electron/icons/*.{png,ico}. Aufruf: node scripts/make-logos.mjs (braucht Playwright/Chromium zum Rastern).
 import { writeFileSync } from 'node:fs';
@@ -14,7 +14,7 @@ for (let k = 1; k < 3; k++) shades.push(shades[k - 1].map((poly) => poly.map(rot
 const H = (N * Math.sqrt(3)) / 2;
 const xy = ([a, b]) => [a + b / 2, H - (b * Math.sqrt(3)) / 2];
 
-/** Dreieck als SVG-Gruppe: Mitte (cx, cy), Breite w; fills = [Fläche 0, 1, 2]; Punkt in der Öffnung (der „.“ aus f.os). */
+/** Dreieck als SVG-Gruppe: Mitte (cx, cy), Breite w; fills = [Fläche 0, 1, 2]; Punkt in der Öffnung (der „.“ aus S.OS). */
 function penrose({ cx = 256, cy = 266, w = 330, fills, stroke, strokeW = 0, dot }) {
   const s = w / N, ox = cx - w / 2, oy = cy - (H * s) / 2 - (H * s) * 0.04;
   const P = (p) => { const [x, y] = xy(p); return `${(ox + x * s).toFixed(1)},${(oy + y * s).toFixed(1)}`; };
@@ -94,7 +94,7 @@ for (const [id, s] of Object.entries(LOGOS)) {
 await page.setViewportSize({ width: 480, height: 280 });
 await page.setContent(`<html><body style="margin:0;width:480px;height:280px;background:radial-gradient(circle at 50% 40%,#1d2a22 0,#15181c 60%);font-family:'DejaVu Sans',system-ui,sans-serif;color:#eef0f2;display:flex;flex-direction:column;align-items:center;justify-content:center">
 <img src="data:image/svg+xml;base64,${Buffer.from(LOGOS.profi).toString('base64')}" width="96" height="96" style="border-radius:18px">
-<div style="font-size:30px;font-weight:700;margin-top:18px">f<span style="color:#f59e0b">.os</span></div>
+<div style="font-size:30px;font-weight:700;margin-top:18px">S<span style="color:#f59e0b">.OS</span></div>
 <div style="font-size:15px;color:#b8bec6;margin-top:14px">wird entpackt und gestartet …</div></body></html>`);
 await page.waitForTimeout(100);
 const shot = await page.screenshot({ clip: { x: 0, y: 0, width: 480, height: 280 } });

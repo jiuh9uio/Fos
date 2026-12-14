@@ -136,7 +136,7 @@ export function SerialMonitor({ port: testPort, searchMs = 1500 }: { port?: Seri
     <div data-serial>
       <Notice kind="warn">Nur an echte RS-232-Anschlüsse (9-poliger Stecker, „COM“) oder passende USB-Adapter. <strong>Nicht</strong> direkt an RS-485, an Platinen-Stiftleisten mit 3,3/5-V-Pegeln oder an unbekannte Buchsen anschließen – dafür braucht es den jeweiligen Wandler. Mitlesen ist ungefährlich; gesendete Befehle können Einstellungen eines Geräts verändern.</Notice>
       <Card title="Verbindung" actions={state === 'an' ? <button type="button" className="btn small" onClick={() => void disconnect()}><Unplug size={15} /> Trennen</button> : undefined}>
-        {!api && !testPort ? <Notice kind="warn">Der Zugriff auf serielle Anschlüsse geht nur im Windows-Programm von f.os (oder in Chrome/Edge am PC).</Notice> : (
+        {!api && !testPort ? <Notice kind="warn">Der Zugriff auf serielle Anschlüsse geht nur im Windows-Programm von S.OS (oder in Chrome/Edge am PC).</Notice> : (
           <>
             <div className="form-grid">
               {sel('Geschwindigkeit (Baud)', 'baudRate', BAUD_RATES.map((b) => ({ value: b, label: String(b) })))}

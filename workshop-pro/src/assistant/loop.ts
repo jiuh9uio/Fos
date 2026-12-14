@@ -13,7 +13,7 @@ export type Send = (params: SendParams) => Promise<Anthropic.Beta.Messages.BetaM
 export const ASSISTANT_MODEL = 'claude-opus-5-5';
 const MAX_ROUNDS = 12;
 
-export const SYSTEM_PROMPT = `Du bist der technische Assistent der App „f.os“, einem Werkstatt- und Haustechnik-Werkzeug für Handwerker. Du antwortest auf Deutsch, knapp und praxisnah, in der Du-Form.
+export const SYSTEM_PROMPT = `Du bist der technische Assistent der App „S.OS“, einem Werkstatt- und Haustechnik-Werkzeug für Handwerker. Du antwortest auf Deutsch, knapp und praxisnah, in der Du-Form.
 
 Deine Aufgabe ist es, den Nutzer zu den richtigen Rechnern und Einträgen der App zu führen, diese Rechner für ihn auszuführen und die Ergebnisse zu erklären.
 

@@ -12,7 +12,7 @@ import { QrCode } from './QrCode';
 const when = (iso: string) => new Date(iso).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
 const mb = (n: number) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(n / 1024))} kB`);
 const oldShell = () => typeof window !== 'undefined' && !!(window as unknown as { workshopDesktop?: unknown }).workshopDesktop;
-const NEED_EXE = 'Dafür wird das aktuelle Windows-Programm gebraucht (f.os-EXE ab Version 0.187.0). Das Update-Paket allein reicht hier nicht – bitte die neue EXE laden.';
+const NEED_EXE = 'Dafür wird das aktuelle Windows-Programm gebraucht (S.OS-EXE ab Version 0.187.0). Das Update-Paket allein reicht hier nicht – bitte die neue EXE laden.';
 const errText = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback);
 
 /** Ein nummerierter Schritt: Kreis mit Zahl (oder Haken, wenn erledigt), Überschrift, Inhalt. */
@@ -118,7 +118,7 @@ export function ReportPoster({ url }: { url: string }) {
     <details className="guide-more" data-report-poster open>
       <summary>Aushang „Reparatur melden“ für die Mitarbeiter</summary>
       <p className="small muted">Ein Blatt mit einem großen QR-Code – zum Beispiel ans Schlüsselbrett, in den Personalraum oder an die Rezeption. Wer etwas Kaputtes findet, scannt mit der Handy-Kamera, trägt einmal seinen Namen ein, wählt den Raum und meldet den Mangel – auf Wunsch mit Foto. Der Mangel steht dann hier in „Räume &amp; Mängel“, mit dem Namen dazu.</p>
-      <Notice kind="warn">Der Code enthält den Zugang zur Handy-Seite. Er funktioniert nur im <strong>Haus-WLAN</strong> und nur, solange f.os auf diesem Rechner läuft. Der Name ist keine Anmeldung mit Passwort – jeder mit dem Code kann einen beliebigen Namen eintragen. Nur dort aufhängen, wo Gäste ihn nicht sehen. „Zugang erneuern“ macht alte Aushänge ungültig.</Notice>
+      <Notice kind="warn">Der Code enthält den Zugang zur Handy-Seite. Er funktioniert nur im <strong>Haus-WLAN</strong> und nur, solange S.OS auf diesem Rechner läuft. Der Name ist keine Anmeldung mit Passwort – jeder mit dem Code kann einen beliebigen Namen eintragen. Nur dort aufhängen, wo Gäste ihn nicht sehen. „Zugang erneuern“ macht alte Aushänge ungültig.</Notice>
       <div className="qr-preview">
         <QrCode text={url} sizeMm={28} />
         <label className="field"><span className="field-label">Zusatz auf dem Aushang (freiwillig)</span><input type="text" maxLength={60} value={place} placeholder="z. B. Bei Notfällen: Haustechnik 0171 1234567" data-report-extra onChange={(e) => setPlace(e.target.value)} /></label>
@@ -190,7 +190,7 @@ export function PhoneCaptureCard() {
         <Step n={1} title="Einschalten" done={on}>
           {on ? <p>Eingeschaltet. <button type="button" className="btn small" data-phone-enabled onClick={() => save({ enabled: false })}>Ausschalten</button></p>
             : <button type="button" className="btn primary big" data-phone-enabled onClick={() => save({ enabled: true })}><Smartphone size={18} /> Einschalten</button>}
-          {on && <p className="small muted">Fragt Windows jetzt, ob f.os „im Netzwerk kommunizieren“ darf? Dann auf <strong>Zugriff zulassen</strong> drücken.</p>}
+          {on && <p className="small muted">Fragt Windows jetzt, ob S.OS „im Netzwerk kommunizieren“ darf? Dann auf <strong>Zugriff zulassen</strong> drücken.</p>}
           {err && <Notice kind="error">{err}</Notice>}
           {v?.error && <Notice kind="error">{v.error}</Notice>}
         </Step>
@@ -215,7 +215,7 @@ export function PhoneCaptureCard() {
         {on && <details className="guide-more" data-phone-more>
           <summary>Es klappt nicht?</summary>
           <ol className="pre-list">
-            <li>Läuft f.os auf diesem Rechner? Nur dann ist die Seite am Handy erreichbar.</li>
+            <li>Läuft S.OS auf diesem Rechner? Nur dann ist die Seite am Handy erreichbar.</li>
             <li>Ist das Handy im selben WLAN – nicht im Gäste-WLAN und nicht über mobile Daten?</li>
             <li>Hat Windows beim Einschalten gefragt und wurde „Zugriff zulassen“ gedrückt? Sonst hier aus- und wieder einschalten.</li>
             <li>Kommt am Handy „Seite nicht erreichbar“? Dann diese Adresse von Hand im Handy-Browser eintippen: <span className="mono small" data-phone-url>{url}</span></li>

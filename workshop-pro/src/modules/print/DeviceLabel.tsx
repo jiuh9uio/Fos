@@ -159,13 +159,13 @@ export function DeviceLabel({ start }: { start: 'neu' | 'vorhanden' | string }) 
                 <div className="dl-qrmode">
                   <p className="field-label">Der QR-Code öffnet beim Scannen:</p>
                   <div className="choice-row" role="group" aria-label="Inhalt des QR-Codes">
-                    <button type="button" className={`choice-btn ${qrMode === 'kennung' ? 'on' : ''}`} data-dl-qrmode="kennung" onClick={() => setDevPrefs({ qrMode: 'kennung' })}>Gerät in f.os (Scannen-Knopf)</button>
+                    <button type="button" className={`choice-btn ${qrMode === 'kennung' ? 'on' : ''}`} data-dl-qrmode="kennung" onClick={() => setDevPrefs({ qrMode: 'kennung' })}>Gerät in S.OS (Scannen-Knopf)</button>
                     <button type="button" className={`choice-btn ${qrMode === 'adresse' ? 'on' : ''}`} data-dl-qrmode="adresse" disabled={!urlOk} onClick={() => setDevPrefs({ qrMode: 'adresse' })}>Internetadresse (Handy-Kamera)</button>
                   </div>
                   <p className="small muted" data-dl-qrnote>{qrMode === 'kennung'
-                    ? 'Mit „Scannen“ in f.os (Kamera oder Handscanner) erscheinen Hersteller, Seriennummer, Garantie und Fälligkeiten; „Öffnen“ zeigt das Gerät im Inventar. Funktioniert offline, auch nach Umbenennen.'
+                    ? 'Mit „Scannen“ in S.OS (Kamera oder Handscanner) erscheinen Hersteller, Seriennummer, Garantie und Fälligkeiten; „Öffnen“ zeigt das Gerät im Inventar. Funktioniert offline, auch nach Umbenennen.'
                     : 'Jede Kamera-App öffnet die Adresse im Browser und zeigt das Gerät im Inventar – aber nur, wenn die Daten in diesem Browser gespeichert sind. Längerer Code: auf schmalem Band schlechter lesbar.'}
-                    {!urlOk && ' Internetadresse: nur möglich, wenn f.os im Browser über eine Internetadresse läuft (im Windows-Programm nicht).'}</p>
+                    {!urlOk && ' Internetadresse: nur möglich, wenn S.OS im Browser über eine Internetadresse läuft (im Windows-Programm nicht).'}</p>
                 </div>
               )}
               <Field label="Etikett / Band"><select aria-label="Etikettformat" value={format} onChange={(e) => pickFormat(e.target.value as typeof format)}>{formats.map((f) => <option key={f} value={f}>{FORMATS[f].name}{f === defaultDevFormat(printers) ? ' (passt zum Drucker)' : ''}</option>)}</select></Field>

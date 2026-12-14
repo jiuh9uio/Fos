@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.274.0 (Logo Penrose-Dreieck). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.275.0 (Name S.OS). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2364,3 +2364,14 @@ Nicht geprüft: Windows-EXE (Fenstertitel, Taskleiste).
 
 Geprüft: Testreihe, `tsc`, Sichtprüfung aller Logos groß und in 16/32 px, Startbild, Seitenleiste im Browser.
 Nicht geprüft: EXE-Symbol, Taskleiste und Desktop-Verknüpfung unter Windows.
+
+## 0.275.0 – Name „S.OS“
+
+- Angezeigter Name jetzt „S.OS“ (statt „f.os“): Seitenleiste (`S<b>.OS</b>`), Startbildschirm, Fenstertitel,
+  Web-App-Name, Handy-/iPad-Seite, Hinweise, Entpack-Bild (`scripts/make-logos.mjs` neu ausgeführt).
+- Logo (unmögliches Dreieck mit Punkt) unverändert; der Punkt steht jetzt für den „.“ in S.OS.
+- Technische Namen weiter unverändert (`FacilityOS-x.y.z.exe`, `FacilityOS-Update-….fosupdate`,
+  `FacilityOS-Sicherung`, `FacilityOS.lnk`), damit Updates, Sicherungen und Verknüpfung weiter funktionieren.
+
+Geprüft: `tsc`, gesamte Testreihe, Seitenleiste und Entpack-Bild im Browser.
+Nicht geprüft: Windows-EXE.

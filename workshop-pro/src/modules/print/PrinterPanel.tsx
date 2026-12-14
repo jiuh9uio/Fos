@@ -44,7 +44,7 @@ export function PrinterPanel({ docs, title, waitText, blockText, initialPrinter,
   const fit = printer && first ? fitFor(first, printer) : undefined;
   const issues = printer && docs.length && !waitText ? validateJob(docs, printer, consumableOf(printer.consumable)) : [];
   const blocked = issues.some((i) => i.level === 'fehler') || online === 'nein';
-  // P-touch: eingelegtes Band direkt hier umstellen. Auslesen kann f.os es nur über „Bluetooth direkt“, nicht über den Brother-Treiber.
+  // P-touch: eingelegtes Band direkt hier umstellen. Auslesen kann S.OS es nur über „Bluetooth direkt“, nicht über den Brother-Treiber.
   const isPt = !!printer && (printer.adapter === 'ptouch-win' || printer.adapter === 'ptouch-serial');
   const ptTapes = isPt ? tapesFor(PT_MODELS.includes(printer.model as never) ? printer.model : PT_MODELS[0]).filter((t) => (first?.tube ? t.kind === 'hse' : t.kind === 'tze')) : [];
   const needTape = isPt && first && fit?.fit === 'material' ? ptTapes.find((t) => !('error' in ptPlan(first, t))) : undefined;
@@ -65,7 +65,7 @@ export function PrinterPanel({ docs, title, waitText, blockText, initialPrinter,
     <>
       <Field label="Drucker"><select aria-label="Drucker" value={printer?.id ?? ''} onChange={(e) => setPrinterId(e.target.value)}>{list.map((p) => <option key={p.id} value={p.id}>{p.name} – {adapterOf(p.adapter).label}</option>)}</select></Field>
       {isPt && printer && <>
-        <CassetteButton row printer={printer} tube={!!first?.tube} help={printer.adapter === 'ptouch-win' ? 'Über den Brother-Treiber kann f.os das Band nicht selbst auslesen – nach einem Kassettenwechsel hier antippen.' : '„Verbindung prüfen“ in der Einrichtung liest die Breite aus; die Farbe liest f.os nicht aus.'} />
+        <CassetteButton row printer={printer} tube={!!first?.tube} help={printer.adapter === 'ptouch-win' ? 'Über den Brother-Treiber kann S.OS das Band nicht selbst auslesen – nach einem Kassettenwechsel hier antippen.' : '„Verbindung prüfen“ in der Einrichtung liest die Breite aus; die Farbe liest S.OS nicht aus.'} />
         {needTape && <Notice kind="warn"><span data-tape-need>Diese Vorlage ist für {needTape.kind === 'hse' ? needTape.name : `Band ${needTape.name}`}, eingestellt ist {curTape ? curTape.name : '–'}. </span><button type="button" className="btn small" data-tape-switch onClick={() => setCassette(printer, { mm: needTape.mm })}>{needTape.name} ist eingelegt – umstellen</button></Notice>}
       </>}
       <div className="print-check" data-print-check {...(fit && fit.fit !== 'passt' ? { 'data-print-fit': fit.fit } : {})}>

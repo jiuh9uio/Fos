@@ -37,7 +37,7 @@ describe('Hilfe im Einrichtungsassistenten', () => {
     const v = render(<PtouchSetup />);
     fireEvent.click(v.container.querySelector('[data-way="bt"]')!);
     const help = v.container.querySelector('[data-bt-help]')!;
-    expect(help.textContent).toContain('f.os kann keinen Treiber installieren');
+    expect(help.textContent).toContain('S.OS kann keinen Treiber installieren');
     fireEvent.click(help.querySelector('[data-bt-diag]')!);
     await waitFor(() => expect(help.querySelector('[data-bt-diag-result]')!.textContent).toContain('PT-E560BT_8767'));
     expect((v.getByLabelText('COM-Anschluss') as HTMLSelectElement).value).toBe('PT-E560BT_8767 (94:DD:F8:A2:A4:CC)');

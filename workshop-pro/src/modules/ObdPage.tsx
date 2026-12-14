@@ -214,7 +214,7 @@ export default function ObdPage({ port: testPort }: { port?: SerialPortLike }) {
     <>
       <PageHeader moduleId="obd" title="Fahrzeug-Diagnose (OBD2)" subtitle="Gesundheits-Check, Fehlerspeicher, Live-Daten, Abgas- und Gebrauchtwagen-Check, Garage – mit ELM327-Adapter am USB-Anschluss" />
       <Card title="Adapter" className="no-print" actions={state === 'an' ? <button type="button" className="btn small" onClick={() => void disconnect()}><Unplug size={15} /> Trennen</button> : undefined}>
-        {!api && !testPort ? <Notice kind="warn">Der Zugriff auf den USB-Anschluss geht nur im Windows-Programm von f.os (oder in Chrome/Edge am PC). Fehlercodes nachschlagen und die Garage funktionieren trotzdem.</Notice> : state !== 'an' ? (
+        {!api && !testPort ? <Notice kind="warn">Der Zugriff auf den USB-Anschluss geht nur im Windows-Programm von S.OS (oder in Chrome/Edge am PC). Fehlercodes nachschlagen und die Garage funktionieren trotzdem.</Notice> : state !== 'an' ? (
           <>
             <ol className="small">
               <li>Adapter in die OBD2-Buchse stecken (meist links unter dem Lenkrad) und per USB mit dem PC verbinden.</li>
@@ -344,7 +344,7 @@ export default function ObdPage({ port: testPort }: { port?: SerialPortLike }) {
           <details className="advanced">
             <summary>Was geht – und was nicht?</summary>
             <p className="small"><strong>Sichern</strong> ist der sichere Teil: Es wird nur gelesen. Vor einem Werkstattbesuch, einem Steuergerätetausch oder bevor jemand codiert, hast du den Ausgangszustand schwarz auf weiß; beim nächsten Sichern zeigt die App, was sich geändert hat.</p>
-            <p className="small"><strong>Ändern</strong> kann f.os nicht – mit Absicht. Viele Steuergeräte verlangen dafür einen Werkstattcode und eine Freischaltung, deren Ablauf nicht offen dokumentiert ist, und ein Fehler kann das Fahrzeug lahmlegen. Zum Codieren eine Werkstatt oder ein dafür gebautes Diagnosegerät nutzen; die Sicherung hilft, den Ausgangszustand zu belegen.</p>
+            <p className="small"><strong>Ändern</strong> kann S.OS nicht – mit Absicht. Viele Steuergeräte verlangen dafür einen Werkstattcode und eine Freischaltung, deren Ablauf nicht offen dokumentiert ist, und ein Fehler kann das Fahrzeug lahmlegen. Zum Codieren eine Werkstatt oder ein dafür gebautes Diagnosegerät nutzen; die Sicherung hilft, den Ausgangszustand zu belegen.</p>
           </details>
         </Card>
       )}

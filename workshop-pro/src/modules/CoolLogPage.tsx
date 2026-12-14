@@ -314,7 +314,7 @@ function Transfer() {
   };
   return (
     <Card title="Tablet und Rechner abgleichen">
-      <p>f.os speichert auf jedem Gerät für sich – ohne Cloud. So kommen die Messungen vom Tablet auf den Rechner (oder umgekehrt):</p>
+      <p>S.OS speichert auf jedem Gerät für sich – ohne Cloud. So kommen die Messungen vom Tablet auf den Rechner (oder umgekehrt):</p>
       <ol>
         <li>Am Tablet: <b>„Übertragungsdatei speichern“</b>.</li>
         <li>Datei auf den Rechner bringen – USB-Stick, gemeinsamer Ordner (z. B. OneDrive) oder per E-Mail an dich selbst.</li>

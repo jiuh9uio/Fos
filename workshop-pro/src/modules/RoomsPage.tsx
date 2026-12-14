@@ -246,14 +246,14 @@ function RoomQr({ room }: { room: HotelRoom }) {
       <div className="room-qr" data-room-qr={room.id}>
         <div className="room-qr-code" aria-label={`QR-Code für ${room.name}`}><QrCode text={identOf('raum', room.id)} sizeMm={26} /></div>
         <div>
-          <p>Etikett an die Tür oder den Rahmen kleben. Wer davorsteht und mit <strong>„Scannen“</strong> in f.os den Code liest, sieht Zustand und offene Mängel – „Öffnen“ zeigt diesen Raum mit der ganzen Liste.</p>
+          <p>Etikett an die Tür oder den Rahmen kleben. Wer davorsteht und mit <strong>„Scannen“</strong> in S.OS den Code liest, sieht Zustand und offene Mängel – „Öffnen“ zeigt diesen Raum mit der ganzen Liste.</p>
           <p className="row-actions">
             <Link className="btn primary" to={quickLabelPath('raum', [room.id])} data-room-qr-print><QrIcon size={16} /> QR-Etikett drucken</Link>
             <Link className="btn" to={bandLabelPath('raum-kurz', 12, [room.id])} data-room-qr-12 title="Für den P-touch mit 12-mm-Band">Auf 12-mm-Band</Link>
             {web && <Link className="btn" to={quickLabelPath('raum-web', [room.id])} data-room-qr-web>Für die Handy-Kamera drucken</Link>}
           </p>
-          <p className="small muted" data-room-qr-12-hint>12-mm-Band: nur der Name (z. B. „Zimmer 111“) und ein kurzer QR-Code mit größeren Kästchen. Mit „Scannen“ in f.os aus etwa 5–10 cm lesen.</p>
-          <p className="small muted">{web ? 'Handy-Kamera: Der Code enthält die Internetadresse – jede Kamera-App öffnet den Raum im Browser. Zu sehen ist, was in diesem Browser gespeichert ist.' : 'Im Windows-Programm gibt es keine Internetadresse – der Code wird mit „Scannen“ in f.os gelesen (Kamera am Tablet oder Handscanner).'} Der Code enthält nur die feste Kennung des Raums – Umbenennen macht das Etikett nicht ungültig.</p>
+          <p className="small muted" data-room-qr-12-hint>12-mm-Band: nur der Name (z. B. „Zimmer 111“) und ein kurzer QR-Code mit größeren Kästchen. Mit „Scannen“ in S.OS aus etwa 5–10 cm lesen.</p>
+          <p className="small muted">{web ? 'Handy-Kamera: Der Code enthält die Internetadresse – jede Kamera-App öffnet den Raum im Browser. Zu sehen ist, was in diesem Browser gespeichert ist.' : 'Im Windows-Programm gibt es keine Internetadresse – der Code wird mit „Scannen“ in S.OS gelesen (Kamera am Tablet oder Handscanner).'} Der Code enthält nur die feste Kennung des Raums – Umbenennen macht das Etikett nicht ungültig.</p>
         </div>
       </div>
     </Card>

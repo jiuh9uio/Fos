@@ -40,7 +40,7 @@ function InstallCard() {
             <li><strong>iPhone / iPad (Safari):</strong> Teilen-Symbol antippen → „Zum Home-Bildschirm“ → „Hinzufügen“.</li>
             <li><strong>Android (Chrome):</strong> Menü ⋮ → „App installieren“ bzw. „Zum Startbildschirm hinzufügen“.</li>
           </ul>
-          <p className="muted small">Danach startet f.os wie eine App im Vollbild und funktioniert ohne Internet. Auf dem iPhone muss dafür Safari verwendet werden. Die Daten bleiben auf dem jeweiligen Gerät; zum Übertragen auf ein anderes Gerät die Datensicherung weiter unten nutzen (der Projektexport nimmt nur ein einzelnes Projekt mit).</p>
+          <p className="muted small">Danach startet S.OS wie eine App im Vollbild und funktioniert ohne Internet. Auf dem iPhone muss dafür Safari verwendet werden. Die Daten bleiben auf dem jeweiligen Gerät; zum Übertragen auf ein anderes Gerät die Datensicherung weiter unten nutzen (der Projektexport nimmt nur ein einzelnes Projekt mit).</p>
         </>
       )}
     </Card>
@@ -125,7 +125,7 @@ export default function SettingsPage() {
           </button>
         ))}
       </div>
-      <p className="muted small">f.os {__APP_VERSION__}</p>
+      <p className="muted small">S.OS {__APP_VERSION__}</p>
     </>
   );
   return (
@@ -150,7 +150,7 @@ export default function SettingsPage() {
       <FolderBackupCard />
       <SnapshotCard />
       <Card title="Daten und Offline-Betrieb">
-        <Notice>Alle Projekte, Entwürfe und das Reststücklager werden ausschließlich lokal im Browser dieses Geräts gespeichert (localStorage). Für Sicherungen und Gerätewechsel die Datensicherung unten verwenden; zusätzlich legt f.os automatische Sicherungsstände an (oben).</Notice>
+        <Notice>Alle Projekte, Entwürfe und das Reststücklager werden ausschließlich lokal im Browser dieses Geräts gespeichert (localStorage). Für Sicherungen und Gerätewechsel die Datensicherung unten verwenden; zusätzlich legt S.OS automatische Sicherungsstände an (oben).</Notice>
         <div className="row-actions">
           <button className="btn primary" onClick={() => {
             const url = URL.createObjectURL(new Blob([JSON.stringify(createBackup(__APP_VERSION__))], { type: 'application/json' }));
@@ -198,7 +198,7 @@ export default function SettingsPage() {
       {area.id === 'update' && (<>
       <UpdateCard />
       <Card title="Über">
-        <p className="muted small">f.os {__APP_VERSION__}. Rechenergebnisse ersetzen nicht die fachliche Prüfung. Richtwerte sind gekennzeichnet; Herstellerangaben, Maschinen- und Werkzeuggrenzen sowie gültige Normen haben Vorrang.</p>
+        <p className="muted small">S.OS {__APP_VERSION__}. Rechenergebnisse ersetzen nicht die fachliche Prüfung. Richtwerte sind gekennzeichnet; Herstellerangaben, Maschinen- und Werkzeuggrenzen sowie gültige Normen haben Vorrang.</p>
       </Card>
       </>)}
       {area.id === 'firma' && (<>

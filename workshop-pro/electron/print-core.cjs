@@ -68,7 +68,7 @@ public class FacilityRaw{
 [DllImport("winspool.drv",SetLastError=true)]public static extern bool StartPagePrinter(IntPtr h);
 [DllImport("winspool.drv",SetLastError=true)]public static extern bool EndPagePrinter(IntPtr h);
 [DllImport("winspool.drv",SetLastError=true)]public static extern bool WritePrinter(IntPtr h,byte[] b,int c,out int w);
-public static int Send(string p,byte[] b){IntPtr h;if(!OpenPrinter(p,out h,IntPtr.Zero))return 1;var d=new DOCINFO();d.n="f.os";d.t="RAW";
+public static int Send(string p,byte[] b){IntPtr h;if(!OpenPrinter(p,out h,IntPtr.Zero))return 1;var d=new DOCINFO();d.n="S.OS";d.t="RAW";
 if(StartDocPrinter(h,1,d)==0){ClosePrinter(h);return 2;}StartPagePrinter(h);int w;bool ok=WritePrinter(h,b,b.Length,out w);EndPagePrinter(h);EndDocPrinter(h);ClosePrinter(h);return (ok&&w==b.Length)?0:3;}}
 "@
 `;

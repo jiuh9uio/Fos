@@ -133,7 +133,7 @@ function CameraScan({ onCode, onError }: { onCode: (c: string) => void; onError:
 
 /**
  * Handscanner überall: Scanner tippen sehr schnell und schließen mit Enter. Steht der Cursor in keinem Eingabefeld
- * und kommt eine schnelle Zeichenfolge mit f.os-Code, öffnet sich das Scan-Fenster mit diesem Code.
+ * und kommt eine schnelle Zeichenfolge mit S.OS-Code, öffnet sich das Scan-Fenster mit diesem Code.
  */
 export function useScannerWedge(onScan: (code: string) => void) {
   useEffect(() => {

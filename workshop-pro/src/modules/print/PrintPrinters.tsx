@@ -44,7 +44,7 @@ function ProfileForm({ initial, win, onDone }: { initial: PrinterProfile; win: W
     if (!r || r.state === 'nicht-verbunden') { setRollMsg(`Gerät nicht erreichbar${r?.error ? ` – ${r.error}` : ''}.`); return; }
     if (!st) { setRollMsg('Das Gerät hat keinen P-touch-Status gemeldet. Stimmt der COM-Anschluss?'); return; }
     if (!st.width) { setRollMsg('Im Gerät liegt kein Band.'); return; }
-    if (!st.tape) { setRollMsg(`Das Gerät meldet ${isTubeMedia(st.mediaType) ? 'einen Schrumpfschlauch' : 'ein Band'} mit ${st.width} mm – das ist in f.os nicht freigegeben.`); return; }
+    if (!st.tape) { setRollMsg(`Das Gerät meldet ${isTubeMedia(st.mediaType) ? 'einen Schrumpfschlauch' : 'ein Band'} mit ${st.width} mm – das ist in S.OS nicht freigegeben.`); return; }
     setP({ ...p, ptTape: st.tape.mm, dpi: 180, model: PT_MODELS.includes(p.model as never) ? p.model : PT_MODELS[0], media: { ...p.media, w: 60, h: st.tape.mm, continuous: true, gap: 0 } });
     setRollMsg(`Erkannt: ${st.tape.kind === 'hse' ? `HSe-${st.tape.name}` : `TZe-Band ${st.tape.name}`}.${st.errors.length ? ` Das Gerät meldet außerdem: ${st.errors.join(', ')}.` : ''}`);
   };
@@ -220,7 +220,7 @@ export function PrintPrinters() {
           <div className="subform" data-makeid-setup>
             {setup.installed && setup.runtimeOk === false ? <>
               <strong>Dem Druckdienst fehlt eine Microsoft-Laufzeit</strong>
-              <p className="small" data-runtime-missing>Der Druckdienst ist installiert, startet aber nicht: Ihm fehlt „Microsoft Visual C++ Redistributable (x86)“ (Meldung „VCRUNTIME140.dll nicht gefunden“). {setup.runtimeBundled ? 'Sie ist in f.os enthalten – ein Klick installiert sie (Windows fragt nach der Erlaubnis) und startet danach den Druckdienst.' : 'Diese Programmversion enthält sie nicht. Bei Microsoft „Visual C++ Redistributable x86“ (vc_redist.x86.exe) installieren, dann hier „Druckdienst starten“.'}</p>
+              <p className="small" data-runtime-missing>Der Druckdienst ist installiert, startet aber nicht: Ihm fehlt „Microsoft Visual C++ Redistributable (x86)“ (Meldung „VCRUNTIME140.dll nicht gefunden“). {setup.runtimeBundled ? 'Sie ist in S.OS enthalten – ein Klick installiert sie (Windows fragt nach der Erlaubnis) und startet danach den Druckdienst.' : 'Diese Programmversion enthält sie nicht. Bei Microsoft „Visual C++ Redistributable x86“ (vc_redist.x86.exe) installieren, dann hier „Druckdienst starten“.'}</p>
               {setupState.phase === 'idle' && <p className="row-actions">{setup.runtimeBundled && <button type="button" className="btn primary" data-run-runtime onClick={() => { void runSetup('runtime'); }}>Microsoft-Laufzeit installieren und Druckdienst starten</button>}<button type="button" className="btn" onClick={() => { void runSetup('start'); }}>Druckdienst starten</button></p>}
             </> : setup.installed ? <>
               <strong>Druckdienst ist installiert, antwortet aber nicht</strong>
@@ -228,16 +228,16 @@ export function PrintPrinters() {
               {setupState.phase === 'idle' && <p className="row-actions"><button type="button" className="btn primary" data-start-makeid onClick={() => { void runSetup('start'); }}>Druckdienst starten</button></p>}
             </> : <>
               <strong>Druckdienst noch nicht eingerichtet?</strong>
-              <p className="small">Der MakeID-Druckdienst (Version {setup.version}) ist in f.os enthalten – nichts herunterladen.{setup.runtimeOk === false && setup.runtimeBundled ? ' Die nötige Microsoft-Laufzeit wird vorher mit installiert.' : ''} Ein Klick startet die Installation; Windows fragt dabei nach der Erlaubnis. Im Installationsfenster einfach durchklicken.</p>
+              <p className="small">Der MakeID-Druckdienst (Version {setup.version}) ist in S.OS enthalten – nichts herunterladen.{setup.runtimeOk === false && setup.runtimeBundled ? ' Die nötige Microsoft-Laufzeit wird vorher mit installiert.' : ''} Ein Klick startet die Installation; Windows fragt dabei nach der Erlaubnis. Im Installationsfenster einfach durchklicken.</p>
               {setupState.phase === 'idle' && <p className="row-actions"><button type="button" className="btn primary" data-run-makeid-setup onClick={() => { void runSetup('run'); }}>MakeID-Druckdienst einrichten</button></p>}
             </>}
             {setupState.phase === 'busy' && <Notice>Läuft – bitte die Windows-Abfrage bestätigen …</Notice>}
             {setupState.restart && <Notice kind="warn">Windows meldet, dass für die Microsoft-Laufzeit ein Neustart nötig ist. Falls der Druckdienst nicht antwortet: Windows neu starten.</Notice>}
-            {setupState.phase === 'wait' && <Notice>Gestartet. f.os wartet, bis der Druckdienst antwortet, und zeigt dann die Drucker an. Drucker dabei per USB anschließen und einschalten.</Notice>}
+            {setupState.phase === 'wait' && <Notice>Gestartet. S.OS wartet, bis der Druckdienst antwortet, und zeigt dann die Drucker an. Drucker dabei per USB anschließen und einschalten.</Notice>}
             {setupState.phase === 'done' && <Notice kind="ok">Der Druckdienst läuft.{mk.list?.length ? '' : ' Er meldet noch keinen Drucker – Drucker per USB anschließen, einschalten und „MakeID-Dienst abfragen“ drücken.'}</Notice>}
             {setupState.phase === 'timeout' && <Notice kind="warn">Der Druckdienst antwortet noch nicht. Wurde die Installation abgeschlossen? Dann das neu installierte MakeID-Programm einmal über das Startmenü starten und „MakeID-Dienst abfragen“ drücken.</Notice>}
             {setupState.error && <Notice kind="error">{setupState.error}</Notice>}
-            <p className="small muted">Mitgeliefert sind der unveränderte, vom Hersteller signierte Installer aus dem offiziellen MakeID-SDK (f.os prüft seine Prüfsumme) und der offizielle Microsoft-Installer der Laufzeit (f.os prüft die Microsoft-Signatur).</p>
+            <p className="small muted">Mitgeliefert sind der unveränderte, vom Hersteller signierte Installer aus dem offiziellen MakeID-SDK (S.OS prüft seine Prüfsumme) und der offizielle Microsoft-Installer der Laufzeit (S.OS prüft die Microsoft-Signatur).</p>
           </div>
         )}
         {mk.list && (mk.list.length === 0 ? <p className="muted">Der Dienst läuft, meldet aber keinen Drucker. Drucker einschalten und per USB anschließen, dann erneut abfragen.</p> : (

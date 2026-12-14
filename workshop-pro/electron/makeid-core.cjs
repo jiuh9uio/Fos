@@ -125,7 +125,7 @@ async function preview({ printer, hasDrive, label, port, keepMs = 30000 }) {
 
 // ── Microsoft-Laufzeit für den Druckdienst ───────────────────────────────────────────────────────────────
 // Der Druckdienst (wwHttpServer.exe) ist ein 32-Bit-Programm und braucht „Visual C++ 2015–2022 Redistributable (x86)“
-// (VCRUNTIME140.dll, MSVCP140.dll), bringt sie aber nicht mit. f.os enthält den offiziellen Microsoft-Installer;
+// (VCRUNTIME140.dll, MSVCP140.dll), bringt sie aber nicht mit. S.OS enthält den offiziellen Microsoft-Installer;
 // vor dem Start wird die Microsoft-Signatur geprüft (keine feste Prüfsumme, weil Microsoft die Datei unter derselben Adresse erneuert).
 const REDIST = { url: 'https://aka.ms/vs/17/release/vc_redist.x86.exe', file: 'vc_redist.x86.exe', signer: 'O=Microsoft Corporation' };
 /** Ordner, in dem 32-Bit-Systemdateien liegen: auf 64-Bit-Windows SysWOW64, sonst System32. */

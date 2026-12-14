@@ -32,7 +32,7 @@ function BtHelp({ model, onPort, onUsb }: { model: string; onPort: (port: string
   return (
     <details className="advanced" data-bt-help>
       <summary>Windows zeigt „Treiber nicht verfügbar“ oder der Anschluss fehlt?</summary>
-      <p className="small">Die Meldung kommt von Windows, nicht von f.os. f.os kann keinen Treiber installieren. Für Bluetooth braucht es aber auch keinen Brother-Treiber: Es spricht den Drucker direkt über den seriellen Bluetooth-Anschluss an. Die Prüfung zeigt, was Windows gerade meldet – dabei wird nichts gedruckt und nichts geändert.</p>
+      <p className="small">Die Meldung kommt von Windows, nicht von S.OS. S.OS kann keinen Treiber installieren. Für Bluetooth braucht es aber auch keinen Brother-Treiber: Es spricht den Drucker direkt über den seriellen Bluetooth-Anschluss an. Die Prüfung zeigt, was Windows gerade meldet – dabei wird nichts gedruckt und nichts geändert.</p>
       <p className="row-actions"><button type="button" className="btn small" data-bt-diag disabled={busy} onClick={() => void run()}><RefreshCw size={15} /> Jetzt prüfen</button></p>
       {diag && <div data-bt-diag-result>{diag.lines.map((l) => <Notice key={l.text} kind={l.level}>{l.text}</Notice>)}</div>}
       <p className="small"><strong>So reparierst du die Kopplung:</strong></p>
@@ -149,7 +149,7 @@ export function PtouchSetup() {
   return (
     <Card title="Brother P-touch einrichten – Schritt für Schritt" className="ptouch-setup">
       <p className="small">Für das orange Beschriftungsgerät. Du brauchst: das Gerät, eine eingelegte TZe-Kassette, geladenen Akku oder Netzteil. Ein Kabel brauchst du nicht, wenn der Drucker per Bluetooth verbunden ist.</p>
-      {!desktop && <Notice kind="warn">Drucker anschließen geht nur im Windows-Programm (f.os.exe). Hier im Browser lässt sich der Ablauf ansehen, aber nicht ausführen.</Notice>}
+      {!desktop && <Notice kind="warn">Drucker anschließen geht nur im Windows-Programm (S.OS.exe). Hier im Browser lässt sich der Ablauf ansehen, aber nicht ausführen.</Notice>}
 
       <Step nr={1} title="Welches Gerät?" done={!!way}>
         <div className="variants">{PT_MODELS.map((m) => <button key={m} type="button" className={`btn ${model === m ? 'active' : ''}`} aria-pressed={model === m} onClick={() => { setModel(m); if (!tapesFor(m).some((t) => t.mm === tape)) setTape(12); }}>{m}</button>)}</div>
@@ -158,12 +158,12 @@ export function PtouchSetup() {
       <Step nr={2} title="Wie verbindest du ihn?" done={ready}>
         <div className="choice-row">
           <button type="button" className={`choice ${way === 'usb' ? 'active' : ''}`} data-way="usb" aria-pressed={way === 'usb'} onClick={() => setWay('usb')}><Printer size={22} aria-hidden /><span><strong>Über den Brother-Treiber</strong><span className="small muted">Bluetooth oder Kabel. Nimm das, wenn der P-touch Editor schon drucken kann.</span></span></button>
-          <button type="button" className={`choice ${way === 'bt' ? 'active' : ''}`} data-way="bt" aria-pressed={way === 'bt'} onClick={() => setWay('bt')}><Bluetooth size={22} aria-hidden /><span><strong>Bluetooth direkt</strong><span className="small muted">Ohne Brother-Treiber. f.os liest dabei das eingelegte Band.</span></span></button>
+          <button type="button" className={`choice ${way === 'bt' ? 'active' : ''}`} data-way="bt" aria-pressed={way === 'bt'} onClick={() => setWay('bt')}><Bluetooth size={22} aria-hidden /><span><strong>Bluetooth direkt</strong><span className="small muted">Ohne Brother-Treiber. S.OS liest dabei das eingelegte Band.</span></span></button>
         </div>
         {way === 'usb' && (
           <ol className="setup-list">
             <li>Der Drucker muss in Windows als Drucker eingerichtet sein – das erledigt die Brother-Installation (Druckertreiber für <strong>{model}</strong>). Kann der P-touch Editor drucken, ist das schon so.</li>
-            <li>Drucker einschalten. Per Bluetooth verbunden oder per Kabel angeschlossen – beides geht, f.os übergibt das Etikett an Windows.</li>
+            <li>Drucker einschalten. Per Bluetooth verbunden oder per Kabel angeschlossen – beides geht, S.OS übergibt das Etikett an Windows.</li>
             <li><button type="button" className="btn small" data-find-usb disabled={!desktop || busy} onClick={() => void searchWin()}><RefreshCw size={15} /> Drucker suchen</button></li>
             {win && win.length > 0 && <li><label className="field"><span className="field-label">Drucker in Windows</span><select aria-label="Drucker in Windows" value={device} onChange={(e) => setDevice(e.target.value)}><option value="">– bitte wählen –</option>{win.map((w) => <option key={w.name} value={w.name}>{w.displayName || w.name}{isPtouch(w, model) ? ' ✓' : ''}</option>)}</select></label></li>}
           </ol>
@@ -196,7 +196,7 @@ export function PtouchSetup() {
         {job && !['wartend', 'laeuft'].includes(job.status) && job.status !== 'fehler' && answer === '' && (
           <div className="subform" data-ptouch-ask>
             <strong>Ist ein sauberes Etikett herausgekommen?</strong>
-            <p className="small">Ein Rahmen ringsum, „Testdruck“ gut lesbar, nichts abgeschnitten. f.os kann das nicht selbst sehen – nur du.</p>
+            <p className="small">Ein Rahmen ringsum, „Testdruck“ gut lesbar, nichts abgeschnitten. S.OS kann das nicht selbst sehen – nur du.</p>
             <p className="row-actions"><button type="button" className="btn primary" data-ptouch-yes onClick={() => confirm(true)}>Ja, sieht gut aus</button><button type="button" className="btn" data-ptouch-no onClick={() => confirm(false)}>Nein</button></p>
           </div>
         )}
@@ -217,7 +217,7 @@ export function PtouchSetup() {
           </Notice></div>
         )}
       </Step>
-      <p className="small muted">f.os sendet das Etikett als Rasterbild mit den Befehlen aus Brothers Rasterreferenz für die PT-E550W/P750W-Reihe. Am PT-E560BT selbst ist das noch nicht erprobt – darum fragt Schritt 4 nach dem Ergebnis, statt Erfolg anzunehmen.</p>
+      <p className="small muted">S.OS sendet das Etikett als Rasterbild mit den Befehlen aus Brothers Rasterreferenz für die PT-E550W/P750W-Reihe. Am PT-E560BT selbst ist das noch nicht erprobt – darum fragt Schritt 4 nach dem Ergebnis, statt Erfolg anzunehmen.</p>
     </Card>
   );
 }

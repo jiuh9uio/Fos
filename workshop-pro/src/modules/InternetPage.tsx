@@ -118,12 +118,12 @@ function RemoteCard() {
       {err && <Notice kind="error">{err}</Notice>}
       {v.error && <Notice kind="error">{v.error}</Notice>}
       {v.enabled && v.running && v.urls.length > 0 && <div data-remote-urls>
-        <p className="small">Mit der Kamera des iPads den Code scannen oder den Link dort in f.os unter Internet → Verbindung einfügen. Danach in Safari „Teilen → Zum Home-Bildschirm“.</p>
+        <p className="small">Mit der Kamera des iPads den Code scannen oder den Link dort in S.OS unter Internet → Verbindung einfügen. Danach in Safari „Teilen → Zum Home-Bildschirm“.</p>
         {v.urls.map((u) => <div key={u} className="remote-url"><QrCode text={u} className="qr" /><div><code className="small">{u}</code><p className="row-actions"><button type="button" className="btn small" onClick={() => void navigator.clipboard?.writeText(u)}><Copy size={14} /> Link kopieren</button></p></div></div>)}
       </div>}
       {v.enabled && v.running && v.urls.length === 0 && <Notice kind="warn">Dieser Rechner hat gerade keine Adresse im Hausnetz – ist er mit LAN oder WLAN verbunden?</Notice>}
       {v.enabled && <p className="row-actions"><button type="button" className="btn small ghost" disabled={busy} data-remote-newtoken onClick={() => { if (confirm('Neuen Zugangscode erzeugen? Der alte Link auf iPad und Handy funktioniert danach nicht mehr.')) void save({ enabled: true, newToken: true }); }}>Neuen Zugangscode (alter Link wird ungültig)</button></p>}
-      <p className="muted small">Erreichbar nur aus dem Hausnetz und nur mit dem geheimen Code im Link; das FRITZ!Box-Kennwort bleibt auf diesem Rechner. Höchstens eine Aktion pro Minute. Fragt Windows beim ersten Einschalten nach dem Netzwerkzugriff, „Private Netzwerke“ erlauben. Der Rechner muss laufen und f.os geöffnet sein. Anschluss {v.port}.</p>
+      <p className="muted small">Erreichbar nur aus dem Hausnetz und nur mit dem geheimen Code im Link; das FRITZ!Box-Kennwort bleibt auf diesem Rechner. Höchstens eine Aktion pro Minute. Fragt Windows beim ersten Einschalten nach dem Netzwerkzugriff, „Private Netzwerke“ erlauben. Der Rechner muss laufen und S.OS geöffnet sein. Anschluss {v.port}.</p>
     </Card>
   );
 }
@@ -138,7 +138,7 @@ function FritzViaPc() {
       {url ? <>
         <p>Neustart und Verbindung laufen über den Rechner <strong>{remoteHost(url)}</strong> im Hausnetz – das geht auch, wenn das Internet weg ist.</p>
         <p className="row-actions"><a className="btn primary" href={url} target="_blank" rel="noreferrer noopener" data-fritz-remote>FRITZ!Box über den Rechner steuern</a></p>
-        <p className="small muted">Funktioniert, solange der Rechner läuft, f.os dort offen ist und dieses Gerät im selben WLAN ist. Der Link bleibt hier gespeichert.</p>
+        <p className="small muted">Funktioniert, solange der Rechner läuft, S.OS dort offen ist und dieses Gerät im selben WLAN ist. Der Link bleibt hier gespeichert.</p>
         <p className="row-actions"><button type="button" className="btn small ghost" onClick={() => { if (confirm('Gespeicherten Link entfernen?')) fritzLinkStore.set({ url: '' }); }}>Link entfernen</button></p>
       </> : <>
         <p>Ein Tablet darf die FRITZ!Box nicht selbst ansprechen – der Rechner im Haus aber schon. Am Rechner unter <strong>Internet → Verbindung</strong> „Fernbedienung im Hausnetz“ einschalten, dann den QR-Code mit der Kamera scannen oder den Link hier einfügen:</p>

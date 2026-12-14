@@ -24,7 +24,7 @@ export const DEV_FIELDS: { id: DevField; label: string; example: string }[] = [
   { id: 'kaufdatum', label: 'Kaufdatum', example: '03.12.2026' },
   { id: 'garantie', label: 'Garantie bis', example: '03.12.2029' },
   { id: 'garantienr', label: 'Garantienummer', example: '9811058541' },
-  { id: 'code', label: 'f.os-Kennung (z. B. W-0003)', example: 'W-0003' },
+  { id: 'code', label: 'S.OS-Kennung (z. B. W-0003)', example: 'W-0003' },
 ];
 export const DEV_LABEL = Object.fromEntries(DEV_FIELDS.map((f) => [f.id, f.label])) as Record<DevField, string>;
 /** Beispielwerte für die Vorschau, solange noch nichts eingetragen ist */
