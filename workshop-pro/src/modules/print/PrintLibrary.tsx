@@ -235,9 +235,9 @@ export function PrintLibrary({ initialCat = '', initialSub = '' }: { initialCat?
         <p className="small muted"><span className="lib-dot ja"><i />grün</span> passt und Drucker ist bereit · <span className="lib-dot unbekannt"><i />gelb</span> passt, Verbindung zeigt sich beim Druck · <span className="lib-dot nein"><i />grau</span> anderes Material nötig oder Drucker aus</p>
       </Card>
       <details className="card lib-media" data-lib-media>
-        <summary><strong>Material-Übersicht Brother und MakeID</strong> <span className="small muted">– was es gibt, welches Gerät es kann, was FacilityOS druckt</span></summary>
+        <summary><strong>Material-Übersicht Brother und MakeID</strong> <span className="small muted">– was es gibt, welches Gerät es kann, was f.os druckt</span></summary>
         <div className="table-wrap"><table className="grid">
-          <thead><tr><th>Marke</th><th>Material</th><th>Größen</th><th>Gerät</th><th>In FacilityOS</th></tr></thead>
+          <thead><tr><th>Marke</th><th>Material</th><th>Größen</th><th>Gerät</th><th>In f.os</th></tr></thead>
           <tbody>{MEDIA_OVERVIEW.map((m) => <tr key={m.brand + m.material}><td>{m.brand}</td><td>{m.material}<div className="small muted">{m.note}</div></td><td>{m.sizes}</td><td>{m.devices}</td><td><span className={`lib-dot ${m.status === 'angebunden' ? 'ja' : 'nein'}`}><i />{m.status}</span></td></tr>)}</tbody>
         </table></div>
         <p className="small muted">Quellen: Brother-Anleitung und Kompatibilitätstabelle PT-E560BT, Brother-Rasterreferenz PT-E550W/P750W/P710BT (zitiert in den offenen Projekten ptouch-go und nbuchwitz/ptouch), ptouch-print; MakeID-Angaben aus Händlerseiten.</p>

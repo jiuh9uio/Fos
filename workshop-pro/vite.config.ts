@@ -12,8 +12,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg'],
       manifest: {
-        name: 'FacilityOS',
-        short_name: 'FacilityOS',
+        name: 'f.os',
+        short_name: 'f.os',
         description: 'Werkstattrechner und Nachschlagewerk für Holz- und Metallbearbeitung',
         lang: 'de',
         display: 'standalone',

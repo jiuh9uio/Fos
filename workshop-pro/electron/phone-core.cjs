@@ -31,7 +31,7 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const ID = /^[A-Za-z0-9_-]{1,60}$/;
 
 function page() {
-  return `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Erfassen"><title>FacilityOS – Erfassen</title>
+  return `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Erfassen"><title>f.os – Erfassen</title>
 <style>
 :root{--bg:#f4f6f8;--card:#fff;--text:#16202b;--muted:#5c6b7a;--ok:#1d7a3d;--bad:#b3261e;--line:#d8dee5;--btn:#e9eef3;--pri:#1f6feb}
 @media (prefers-color-scheme:dark){:root{--bg:#0f151c;--card:#18212b;--text:#e8edf2;--muted:#9aa8b6;--ok:#4cc27a;--bad:#ff8a80;--line:#2a3542;--btn:#243140;--pri:#4c8dff}}
@@ -46,7 +46,7 @@ button.pri{background:var(--pri);border-color:var(--pri);color:#fff}button:disab
 .bar{position:sticky;top:8px;z-index:5;display:flex;gap:10px;align-items:center;background:var(--card);border:2px solid var(--pri);border-radius:14px;padding:10px 12px;margin-bottom:12px;font-weight:700}.bar span{flex:1}.bar button{margin:0;width:auto;min-height:44px;padding:0 14px}#fail{border-color:var(--bad)}#failL p{margin:.3rem 0;color:var(--bad)}
 #msg{min-height:1.4em;margin:10px 0;font-weight:700}#msg.err{color:var(--bad)}#msg.ok{color:var(--ok)}img.prev{max-width:100%;border-radius:12px;margin-top:8px;display:none}.hide{display:none}
 </style></head><body><main>
-<h1>Erfassen für FacilityOS</h1>
+<h1>Erfassen für f.os</h1>
 <div id="bar" class="bar hide"><span id="barT"></span><button id="barB">Jetzt senden</button></div>
 <div id="fail" class="card hide"><h2>Nicht übernommen</h2><div id="failL"></div><button id="failOk">Verstanden</button></div>
 <div id="msg" role="status"></div>
@@ -67,7 +67,7 @@ button.pri{background:var(--pri);border-color:var(--pri);color:#fff}button:disab
 <button class="pri" id="zSend">An den Rechner senden</button></div>
 <div class="card hide" id="cR"><h2>Rundgang</h2>
 <label for="rArea">Bereich</label><select id="rArea"></select><p class="muted" id="rSum"></p><div id="rList"></div></div>
-<p class="muted">Diese Seite kommt vom Rechner mit FacilityOS im Hausnetz. Ohne Empfang (z. B. im Keller) merkt sie sich deine Meldungen auf diesem Handy und sendet sie, sobald der Rechner wieder erreichbar ist – die Seite dafür offen lassen oder später im WLAN noch einmal öffnen. Tipp: „Teilen → Zum Home-Bildschirm“.</p>
+<p class="muted">Diese Seite kommt vom Rechner mit f.os im Hausnetz. Ohne Empfang (z. B. im Keller) merkt sie sich deine Meldungen auf diesem Handy und sendet sie, sobald der Rechner wieder erreichbar ist – die Seite dafür offen lassen oder später im WLAN noch einmal öffnen. Tipp: „Teilen → Zum Home-Bildschirm“.</p>
 </main><script>
 const base=location.pathname.replace(/\\/$/,'');const $=(id)=>document.getElementById(id);let ctx={rooms:[],meters:[]};
 // QR-Aufkleber an einem Raum: der Link endet auf #raum=<Kennung> – dieser Raum wird vorgewählt
@@ -85,9 +85,9 @@ function last(){const m=ctx.meters.find(x=>x.id===$('zMeter').value);$('zLast').
 function show(){overlay();const keep=$('mRoom').value,keepZ=$('zMeter').value;fill($('mRoom'),ctx.rooms||[],i=>i.name,'Am Rechner sind noch keine Räume angelegt');if(keep&&(ctx.rooms||[]).some(r=>r.id===keep))$('mRoom').value=keep;
 if(want){const wr=(ctx.rooms||[]).find(r=>r.id===want);if(wr){$('mRoom').value=want;want='';tab('M');say('Meldung für: '+wr.name,'ok')}}
 fill($('zMeter'),ctx.meters||[],i=>i.name+(i.number?' ('+i.number+')':''),'Am Rechner sind noch keine Zähler angelegt');if(keepZ&&(ctx.meters||[]).some(m=>m.id===keepZ))$('zMeter').value=keepZ;last();areas();if(!$('cR').classList.contains('hide'))round()}
-async function load(){try{const r=await fetch(base+'/ctx',{cache:'no-store'});ctx=await r.json();if(!ctx.ready){say('Der Rechner ist noch nicht bereit – FacilityOS dort öffnen.','err')}else{try{localStorage.setItem('fosCtx',JSON.stringify(ctx))}catch(e){}}show();flush()}
+async function load(){try{const r=await fetch(base+'/ctx',{cache:'no-store'});ctx=await r.json();if(!ctx.ready){say('Der Rechner ist noch nicht bereit – f.os dort öffnen.','err')}else{try{localStorage.setItem('fosCtx',JSON.stringify(ctx))}catch(e){}}show();flush()}
 catch(e){if(!(ctx.rooms||[]).length&&!(ctx.meters||[]).length){try{ctx=JSON.parse(localStorage.getItem('fosCtx')||'null')||ctx}catch(x){}show()}
-if(!ctx.ready)say('Rechner nicht erreichbar. Läuft FacilityOS dort, und ist dieses Handy im selben WLAN?','err')}}
+if(!ctx.ready)say('Rechner nicht erreichbar. Läuft f.os dort, und ist dieses Handy im selben WLAN?','err')}}
 $('zMeter').onchange=last;$('zDate').value=today();
 const dm=(iso)=>{if(!iso)return'noch nie angesehen';const d=new Date(iso);return'angesehen am '+d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})+(d.toDateString()===new Date().toDateString()?' (heute)':'')};
 function areas(){const sel=$('rArea'),cur=sel.value;const list=[...new Set((ctx.rooms||[]).map(r=>r.area||''))];sel.innerHTML='';const all=document.createElement('option');all.value='*';all.textContent='Alle Bereiche';sel.append(all);list.forEach(a=>{const o=document.createElement('option');o.value=a;o.textContent=a||'ohne Bereich';sel.append(o)});if(cur&&[...sel.options].some(o=>o.value===cur))sel.value=cur}
@@ -216,7 +216,7 @@ function createPhone({ token, getContext, inbox, onItem = () => {}, now = () => 
       const t = now();
       stamps = stamps.filter((s) => t - s < 60_000);
       if (stamps.length >= PER_MINUTE) return send(res, 429, { error: 'Zu viele Meldungen in kurzer Zeit – bitte kurz warten.' });
-      if (inbox.count() >= MAX_INBOX) return send(res, 200, { error: 'Der Eingang am Rechner ist voll. Bitte FacilityOS am Rechner öffnen.' });
+      if (inbox.count() >= MAX_INBOX) return send(res, 200, { error: 'Der Eingang am Rechner ist voll. Bitte f.os am Rechner öffnen.' });
       let o;
       try { o = JSON.parse(await body(req)); } catch { return send(res, 200, { error: 'Die Meldung kam unvollständig an (Foto zu groß?).' }); }
       if (!o || typeof o !== 'object') return send(res, 200, { error: 'Ungültige Meldung.' });
@@ -225,7 +225,7 @@ function createPhone({ token, getContext, inbox, onItem = () => {}, now = () => 
       // Zeit vom Handy übernehmen, wenn die Meldung nachgereicht wird – aber nie aus der Zukunft und nicht beliebig alt
       const at = typeof o.at === 'number' && Number.isFinite(o.at) && o.at <= t && t - o.at <= MAX_AGE ? Math.floor(o.at) : t;
       const c = ctx();
-      if (!c.ready) return send(res, 200, { error: 'Der Rechner ist noch nicht bereit – FacilityOS dort öffnen.' });
+      if (!c.ready) return send(res, 200, { error: 'Der Rechner ist noch nicht bereit – f.os dort öffnen.' });
       let photo;
       try { photo = photoBuffer(o.photo); } catch (e) { return send(res, 200, { error: e.message }); }
       let item;

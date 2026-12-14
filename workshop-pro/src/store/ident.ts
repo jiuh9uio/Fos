@@ -74,10 +74,10 @@ export function resolveScan(raw: string): ScanHit | { error: string } {
   const webRoom = /#\/raeume\?id=([^&\s]+)/.exec(plain);
   if (!p && webRoom) return resolveScan(identOf('raum', safeDecode(webRoom[1])));
   if (!p) {
-    // kein FacilityOS-Code: vielleicht eine Artikelnummer (z. B. Strichcode auf dem Lageretikett)
+    // kein f.os-Code: vielleicht eine Artikelnummer (z. B. Strichcode auf dem Lageretikett)
     const a = stockStore.get().articles.find((x) => x.number && x.number === plain);
     if (a) return { kind: 'art', id: a.id, title: a.name, sub: `${a.number}${a.location ? ` · ${a.location}` : ''}`, path: `/inventar?reiter=lager&artikel=${encodeURIComponent(a.id)}`, qty: a.qty, unit: a.unit };
-    return { error: `„${plain.slice(0, 60)}“ ist kein FacilityOS-Code und keine bekannte Artikelnummer.` };
+    return { error: `„${plain.slice(0, 60)}“ ist kein f.os-Code und keine bekannte Artikelnummer.` };
   }
   switch (p.kind) {
     case 'art': {

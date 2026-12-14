@@ -1,6 +1,6 @@
 /**
  * Bluetooth-Diagnose für den P-touch: wertet nur aus, was Windows meldet (Anschlüsse, Druckerliste).
- * Es wird nichts geöffnet, nichts gesendet und kein Treiber installiert – das kann und darf FacilityOS nicht.
+ * Es wird nichts geöffnet, nichts gesendet und kein Treiber installiert – das kann und darf f.os nicht.
  */
 export interface DiagPort { id: string; name: string }
 export interface DiagPrinter { name: string; displayName?: string; driver?: string }
@@ -17,10 +17,10 @@ export function btDiagnose(model: string, ports: DiagPort[] | null, printers: Di
   const mine = (ports ?? []).filter((p) => re.test(p.name)), bt = (ports ?? []).filter((p) => !re.test(p.name) && /bluetooth/i.test(p.name));
   const win = (printers ?? []).filter((w) => re.test(`${w.name} ${w.displayName ?? ''} ${w.driver ?? ''}`));
   let port = '';
-  if (ports === null) lines.push({ level: 'warn', text: 'Die Anschlüsse lassen sich nur im Windows-Programm (FacilityOS.exe) abfragen.' });
+  if (ports === null) lines.push({ level: 'warn', text: 'Die Anschlüsse lassen sich nur im Windows-Programm (f.os.exe) abfragen.' });
   else if (mine.length) {
     port = comOf(mine[0].name) || mine[0].name;
-    lines.push({ level: 'ok', text: `Windows meldet einen Bluetooth-Anschluss für den Drucker: ${mine.map((p) => `„${p.name}“`).join(', ')}. Mehr braucht FacilityOS für Bluetooth nicht – „Verbindung prüfen“ zeigt, ob der Drucker antwortet.` });
+    lines.push({ level: 'ok', text: `Windows meldet einen Bluetooth-Anschluss für den Drucker: ${mine.map((p) => `„${p.name}“`).join(', ')}. Mehr braucht f.os für Bluetooth nicht – „Verbindung prüfen“ zeigt, ob der Drucker antwortet.` });
   } else if (bt.length) {
     port = comOf(bt[0].name) || bt[0].name;
     lines.push({ level: 'info', text: `Windows meldet Bluetooth-Anschlüsse, aber keinen mit dem Namen ${model}: ${bt.map((p) => `„${p.name}“`).join(', ')}. Einer davon kann der Drucker sein – nacheinander wählen und „Verbindung prüfen“.` });

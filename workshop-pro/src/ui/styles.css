@@ -1,4 +1,4 @@
-/* Designsystem FacilityOS – Tokens zuerst, dann Komponenten. Mobile first. */
+/* Designsystem f.os – Tokens zuerst, dann Komponenten. Mobile first. */
 :root {
   --bg: #f4f2ee; --surface: #ffffff; --surface-2: #f8f7f4; --border: #e3dfd7; --text: #22252a; --muted: #6b7280;
   --accent: #b4560b; --accent-bg: #fdf1df; --accent-text: #ffffff; --danger: #b42318; --ok: #1f7a45; --warn: #9a6400;

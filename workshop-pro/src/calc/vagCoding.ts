@@ -1,6 +1,6 @@
 /**
  * Codierung sichern für Fahrzeuge des VW-Konzerns (VW, Audi, Seat/Cupra, Škoda) mit UDS-Steuergeräten.
- * FacilityOS LIEST nur: Es gibt keine Schreib-, Freischalt- oder Sitzungsbefehle. Der frühere experimentelle
+ * f.os LIEST nur: Es gibt keine Schreib-, Freischalt- oder Sitzungsbefehle. Der frühere experimentelle
  * Schreibweg (an keinem Fahrzeug erprobt) wurde in Version 0.156.0 entfernt.
  *
  * Belegte Grundlage (offene Projekte ecu-werkbank und OBD-Reader, Stand der Recherche in docs/ERWEITERUNG.md):

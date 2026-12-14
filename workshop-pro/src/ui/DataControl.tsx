@@ -22,7 +22,7 @@ export function DataControl() {
   return (
     <Card title="Daten aufräumen">
       <div data-data-control>
-        <p className="small muted">Einzelne Bereiche leeren, ohne alles zu löschen. Vor jedem Löschen legt FacilityOS einen Sicherungsstand an.</p>
+        <p className="small muted">Einzelne Bereiche leeren, ohne alles zu löschen. Vor jedem Löschen legt f.os einen Sicherungsstand an.</p>
         <ul className="plain-list">
           {DATA_AREAS.map((a) => { const n = a.count(); return (
             <li key={a.id} data-area={a.id}>

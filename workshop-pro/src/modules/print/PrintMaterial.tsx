@@ -52,7 +52,7 @@ export function PrintMaterial() {
   return (
     <>
       <Card title="Geräte">
-        <p className="small muted">Belegte Angaben der unterstützten Etikettendrucker und wie FacilityOS sie anspricht. Andere Geräte lassen sich über die vorhandenen Druckwege (Windows-Treiber, PDF, ZPL/TSPL, Brother QL) einrichten.</p>
+        <p className="small muted">Belegte Angaben der unterstützten Etikettendrucker und wie f.os sie anspricht. Andere Geräte lassen sich über die vorhandenen Druckwege (Windows-Treiber, PDF, ZPL/TSPL, Brother QL) einrichten.</p>
         <div className="lib-grid" data-devices>{DEVICES.map((d) => <DeviceCard key={d.id} d={d} />)}</div>
       </Card>
 

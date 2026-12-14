@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.272.0 (Fachbegriffe mit Erklärung). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.273.0 (Name f.os). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2340,3 +2340,15 @@ Geprüft: `tsc`, gesamte Testreihe, neuer Test `fachbegriffe.test.tsx` (Zuordnun
 Beschriftung gehört weiter zum Eingabefeld). Browser (Chromium) hell, dunkel und 390 px: Erklärung bleibt im Bild,
 keine Seitenfehler.
 Nicht geprüft: Bildschirmleser, Windows-EXE, echtes Touch-Gerät.
+
+## 0.273.0 – Name „f.os“
+
+- Angezeigter Name überall „f.os“ statt „FacilityOS“: Seitenleiste (`f<b>.os</b>`), Startbildschirm, Fenstertitel,
+  Web-App-Name, Handy- und iPad-Seite, Hinweise, Fehlermeldungen, Assistent.
+- Bewusst unverändert (technische Namen, sonst gingen Updates, Sicherungen oder Verknüpfungen verloren):
+  Programmdatei `FacilityOS-x.y.z.exe` (`productName`, Update-Erkennung), Update-Pakete `FacilityOS-Update-….fosupdate`,
+  Sicherungsordner `FacilityOS-Sicherung`, Desktop-Verknüpfung `FacilityOS.lnk`, Datenordner.
+- Logo noch unverändert; Dreieck-Entwürfe liegen dem Nutzer zur Auswahl vor (fremde Markenlogos werden nicht nachgebaut).
+
+Geprüft: `tsc`, gesamte Testreihe (Testtexte angepasst).
+Nicht geprüft: Windows-EXE (Fenstertitel, Taskleiste).

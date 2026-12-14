@@ -27,7 +27,7 @@ describe('MakeID-Druckdienst einrichten', () => {
     fireEvent.click(v.container.querySelector('[data-run-makeid-setup]')!);
     await act(async () => { await vi.advanceTimersByTimeAsync(10); });
     expect(makeidSetup).toHaveBeenCalledWith('run');
-    expect(v.container.textContent).toContain('FacilityOS wartet, bis der Druckdienst antwortet');
+    expect(v.container.textContent).toContain('f.os wartet, bis der Druckdienst antwortet');
     await act(async () => { await vi.advanceTimersByTimeAsync(4100); });
     expect(v.container.querySelector('[data-makeid-list]')!.textContent).toContain('MakeID E1');
   });

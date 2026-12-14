@@ -159,7 +159,7 @@ export async function execute(job: PrintJob, p: PrinterProfile, api: PrintApi | 
   if (!job.docs.length) return { status: 'fehler', message: 'Der Auftrag enthält keine Etiketten.' };
   const d = job.docs[0];
   if (p.adapter === 'png') return savePngs(job, p);
-  if (!api) return { status: 'fehler', message: 'Drucken geht nur im Windows-Programm von FacilityOS.' };
+  if (!api) return { status: 'fehler', message: 'Drucken geht nur im Windows-Programm von f.os.' };
   const fail = (r: Res): { status: JobStatus; message: string } => (r.state === 'nicht-verbunden' ? { status: 'fehler', message: `${r.error ?? 'Drucker nicht erreichbar.'} Es wurde nichts gesendet.` } : r.state === 'unklar' ? { status: 'unklar', message: `${r.error ?? 'Verbindung abgebrochen.'} Der Drucker kann einen Teil erhalten haben – erst am Drucker nachsehen, dann bei Bedarf „Erneut drucken“.` } : r.state === 'abgebrochen' ? { status: 'abgebrochen', message: 'Abgebrochen.' } : { status: 'fehler', message: r.error ?? 'Unbekannter Fehler.' });
   switch (p.adapter) {
     case 'windows': { const r = await api.html({ html: labelsHtml(job.docs), deviceName: p.deviceName, widthMm: d.w, heightMm: d.h, copies: job.copies }); return r.state === 'uebergeben' ? { status: 'uebergeben', message: 'An Windows übergeben. Windows meldet nicht zurück, ob das Etikett wirklich herauskam.' } : fail(r); }

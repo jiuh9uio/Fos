@@ -36,7 +36,7 @@ export const contentLines = (b: Bin) => b.contents.split(/\r?\n/).map((x) => x.t
 
 /**
  * Text im QR-Code eines Fachs: eine Zeile, lesbar mit jeder Handy-Kamera (Ort und Inhalt zum Zeitpunkt des Drucks),
- * am Ende die dauerhafte Kennung, über die „Scannen“ in FacilityOS den aktuellen Stand öffnet.
+ * am Ende die dauerhafte Kennung, über die „Scannen“ in f.os den aktuellen Stand öffnet.
  * Keine Zeilenumbrüche: Hand-Scanner tippen sie als Enter-Taste und würden den Code zerteilen.
  */
 export function binQrText(d: Depot, s: Shelf, b: Bin, ident: string, maxContent = 100): string {

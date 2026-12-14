@@ -4,7 +4,7 @@
  * Empfohlener Außendurchmesser der Leitung je Kassette: Herstellerangabe Brother
  * (Technical Data HSe Tapes / Produktblätter HSe-211 … HSe-251). Die Bereiche überlappen sich –
  * dann passen laut Brother zwei Schläuche. Keine Aussage über Isolation, Zugentlastung oder Temperatur.
- * Druck auf HSe am PT-E560BT ist in FacilityOS nicht an echter Hardware erprobt (siehe ptouch.ts).
+ * Druck auf HSe am PT-E560BT ist in f.os nicht an echter Hardware erprobt (siehe ptouch.ts).
  */
 export interface TubeSize { /** Breite des flach gelegten Schlauchs in mm */ mm: number; code: string; /** empfohlener Leitungs-Außendurchmesser in mm */ min: number; max: number; format: string }
 export const TUBES: TubeSize[] = [

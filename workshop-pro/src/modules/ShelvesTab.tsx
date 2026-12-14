@@ -36,7 +36,7 @@ function BinEditor({ depot, shelf, bin, onClose }: { depot: Depot; shelf: Shelf;
       <Field label="Was gehört hinein?" help="Eine Sache pro Zeile, z. B. „Spax 4 × 40“. Das steht auf dem Etikett und im QR-Code.">
         <textarea rows={4} value={bin.contents} aria-label={`Inhalt ${binName(bin)}`} placeholder={'Spax 4 × 40\nSpax 5 × 60\nUnterlegscheiben M6'} onChange={(e) => updateBin(bin.id, { contents: e.target.value })} />
       </Field>
-      <Field label="Hinweis (nur in FacilityOS)"><input type="text" value={bin.note} placeholder="z. B. Nachschub im Keller" onChange={(e) => updateBin(bin.id, { note: e.target.value })} /></Field>
+      <Field label="Hinweis (nur in f.os)"><input type="text" value={bin.note} placeholder="z. B. Nachschub im Keller" onChange={(e) => updateBin(bin.id, { note: e.target.value })} /></Field>
       {here.length > 0 && <div data-bin-articles><p className="small"><strong>Artikel aus dem Lager in diesem Fach:</strong></p><ul className="small">{here.map((a) => <li key={a.id}>{a.name} – {fmt(a.qty, 2)} {a.unit}{a.minQty > 0 && a.qty < a.minQty ? ' (unter Mindestbestand)' : ''}</li>)}</ul></div>}
       {here.length === 0 && <p className="small muted">Lagerartikel lassen sich im Reiter „Bestand“ beim Artikel unter „Fach im Regal“ diesem Fach zuordnen – dann steht hier auch der Bestand.</p>}
       <p className="row-actions"><button type="button" className="btn primary" data-bin-print onClick={() => navigate(quickLabelPath('fach', [`fach:${bin.id}`]))}><Tag size={16} /> Etikett drucken</button></p>
@@ -128,7 +128,7 @@ export default function ShelvesTab({ focusBin = '' }: { focusBin?: string }) {
           <input type="text" value={name} placeholder="Neues Lager – Name, z. B. Werkstatt, Keller, Container" aria-label="Name des neuen Lagers" onChange={(e) => setName(e.target.value)} />
           <button className="btn primary" type="submit" data-add-depot><Plus size={16} /> Lager</button>
         </form>
-        <p className="muted small">Der QR-Code auf dem Fach-Etikett enthält Ort und Inhalt als lesbaren Text – jede Handy-Kamera zeigt ihn an, auch ohne FacilityOS (Stand beim Drucken). „Scannen“ in FacilityOS zeigt den aktuellen Inhalt und den Bestand der Artikel im Fach. Nach Änderungen am Inhalt das Etikett neu drucken.</p>
+        <p className="muted small">Der QR-Code auf dem Fach-Etikett enthält Ort und Inhalt als lesbaren Text – jede Handy-Kamera zeigt ihn an, auch ohne f.os (Stand beim Drucken). „Scannen“ in f.os zeigt den aktuellen Inhalt und den Bestand der Artikel im Fach. Nach Änderungen am Inhalt das Etikett neu drucken.</p>
       </Card>
     </>
   );
