@@ -2901,3 +2901,13 @@ input[type='tel'] { width: 100%; min-height: 46px; font: inherit; color: var(--t
 .cito-pic .cp-num2 { font: 700 14px system-ui, sans-serif; fill: var(--accent); }
 .cito-pic .cp-stand { fill: none; stroke: var(--text); stroke-width: 2; }
 .part-capture { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.8rem; margin-bottom: 0.8rem; }
+.measure-wiz { border: 2px solid var(--accent); border-radius: 14px; padding: 0.9rem 1rem 1rem; margin-bottom: 1rem; background: var(--surface); }
+.measure-wiz h3 { margin: 0.4rem 0 0.5rem; font-size: 1.15rem; }
+.measure-wiz-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; }
+.measure-steps { list-style: none; display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; margin: 0; padding: 0; font-size: 0.85rem; color: var(--muted); }
+.measure-steps li { display: inline-flex; align-items: center; gap: 0.35rem; }
+.measure-steps li span { width: 1.4rem; height: 1.4rem; border-radius: 50%; display: inline-grid; place-items: center; border: 1.5px solid var(--border); font-weight: 700; font-size: 0.75rem; }
+.measure-steps li.on { color: var(--text); font-weight: 700; }
+.measure-steps li.on span, .measure-steps li.done span { background: var(--accent); border-color: var(--accent); color: var(--accent-text, #fff); }
+.measure-big { display: flex; align-items: center; gap: 0.5rem; font-size: 1.5rem !important; }
+.measure-plate { font-size: 1.05rem; margin: 0.2rem 0 0.5rem; }

@@ -1,6 +1,6 @@
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
-import { PartCapture } from '../../ui/PartCapture';
-import { Archive, Check, ListChecks, Play, Plus, Printer, RotateCcw, ShoppingCart, Trash2, X } from 'lucide-react';
+import { PanelMeasureWizard } from './PanelMeasureWizard';
+import { Archive, Check, ListChecks, Play, Plus, Printer, RotateCcw, Ruler, ShoppingCart, Trash2, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { optimizePanels, type Cut, type SheetLayout, type Grain, type PanelOptions, type PartSpec, type StockSpec } from '../../calc/cutting/panel';
 import { fmt, uid, money } from '../../core/num';
@@ -133,6 +133,7 @@ export function PanelPage() {
   const [variant, setVariant] = useState(0);
   const [showCuts, setShowCuts] = useState(false);
   const [shopMsg, setShopMsg] = useState('');
+  const [measuring, setMeasuring] = useState(false);
   const [booked, setBooked] = useState<Set<string>>(new Set());
   const lager = useRemnants().filter((r) => r.kind === 'platte');
 
@@ -239,7 +240,12 @@ export function PanelPage() {
           </>
         }
       >
-        <PartCapture kind="platte" onPanel={(length, width) => setState((s) => ({ ...s, parts: [...s.parts, { id: uid('p'), name: `Teil ${s.parts.length + 1}`, length, width, qty: 1, grain: 'egal' }] }))} />
+        {measuring ? (
+          <PanelMeasureWizard material={state.material} thickness={state.thickness} stocks={state.stocks} trim={state.options.trim}
+            onAdd={(p) => setState((s) => ({ ...s, parts: [...s.parts, { id: uid('p'), ...p }] }))} onClose={() => setMeasuring(false)} />
+        ) : (
+          <div className="part-capture no-print"><button type="button" className="btn" data-measure-start onClick={() => setMeasuring(true)}><Ruler size={16} /> Mit Maßband messen</button><span className="small muted">Geführt: Platte prüfen, Maßband verbinden, Breite und Länge messen, Zweck wählen.</span></div>
+        )}
         <div className="table-wrap">
           <table className="grid">
             <thead><tr><th>Nr.</th><th>Bezeichnung</th><th>Länge</th><th>Breite</th><th>Anzahl</th><th>Faser / Dekor</th><th /></tr></thead>

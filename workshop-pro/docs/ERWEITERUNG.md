@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.276.0 (Maßband SOLA CITO, Teile messen). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.277.0 (Mess-Assistent im Plattenzuschnitt). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2398,3 +2398,21 @@ Nicht geprüft: Windows-EXE.
 Geprüft: `tsc`, gesamte Testreihe, neuer Test `massband-cito.test.tsx` (mit erfundenen Beispielmeldungen, nicht
 dem echten CITO-Format), Browser: Reiter Maßband (hell, dunkel, 390 px), Zuschnitt mit „Teile messen“.
 Nicht geprüft: echter SOLA CITO (ob er sich ohne SOLA-App verbinden und so auslesen lässt), Windows-EXE.
+
+## 0.277.0 – Mess-Assistent im Plattenzuschnitt
+
+- Plattenzuschnitt, Schritt 3: „Mit Maßband messen“ öffnet einen geführten Ablauf mit Schrittleiste
+  (`src/modules/cutting/PanelMeasureWizard.tsx`):
+  1. **Platte** – Werkstoff, Stärke und Rohplatten aus Schritt 1/2 anzeigen und bestätigen (ohne Werkstoff/Stärke kein Weiter).
+  2. **Maßband** – verbinden (SOLA CITO); verbunden + angelernt oder Bosch-Laser verbunden → wird übersprungen;
+     nicht angelernt → Hinweis mit Link; Ausweg „Ohne Maßband weiter – Maße eintippen“.
+  3. **Breite** und 4. **Länge** – Messwert kommt über `setMeasureCapture` und schaltet von allein weiter; eintippen geht immer.
+  5. **Wofür?** – Zweck (Seitenwand, Boden/Deckel, Fachboden, Tür/Front, Rückwand, Blende/Sockel, Sonstiges) als
+     Bezeichnung, Faserrichtung als Vorschlag (rohe MDF/Span/HDF/OSB: egal; beschichtet/Dekor/Furnier: nach Zweck),
+     Anzahl, Prüfung „passt auf Platte …“ (abzüglich Besäumzugabe, Drehung nur bei „Richtung egal“).
+  Danach „Teil übernehmen – nächstes messen“ oder „Übernehmen und fertig“; der Schnittplan rechnet sofort neu.
+- Faserrichtung je Zweck ist ein Gestaltungsvorschlag, keine Norm- oder Festigkeitsangabe.
+- Rechenteil `src/calc/cutting/measureWizard.ts` (`fitsOnStock`, `suggestGrain`) mit Tests.
+
+Geprüft: `tsc`, gesamte Testreihe (u. a. kompletter Assistent-Durchlauf mit simulierten Messwerten), Browser 390 px dunkel.
+Nicht geprüft: mit echtem SOLA CITO, Windows-EXE.

@@ -7,6 +7,7 @@ import { applyMeasurement } from '../ui/laser';
 import { LinearPage } from '../modules/cutting/LinearPage';
 import { PanelPage } from '../modules/cutting/PanelPage';
 import { CitoPanel } from '../ui/CitoPanel';
+import { fitsOnStock, suggestGrain, PART_USES } from '../calc/cutting/measureWizard';
 
 // Testmeldungen sind erfunden (Beispielformate) – sie behaupten NICHT, so sende der CITO.
 const u16le = (head: number, v: number) => new Uint8Array([head, 0x01, v & 0xff, (v >> 8) & 0xff, 0x00, 0x7e]);
@@ -78,17 +79,46 @@ describe('Zuschnitt: Teile messen', () => {
     expect(applyMeasurement(300)).toBeNull(); // ausgeschaltet → kein neues Teil
     expect(rows()).toBe(before + 2);
   });
-  it('Platten: erst Länge, dann Breite', () => {
+  it('Platten: Assistent führt Platte → Breite → Länge → Zweck und rechnet das Teil ein', () => {
     const v = render(<MemoryRouter><PanelPage /></MemoryRouter>);
+    const q = (sel: string) => v.container.querySelector(sel) as HTMLElement;
     const rows = () => v.container.querySelectorAll('input[aria-label="Bezeichnung Werkstück"]').length;
     const before = rows();
-    fireEvent.click(v.container.querySelector('[data-capture-on]')!);
-    act(() => { applyMeasurement(720); });
-    expect(v.container.querySelector('[data-capture-hint]')!.textContent).toMatch(/Länge 720 mm – jetzt die Breite/);
-    expect(rows()).toBe(before);
+    fireEvent.click(q('[data-measure-start]'));
+    expect(q('[data-wiz-step="platte"]').textContent).toMatch(/richtige Platte/);
+    fireEvent.click(q('[data-wiz-next]'));
+    // ohne Maßband: Schritt „Maßband verbinden“ mit Ausweg „eintippen“
+    expect(q('[data-wiz-step="verbinden"]')).not.toBeNull();
+    fireEvent.click(q('[data-wiz-manual]'));
+    // gemessene Breite kommt vom Maßband/Laser – geht von allein zur Länge
     act(() => { applyMeasurement(380); });
+    expect(q('[data-wiz-step="laenge"]').textContent).toMatch(/380 mm/);
+    act(() => { applyMeasurement(720); });
+    expect(q('[data-wiz-size]').textContent).toMatch(/720 × 380 mm/);
+    fireEvent.click(q('[data-wiz-use="fach"]'));
+    expect(q('[data-wiz-fit]').getAttribute('data-wiz-fit')).toBe('ok');
+    fireEvent.click(q('[data-wiz-add-more]'));
     expect(rows()).toBe(before + 1);
-    const lens = [...v.container.querySelectorAll<HTMLInputElement>('input[aria-label="Länge Werkstück"]')].map((i) => i.value);
-    expect(lens.at(-1)).toMatch(/720/);
+    expect([...v.container.querySelectorAll<HTMLInputElement>('input[aria-label="Bezeichnung Werkstück"]')].at(-1)!.value).toBe('Fachboden');
+    expect(q('[data-wiz-step="breite"]')).not.toBeNull();
+    expect(q('[data-wiz-added]').textContent).toMatch(/Fachboden/);
+  });
+});
+
+describe('Mess-Assistent: passt das Teil auf die Platte?', () => {
+  const stocks = [{ name: 'Platte', length: 2800, width: 2070, qty: null }];
+  it('prüft mit Besäumzugabe und Faserrichtung', () => {
+    expect(fitsOnStock(2790, 500, 'laengs', stocks, 10).ok).toBe(false); // 2800 − 2×10 = 2780
+    expect(fitsOnStock(2780, 500, 'laengs', stocks, 10).ok).toBe(true);
+    expect(fitsOnStock(2000, 2500, 'egal', stocks, 0)).toMatchObject({ ok: true, rotated: true });
+    expect(fitsOnStock(2000, 2500, 'laengs', stocks, 0).text).toMatch(/Richtung egal/);
+    expect(fitsOnStock(3000, 3000, 'egal', stocks, 0).ok).toBe(false);
+    expect(fitsOnStock(500, 500, 'egal', [{ name: 'x', length: 1000, width: 1000, qty: 0 }]).ok).toBe(false);
+  });
+  it('Werkstoff ohne Maserung: Richtung egal', () => {
+    const seite = PART_USES.find((u) => u.id === 'seite')!;
+    expect(suggestGrain(seite, 'MDF')).toBe('egal');
+    expect(suggestGrain(seite, 'Multiplex')).toBe('laengs');
+    expect(suggestGrain(seite, 'Spanplatte beschichtet')).toBe('laengs');
   });
 });
