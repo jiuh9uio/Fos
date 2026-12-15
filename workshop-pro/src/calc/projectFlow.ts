@@ -100,7 +100,7 @@ export function flowTemplate(kind: ProjectKind | undefined, sub?: string, works:
           const icon: FlowIcon = w === 'elektro' ? 'blitz' : ['tueren', 'fenster', 'silikon', 'heizung', 'spachteln'].includes(w) ? 'werkzeug' : 'planen';
           return { id: `w-${w}`, title: p.label, icon, href: p.href, hint: area && p.modules.length ? 'Rechner öffnen – die Raummaße sind schon eingetragen' : 'Anleitung öffnen und abhaken', data: (i) => (p.modules.length ? has(i.saved, ...p.modules) : false) || (p.sources.length ? has(i.sources, ...p.sources) : false), tasks: ROOM_TASK[w] };
         }),
-        ...(cut ? [{ id: 'zuschnitt', title: 'Zuschnitt optimieren', icon: 'zuschnitt' as const, href: works.map((w) => ROOM_PLAN[w]).find((p) => p?.sources.length)?.href, hint: 'Belag, Latten oder Platten mit wenig Verschnitt aufteilen', data: (i: FlowInput) => has(i.sources, ...cutSrc) || has(i.saved, 'zuschnitt-platte', 'zuschnitt-leiste', 'boden-planer') }] : []),
+        ...(cut ? [{ id: 'zuschnitt', title: 'Zuschnitt optimieren', icon: 'zuschnitt' as const, href: works.map((w) => ROOM_PLAN[w]).find((p) => p?.sources.length)?.href, hint: 'Belag, Latten oder Platten mit wenig Verschnitt aufteilen', data: (i: FlowInput) => has(i.sources, ...cutSrc) || has(i.saved, 'zuschnitt-platte', 'zuschnitt-gipskarton', 'zuschnitt-leiste', 'boden-planer') }] : []),
         T.einkauf(), T.ausfuehren(), T.kosten(),
       ];
     }
@@ -129,13 +129,13 @@ export function flowTemplate(kind: ProjectKind | undefined, sub?: string, works:
       return [
         { id: 'planen', title: sub === 'schubkasten' ? 'Schubkasten berechnen' : sub === 'verbindung' ? 'Verbindung wählen' : 'Möbel planen', icon: 'planen', href: sub === 'schubkasten' ? '/moebelbau?teil=schubkasten' : sub === 'verbindung' ? '/holzverbindungen' : '/moebelbau', hint: 'Maße festlegen – die Teileliste entsteht automatisch', data: (i) => has(i.saved, 'moebelbau', 'moebelbau-detail', 'verbindungen') || has(i.sources, 'Möbelbau'), tasks: /Maße|berechnen|Verbindung wählen/ },
         ...(sub === 'korpus' || !sub ? [{ id: 'beschlaege', title: 'Lochreihe und Scharniere', icon: 'bohrer' as const, href: '/moebelbau?teil=beschlaege', hint: 'Topfbänder und Bohrabstände', tasks: /Lochreihe/ }] : []),
-        { id: 'zuschnitt', title: 'Zuschnitt optimieren', icon: 'zuschnitt', href: '/zuschnitt', hint: 'Teile auf die Platten verteilen, Reststücke nutzen', data: (i) => has(i.saved, 'zuschnitt-platte', 'zuschnitt-leiste'), tasks: /Zuschnitt/ },
+        { id: 'zuschnitt', title: 'Zuschnitt optimieren', icon: 'zuschnitt', href: '/zuschnitt', hint: 'Teile auf die Platten verteilen, Reststücke nutzen', data: (i) => has(i.saved, 'zuschnitt-platte', 'zuschnitt-gipskarton', 'zuschnitt-leiste'), tasks: /Zuschnitt/ },
         T.einkauf(), { id: 'bohren', title: 'Bohren', icon: 'bohrer', href: '/bohren', hint: 'Richtige Drehzahl für Bohrer und Material', tasks: /Bohren/ },
         T.ausfuehren('Zusammenbauen', 'Montieren, ausrichten, Oberfläche'), T.kosten(),
       ];
     case 'zuschnitt':
       return [
-        { id: 'planen', title: sub === 'leiste' ? 'Längen eingeben' : 'Teile eingeben', icon: 'planen', href: sub === 'leiste' ? '/zuschnitt?art=leiste' : '/zuschnitt', hint: 'Maße und Stückzahl – die App verteilt sie mit wenig Verschnitt', data: (i) => has(i.saved, 'zuschnitt-platte', 'zuschnitt-leiste'), tasks: /eingeben/ },
+        { id: 'planen', title: sub === 'leiste' ? 'Längen eingeben' : 'Teile eingeben', icon: 'planen', href: sub === 'leiste' ? '/zuschnitt?art=leiste' : '/zuschnitt', hint: 'Maße und Stückzahl – die App verteilt sie mit wenig Verschnitt', data: (i) => has(i.saved, 'zuschnitt-platte', 'zuschnitt-gipskarton', 'zuschnitt-leiste'), tasks: /eingeben/ },
         T.einkauf(), T.ausfuehren('Zuschneiden', 'Schnitt für Schnitt nach dem Plan'), T.kosten(),
       ];
     case 'metall':

@@ -47,6 +47,21 @@ export const PANEL_DEFAULTS: PanelState = {
   gkGefasst: true,
 };
 
+/** Eigener Stand für den Gipskarton-Zuschnitt (getrennt vom Holzplatten-Plan). Format: Knauf Bauplatte GKB 12,5, 2000 × 1250, HRAK. */
+export const GK_MODULE = 'zuschnitt-gipskarton';
+export const GK_DEFAULTS: PanelState = {
+  material: 'Gipskartonplatte GKB',
+  thickness: 12.5,
+  options: { kerf: 0, trim: 0, minRemnantLength: 300, minRemnantWidth: 150 },
+  stocks: [{ id: 'gk1', name: 'Zweimannplatte 2000 × 1250', length: 2000, width: 1250, qty: null, price: null, remnant: false }],
+  parts: [
+    { id: 'g1', name: 'Wandstück', length: 2000, width: 1250, qty: 2, grain: 'egal' },
+    { id: 'g2', name: 'Wandstück neben Tür', length: 2000, width: 400, qty: 1, grain: 'egal' },
+    { id: 'g3', name: 'Laibung', length: 2000, width: 120, qty: 2, grain: 'egal' },
+  ],
+  gkGefasst: true,
+};
+
 function sanitize(raw: unknown, d: PanelState): PanelState {
   const r = raw as Partial<PanelState>;
   return {
@@ -141,9 +156,9 @@ function GkChip({ f, on, pick }: { f: (typeof GK_FORMATS)[number]; on: boolean; 
   );
 }
 
-export function PanelPage() {
+export function PanelPage({ moduleId = PANEL_MODULE, defaults = PANEL_DEFAULTS }: { moduleId?: string; defaults?: PanelState } = {}) {
   const { lengthUnit: lu } = useSettings();
-  const { state, setState, patch } = useModuleState<PanelState>(PANEL_MODULE, PANEL_DEFAULTS, sanitize);
+  const { state, setState, patch } = useModuleState<PanelState>(moduleId, defaults, sanitize);
   const [variant, setVariant] = useState(0);
   const [showCuts, setShowCuts] = useState(false);
   const [shopMsg, setShopMsg] = useState('');
@@ -282,7 +297,7 @@ export function PanelPage() {
         className="no-print"
         actions={
           <>
-            <button className="btn ghost" title="Beispieldaten wiederherstellen" onClick={() => { if (confirm('Alle Eingaben dieses Rechners auf das Beispiel zurücksetzen?')) setState(PANEL_DEFAULTS); }}><RotateCcw size={16} /></button>
+            <button className="btn ghost" title="Beispieldaten wiederherstellen" onClick={() => { if (confirm('Alle Eingaben dieses Rechners auf das Beispiel zurücksetzen?')) setState(defaults); }}><RotateCcw size={16} /></button>
             <button className="btn primary" onClick={() => setState((s) => ({ ...s, parts: [...s.parts, { id: uid('p'), name: `Teil ${s.parts.length + 1}`, length: 600, width: 400, qty: 1, grain: 'egal' }] }))}><Plus size={16} /> Werkstück</button>
           </>
         }
@@ -438,7 +453,7 @@ export function PanelPage() {
             </table>
           </Card>
 
-          <SaveBar moduleId={PANEL_MODULE} defaultTitle={`Plattenzuschnitt ${state.material}`} input={state} />
+          <SaveBar moduleId={moduleId} defaultTitle={`${moduleId === GK_MODULE ? 'Gipskarton-Zuschnitt' : 'Plattenzuschnitt'} ${state.material}`} input={state} />
         </>
       )}
     </>

@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.278.0 (Gipskarton im Zuschnitt, Platte ausmessen). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.279.0 (Zuschnitt als eigener Bereich). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2437,3 +2437,17 @@ Geprüft: `tsc`, gesamte Testreihe (neu: `gipskarton-zuschnitt.test.tsx`), Brows
 Seitenfehler, kein Querscrollen, grüne Werkskanten sichtbar).
 Nicht geprüft: echter Zuschnitt einer Gipskartonplatte nach dem Plan, echtes CITO-Maßband, Windows-EXE, echtes Handy.
 Formate nicht mit einem Händler bestätigt.
+
+## 0.279.0 – Zuschnitt als eigener Bereich
+
+- Zuschnitt steht nicht mehr unter „Holz“, sondern als eigener Bereich „Zuschnitt“ (Übersicht, Seitenleiste, direkt nach
+  „Haus & Renovierung“). Doppelte Brotkrume „Zuschnitt › Zuschnitt“ vermieden.
+- Einstieg „Was schneidest du zu?“ mit drei Bildkarten: **Holzplatten**, **Gipskarton**, **Leisten & Latten**
+  (`/zuschnitt`, `?art=gipskarton`, `?art=leiste`). Alte Links bleiben gültig.
+- Gipskarton hat einen **eigenen Stand** (`zuschnitt-gipskarton`): Messer-Einstellungen, Zweimannplatte 2000 × 1250
+  (Knauf GKB 12,5, HRAK) und Beispielteile (Wandstücke, Laibung) – der Holzplatten-Plan bleibt unberührt. Speichern im
+  Projekt, Materialliste und Projektablauf kennen den neuen Stand.
+- Trockenbau: Link „Platten genau zuschneiden planen“ führt direkt in den Gipskarton-Zuschnitt.
+
+Geprüft: `tsc`, gesamte Testreihe, Browser (1100 px hell, 390 px dunkel, keine Seitenfehler, kein Querscrollen).
+Nicht geprüft: Windows-EXE, echtes Handy.

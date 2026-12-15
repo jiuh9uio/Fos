@@ -7,7 +7,7 @@ import { ReceiptText, Siren, Thermometer, Printer, Crosshair, Car, Zap, Spline, 
  */
 export type ModuleStatus = 'fertig' | 'teilweise' | 'geplant' | 'system';
 
-export type ModuleSection = 'Start' | 'Haus & Renovierung' | 'Holz' | 'Boden, Wand & Decke' | 'Elektro' | 'Sanitär & Heizung' | 'Metall & Fahrzeug' | 'Geräte, Lager & Betrieb' | 'Protokolle' | 'Wissen' | 'System';
+export type ModuleSection = 'Start' | 'Haus & Renovierung' | 'Zuschnitt' | 'Holz' | 'Boden, Wand & Decke' | 'Elektro' | 'Sanitär & Heizung' | 'Metall & Fahrzeug' | 'Geräte, Lager & Betrieb' | 'Protokolle' | 'Wissen' | 'System';
 
 export interface ModuleDef {
   id: string;
@@ -25,8 +25,8 @@ export interface ModuleDef {
 export const MODULES: ModuleDef[] = [
   { id: 'dashboard', section: 'Start', path: '/', title: 'Start', icon: LayoutDashboard, status: 'system', description: 'Übersicht', component: lazy(() => import('./DashboardPage')) },
   {
-    id: 'zuschnitt', section: 'Holz', path: '/zuschnitt', title: 'Zuschnitt', icon: Grid2x2, status: 'fertig',
-    description: 'Platten- und Leistenzuschnitt optimieren, Verschnitt und Reststücke',
+    id: 'zuschnitt', section: 'Zuschnitt', path: '/zuschnitt', title: 'Zuschnitt', icon: Grid2x2, status: 'fertig',
+    description: 'Holzplatten, Gipskarton, Leisten und Latten aufteilen – wenig Verschnitt, Reststücke, Maßband',
     planned: ['Freies Nesting ohne Guillotine-Beschränkung', 'Direkter PDF-Export (derzeit über den Druckdialog „Als PDF speichern“)'],
     component: lazy(() => import('./cutting/CuttingPage')),
   },
@@ -98,7 +98,7 @@ export const MODULES: ModuleDef[] = [
 ];
 
 /** Sortierung nach Gewerk: oben Haus und Renovierung, dann je Gewerk ein Abschnitt, unten Betrieb und Wissen. */
-const SECTION_ORDER: ModuleSection[] = ['Start', 'Haus & Renovierung', 'Holz', 'Boden, Wand & Decke', 'Elektro', 'Sanitär & Heizung', 'Metall & Fahrzeug', 'Geräte, Lager & Betrieb', 'Protokolle', 'Wissen', 'System'];
+const SECTION_ORDER: ModuleSection[] = ['Start', 'Haus & Renovierung', 'Zuschnitt', 'Holz', 'Boden, Wand & Decke', 'Elektro', 'Sanitär & Heizung', 'Metall & Fahrzeug', 'Geräte, Lager & Betrieb', 'Protokolle', 'Wissen', 'System'];
 const MODULE_ORDER = ['messen', 'laser', 'raeume', 'grundriss', 'rundgang', 'plan', 'anleitungen', 'diagnose', 'zuschnitt', 'saegen', 'bohren', 'fraesen', 'verbindungen', 'moebelbau', 'programme', 'boden', 'trockenbau', 'unterkonstruktion', 'bau', 'elektro', 'internet', 'haustechnik', 'thermostat', 'zaehler', 'metall', 'profilbiegen', 'gewinde', 'obd', 'festool', 'inventar', 'ausleihe', 'drucken', 'zettel', 'lager', 'einkauf', 'kalkulation', 'projekte', 'kuehlprotokoll'];
 MODULES.sort((a, b) => SECTION_ORDER.indexOf(a.section) - SECTION_ORDER.indexOf(b.section) || MODULE_ORDER.indexOf(a.id) - MODULE_ORDER.indexOf(b.id));
 export const SECTIONS = SECTION_ORDER;
@@ -109,6 +109,7 @@ export const CALC_MODULES = MODULES.filter((m) => m.status !== 'system' || m.id 
 export const SAVED_ROUTES: Record<string, { path: string; label: string }> = {
   'zuschnitt-platte': { path: '/zuschnitt', label: 'Plattenzuschnitt' },
   'zuschnitt-leiste': { path: '/zuschnitt?art=leiste', label: 'Leistenzuschnitt' },
+  'zuschnitt-gipskarton': { path: '/zuschnitt?art=gipskarton', label: 'Gipskarton-Zuschnitt' },
   bohren: { path: '/bohren', label: 'Bohren' },
   trockenbau: { path: '/trockenbau', label: 'Trockenbau' },
   'boden-planer': { path: '/boden', label: 'Bodenplaner' },

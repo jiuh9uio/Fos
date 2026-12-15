@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { LineLaserBar } from '../ui/LineLaser';
 import { MeasurePicker } from './MeasurePicker';
 import { PositionList } from '../ui/PositionList';
@@ -193,6 +194,7 @@ export default function DrywallPage() {
           <NumField label="Plattendicke" length value={s.settings.boardThickness} onChange={(v) => setS({ boardThickness: v })} />
           <NumField label="Verschnittzuschlag Platten" unit="%" value={s.settings.wastePercent} onChange={(v) => setS({ wastePercent: v })} />
         </div>
+        <p className="small"><Link to="/zuschnitt?art=gipskarton" data-gk-zuschnitt>Platten genau zuschneiden planen</Link> <span className="muted">– Teile auf Einmann- oder Zweimannplatten verteilen, gefasste Kanten sehen.</span></p>
         <details className="advanced">
           <summary>Abstände und Profillängen (Vorgaben prüfen und anpassen)</summary>
           {hasWall && <>

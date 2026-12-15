@@ -81,3 +81,23 @@ describe('Zuschnitt-Seite mit Gipskarton', () => {
     expect(q('[data-wiz-step="breite"]').textContent).not.toMatch(/Platte:/);
   });
 });
+
+describe('Zuschnitt als eigener Bereich', () => {
+  it('eigener Abschnitt in der Übersicht, Gipskarton-Weg mit eigenem Stand', async () => {
+    const { MODULES, SECTIONS, SAVED_ROUTES } = await import('../modules/registry');
+    expect(MODULES.find((m) => m.id === 'zuschnitt')!.section).toBe('Zuschnitt');
+    expect(SECTIONS.indexOf('Zuschnitt')).toBeLessThan(SECTIONS.indexOf('Holz'));
+    expect(SAVED_ROUTES['zuschnitt-gipskarton'].path).toBe('/zuschnitt?art=gipskarton');
+    const { default: CuttingPage } = await import('../modules/cutting/CuttingPage');
+    const v = render(<MemoryRouter initialEntries={['/zuschnitt']}><CuttingPage /></MemoryRouter>);
+    const mat = () => (v.container.querySelector('input[list="panel-materials"]') as HTMLInputElement).value;
+    expect(mat()).toMatch(/Spanplatte/);
+    fireEvent.click(v.container.querySelector('[data-cut-art="gipskarton"]')!);
+    expect(mat()).toBe('Gipskartonplatte GKB');
+    expect(v.container.querySelector('[data-gk-total]')).not.toBeNull();
+    fireEvent.click(v.container.querySelector('[data-cut-art="platte"]')!);
+    expect(mat()).toMatch(/Spanplatte/); // Holzplan bleibt unberührt
+    fireEvent.click(v.container.querySelector('[data-cut-art="leiste"]')!);
+    expect(v.container.querySelector('[data-cut-art="leiste"]')!.getAttribute('aria-selected')).toBe('true');
+  });
+});

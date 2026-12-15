@@ -27,10 +27,10 @@ export function Card({ title, children, actions, className = '' }: { title?: Rea
 }
 
 /** Kurzname je Navigationsabschnitt für die Farbgebung */
-export const SECTION_CLASS: Record<string, string> = { 'Haus & Renovierung': 'betrieb', Holz: 'holz', 'Boden, Wand & Decke': 'bau', Elektro: 'bau', 'Sanitär & Heizung': 'bau', 'Metall & Fahrzeug': 'bau', 'Geräte, Lager & Betrieb': 'betrieb', Protokolle: 'betrieb', Wissen: 'wissen', System: 'system', Start: 'system' };
+export const SECTION_CLASS: Record<string, string> = { 'Haus & Renovierung': 'betrieb', Zuschnitt: 'holz', Holz: 'holz', 'Boden, Wand & Decke': 'bau', Elektro: 'bau', 'Sanitär & Heizung': 'bau', 'Metall & Fahrzeug': 'bau', 'Geräte, Lager & Betrieb': 'betrieb', Protokolle: 'betrieb', Wissen: 'wissen', System: 'system', Start: 'system' };
 
 /** Rechner-Abschnitte: dort zeigt der Kopf, zu welchem Projekt (und Raum) die Werte gehören. */
-const CALC_SECTIONS = ['Holz', 'Boden, Wand & Decke', 'Elektro', 'Sanitär & Heizung', 'Metall & Fahrzeug'];
+const CALC_SECTIONS = ['Zuschnitt', 'Holz', 'Boden, Wand & Decke', 'Elektro', 'Sanitär & Heizung', 'Metall & Fahrzeug'];
 const NOT_PROJECT = ['festool', 'programme', 'geraete', 'material', 'pruefung', 'internet', 'zaehler', 'obd'];
 /** „Gehört zu: Projekt · Raum“ – Rechner-Stände sind je Projekt getrennt; „frei rechnen“ löst die Verbindung. */
 export function ProjectChip() {
@@ -55,7 +55,7 @@ export function PageHeader({ moduleId, title, subtitle, children }: { moduleId?:
     <div className="page-head">
       {mod && <span className={`head-icon sec-${SECTION_CLASS[mod.section] ?? 'x'}`} aria-hidden><mod.icon size={24} /></span>}
       <div className="page-title">
-        {mod && mod.section !== 'Start' && <nav className="crumbs no-print" aria-label="Du bist hier"><Link to="/">Start</Link><span aria-hidden>›</span><span>{mod.section}</span><span aria-hidden>›</span><span aria-current="page">{mod.title}</span></nav>}
+        {mod && mod.section !== 'Start' && <nav className="crumbs no-print" aria-label="Du bist hier"><Link to="/">Start</Link><span aria-hidden>›</span>{mod.section !== mod.title && <><span>{mod.section}</span><span aria-hidden>›</span></>}<span aria-current="page">{mod.title}</span></nav>}
         <h1>{title}</h1>
         {subtitle && <p className="muted">{subtitle}</p>}
         {mod && CALC_SECTIONS.includes(mod.section) && !NOT_PROJECT.includes(mod.id) && <ProjectChip />}

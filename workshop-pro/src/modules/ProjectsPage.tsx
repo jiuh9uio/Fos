@@ -50,7 +50,7 @@ export function materialList(items: SavedItem[]): { key: string; label: string; 
   };
   for (const it of items) {
     try {
-      if (it.moduleId === 'zuschnitt-platte') {
+      if (it.moduleId === 'zuschnitt-platte' || it.moduleId === 'zuschnitt-gipskarton') {
         const s = it.input as PanelState;
         const best = optimizePanels(s.parts, s.stocks, s.options).best;
         best?.sheets.forEach((sh) => add(`${s.material} ${s.thickness} mm – ${sh.stockName} ${fmtLength(sh.length)} × ${fmtLength(sh.width)}`));

@@ -243,7 +243,7 @@ function cleanTasks(raw: unknown[]): ProjectTask[] {
  */
 export const PROJECT_SCOPED = new Set([
   'elektro',
-  'zuschnitt-platte', 'zuschnitt-leiste', 'bohren', 'trockenbau', 'boden-planer', 'gewinde', 'schrauben', 'fraesen', 'saegen', 'geometrie',
+  'zuschnitt-platte', 'zuschnitt-leiste', 'zuschnitt-gipskarton', 'bohren', 'trockenbau', 'boden-planer', 'gewinde', 'schrauben', 'fraesen', 'saegen', 'geometrie',
   'moebelbau', 'moebelbau-detail', 'moebelbau-einkauf', 'boden', 'haustechnik', 'bau', 'metall', 'kalkulation', 'leitung', 'verbindungen',
   'unterkonstruktion', 'profilbiegen', 'klemmen', 'lichtplaner', 'duebel-berater', 'moebelbau-zuschnitt-sync',
 ]);

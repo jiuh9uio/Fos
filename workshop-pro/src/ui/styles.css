@@ -2915,3 +2915,17 @@ input[type='tel'] { width: 100%; min-height: 46px; font: inherit; color: var(--t
 .measure-steps li.on span, .measure-steps li.done span { background: var(--accent); border-color: var(--accent); color: var(--accent-text, #fff); }
 .measure-big { display: flex; align-items: center; gap: 0.5rem; font-size: 1.5rem !important; }
 .measure-plate { font-size: 1.05rem; margin: 0.2rem 0 0.5rem; }
+
+/* Zuschnitt: Was schneidest du zu? */
+.cut-art { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; margin: 0 0 1rem; }
+.cut-art-card { display: flex; flex-direction: column; align-items: center; gap: 0.15rem; padding: 0.7rem 0.5rem; border-radius: 16px; border: 1.5px solid var(--border); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; text-align: center; }
+.cut-art-card strong { font-size: 1rem; }
+.cut-art-card span { font-size: 0.78rem; color: var(--muted); }
+.cut-art-card.on { border-color: var(--accent); background: var(--accent-bg); box-shadow: 0 0 0 2px var(--accent) inset; }
+.cut-art-pic { width: 72px; height: 44px; }
+.cut-art-wood { fill: var(--holz-bg); stroke: var(--holz); stroke-width: 1.5; }
+.cut-art-gk { fill: var(--sheet); stroke: var(--muted); stroke-width: 1.2; }
+.cut-art-edge { stroke: var(--ok); stroke-width: 1.6; }
+.cut-art-cut { stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 3 2; }
+.cut-art-knife { fill: var(--muted); }
+@media (max-width: 480px) { .cut-art-card span { display: none; } .cut-art-pic { width: 56px; height: 34px; } }
