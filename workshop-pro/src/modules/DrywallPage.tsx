@@ -195,6 +195,7 @@ export default function DrywallPage() {
           <NumField label="Verschnittzuschlag Platten" unit="%" value={s.settings.wastePercent} onChange={(v) => setS({ wastePercent: v })} />
         </div>
         <p className="small"><Link to="/zuschnitt?art=gipskarton" data-gk-zuschnitt>Platten genau zuschneiden planen</Link> <span className="muted">– Teile auf Einmann- oder Zweimannplatten verteilen, gefasste Kanten sehen.</span></p>
+        <p className="small">Rohr oder Schacht verkleiden? <Link to="/verkofferung" data-to-boxing>Zur Verkofferung</Link></p>
         <details className="advanced">
           <summary>Abstände und Profillängen (Vorgaben prüfen und anpassen)</summary>
           {hasWall && <>

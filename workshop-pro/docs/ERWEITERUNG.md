@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.280.0 (Reststück: was passt drauf?). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.281.0 (Verkofferung). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2462,3 +2462,23 @@ Nicht geprüft: Windows-EXE, echtes Handy.
 
 Geprüft: `tsc`, gesamte Testreihe, Browser (390 px dunkel, keine Seitenfehler, kein Querscrollen).
 Nicht geprüft: echtes Maßband, Windows-EXE, echtes Handy.
+
+## 0.281.0 – Verkofferung: erst planen, dann Einkauf und Zuschnitt
+
+- Neues Modul **Verkofferung** (`/verkofferung`, Bereich „Boden, Wand & Decke“): Rohr oder Schacht mit Gipskarton verkleiden.
+  1. Form als Bild wählen: Rohr in der Ecke (2 Seiten), Rohr an der Wand (3 Seiten), unter der Decke in der Ecke / frei.
+  2. Gerüst: **Holzlatten** oder **Metallprofile** (UW an Wand/Decke/Boden, CW an Ecken und Querstücken).
+  3. Außenmaße (Laser/Maßband nutzbar), Plattenformat zum Antippen (Formate aus 0.278.0), Lagen 1/2.
+  4. Ergebnis: Plattenzahl, Zuschnittteile (Vorderseite läuft über die Seitenkanten, Seiten um die Plattendicke schmaler,
+     innere Lage kleiner, zu lange Seiten gestoßen), Gerüst zum Ablängen, Stangenzahl (Leisten-Optimierer),
+     Einkaufsliste (Platten, Latten bzw. UW/CW, Verbindungsstellen, Befestigung, Schnellbauschrauben, Kantenschutz,
+     Fugendeckstreifen, Spachtel). Knopf **„Im Gipskarton-Zuschnitt aufteilen“** übergibt die Teile (alter Stand wird gesichert).
+- Abstände sind Eingaben mit Vorgaben aus `DRYWALL_DEFAULTS` (625/250 mm aus Herstellerunterlagen mit Verweis DIN 18181;
+  Befestigungsabstand und Spachtelverbrauch übliche Werte). Für Holzlatten als Richtwert gekennzeichnet. Kein Nachweis für
+  Brand-, Schall-, Feuchteschutz, keine Aussage zur Tragfähigkeit; Hinweis auf Revisionsöffnung.
+- Zuschnitt: Zeile „Lieber erst das Projekt planen …“ mit Korpus · Verkofferung · Wand/Decke. Trockenbau verlinkt die Verkofferung.
+- Glossar: UW-Profil, CW-Profil, Revisionsöffnung. Rechenlogik `src/calc/boxing.ts`, Tests `verkofferung.test.tsx`.
+
+Geprüft: `tsc`, gesamte Testreihe, Browser (1100 px hell, 390 px dunkel, keine Fehler, kein Querscrollen, Übergabe in den
+Gipskarton-Zuschnitt). Nicht geprüft: Bau eines echten Koffers nach der Liste, Windows-EXE, echtes Handy.
+Die Verbindungs-/Schraubenzahlen sind Zählungen aus der Geometrie, keine Herstellervorgabe.

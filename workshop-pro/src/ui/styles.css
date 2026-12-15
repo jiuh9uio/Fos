@@ -2929,3 +2929,12 @@ input[type='tel'] { width: 100%; min-height: 46px; font: inherit; color: var(--t
 .cut-art-cut { stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 3 2; }
 .cut-art-knife { fill: var(--muted); }
 @media (max-width: 480px) { .cut-art-card span { display: none; } .cut-art-pic { width: 56px; height: 34px; } }
+
+/* Verkofferung */
+.box-shapes { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.6rem; }
+.box-pic { width: 80px; height: 52px; }
+.box-pic-wall { fill: var(--waste); stroke: var(--muted); stroke-width: 1; }
+.box-pic-pipe { fill: none; stroke: var(--bau); stroke-width: 3; }
+.box-pic-board { fill: none; stroke: var(--accent); stroke-width: 3.5; stroke-linejoin: round; }
+.box-pic-label { font-size: 7px; fill: var(--muted); text-anchor: end; }
+.plan-first { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: -0.4rem 0 1rem; font-size: 0.88rem; }

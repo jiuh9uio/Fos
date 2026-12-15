@@ -1,5 +1,5 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
-import { ReceiptText, Siren, Thermometer, Printer, Crosshair, Car, Zap, Spline, Rows3, Trophy, BookMarked, CalendarCheck, Gauge, KeyRound, DoorOpen, Footprints, Wifi, Axe, Bot, Calculator, Globe, Hammer, Package, Stethoscope, Anvil, Boxes, Cog, Drill, LayoutGrid, Wrench, FolderKanban, Grid2x2, LayoutDashboard, Puzzle, Ruler, Settings, Shapes, Star, Table2, type LucideIcon, ListChecks, PanelsTopLeft, ShoppingCart, BatteryCharging, DraftingCompass, Heater } from 'lucide-react';
+import { Box, ReceiptText, Siren, Thermometer, Printer, Crosshair, Car, Zap, Spline, Rows3, Trophy, BookMarked, CalendarCheck, Gauge, KeyRound, DoorOpen, Footprints, Wifi, Axe, Bot, Calculator, Globe, Hammer, Package, Stethoscope, Anvil, Boxes, Cog, Drill, LayoutGrid, Wrench, FolderKanban, Grid2x2, LayoutDashboard, Puzzle, Ruler, Settings, Shapes, Star, Table2, type LucideIcon, ListChecks, PanelsTopLeft, ShoppingCart, BatteryCharging, DraftingCompass, Heater } from 'lucide-react';
 
 /**
  * Zentrale Modulregistrierung. Ein neues Modul benötigt nur einen Eintrag hier
@@ -29,6 +29,11 @@ export const MODULES: ModuleDef[] = [
     description: 'Holzplatten, Gipskarton, Leisten und Latten aufteilen – wenig Verschnitt, Reststücke, Maßband',
     planned: ['Freies Nesting ohne Guillotine-Beschränkung', 'Direkter PDF-Export (derzeit über den Druckdialog „Als PDF speichern“)'],
     component: lazy(() => import('./cutting/CuttingPage')),
+  },
+  {
+    id: 'verkofferung', section: 'Boden, Wand & Decke', path: '/verkofferung', title: 'Verkofferung', icon: Box, status: 'fertig',
+    description: 'Rohr oder Schacht mit Gipskarton verkleiden: Holzlatten oder Metallprofile, Einkaufsliste und Zuschnitt',
+    component: lazy(() => import('./BoxingPage')),
   },
   { id: 'bohren', section: 'Holz', path: '/bohren', title: 'Bohren', icon: Drill, status: 'fertig', description: 'Drehzahl, Vorschub, Zeit, Senktiefe, Volumen', component: lazy(() => import('./DrillingPage')) },
   {
@@ -99,7 +104,7 @@ export const MODULES: ModuleDef[] = [
 
 /** Sortierung nach Gewerk: oben Haus und Renovierung, dann je Gewerk ein Abschnitt, unten Betrieb und Wissen. */
 const SECTION_ORDER: ModuleSection[] = ['Start', 'Haus & Renovierung', 'Zuschnitt', 'Holz', 'Boden, Wand & Decke', 'Elektro', 'Sanitär & Heizung', 'Metall & Fahrzeug', 'Geräte, Lager & Betrieb', 'Protokolle', 'Wissen', 'System'];
-const MODULE_ORDER = ['messen', 'laser', 'raeume', 'grundriss', 'rundgang', 'plan', 'anleitungen', 'diagnose', 'zuschnitt', 'saegen', 'bohren', 'fraesen', 'verbindungen', 'moebelbau', 'programme', 'boden', 'trockenbau', 'unterkonstruktion', 'bau', 'elektro', 'internet', 'haustechnik', 'thermostat', 'zaehler', 'metall', 'profilbiegen', 'gewinde', 'obd', 'festool', 'inventar', 'ausleihe', 'drucken', 'zettel', 'lager', 'einkauf', 'kalkulation', 'projekte', 'kuehlprotokoll'];
+const MODULE_ORDER = ['messen', 'laser', 'raeume', 'grundriss', 'rundgang', 'plan', 'anleitungen', 'diagnose', 'zuschnitt', 'saegen', 'bohren', 'fraesen', 'verbindungen', 'moebelbau', 'programme', 'boden', 'trockenbau', 'verkofferung', 'unterkonstruktion', 'bau', 'elektro', 'internet', 'haustechnik', 'thermostat', 'zaehler', 'metall', 'profilbiegen', 'gewinde', 'obd', 'festool', 'inventar', 'ausleihe', 'drucken', 'zettel', 'lager', 'einkauf', 'kalkulation', 'projekte', 'kuehlprotokoll'];
 MODULES.sort((a, b) => SECTION_ORDER.indexOf(a.section) - SECTION_ORDER.indexOf(b.section) || MODULE_ORDER.indexOf(a.id) - MODULE_ORDER.indexOf(b.id));
 export const SECTIONS = SECTION_ORDER;
 
@@ -110,6 +115,7 @@ export const SAVED_ROUTES: Record<string, { path: string; label: string }> = {
   'zuschnitt-platte': { path: '/zuschnitt', label: 'Plattenzuschnitt' },
   'zuschnitt-leiste': { path: '/zuschnitt?art=leiste', label: 'Leistenzuschnitt' },
   'zuschnitt-gipskarton': { path: '/zuschnitt?art=gipskarton', label: 'Gipskarton-Zuschnitt' },
+  verkofferung: { path: '/verkofferung', label: 'Verkofferung' },
   bohren: { path: '/bohren', label: 'Bohren' },
   trockenbau: { path: '/trockenbau', label: 'Trockenbau' },
   'boden-planer': { path: '/boden', label: 'Bodenplaner' },
@@ -155,9 +161,10 @@ export const TASKS: TaskDef[] = [
     { module: 'inventar', label: 'Werkstatt verwalten', text: 'Werkzeuge, Maschinen, Messgeräte und Anlagen: was ist fällig, Störungen, Seriennummern, Prüfprotokolle, QR-Etiketten.' },
     { module: 'drucken', label: 'Etiketten drucken', text: 'Geräte, Lagerplätze, Räume, Kabel und Sicherungen beschriften – auf Etikettendrucker, Bürodrucker oder als PDF.' },
   ] },
-  { id: 'zuschneiden', title: 'Zuschneiden', hint: 'Platten, Leisten, Sägen', icon: Grid2x2, tone: 'holz', goals: [
+  { id: 'zuschneiden', title: 'Zuschneiden', hint: 'Platten, Gipskarton, Leisten, Verkofferung', icon: Grid2x2, tone: 'holz', goals: [
     { module: 'zuschnitt', label: 'Platten aufteilen', text: 'Teile eingeben – die App zeigt, wie sie auf die Platte passen und führt Schnitt für Schnitt.' },
     { module: 'zuschnitt', path: '/zuschnitt?art=leiste', label: 'Leisten und Latten ablängen', text: 'Längen eingeben – so wenig Reststücke wie möglich.' },
+    { module: 'verkofferung', label: 'Rohr verkleiden (Verkofferung)', text: 'Form und Maße wählen – Gipskarton-Zuschnitt und Einkaufsliste kommen automatisch.' },
     { module: 'saegen', label: 'Säge einstellen', text: 'Sägeblatt, Überstand, Gehrungslängen.' },
     { module: 'profilbiegen', label: 'Profil um die Ecke biegen', text: 'L- oder U-Profil ausklinken und biegen – wie viel wegkommt und wo gebogen wird.' },
   ] },

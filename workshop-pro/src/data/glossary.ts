@@ -112,6 +112,9 @@ export const GLOSSARY: Term[] = [
   { term: 'Hydraulischer Abgleich', match: W('hydraulische[rn]? Abgleich'), text: 'Jeder Heizkörper wird so eingestellt, dass er genau so viel warmes Wasser bekommt, wie er braucht – damit nicht der nächste zu heiß wird und der fernste kalt bleibt.' },
 
   // Holz
+  { term: 'UW-Profil', match: W('UW-Profil(?:e)?|UW'), text: 'U-förmiges Metallprofil aus dem Trockenbau. Es wird an Wand, Boden oder Decke befestigt und nimmt die anderen Profile auf.' },
+  { term: 'CW-Profil', match: W('CW-Profil(?:e)?|CW'), text: 'C-förmiges Metallprofil aus dem Trockenbau. Es steckt im UW-Profil und trägt die Platten – als Ständer, Ecke oder Querstück.' },
+  { term: 'Revisionsöffnung', match: W('Revisionsöffnung|Revisionsklappe'), text: 'Eine Klappe in der Verkleidung, damit man später an Absperrhähne, Zähler oder Reinigungsöffnungen kommt, ohne die Platte aufzuschneiden.' },
   { term: 'Einmannplatte', match: W('Einmannplatte'), text: 'Umgangssprachlich für eine schmale Gipskartonplatte (etwa 600 oder 625 mm breit), die eine Person allein tragen und anschrauben kann.' },
   { term: 'Zweimannplatte', match: W('Zweimannplatte'), text: 'Umgangssprachlich für die große Gipskartonplatte mit 1250 mm Breite – zum Tragen und Anschrauben braucht man zwei Leute.' },
   { term: 'Gefasste Kante', match: W('gefasst|HRAK|HRK|anfasen'), text: 'Eine Kante, die schräg oder rund abgeflacht ist, damit Spachtel in die Fuge passt. Gipskartonplatten haben das an den Längskanten ab Werk (z. B. HRAK, HRK). Geschnittene Kanten sind scharfkantig und werden mit dem Kantenhobel angefast.', not: /ungefasst/i },

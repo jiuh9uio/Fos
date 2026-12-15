@@ -1,4 +1,4 @@
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { PageHeader } from '../../ui/components';
 import { LinearPage } from './LinearPage';
 import { GK_DEFAULTS, GK_MODULE, PanelPage } from './PanelPage';
@@ -54,6 +54,11 @@ export default function CuttingPage() {
           </button>
         ))}
       </div>
+      <p className="plan-first no-print" data-plan-first><span className="muted">Lieber erst das Projekt planen und die Einkaufsliste bekommen?</span>
+        <Link className="btn small" to="/moebelbau">Korpus</Link>
+        <Link className="btn small" to="/verkofferung">Verkofferung</Link>
+        <Link className="btn small" to="/trockenbau">Wand / Decke</Link>
+      </p>
       {art === 'leiste' ? <LinearPage /> : art === 'gipskarton' ? <PanelPage key="gk" moduleId={GK_MODULE} defaults={GK_DEFAULTS} /> : <PanelPage key="holz" />}
     </>
   );
