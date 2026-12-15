@@ -135,7 +135,7 @@ export function flowTemplate(kind: ProjectKind | undefined, sub?: string, works:
       ];
     case 'zuschnitt':
       return [
-        { id: 'planen', title: sub === 'leiste' ? 'Längen eingeben' : 'Teile eingeben', icon: 'planen', href: sub === 'leiste' ? '/zuschnitt?art=leiste' : '/zuschnitt', hint: 'Maße und Stückzahl – die App verteilt sie mit wenig Verschnitt', data: (i) => has(i.saved, 'zuschnitt-platte', 'zuschnitt-gipskarton', 'zuschnitt-leiste'), tasks: /eingeben/ },
+        { id: 'planen', title: sub === 'leiste' ? 'Längen eingeben' : sub === 'koffer' ? 'Verkofferung planen' : 'Teile eingeben', icon: 'planen', href: sub === 'leiste' ? '/zuschnitt?art=leiste' : sub === 'koffer' ? '/verkofferung' : sub === 'gipskarton' ? '/zuschnitt?art=gipskarton' : '/zuschnitt', hint: 'Maße und Stückzahl – die App verteilt sie mit wenig Verschnitt', data: (i) => has(i.saved, 'zuschnitt-platte', 'zuschnitt-gipskarton', 'zuschnitt-leiste', 'verkofferung'), tasks: /eingeben|planen/ },
         T.einkauf(), T.ausfuehren('Zuschneiden', 'Schnitt für Schnitt nach dem Plan'), T.kosten(),
       ];
     case 'metall':

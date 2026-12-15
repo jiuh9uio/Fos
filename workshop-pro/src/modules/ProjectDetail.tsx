@@ -14,6 +14,7 @@ import { Card, Field, Notice, NumInput, Stat, Tabs } from '../ui/components';
 import { ProjectGuide, type RoomSelection } from './ProjectGuide';
 import { ProjectShopCard } from './ShopLists';
 import { ProjectFlow, useFlowData } from './ProjectFlow';
+import { ProjectResult } from './ProjectResult';
 import { extraSum, projectCost } from '../calc/projectFlow';
 import { reward } from '../ui/reward';
 /** Kalendertag (Ortszeit) eines Zeitstempels – Stoppuhr bucht auf den Tag, an dem sie gestartet wurde */
@@ -376,20 +377,40 @@ export function ProjectDetail({ p, onBack }: { p: Project; onBack: () => void })
   const plan = projectPlan(p);
   const defaultRate = plan?.input.labor[0]?.price ?? 55;
   const open = (p.tasks ?? []).filter((t) => t.status !== 'erledigt').length;
+  // Geführte Projekte: „So geht es weiter“ ist die eine Schrittliste – der Ablauf-Überblick klappt darunter auf
+  const guidedProject = !!p.kind && (p.tasks ?? []).some((t) => t.guided || t.path || t.action);
+  const flow = <ProjectFlow p={p} defaultRate={defaultRate} onCosts={() => { setTab('kosten'); setTimeout(() => document.querySelector('[data-project-cost]')?.scrollIntoView?.({ behavior: 'smooth' }), 50); }} onTasks={() => { setTab('aufgaben'); setTimeout(() => document.querySelector('[role="tablist"]')?.scrollIntoView?.({ behavior: 'smooth' }), 50); }} />;
   return (
     <>
       <p className="no-print row-actions"><button className="btn ghost" onClick={onBack}><ArrowLeft size={16} /> Alle Projekte</button><Link className="btn small" data-project-qr to={`/drucken?vorlage=lib-projekt-e62x29&satz=${encodeURIComponent(p.id)}`}><QrCode size={15} /> QR-Etikett fürs Projekt</Link></p>
       <Card className="no-print" title={<input className="title-input" type="text" value={p.name} aria-label="Projektname" onChange={(e) => updateProject(p.id, { name: e.target.value })} />}>
+        <details className="advanced" data-project-details>
+        <summary>Status, Kunde, Notizen <span className="badge">{PROJECT_STATUS[p.status ?? 'anfrage']}</span></summary>
         <div className="form-grid">
           <Field label="Status"><select value={p.status ?? 'anfrage'} onChange={(e) => updateProject(p.id, { status: e.target.value as ProjectStatus })}>{(Object.keys(PROJECT_STATUS) as ProjectStatus[]).map((s) => <option key={s} value={s}>{PROJECT_STATUS[s]}</option>)}</select></Field>
           <Field label="Kunde"><input type="text" value={p.customer ?? ''} onChange={(e) => updateProject(p.id, { customer: e.target.value })} /></Field>
         </div>
         <Field label="Notizen"><textarea rows={2} value={p.notes} onChange={(e) => updateProject(p.id, { notes: e.target.value })} /></Field>
         <p className="muted small">{p.items.length} gespeicherte Berechnung(en){plan ? ` · Kalkulation „${plan.title}“: ${money(plan.result.net)} netto` : ' · noch keine Kalkulation gespeichert'}</p>
+        </details>
       </Card>
-      <ProjectFlow p={p} defaultRate={defaultRate} onCosts={() => { setTab('kosten'); setTimeout(() => document.querySelector('[data-project-cost]')?.scrollIntoView?.({ behavior: 'smooth' }), 50); }} onTasks={() => { setTab('aufgaben'); setTimeout(() => document.querySelector('[role="tablist"]')?.scrollIntoView?.({ behavior: 'smooth' }), 50); }} />
-      <ProjectGuide p={p} room={room} />
-      <ProjectShopCard projectId={p.id} projectName={p.name} />
+      {guidedProject ? (
+        <>
+          <ProjectGuide p={p} room={room} />
+          <ProjectResult p={p} />
+          <ProjectShopCard projectId={p.id} projectName={p.name} />
+          <details className="advanced flow-details" data-flow-details>
+            <summary>Überblick: Stand der Arbeit, Einkauf und Kosten</summary>
+            {flow}
+          </details>
+        </>
+      ) : (
+        <>
+          {flow}
+          <ProjectResult p={p} />
+          <ProjectShopCard projectId={p.id} projectName={p.name} />
+        </>
+      )}
       <Tabs<Tab> value={tab} onChange={setTab} tabs={[{ id: 'aufgaben', label: `Aufgaben (${open})` }, { id: 'zeiten', label: `Zeiten${p.timer ? ' ●' : ''}` }, { id: 'kosten', label: 'Kosten & Nachkalkulation' }, { id: 'angebot', label: 'Angebot' }]} />
       {tab === 'aufgaben' && <Tasks p={p} room={room} />}
       {tab === 'zeiten' && <Times p={p} defaultRate={defaultRate} />}

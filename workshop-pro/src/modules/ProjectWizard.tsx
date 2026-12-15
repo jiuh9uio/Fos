@@ -1,3 +1,5 @@
+import { BOX_DEFAULTS, type BoxInput } from '../calc/boxing';
+import { SHAPES, ShapePic, startBoxing } from './BoxingPage';
 import { useMemo, useState } from 'react';
 import { AppWindow, ArrowLeft, ArrowRight, Armchair, BrickWall, Check, DoorOpen, Droplets, Fence, Flame, Grid2x2, House, Layers, PaintRoller, Plus, Ruler, Rows3, Search, Sparkles, Trash2, Trees, Wrench, Zap, type LucideIcon } from 'lucide-react';
 import { attempt } from './FloorShared';
@@ -32,8 +34,8 @@ const clonePlan = (p: FloorPlan): FloorPlan => ({ rooms: p.rooms.map((r) => ({ .
 
 const HOTEL_KINDS: ProjectKind[] = ['raum', 'streichen', 'verkleiden', 'reparatur', 'elektro', 'trockenbau', 'moebel', 'technik'];
 const GENAUER_TITLE: Partial<Record<ProjectKind, string>> = { streichen: 'Was wird gestrichen?', trockenbau: 'Was wird gebaut?', moebel: 'Welches Möbel?', reparatur: 'Was ist kaputt?', elektro: 'Was ist zu tun?', technik: 'Welcher Bereich?', aussen: 'Was für eine Fläche?' };
-type StepId = 'art' | 'elektro' | 'moebelmasse' | 'bereich' | 'skizze' | 'masse' | 'arbeiten' | 'genauer' | 'fertig';
-const STEP_LABEL: Record<StepId, string> = { art: 'Was ist es?', elektro: 'Elektro zusammenstellen', moebelmasse: 'Maße des Möbels', bereich: 'Welcher Bereich?', skizze: 'Raum skizzieren', masse: 'Höhe, Türen, Fenster', arbeiten: 'Was wird gemacht?', genauer: 'Genauer', fertig: 'Fertig' };
+type StepId = 'art' | 'elektro' | 'moebelmasse' | 'koffermasse' | 'bereich' | 'skizze' | 'masse' | 'arbeiten' | 'genauer' | 'fertig';
+const STEP_LABEL: Record<StepId, string> = { art: 'Was ist es?', elektro: 'Elektro zusammenstellen', moebelmasse: 'Maße des Möbels', koffermasse: 'Form und Maße', bereich: 'Welcher Bereich?', skizze: 'Raum skizzieren', masse: 'Höhe, Türen, Fenster', arbeiten: 'Was wird gemacht?', genauer: 'Genauer', fertig: 'Fertig' };
 export function wizardSteps(kind: ProjectKind | null, works: RoomWork[] = []): StepId[] {
   // erst festlegen, was saniert wird – vermessen nur, wenn eine Flächenarbeit dabei ist
   if (kind === 'raum') {
@@ -169,6 +171,8 @@ export function ProjectWizard({ onDone, onCancel, preset }: { onDone: (p: Projec
   const pickOpt = (o: TradeOption) => { setOpt(o); setKind(o.kind); setSub(o.sub ?? ''); setWorks(o.works ?? []); setAreas(ROOM_AREAS.filter((a) => a.works.some((w) => o.works?.includes(w))).map((a) => a.id)); setGuideId(''); setScope('ganz'); };
   // Möbelstück: Maße gleich hier – Teile und Zuschnitt entstehen beim Anlegen
   const [mb, setMb] = useState({ width: 800, height: 2000, depth: 580, thickness: 19, shelves: 4, doors: 2 });
+  // Verkofferung: Form, Gerüst und Maße gleich hier – Teile und Einkaufsliste entstehen beim Anlegen
+  const [kb, setKb] = useState<BoxInput>(BOX_DEFAULTS);
   const [q, setQ] = useState('');
   // Umfang: ganzer Raum oder nur ein Bereich (Zone); bei Wandverkleidung mit groben Maßen
   const [scope, setScope] = useState<'ganz' | 'zone'>('ganz');
@@ -179,7 +183,7 @@ export function ProjectWizard({ onDone, onCancel, preset }: { onDone: (p: Projec
   const isZone = kind === 'verkleiden' || scope === 'zone';
   // schon festgelegt (durch die Gewerk-Auswahl): Unterart bzw. Arbeiten nicht noch einmal fragen – außer die Anleitung
   const steps = wizardSteps(kind, works).filter((st) => !(opt && ((st === 'genauer' && opt.sub && !(kind === 'reparatur' && sub === 'anleitung')) || (st === 'arbeiten' && opt.works))))
-    .flatMap((st): StepId[] => (st === 'fertig' && kind === 'moebel' && (sub === 'korpus' || sub === 'regal') ? ['moebelmasse', 'fertig'] : [st]));
+    .flatMap((st): StepId[] => (st === 'fertig' && kind === 'moebel' && (sub === 'korpus' || sub === 'regal') ? ['moebelmasse', 'fertig'] : st === 'fertig' && kind === 'zuschnitt' && sub === 'koffer' ? ['koffermasse', 'fertig'] : [st]));
   const step = steps[at];
   const figs = useMemo(() => attempt(() => roomFigures(room)), [room]);
   const guide = GUIDES.find((g) => g.id === guideId) ?? null;
@@ -211,6 +215,7 @@ export function ProjectWizard({ onDone, onCancel, preset }: { onDone: (p: Projec
     for (const t of p.tasks ?? []) if (t.action && t.action !== 'skizze') for (const [moduleId, draft] of draftsFor(t.action as StepAction, p.room, (m) => readDraft(m, null), p.zone)) writeDraft(moduleId, draft);
     // Möbelstück: Maße in den Möbelbau, Teile automatisch in den Plattenzuschnitt (rechnet bei Änderungen mit)
     if (kind === 'moebel' && (sub === 'korpus' || sub === 'regal')) startCabinet({ ...mb, doors: sub === 'regal' ? 0 : mb.doors });
+    if (kind === 'zuschnitt' && sub === 'koffer') startBoxing(kb);
     // Elektro: Auswahl am Projekt merken und die Stückliste auf den Einkaufszettel des Projekts
     if (kind === 'raum' && works.includes('elektro')) {
       updateProject(p.id, { elektro: ek });
@@ -301,6 +306,27 @@ export function ProjectWizard({ onDone, onCancel, preset }: { onDone: (p: Projec
             {sub !== 'regal' && <Field label="Türen"><NumInput ariaLabel="Türen" value={mb.doors} onChange={(v) => setMb({ ...mb, doors: v })} /></Field>}
           </div>
           {mbErr && <Notice kind="error">{mbErr}</Notice>}
+        </Card>
+      )}
+
+      {step === 'koffermasse' && (
+        <Card title="Was verkleidest du – und wie groß?">
+          <div className="box-shapes" data-koffer-masse>
+            {SHAPES.map((x) => {
+              const on = kb.kind === x.kind && kb.dir === x.dir;
+              return <button key={`${x.kind}-${x.dir}`} type="button" className={`cut-art-card ${on ? 'on' : ''}`} aria-pressed={on} data-box-shape={`${x.kind}-${x.dir}`} onClick={() => setKb({ ...kb, kind: x.kind, dir: x.dir })}><ShapePic kind={x.kind} dir={x.dir} /><strong>{x.title}</strong><span>{x.text}</span></button>;
+            })}
+          </div>
+          <div className="thread-pick" role="group" aria-label="Gerüst" style={{ marginTop: '0.8rem' }}>
+            <button type="button" className={`thread-chip ${kb.frame === 'holz' ? 'on' : ''}`} aria-pressed={kb.frame === 'holz'} data-box-frame="holz" onClick={() => setKb({ ...kb, frame: 'holz', barLength: 3000 })}><strong>Holzlatten</strong></button>
+            <button type="button" className={`thread-chip ${kb.frame === 'metall' ? 'on' : ''}`} aria-pressed={kb.frame === 'metall'} data-box-frame="metall" onClick={() => setKb({ ...kb, frame: 'metall', barLength: 2750 })}><strong>Metallprofile</strong></button>
+          </div>
+          <div className="form-grid">
+            <Field label={kb.dir === 'senkrecht' ? 'Breite vorn (außen)' : 'Breite unten (außen)'}><NumInput length ariaLabel="Breite des Koffers" value={kb.width} onChange={(v) => setKb({ ...kb, width: v })} /></Field>
+            <Field label={kb.dir === 'senkrecht' ? 'Tiefe von der Wand (außen)' : 'Höhe von der Decke (außen)'}><NumInput length ariaLabel="Tiefe des Koffers" value={kb.depth} onChange={(v) => setKb({ ...kb, depth: v })} /></Field>
+            <Field label={kb.dir === 'senkrecht' ? 'Höhe' : 'Länge'}><NumInput length ariaLabel="Länge des Koffers" value={kb.length} onChange={(v) => setKb({ ...kb, length: v })} /></Field>
+          </div>
+          <p className="muted small">Startwerte sind nur Beispiele – bitte messen. Plattenformat, Lagen und Abstände stellst du später in der Verkofferung ein.</p>
         </Card>
       )}
 

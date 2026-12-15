@@ -4,7 +4,7 @@ import { Grid2x2 } from 'lucide-react';
 import { BOX_DEFAULTS, boxing, type BoxDir, type BoxFrame, type BoxInput, type BoxKind, type BoxResult } from '../calc/boxing';
 import { GK_FORMATS } from '../calc/cutting/gipskarton';
 import { CalcError, fmt } from '../core/num';
-import { readDraft, replaceDraft } from '../store/projects';
+import { readDraft, replaceDraft, writeDraft } from '../store/projects';
 import { useModuleState } from '../store/useModuleState';
 import { StepLabel, stepTitle } from '../ui/CalcPicker';
 import { ShopActions, ShopItems, useChecked } from '../ui/ShoppingList';
@@ -13,7 +13,7 @@ import { GK_DEFAULTS, GK_MODULE, type PanelState } from './cutting/PanelPage';
 
 export const BOX_MODULE = 'verkofferung';
 
-const SHAPES: { kind: BoxKind; dir: BoxDir; title: string; text: string }[] = [
+export const SHAPES: { kind: BoxKind; dir: BoxDir; title: string; text: string }[] = [
   { kind: 'ecke', dir: 'senkrecht', title: 'Rohr in der Ecke', text: '2 Seiten verkleiden' },
   { kind: 'wand', dir: 'senkrecht', title: 'Rohr an der Wand', text: '3 Seiten verkleiden' },
   { kind: 'ecke', dir: 'waagerecht', title: 'Unter der Decke in der Ecke', text: 'unten + vorn' },
@@ -21,7 +21,7 @@ const SHAPES: { kind: BoxKind; dir: BoxDir; title: string; text: string }[] = [
 ];
 
 /** Querschnitt als Bild: Wand/Decke grau, Rohr, Koffer orange */
-function ShapePic({ kind, dir }: { kind: BoxKind; dir: BoxDir }) {
+export function ShapePic({ kind, dir }: { kind: BoxKind; dir: BoxDir }) {
   // Senkrecht: Blick von oben (Wand hinten). Waagerecht: Blick von der Seite (Decke oben).
   const box = kind === 'ecke'
     ? <path d="M48 14 V40 H20" className="box-pic-board" />
@@ -36,6 +36,20 @@ function ShapePic({ kind, dir }: { kind: BoxKind; dir: BoxDir }) {
       {dir === 'waagerecht' && <text x="66" y="11" className="box-pic-label">Decke</text>}
     </svg>
   );
+}
+
+/** Teile der Verkofferung als Stand des Gipskarton-Zuschnitts (Reststücke und Einstellungen bleiben). */
+export function boxPanelDraft(s: BoxInput, res: BoxResult, cur: PanelState): PanelState {
+  return {
+    ...cur, material: cur.material || GK_DEFAULTS.material, thickness: s.boardThickness,
+    stocks: [...cur.stocks.filter((x) => x.remnant), { id: 'box-st', name: `Platte ${fmt(s.boardLength, 0)} × ${fmt(s.boardWidth, 0)}`, length: s.boardLength, width: s.boardWidth, qty: null, price: null, remnant: false }],
+    parts: res.parts.map((p, i) => ({ ...p, id: `box${i + 1}` })),
+  };
+}
+/** Neue Verkofferung aus dem Projekt-Assistenten: Eingaben in den Planer, Teile in den Gipskarton-Zuschnitt. */
+export function startBoxing(s: BoxInput) {
+  writeDraft(BOX_MODULE, s);
+  try { writeDraft(GK_MODULE, boxPanelDraft(s, boxing(s), readDraft<PanelState | null>(GK_MODULE, null) ?? GK_DEFAULTS)); } catch { /* Maße unvollständig – Zuschnitt später */ }
 }
 
 function sanitize(raw: unknown, d: BoxInput): BoxInput {
@@ -57,13 +71,7 @@ export default function BoxingPage() {
   const setFrame = (f: BoxFrame) => patch({ frame: f, barLength: f === 'metall' ? 2750 : 3000 });
   const toCutting = () => {
     if (!res) return;
-    const cur = readDraft<PanelState | null>(GK_MODULE, null) ?? GK_DEFAULTS;
-    const next: PanelState = {
-      ...cur, material: cur.material || GK_DEFAULTS.material, thickness: s.boardThickness,
-      stocks: [...cur.stocks.filter((x) => x.remnant), { id: 'box-st', name: `Platte ${fmt(s.boardLength, 0)} × ${fmt(s.boardWidth, 0)}`, length: s.boardLength, width: s.boardWidth, qty: null, price: null, remnant: false }],
-      parts: res.parts.map((p, i) => ({ ...p, id: `box${i + 1}` })),
-    };
-    replaceDraft(GK_MODULE, next, 'Teile aus der Verkofferung übernommen');
+    replaceDraft(GK_MODULE, boxPanelDraft(s, res, readDraft<PanelState | null>(GK_MODULE, null) ?? GK_DEFAULTS), 'Teile aus der Verkofferung übernommen');
     navigate('/zuschnitt?art=gipskarton');
   };
 

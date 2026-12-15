@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.281.0 (Verkofferung). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.282.0 (Projektplaner: eine Schrittliste, Ergebnis, Verkofferung). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2482,3 +2482,19 @@ Nicht geprüft: echtes Maßband, Windows-EXE, echtes Handy.
 Geprüft: `tsc`, gesamte Testreihe, Browser (1100 px hell, 390 px dunkel, keine Fehler, kein Querscrollen, Übergabe in den
 Gipskarton-Zuschnitt). Nicht geprüft: Bau eines echten Koffers nach der Liste, Windows-EXE, echtes Handy.
 Die Verbindungs-/Schraubenzahlen sind Zählungen aus der Geometrie, keine Herstellervorgabe.
+
+## 0.282.0 – Projektplaner aufgeräumt: eine Schrittliste, Ergebnis, Verkofferung
+
+- Projektseite: Vorher standen dieselben Schritte dreimal untereinander („Ablauf“, „So geht es weiter“, Aufgaben).
+  Jetzt bei geführten Projekten: **So geht es weiter** (großer Weiter-Knopf) → **Dein Ergebnis: Zuschnitt und Einkauf**
+  → Einkauf → eingeklappt „Überblick: Stand der Arbeit, Einkauf und Kosten“ → Reiter. Status, Kunde, Notizen sind
+  eingeklappt (Status als Abzeichen sichtbar). Projekte ohne geführte Schritte sehen den Ablauf wie bisher.
+- Neue Karte **Dein Ergebnis**: liest die Stände dieses Projekts (Holzplatten-Zuschnitt, Gipskarton-Zuschnitt,
+  Verkofferung) – Teile, Plattenzahl, Ausnutzung, Gerüst – und legt mit einem Knopf alles auf den Einkaufszettel des
+  Projekts (Reststücke werden nicht gekauft). `src/modules/ProjectResult.tsx`.
+- Projekt-Assistent: unter „Raum & Ausbau“ neu **Rohr verkleiden** (Form, Gerüst, Maße direkt im Assistenten; beim
+  Anlegen stehen Verkofferung und Gipskarton-Zuschnitt schon fertig im Projekt) und **Gipskarton zuschneiden**.
+  Eigene Schrittlisten dafür (planen → zuschneiden → einkaufen → bauen → anfasen und spachteln).
+
+Geprüft: `tsc`, gesamte Testreihe (neu: `projekt-ergebnis.test.tsx`), Browser 390 px dunkel (Assistent bis Projektseite,
+keine Fehler, kein Querscrollen). Nicht geprüft: Windows-EXE, echtes Handy.

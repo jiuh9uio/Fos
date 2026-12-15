@@ -42,6 +42,8 @@ export const TRADES: { id: string; label: string; text: string; options: TradeOp
     { id: 'raum', label: 'Raum renovieren', text: 'Boden, Wände, Decke, Türen, Bad, Elektro, Heizkörper – ankreuzen, was gemacht wird', kind: 'raum' },
     { id: 'verkleiden-innen', label: 'Wand verkleiden', text: 'Paneele auf Latten, innen', kind: 'verkleiden', sub: 'innen' },
     { id: 'verkleiden-aussen', label: 'Hauswand verkleiden', text: 'Fassade auf Unterkonstruktion, außen', kind: 'verkleiden', sub: 'aussen' },
+    { id: 'koffer', label: 'Rohr verkleiden', text: 'Verkofferung mit Gipskarton – Zuschnitt und Einkaufsliste automatisch', kind: 'zuschnitt', sub: 'koffer' },
+    { id: 'gipskarton', label: 'Gipskarton zuschneiden', text: 'Teile auf Einmann- oder Zweimannplatten verteilen', kind: 'zuschnitt', sub: 'gipskarton' },
   ] },
   { id: 'holz', label: 'Holz', text: 'Möbelstück, Zuschnitt, Verbindungen, Reparatur', options: [
     { id: 'schrank', label: 'Möbelstück bauen', text: 'Maße festlegen – Teile und Zuschnitt entstehen automatisch', kind: 'moebel', sub: 'korpus' },
@@ -120,6 +122,8 @@ export const KIND_SUBS: Partial<Record<ProjectKind, { id: string; label: string;
   zuschnitt: [
     { id: 'platte', label: 'Platten zuschneiden', text: 'Teile auf Platten verteilen' },
     { id: 'leiste', label: 'Leisten ablängen', text: 'Längen auf Standardlängen verteilen' },
+    { id: 'gipskarton', label: 'Gipskarton zuschneiden', text: 'Teile auf Einmann- oder Zweimannplatten verteilen' },
+    { id: 'koffer', label: 'Rohr verkleiden', text: 'Verkofferung: Gerüst, Gipskarton, Einkaufsliste' },
   ],
   metall: [
     { id: 'profil', label: 'Profil biegen', text: 'L- oder U-Profil ausklinken und biegen' },
@@ -381,6 +385,18 @@ function rawSteps(c: WizardChoice): GuidedStep[] {
       ];
     }
     case 'zuschnitt':
+      if (c.sub === 'koffer') return [
+        { title: 'Verkofferung planen', hint: 'Form, Gerüst und Maße – Teile und Einkaufsliste entstehen automatisch.', path: '/verkofferung' },
+        { title: 'Gipskarton zuschneiden', hint: 'Schnittplan, gefasste Kanten, Reststücke zuerst.', path: '/zuschnitt?art=gipskarton' },
+        { title: 'Material einkaufen', hint: '', path: '/einkauf' },
+        { title: 'Gerüst bauen und beplanken', hint: 'Gerüst an Wand und Decke befestigen, Platten anschrauben.' },
+        { title: 'Kanten anfasen und spachteln', hint: 'Schnittkanten anfasen, Kantenschutz setzen, Fugen spachteln.' },
+      ];
+      if (c.sub === 'gipskarton') return [
+        { title: 'Teile eingeben', hint: 'Maße und Anzahl – die App verteilt sie auf die Platten und zeigt die gefassten Kanten.', path: '/zuschnitt?art=gipskarton' },
+        { title: 'Material einkaufen', hint: '', path: '/einkauf' },
+        { title: 'Zuschneiden', hint: 'Anritzen, brechen, Schnittkanten anfasen.' },
+      ];
       return c.sub === 'leiste' ? [
         { title: 'Längen eingeben', hint: 'Benötigte Längen und Stückzahl – die App verteilt sie auf Standardlängen.', path: '/zuschnitt?art=leiste' },
         { title: 'Material einkaufen', hint: '', path: '/einkauf' },

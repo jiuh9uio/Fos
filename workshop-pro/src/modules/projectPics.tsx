@@ -65,6 +65,10 @@ PICS['verkleiden:innen'] = PICS.verkleiden;
 PICS.zuschnitt = PICS['moebel:korpus'] ?? PICS.moebel;
 PICS['zuschnitt:platte'] = PICS.zuschnitt;
 PICS['zuschnitt:leiste'] = PICS.verkleiden;
+// Gipskarton: zwei helle Platten mit grünen Werkskanten und Cuttermesser
+PICS['zuschnitt:gipskarton'] = <><rect x="10" y="6" width="26" height="44" fill="#ecebe6" stroke="var(--pp-line)" strokeWidth="2" /><rect x="40" y="6" width="14" height="44" fill="#ecebe6" stroke="var(--pp-line)" strokeWidth="2" /><path d="M11 6 V50 M35 6 V50 M41 6 V50 M53 6 V50" stroke="#2e9e5b" strokeWidth="2" /><path d="M60 40 l12 -12 l3 3 l-12 12 z" fill="#9aa3ad" stroke="var(--pp-line)" strokeWidth="1.5" /></>;
+// Verkofferung: Wand, Rohr, Koffer davor (Draufsicht)
+PICS['zuschnitt:koffer'] = <><rect x="6" y="6" width="68" height="10" fill="#c9c4bb" stroke="var(--pp-line)" strokeWidth="1.5" /><circle cx="40" cy="28" r="7" fill="none" stroke="#2f80ed" strokeWidth="4" /><path d="M24 16 V44 H56 V16" fill="none" stroke="#e08a2e" strokeWidth="5" strokeLinejoin="round" /></>;
 // Metall: L-Profil mit Biegung; Ablängen: Rohr mit Schnittlinie; Gewinde: Schraube
 PICS.metall = <><path d="M10 46 H56 V40 H16 V12 H10 Z" fill="#b8c0c8" stroke="var(--pp-line)" strokeWidth="2" strokeLinejoin="round" /><path d="M56 46 L70 32" stroke="var(--pp-line)" strokeWidth="2" strokeDasharray="3 3" /><path d="M16 40 Q24 32 34 40" fill="none" stroke="#c0392b" strokeWidth="2" /></>;
 PICS['metall:profil'] = PICS.metall;

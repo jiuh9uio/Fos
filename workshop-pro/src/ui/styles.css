@@ -2938,3 +2938,10 @@ input[type='tel'] { width: 100%; min-height: 46px; font: inherit; color: var(--t
 .box-pic-board { fill: none; stroke: var(--accent); stroke-width: 3.5; stroke-linejoin: round; }
 .box-pic-label { font-size: 7px; fill: var(--muted); text-anchor: end; }
 .plan-first { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: -0.4rem 0 1rem; font-size: 0.88rem; }
+
+/* Projekt: Ergebnis */
+.pr-blocks { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.6rem; margin-bottom: 0.6rem; }
+.pr-block { display: flex; flex-direction: column; gap: 0.2rem; padding: 0.7rem; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.pr-block .btn { align-self: flex-start; margin-top: 0.3rem; }
+.warn-text { color: var(--warn); }
+.flow-details > summary { margin: 0.4rem 0 0.6rem; }
