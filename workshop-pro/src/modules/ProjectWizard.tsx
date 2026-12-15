@@ -7,6 +7,7 @@ import { PlanSvg, type PlanEdit } from './FloorPlanner';
 import { planGeometry, PLAN_TEMPLATES, type FloorPlan, type PlanRect } from '../calc/floorplan';
 import { draftsFor, worksNeedArea, ROOM_AREAS, TRADES, type TradeOption, type StepAction, ELEKTRO_GUIDE, guidedSteps, KIND_SUBS, kindHasRoom, paintWorks, PROJECT_KINDS, roomFigures, ROOM_WORKS, type Opening, type ProjectKind, type RoomSpec, type RoomWork, type WizardChoice } from '../calc/projectWizard';
 import { ProjectPic } from './projectPics';
+import { recognizeProject, type IntentMatch } from '../calc/projectIntent';
 import type { ReactNode } from 'react';
 import { fmt, uid } from '../core/num';
 import { GUIDES, GUIDE_TRADES } from '../data/guides';
@@ -180,6 +181,32 @@ export function ProjectWizard({ onDone, onCancel, preset }: { onDone: (p: Projec
   const [zoneW, setZoneW] = useState(3000);
   const [zoneH, setZoneH] = useState(2500);
   const [notes, setNotes] = useState('');
+  // Freitext: „Was hast du vor?“ – Stichwort-Erkennung (lokal), Vorschläge zum Antippen
+  const [wish, setWish] = useState('');
+  const [taken, setTaken] = useState('');
+  const intent = useMemo(() => (wish.trim().length >= 3 ? recognizeProject(wish, rooms) : null), [wish, rooms]);
+  const takeIntent = (m: IntentMatch) => {
+    if (!intent) return;
+    const o = m.opt, d = intent.dims;
+    pickOpt(o);
+    setTrade(TRADES.find((t) => t.options.some((x) => x.id === o.id))?.id ?? null);
+    if (o.kind === 'raum' && !o.works && intent.works.length) {
+      setWorks(intent.works);
+      setAreas(ROOM_AREAS.filter((a) => a.works.some((w) => intent.works.includes(w))).map((a) => a.id));
+    }
+    if (o.kind === 'moebel') setMb((v) => ({ ...v, ...(d.width ? { width: d.width } : {}), ...(d.height ? { height: d.height } : {}), ...(d.depth ? { depth: d.depth } : {}), ...(d.shelves !== undefined ? { shelves: d.shelves } : {}), ...(d.doors !== undefined ? { doors: d.doors } : {}) }));
+    if (o.id === 'koffer') setKb((v) => ({ ...v, ...(d.width ? { width: d.width } : {}), ...(d.depth ? { depth: d.depth } : {}), ...(d.length ? { length: d.length } : {}) }));
+    if (intent.roomId) setHotelRoomId(intent.roomId);
+    if (o.guideTrades) {
+      const words = wish.toLowerCase().split(/[^a-zäöüß]+/).filter((w) => w.length >= 4);
+      const hit = words.find((w) => GUIDES.some((g) => o.guideTrades!.includes(g.trade) && `${g.title} ${g.summary}`.toLowerCase().includes(w)));
+      if (hit) setQ(hit);
+    }
+    const t = wish.trim();
+    setNotes((n) => n.trim() ? n : t);
+    if (t.length <= 60) setName(t.charAt(0).toUpperCase() + t.slice(1));
+    setTaken(o.id);
+  };
   const isZone = kind === 'verkleiden' || scope === 'zone';
   // schon festgelegt (durch die Gewerk-Auswahl): Unterart bzw. Arbeiten nicht noch einmal fragen – außer die Anleitung
   const steps = wizardSteps(kind, works).filter((st) => !(opt && ((st === 'genauer' && opt.sub && !(kind === 'reparatur' && sub === 'anleitung')) || (st === 'arbeiten' && opt.works))))
@@ -210,7 +237,7 @@ export function ProjectWizard({ onDone, onCancel, preset }: { onDone: (p: Projec
   const next = () => { if (canNext && at < steps.length - 1) { setAt(at + 1); reward('tick'); window.scrollTo({ top: 0 }); } };
   const back = () => { if (at > 0) setAt(at - 1); else onCancel(); };
   const create = () => {
-    const p = createGuidedProject(name.trim() || suggested, choice, { room: kindHasRoom(kind) && (kind !== 'raum' || worksNeedArea(works)) ? room : undefined, hotelRoomId: HOTEL_KINDS.includes(kind!) && hotelRoomId ? hotelRoomId : undefined, notes: notes.trim() });
+    const p = createGuidedProject(name.trim() || suggested, choice, { room: kindHasRoom(kind) && (kind !== 'raum' || worksNeedArea(works)) ? room : undefined, hotelRoomId: HOTEL_KINDS.includes(kind!) && hotelRoomId ? hotelRoomId : undefined, notes: notes.trim() || wish.trim() });
     // Rechner dieses Projekts gleich mit den Raummaßen füllen – egal, ob man über den Schritt oder direkt hineingeht
     for (const t of p.tasks ?? []) if (t.action && t.action !== 'skizze') for (const [moduleId, draft] of draftsFor(t.action as StepAction, p.room, (m) => readDraft(m, null), p.zone)) writeDraft(moduleId, draft);
     // Möbelstück: Maße in den Möbelbau, Teile automatisch in den Plattenzuschnitt (rechnet bei Änderungen mit)
@@ -235,7 +262,31 @@ export function ProjectWizard({ onDone, onCancel, preset }: { onDone: (p: Projec
       </div>
 
       {step === 'art' && (
-        <Card title="Was möchtest du machen?">
+        <Card title="Was hast du vor?">
+          <div className="pw-wish" data-wish>
+            <textarea rows={2} value={wish} aria-label="Was hast du vor?" placeholder="Einfach hinschreiben, z. B. „Im Bad das Abwasserrohr verkleiden, 30 × 25 cm, 2,5 m hoch“ oder „Kleiderschrank 80 breit mit 4 Böden“" onChange={(e) => { setWish(e.target.value); setTaken(''); }} />
+            {intent && intent.matches.length > 0 && (
+              <div className="pw-guess" data-wish-hits>
+                <p className="muted">{intent.matches.length === 1 ? 'Das habe ich erkannt – antippen zum Übernehmen:' : 'Das könnte es sein – tipp an, was passt:'}</p>
+                {intent.matches.slice(0, 3).map((m, i) => {
+                  const on = taken === m.opt.id;
+                  const showDims = intent.dimText && (m.opt.kind === 'moebel' || m.opt.id === 'koffer');
+                  return (
+                    <button key={m.opt.id} type="button" className={`pw-guess-card ${on ? 'on' : ''} ${i === 0 ? 'best' : ''}`} aria-pressed={on} data-wish-hit={m.opt.id} onClick={() => takeIntent(m)}>
+                      <ProjectPic kind={m.opt.sub ? `${m.opt.kind}:${m.opt.sub}` : m.opt.kind} size={56} />
+                      <span><strong>{m.opt.label}</strong>
+                        <small>erkannt an: {m.why.join(', ')}{m.opt.kind === 'raum' && !m.opt.works && intent.works.length ? ` – ${intent.works.map((w) => ROOM_WORKS.find((x) => x.id === w)!.label).join(', ')}` : ''}{showDims ? ` · Maße ${intent.dimText}` : ''}{intent.roomId ? ` · ${rooms.find((r) => r.id === intent.roomId)?.name}` : ''}</small></span>
+                      {on ? <Check size={20} /> : <ArrowRight size={18} />}
+                    </button>
+                  );
+                })}
+                {taken && <p className="pw-guess-ok" data-wish-ok><Check size={16} /> Übernommen – deine Beschreibung steht in den Notizen. Mit „Weiter“ geht’s los; alles lässt sich noch ändern.</p>}
+              </div>
+            )}
+            {intent && intent.matches.length === 0 && wish.trim().length >= 6 && <p className="muted" data-wish-none>Das kenne ich noch nicht sicher. Such unten aus, was am nächsten kommt – deine Beschreibung übernehme ich als Notiz.</p>}
+            <details className="flow-details"><summary>Wie funktioniert das Erkennen?</summary><p className="muted">S.OS sucht in deinem Text nach Stichwörtern (z. B. „Rohr verkleiden“, „Schrank“, „Laminat“, „Steckdose“) und nach Maßen wie „80 × 200 cm“ oder „2,5 m hoch“. Das läuft nur auf diesem Gerät, ohne Internet und ohne KI. Zahlen ohne Einheit: unter 10 gelten als Meter, unter 400 als Zentimeter, sonst Millimeter – bitte im nächsten Schritt prüfen. Fehlt ein Maß, bleibt der Startwert stehen und muss gemessen werden.</p></details>
+          </div>
+          <h3 className="sub-h">{wish.trim() ? 'Oder selbst aussuchen' : 'Oder aussuchen'}</h3>
           <p className="muted">Erst das Gewerk, darunter was genau.</p>
           <Tiles items={TRADES.map((t) => ({ id: `g-${t.id}`, label: t.label, text: t.text, icon: TRADE_ICON[t.id] ?? Sparkles, pic: <ProjectPic kind={TRADE_PIC[t.id] ?? 'sonstiges'} size={72} /> }))} value={trade ? [`g-${trade}`] : []} onPick={(gid) => { const id = gid.slice(2); setTrade(id); const t = TRADES.find((x) => x.id === id)!; if (t.options.length === 1) pickOpt(t.options[0]); else { setOpt(null); setKind(null); } }} />
           {trade && (() => { const t = TRADES.find((x) => x.id === trade)!; return (

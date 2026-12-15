@@ -188,3 +188,16 @@
 .ek-count b { min-width: 1.6rem; text-align: center; font-size: 1.1rem; }
 .ek-bom li { padding: 0.25rem 0; }
 .gs-result { display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); align-items: center; }
+
+/* Freitext „Was hast du vor?“ */
+.pw-wish { display: grid; gap: 0.6rem; margin-bottom: 1.2rem; }
+.pw-wish textarea { font-size: 1.05rem; min-height: 4.2rem; border-radius: 14px; }
+.pw-guess { display: grid; gap: 0.5rem; }
+.pw-guess .muted { margin: 0; }
+.pw-guess-card { display: flex; align-items: center; gap: 0.8rem; width: 100%; padding: 0.6rem 0.9rem; text-align: left; font: inherit; color: var(--text); border-radius: 16px; border: 1px solid var(--border); background: var(--surface-2); cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s; }
+.pw-guess-card > span { display: grid; gap: 0.15rem; flex: 1; min-width: 0; }
+.pw-guess-card small { color: var(--muted); overflow-wrap: anywhere; }
+.pw-guess-card.best { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); }
+.pw-guess-card:hover, .pw-guess-card.on { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 40%, transparent); }
+.pw-guess-ok { display: flex; gap: 0.4rem; align-items: center; margin: 0; color: var(--good, var(--accent)); font-weight: 600; }
+.pw-guess-ok svg { flex: none; }

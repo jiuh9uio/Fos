@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.282.0 (Projektplaner: eine Schrittliste, Ergebnis, Verkofferung). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.283.0 (Neues Projekt: einfach hinschreiben, was man vorhat). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2498,3 +2498,23 @@ Die Verbindungs-/Schraubenzahlen sind Zählungen aus der Geometrie, keine Herste
 
 Geprüft: `tsc`, gesamte Testreihe (neu: `projekt-ergebnis.test.tsx`), Browser 390 px dunkel (Assistent bis Projektseite,
 keine Fehler, kein Querscrollen). Nicht geprüft: Windows-EXE, echtes Handy.
+
+## 0.283.0 – Neues Projekt: einfach hinschreiben, was man vorhat
+
+- Erster Schritt im Projekt-Assistenten heißt jetzt „Was hast du vor?“ mit einem großen Textfeld. Beispiel:
+  „Im Bad das Abwasserrohr verkleiden, 30 × 25 cm, 2,5 m hoch“.
+- `src/calc/projectIntent.ts`: Erkennung über Stichwörter, nur lokal, ohne Internet und ohne KI. Sie schlägt bis zu
+  drei passende Projektarten mit dem Grund vor („erkannt an: …“), z. B. Rohr verkleiden, Möbelstück, Regal, Raum renovieren (mit den
+  erkannten Arbeiten wie Laminat, Streichen, Tapezieren), Steckdosen, Sanitär, Terrasse. Sie liest auch Maße
+  („80 × 200 × 60 cm“, „2,5 m hoch“, „80 breit“, „4 Böden“, „zwei Türen“) und vorhandene Räume aus der Raumliste.
+- Antippen übernimmt die Auswahl. Erkannte Maße füllen den Schritt für Möbel- bzw. Koffermaße vor, der Raum wird
+  zugeordnet, und der Text wird zur Notiz (bei kurzem Text auch zum Namen). Die Gewerk-Kacheln stehen weiter darunter.
+- Ehrlich: Wird nichts erkannt, kommt ein Hinweis, und die Beschreibung wird trotzdem als Notiz gespeichert. Fehlende Maße bleiben beim
+  Startwert und müssen gemessen werden. Zahlen ohne Einheit werden gedeutet (< 10 m, < 400 cm, sonst mm); das steht im
+  aufklappbaren Bereich „Wie funktioniert das Erkennen?“.
+
+Geprüft: `tsc`, die gesamte Testsuite inkl. der neuen Tests `projekt-erkennung` (Erkennung, Maße, Räume, „nichts erfinden“) und
+`projekt-erkennung-ui` (Text → Vorschlag → Koffermaße im Entwurf, Notiz). Im Browser geprüft bei 390 px dunkel und 1100 px hell:
+keine Fehler, kein seitliches Scrollen.
+Nicht geprüft: Windows-EXE, echtes Handy. Die Erkennung ist eine Stichwortliste; ungewöhnliche Formulierungen
+oder Tippfehler erkennt sie nicht. Bei echten Nutzertexten nicht erprobt.
