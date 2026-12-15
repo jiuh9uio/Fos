@@ -12,6 +12,7 @@ import { useSettings } from '../../store/settings';
 import { useModuleState } from '../../store/useModuleState';
 import { Card, Errors, Notice, NumField, NumInput, SaveBar, Stat } from '../../ui/components';
 import { SAW_TYPES } from '../../calc/cutting/machines';
+import { remnantFit } from '../../calc/cutting/measureWizard';
 import { GK_FORMATS, gkCutLength, gkEdges, isGipskarton } from '../../calc/cutting/gipskarton';
 import { MachinePark } from './MachinePark';
 import { SawGuide } from './SawGuide';
@@ -279,7 +280,7 @@ export function PanelPage({ moduleId = PANEL_MODULE, defaults = PANEL_DEFAULTS }
             <ul className="plain-list">
               {lager.map((r) => { const inUse = state.stocks.some((x) => x.remnant && x.name === r.name && x.length === r.length && x.width === r.width); const other = !!state.material && !!r.material && r.material.trim().toLowerCase() !== state.material.trim().toLowerCase(); return (
                 <li key={r.id}>
-                  <span>{r.name} – {fmtLength(r.length, lu)} × {fmtLength(r.width, lu)} <span className="muted">({r.material})</span>{other && <span className="badge warn">anderes Material</span>}{inUse && <span className="badge">im Plan</span>}</span>
+                  <span>{r.name} – {fmtLength(r.length, lu)} × {fmtLength(r.width, lu)} <span className="muted">({r.material})</span>{other && <span className="badge warn">anderes Material</span>}{!other && (() => { const n = remnantFit(state.parts, r.length, r.width, state.options).placedCount; return <span className={`badge ${n ? 'good' : ''}`} data-lager-fit={n}>{n ? `passt: ${n} Teil${n === 1 ? '' : 'e'}` : 'passt nichts'}</span>; })()}{inUse && <span className="badge">im Plan</span>}</span>
                   <span className="row-actions">
                     {!inUse && <button className="btn small" onClick={() => setState((s) => ({ ...s, stocks: [...s.stocks, { id: uid('st'), name: r.name, length: r.length, width: r.width, qty: 1, price: null, remnant: true }] }))}>Verwenden</button>}
                     {inUse && <button className="btn small" title="Nach dem Sägen: Reststück ist verbraucht" onClick={() => removeRemnant(r.id)}>Gesägt – austragen</button>}
@@ -303,7 +304,7 @@ export function PanelPage({ moduleId = PANEL_MODULE, defaults = PANEL_DEFAULTS }
         }
       >
         {measuring ? (
-          <PanelMeasureWizard material={state.material} thickness={state.thickness} stocks={state.stocks} trim={state.options.trim}
+          <PanelMeasureWizard material={state.material} thickness={state.thickness} stocks={state.stocks} trim={state.options.trim} parts={state.parts} options={state.options}
             onAdd={(p) => setState((s) => ({ ...s, parts: [...s.parts, { id: uid('p'), ...p }] }))}
             onAddStock={(st) => setState((s) => ({ ...s, stocks: [...s.stocks, { id: uid('st'), ...st, qty: 1, price: null, remnant: true }] }))} onClose={() => setMeasuring(false)} />
         ) : (

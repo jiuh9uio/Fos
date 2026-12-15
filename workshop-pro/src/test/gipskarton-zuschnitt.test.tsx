@@ -77,6 +77,10 @@ describe('Zuschnitt-Seite mit Gipskarton', () => {
     expect(stockRows()).toBe(before + 1);
     const names = [...v.container.querySelectorAll<HTMLInputElement>('input[aria-label="Bezeichnung Rohplatte"]')].map((i) => i.value);
     expect(names.at(-1)).toMatch(/Gemessene Platte 1[.\s]?180 × 640/);
+    // Vorschlag: was von der Beispiel-Teileliste passt auf 1180 × 640?
+    expect(q('[data-wiz-step="rest"]').textContent).toMatch(/Was passt auf dein Reststück/);
+    expect(Number(q('[data-wiz-rest-fit]').getAttribute('data-wiz-rest-fit'))).toBeGreaterThan(0);
+    fireEvent.click(q('[data-wiz-rest-measure]'));
     expect(q('[data-wiz-plate-ok]').textContent).toMatch(/Jetzt die Teile messen/);
     expect(q('[data-wiz-step="breite"]').textContent).not.toMatch(/Platte:/);
   });
@@ -99,5 +103,19 @@ describe('Zuschnitt als eigener Bereich', () => {
     expect(mat()).toMatch(/Spanplatte/); // Holzplan bleibt unberührt
     fireEvent.click(v.container.querySelector('[data-cut-art="leiste"]')!);
     expect(v.container.querySelector('[data-cut-art="leiste"]')!.getAttribute('aria-selected')).toBe('true');
+  });
+});
+
+describe('Reststück: was passt drauf?', () => {
+  it('verteilt die Teile auf genau ein Stück und zählt, was passt', async () => {
+    const { remnantFit } = await import('../calc/cutting/measureWizard');
+    const opt = { kerf: 3, trim: 0, minRemnantLength: 300, minRemnantWidth: 150 };
+    const parts = [{ id: 'a', name: 'Fach', length: 500, width: 300, qty: 4, grain: 'egal' as const }, { id: 'b', name: 'Seite', length: 1800, width: 500, qty: 1, grain: 'laengs' as const }];
+    const f = remnantFit(parts, 1100, 620, opt);
+    expect(f.parts[0]).toMatchObject({ name: 'Fach', placed: 4, needed: 4 }); // 2 × 2 à 500 × 300 mit 3 mm Fuge
+    expect(f.parts[1].placed).toBe(0); // Seite ist zu lang
+    expect(f.placedCount).toBe(4);
+    expect(f.neededCount).toBe(5);
+    expect(remnantFit([], 1000, 500, opt).sheet).toBeNull();
   });
 });

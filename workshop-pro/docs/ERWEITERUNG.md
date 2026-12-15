@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.279.0 (Zuschnitt als eigener Bereich). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.280.0 (Reststück: was passt drauf?). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2451,3 +2451,14 @@ Formate nicht mit einem Händler bestätigt.
 
 Geprüft: `tsc`, gesamte Testreihe, Browser (1100 px hell, 390 px dunkel, keine Seitenfehler, kein Querscrollen).
 Nicht geprüft: Windows-EXE, echtes Handy.
+
+## 0.280.0 – Reststück ausmessen: „Was passt drauf?“
+
+- Mess-Assistent: Nach „Erst die Platte ausmessen“ kommt ein neuer Schritt **„Was passt auf dein Reststück?“**. Die
+  aktuelle Teileliste wird mit demselben Optimierer auf genau dieses Stück verteilt: „Es passen X von Y Teilen“,
+  kleiner Schnittplan, Liste je Teil, genutzter Anteil. Danach „Teile dazu messen“ oder „Fertig – zum Schnittplan“.
+  Rechenlogik: `remnantFit()` in `src/calc/cutting/measureWizard.ts`. Als Heuristik gekennzeichnet (nicht garantiert optimal).
+- Reststücklager: Jedes Lagerstück zeigt „passt: n Teile“ bzw. „passt nichts“ für die aktuelle Teileliste.
+
+Geprüft: `tsc`, gesamte Testreihe, Browser (390 px dunkel, keine Seitenfehler, kein Querscrollen).
+Nicht geprüft: echtes Maßband, Windows-EXE, echtes Handy.

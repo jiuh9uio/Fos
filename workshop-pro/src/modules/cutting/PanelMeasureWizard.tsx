@@ -5,12 +5,13 @@ import { Notice, NumInput } from '../../ui/components';
 import { useCito } from '../../ui/CitoPanel';
 import { citoSupported, connectCito, useCitoSetup } from '../../ui/citoLink';
 import { laserState, onLaser, setMeasureCapture } from '../../ui/laser';
-import { fitsOnStock, GK_USES, PART_USES, suggestGrain, type PartUse } from '../../calc/cutting/measureWizard';
+import { fitsOnStock, GK_USES, PART_USES, remnantFit, suggestGrain, type PartUse, type RemnantFit } from '../../calc/cutting/measureWizard';
+import { SheetSvg } from './SheetSvg';
 import { isGipskarton } from '../../calc/cutting/gipskarton';
-import type { Grain, PartSpec, StockSpec } from '../../calc/cutting/panel';
+import type { Grain, PanelOptions, PartSpec, StockSpec } from '../../calc/cutting/panel';
 import { fmt } from '../../core/num';
 
-type Step = 'platte' | 'verbinden' | 'breite' | 'laenge' | 'zweck';
+type Step = 'platte' | 'verbinden' | 'breite' | 'laenge' | 'zweck' | 'rest';
 const STEPS: { id: Step; label: string }[] = [
   { id: 'platte', label: 'Platte' }, { id: 'verbinden', label: 'Maßband' }, { id: 'breite', label: 'Breite' }, { id: 'laenge', label: 'Länge' }, { id: 'zweck', label: 'Wofür?' },
 ];
@@ -20,13 +21,14 @@ const GRAIN_TEXT: Record<Grain, string> = { laengs: 'Maserung längs zum Teil', 
  * Geführtes Messen im Plattenzuschnitt: Platte prüfen → Maßband verbinden → Breite messen → Länge messen → Zweck wählen.
  * Danach steht das Teil in der Liste und der Schnittplan rechnet es sofort auf die Platte. Ohne Maßband: Werte eintippen.
  */
-export function PanelMeasureWizard({ material, thickness, stocks, trim, onAdd, onAddStock, onClose }: {
-  material: string; thickness: number; stocks: StockSpec[]; trim: number;
+export function PanelMeasureWizard({ material, thickness, stocks, trim, parts = [], options, onAdd, onAddStock, onClose }: {
+  material: string; thickness: number; stocks: StockSpec[]; trim: number; parts?: PartSpec[]; options?: PanelOptions;
   onAdd: (p: Omit<PartSpec, 'id'>) => void; onAddStock: (s: { name: string; length: number; width: number }) => void; onClose: () => void;
 }) {
   // Was wird gerade gemessen: die Platte selbst (Reststück/vorhandene Platte) oder ein Teil daraus
   const [target, setTarget] = useState<'teil' | 'platte'>('teil');
   const [plateMsg, setPlateMsg] = useState('');
+  const [rest, setRest] = useState<{ L: number; B: number; fit: RemnantFit } | null>(null);
   const uses = isGipskarton(material) ? GK_USES : PART_USES;
   const cito = useCito(), setup = useCitoSetup();
   const [laser, setLaser] = useState(laserState().status);
@@ -46,7 +48,10 @@ export function PanelMeasureWizard({ material, thickness, stocks, trim, onAdd, o
     const L = Math.max(w, l), B = Math.min(w, l);
     onAddStock({ name: `Gemessene Platte ${fmt(L, 0)} × ${fmt(B, 0)}`, length: L, width: B });
     setPlateMsg(`Platte ${fmt(L, 0)} × ${fmt(B, 0)} mm übernommen – sie wird zuerst verplant. Jetzt die Teile messen.`);
-    setTarget('teil'); setWidth(NaN); setLength(NaN); setStep('breite');
+    setTarget('teil'); setWidth(NaN); setLength(NaN);
+    // Vorschlag: was von der Teileliste passt auf dieses Stück?
+    setRest({ L, B, fit: remnantFit(parts, L, B, options ?? { kerf: 3.2, trim, minRemnantLength: 300, minRemnantWidth: 150 }) });
+    setStep('rest');
   };
 
   // Maßband verbunden und angelernt (oder Bosch-Laser verbunden): Schritt „Maßband“ überspringen
@@ -72,7 +77,7 @@ export function PanelMeasureWizard({ material, thickness, stocks, trim, onAdd, o
     setAdded((a) => [...a, name]);
     if (more) nextPart(); else onClose();
   };
-  const idx = STEPS.findIndex((s) => s.id === step);
+  const idx = step === 'rest' ? STEPS.length : STEPS.findIndex((s) => s.id === step);
 
   return (
     <div className="measure-wiz" data-measure-wizard>
@@ -125,6 +130,29 @@ export function PanelMeasureWizard({ material, thickness, stocks, trim, onAdd, o
             <NumInput length value={step === 'breite' ? width : length} allowEmpty ariaLabel={step === 'breite' ? 'Gemessene Breite' : 'Gemessene Länge'} onChange={(v) => (step === 'breite' ? setWidth(v) : setLength(v))} />
             <button type="button" className="btn primary" data-wiz-next disabled={!((step === 'breite' ? width : length) > 0)} onClick={() => (step === 'breite' ? setStep('laenge') : target === 'platte' ? takePlate(width, length) : setStep('zweck'))}>{target === 'platte' && step === 'laenge' ? 'Platte übernehmen' : 'Weiter'} <ArrowRight size={16} /></button>
           </div>
+        </div>
+      )}
+
+      {step === 'rest' && rest && (
+        <div data-wiz-step="rest">
+          <h3>Was passt auf dein Reststück?</h3>
+          <p className="measure-plate"><strong>{fmt(rest.L, 0)} × {fmt(rest.B, 0)} mm</strong> · übernommen, wird zuerst verplant</p>
+          {rest.fit.neededCount === 0 ? (
+            <p className="small">Noch keine Teile in der Liste. Miss jetzt, was du daraus brauchst – die App zeigt dann im Schnittplan, wie es am besten passt.</p>
+          ) : rest.fit.placedCount === 0 ? (
+            <Notice kind="warn"><span data-wiz-rest-fit="0">Keins deiner Teile passt auf dieses Stück{trim > 0 ? ` (mit ${fmt(trim, 1)} mm Randzugabe)` : ''}. Kleinere Teile messen oder das Stück fürs Lager aufheben.</span></Notice>
+          ) : (
+            <>
+              <Notice kind="ok"><span data-wiz-rest-fit={rest.fit.placedCount}>Es passen <strong>{rest.fit.placedCount} von {rest.fit.neededCount}</strong> Teilen drauf – {fmt(rest.fit.utilization * 100, 0)} % vom Stück genutzt.</span></Notice>
+              {rest.fit.sheet && <SheetSvg sheet={rest.fit.sheet} trim={trim} partIndex={(id) => parts.findIndex((p) => p.id === id)} showCuts={false} sheetNo={0} />}
+              <ul className="plain-list small">{rest.fit.parts.filter((p) => p.needed > 0).map((p, i) => <li key={i}>{p.name}: {p.placed > 0 ? <strong>{p.placed} von {p.needed}</strong> : <span className="muted">passt nicht / kein Platz mehr</span>}</li>)}</ul>
+              <p className="small muted">Vorschlag des Optimierers (durchgehende Schnitte) – gut, aber nicht garantiert der beste. Der Schnittplan unten nutzt das Reststück zuerst.</p>
+            </>
+          )}
+          <p className="row-actions">
+            <button type="button" className="btn primary" data-wiz-rest-measure onClick={() => setStep('breite')}><Ruler size={16} /> Teile dazu messen</button>
+            <button type="button" className="btn" data-wiz-rest-done onClick={onClose}>Fertig – zum Schnittplan</button>
+          </p>
         </div>
       )}
 

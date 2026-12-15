@@ -3,7 +3,7 @@
  * Die Faserrichtung je Zweck ist nur ein Vorschlag (Gestaltung/Optik), keine Norm- oder Festigkeitsangabe –
  * der Nutzer kann sie immer ändern.
  */
-import type { Grain, StockSpec } from './panel';
+import { optimizePanels, type Grain, type PanelOptions, type PartSpec, type SheetLayout, type StockSpec } from './panel';
 
 export interface PartUse { id: string; label: string; grain: Grain; hint: string }
 export const PART_USES: PartUse[] = [
@@ -45,4 +45,32 @@ export function fitsOnStock(length: number, width: number, grain: Grain, stocks:
   }
   const anyTurn = grain !== 'egal' && usable.some((s) => (grain === 'laengs' ? length <= s.W && width <= s.L : length <= s.L && width <= s.W));
   return { ok: false, text: anyTurn ? 'Mit dieser Faserrichtung zu groß für die Platten – mit „Richtung egal“ würde es gedreht passen.' : 'Zu groß für jede eingetragene Platte (abzüglich Besäumzugabe). Größere Platte eintragen oder Maß prüfen.' };
+}
+
+export interface RemnantFit {
+  /** je Teil: wie viele Stück passen auf das Reststück, von wie vielen benötigten */
+  parts: { name: string; placed: number; needed: number }[];
+  placedCount: number;
+  neededCount: number;
+  /** belegter Anteil der Reststückfläche 0…1 */
+  utilization: number;
+  sheet: SheetLayout | null;
+}
+/**
+ * Was passt auf ein (gemessenes) Reststück? Verteilt die Teile mit demselben Optimierer wie der Schnittplan auf genau
+ * dieses eine Stück. Heuristik (durchgehende Schnitte) – ein guter, nicht garantiert der beste Vorschlag.
+ */
+export function remnantFit(parts: PartSpec[], length: number, width: number, options: PanelOptions): RemnantFit {
+  const neededCount = parts.reduce((a, p) => a + Math.max(0, Math.round(p.qty) || 0), 0);
+  const empty = { parts: parts.map((p) => ({ name: p.name, placed: 0, needed: p.qty })), placedCount: 0, neededCount, utilization: 0, sheet: null };
+  if (!(length > 0 && width > 0) || !parts.length) return empty;
+  const res = optimizePanels(parts, [{ id: 'rest', name: 'Reststück', length, width, qty: 1, remnant: true }], options).best;
+  const sheet = res?.sheets[0] ?? null;
+  if (!sheet) return empty;
+  const count = (id: string) => sheet.placements.filter((p) => p.partId === id).length;
+  return {
+    parts: parts.map((p) => ({ name: p.name, placed: count(p.id), needed: p.qty })),
+    placedCount: sheet.placements.length, neededCount,
+    utilization: sheet.partsArea / (length * width), sheet,
+  };
 }
