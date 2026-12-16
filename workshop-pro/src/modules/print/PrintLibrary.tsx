@@ -88,7 +88,7 @@ export function PrintLibrary({ initialCat = '', initialSub = '' }: { initialCat?
     const data: Data = free ? Object.fromEntries(fields.map((f) => [f, vals[f] ?? ''])) : rec?.data ?? {};
     let t = libraryTemplate(base.id, { head: c.heads[d], bandLen: c.lens[base.id] }) ?? base, auto = false;
     // Band wächst mit dem Text, solange keine Länge von Hand gesetzt ist
-    if (typed && t.doc.continuous && c.lens[base.id] === undefined && squeezeOf(resolve(t.doc, data)) > 1) {
+    if (typed && t.doc.continuous && !designOf(base.id)?.design.mini && c.lens[base.id] === undefined && squeezeOf(resolve(t.doc, data)) > 1) {
       const n = fitBandLength(base.id, data, c.heads[d], t.doc.w);
       if (n) { t = libraryTemplate(base.id, { head: c.heads[d], bandLen: n }) ?? t; auto = true; }
     }
@@ -129,6 +129,8 @@ export function PrintLibrary({ initialCat = '', initialSub = '' }: { initialCat?
   const set = <K extends keyof Custom>(k: K, key: string, v: Custom[K][string] | undefined) => setC((s) => { const m = { ...s[k] } as Record<string, unknown>; if (v === undefined) delete m[key]; else m[key] = v; return { ...s, [k]: m }; });
   const fitList = (v: ReturnType<typeof view>) => <div className="lib-fit">{v.fits.length === 0 ? <span className="small muted">kein Drucker eingerichtet</span> : v.fits.map((x) => <span key={x.p.id} className={`lib-dot ${stateOf(x)}`} title={`${x.why}${x.on === 'nein' ? ' – Drucker nicht erreichbar' : ''}`}><i />{x.p.name}{x.fit !== 'passt' && <span className="small muted"> · {x.why}</span>}{x.fit === 'passt' && x.on === 'nein' && <span className="small muted"> · nicht erreichbar</span>}</span>)}</div>;
 
+  /** Mini-Etikett: kleinste Schriftgröße im Druckbild (null = nichts eingetragen) */
+  const miniPt = (v: ReturnType<typeof view>): number | null => { if (!v.typed) return null; const ts = resolve(v.t.doc, v.data).elements.flatMap((e) => (e.type === 'text' && e.text.trim() ? [e.size] : [])); return ts.length ? Math.min(...ts) : null; };
   /** Warum (noch) nicht gedruckt werden kann – in einem Satz */
   const blocker = (base: LabelTemplate, v: ReturnType<typeof view>): ReactNode => {
     if (base.source === 'frei' && !v.typed) return 'Tippe zuerst oben ein, was draufstehen soll.';
@@ -172,6 +174,10 @@ export function PrintLibrary({ initialCat = '', initialSub = '' }: { initialCat?
 
         <section className="lib-step"><h4><span className="lib-step-nr">2</span> Wie groß? Band oder Etikett</h4>
           <div className="variants" data-lib-formats>{siblings.map((s) => { const sv = view(s); const st = sv.best ? (sv.best.on === 'ja' ? 'ja' : 'unbekannt') : 'nein'; return <button key={s.id} type="button" className={`btn ${s.id === base.id ? 'active' : ''}`} data-lib-format={s.id} onClick={() => setOpen(s.id)}><span className={`lib-dot ${st}`}><i />{libraryFormat(s)!.name}</span></button>; })}</div>
+          {ref.design.mini && f.band && <div className="lib-mini" data-lib-mini>
+            <Field label="Wie breit ist das Schildfeld am Fach?" help="Mit dem Zollstock die Breite des Schildfelds messen – so lang wird das Etikett. Passt der Text nicht, wird er kleiner gedruckt."><NumInput ariaLabel="Breite des Schildfelds" unit="mm" value={v.t.doc.w} onChange={(n) => set('lens', base.id, Number.isFinite(n) ? n : undefined)} /></Field>
+            {miniPt(v) !== null && miniPt(v)! < 5 && <p className="small" data-lib-mini-small>Die kleinste Schrift ist nur {String(miniPt(v)).replace('.', ',')} pt – auf dem Etikett schwer lesbar. Weniger Angaben wählen (Schritt 1, „Was soll auf dem Etikett stehen?“), das Schildfeld breiter messen oder ein breiteres Band nehmen.</p>}
+          </div>}
           <p>Du brauchst: <strong>{needText(v.t.doc)}</strong>{f.band ? `, ${String(v.t.doc.w).replace('.', ',')} mm lang` : ''}{v.auto ? <span className="small muted"> (passend zum Text verlängert)</span> : null}</p>
           {squeezed && <div data-lib-squeeze><Notice kind="warn">Der Text ist sehr lang und wird schmaler gedruckt. Kürzer schreiben oder eine größere Größe wählen.</Notice></div>}
         </section>

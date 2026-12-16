@@ -43,7 +43,7 @@ export const SUBCATS: Partial<Record<Category, SubCat[]>> = {
     { id: 'armaturen', name: 'Armaturen & Geräte', designs: ['ventil', 'kuehl'] },
   ],
   'Schrauben & Befestigung': [
-    { id: 'kaesten', name: 'Fächer & Sortimentskästen', designs: ['fach', 'sortiment', 'sortiment-tabelle', 'schrauben-tabelle'] },
+    { id: 'kaesten', name: 'Fächer & Sortimentskästen', designs: ['magazin', 'fach', 'sortiment', 'sortiment-tabelle', 'schrauben-tabelle'] },
     { id: 'einzeln', name: 'Schrauben & Dübel', designs: ['schraube', 'schraube-qr', 'duebel'] },
   ],
   'Geräte & Maschinen': [
@@ -73,6 +73,7 @@ export interface Design {
   formats: FormatId[];
   /** Länge auf dem Band in mm (Vorgabe 50) */ bandLen?: number;
   frame?: boolean;
+  /** Mini-Etikett: eine Zeile mehr auf schmalem Band, zu lange Texte werden kleiner statt breiter (Band wächst nicht mit) */ mini?: boolean;
   /** zwei gleiche Hälften (Kabelfahne) */ twin?: boolean;
   /** Symbol, das links schon vorgewählt ist (print/icons.ts); lässt sich abwählen */ icon?: string;
   /**
@@ -95,6 +96,7 @@ const FREI3 = (a: string, b?: string, c?: string) => ({ text: a, ...(b ? { zeile
 export const DESIGNS: Design[] = [
   // Schrauben & Befestigung
   { id: 'schraube', name: 'Schrauben, Muttern, Scheiben', cat: 'Schrauben & Befestigung', source: 'frei', hints: FREI3('Größe, z. B. M6 × 20', 'Art und Norm, z. B. Zylinderkopf ISO 4762', 'Werkstoff oder Schlüssel, z. B. 8.8 verzinkt'), lines: [{ t: '{{text}}', w: 2, bold: true }, { t: '{{zeile2}}' }, { t: '{{zeile3}}' }], formats: ['band12', 'band18', 'band24', 'e50x25', 'e62x29', 'e100x50'], bandLen: 60 },
+  { id: 'magazin', name: 'Kleinteilmagazin (Mini-Etikett fürs Schubfach)', cat: 'Schrauben & Befestigung', source: 'frei', hints: FREI3('Größe, z. B. 4 × 40', 'Art, z. B. Spanplattenschraube Senkkopf', 'Antrieb, z. B. TX20'), lines: [{ t: '{{text}}', w: 1.6, bold: true }, { t: '{{zeile2}}' }, { t: '{{zeile3}}' }], formats: ['band12', 'band9', 'band18', 'band24'], bandLen: 35, mini: true, note: 'Für die kleinen Schildfelder an Kleinteilmagazinen: Länge = Breite des Schildfelds (messen). Passt ein Text nicht, wird er kleiner gedruckt – das Band wird nicht länger. Auf 12 mm Band drei sehr kleine Zeilen, auf 24 mm gut lesbar.' },
   { id: 'schraube-qr', name: 'Schraube mit QR-Code (alle Angaben im Code)', cat: 'Schrauben & Befestigung', source: 'frei', hints: { text: 'Größe, z. B. 4 × 40', zeile2: 'Art, z. B. Spanplattenschraube', zeile3: 'Kopf und Antrieb, z. B. Senkkopf · TX20', info: 'Inhalt des QR-Codes, z. B. Spanplattenschraube Senkkopf · 4 × 40 · Antrieb TX20 · Vorbohren: Hartholz Ø 2,5–3 mm' }, lines: [{ t: '{{text}}', w: 2, bold: true }, { t: '{{zeile2}}' }, { t: '{{zeile3}}' }], code: { type: 'qr', data: '{{info}}' }, formats: ['band24', 'e50x25', 'e62x29', 'e100x50'], bandLen: 70, note: 'Auf dem Etikett stehen Größe, Art und Antrieb. Im QR-Code steht alles als Klartext (auch Norm und Vorbohren) – jede Handy-Kamera zeigt ihn an, auch ohne S.OS.' },
   { id: 'duebel', name: 'Dübel und Anker', cat: 'Schrauben & Befestigung', source: 'frei', hints: FREI3('Größe, z. B. 8 × 40', 'Art, z. B. Spreizdübel', 'Bohrer und Schraube, z. B. Bohrer Ø 8 · Schraube 4,5–6'), lines: [{ t: '{{text}}', w: 2, bold: true }, { t: '{{zeile2}}' }, { t: '{{zeile3}}' }], formats: ['band18', 'band24', 'e50x25', 'e62x29', 'e100x50'], bandLen: 70 },
   { id: 'sortiment', name: 'Sortimentskasten', cat: 'Schrauben & Befestigung', source: 'frei', hints: FREI3('Inhalt, z. B. Holzschrauben 4 mm', 'Längen, z. B. 16 – 60 mm', 'Ort, z. B. Regal 2'), head: 'SORTIMENT', lines: [{ t: '{{text}}', w: 2, bold: true }, { t: '{{zeile2}}' }, { t: '{{zeile3}}' }], formats: ['band24', 'e62x29', 'e100x50', 'e100x100'], frame: true, bandLen: 80 },
@@ -194,7 +196,7 @@ const r2 = (v: number) => Math.floor(v * 100) / 100;
 const ptFor = (lineMm: number) => r2((lineMm / (PT * 1.2)) * 0.98);
 
 /** Zeilen in einem Rechteck anordnen (oben → unten, Höhe nach Gewicht). */
-function textBlock(lines: Line[], head: string | undefined, x: number, y: number, w: number, h: number): LabelEl[] {
+function textBlock(lines: Line[], head: string | undefined, x: number, y: number, w: number, h: number, shrink = false): LabelEl[] {
   const all = [...(head ? [{ t: head, w: 0.7 }] : []), ...lines];
   const sum = all.reduce((s, l) => s + (l.w ?? 1), 0);
   const out: LabelEl[] = [];
@@ -202,7 +204,7 @@ function textBlock(lines: Line[], head: string | undefined, x: number, y: number
   for (const l of all) {
     const lh = (h * (l.w ?? 1)) / sum;
     const size = Math.min(ptFor(lh), 72);
-    out.push({ id: nid(), type: 'text', x: r2(x), y: r2(cy), size, text: l.t, w: r2(w), ...(l.bold ? { bold: true } : {}) });
+    out.push({ id: nid(), type: 'text', x: r2(x), y: r2(cy), size, text: l.t, w: r2(w), ...(l.bold ? { bold: true } : {}), ...(shrink ? { shrink: true } : {}) });
     cy += lh;
   }
   return out;
@@ -221,6 +223,8 @@ const TUBE_NOTE = 'Schrumpfschlauch: vor dem Anschließen über die Leitung schi
 /** Eine Vorlage aus Inhalt und Format bauen. */
 /** So viele Textzeilen passen auf dieses Format: schmale Bänder höchstens zwei, 6 mm (und dünner Schlauch) eine. */
 export const bandLines = (f: LibFormat): number => (!f.band ? 3 : f.h <= 6 || (f.tube && f.h <= 9) ? 1 : f.h <= 12 ? 2 : 3);
+/** Zeilen einer Gestaltung auf einem Format: Mini-Etiketten bekommen ab 12 mm Band eine Zeile mehr (kleiner) */
+export const linesOf = (d: Design, f: LibFormat): number => bandLines(f) + (d.mini && f.band && f.h >= 12 ? 1 : 0);
 export function buildTemplate(d: Design, fid: FormatId): LabelTemplate {
   const f = FORMATS[fid];
   const els: LabelEl[] = [];
@@ -242,12 +246,12 @@ export function buildTemplate(d: Design, fid: FormatId): LabelTemplate {
     } else {
       if (codeOk && d.code!.type === 'qr') { const s = r2(bh); els.push({ id: nid(), type: 'qr', x, y: r2(m), size: s, data: d.code!.data }); x += s + 1.5; }
       // auf schmalen Bändern höchstens zwei Zeilen, auf 6 mm eine
-      const maxLines = bandLines(f);
+      const maxLines = linesOf(d, f);
       const lines = d.lines.slice(0, maxLines), head = h >= 18 && lines.length < 3 ? d.head : undefined;
       if (codeOk && d.code!.type === 'barcode') {
         const tw = r2((w - x - 1.5) * 0.45);
         els.push(...textBlock(lines, head, x, m, tw, bh), { id: nid(), type: 'barcode', x: r2(x + tw + 1.5), y: r2(m), w: r2(w - x - tw - 3), h: r2(bh), data: d.code!.data });
-      } else els.push(...textBlock(lines, head, x, m, w - x - 1.5, bh));
+      } else els.push(...textBlock(lines, head, x, m, w - x - 1.5, bh, !!d.mini));
     }
   } else {
     w = f.w; h = f.h;
@@ -269,7 +273,7 @@ export function buildTemplate(d: Design, fid: FormatId): LabelTemplate {
     } else if (d.code) { // Strichcode unten über die Breite
       const bh = r2(Math.min(inner.h * 0.42, 22));
       els.push(...textBlock(d.lines, d.head, inner.x, inner.y, inner.w, inner.h - bh - 1), { id: nid(), type: 'barcode', x: r2(inner.x), y: r2(inner.y + inner.h - bh), w: r2(inner.w), h: bh, data: d.code.data, text: true });
-    } else els.push(...textBlock(d.lines, d.head, inner.x, inner.y, inner.w, inner.h));
+    } else els.push(...textBlock(d.lines, d.head, inner.x, inner.y, inner.w, inner.h, !!d.mini));
   }
   return { id: `lib-${d.id}-${fid}`, name: `${d.name} – ${f.name}`, group: d.cat, source: d.source, doc: { w, h, continuous: f.band, ...(f.tube ? { tube: true } : {}), elements: els }, builtin: true, note: f.tube ? TUBE_NOTE : d.note, ...(d.hints ? { hints: d.hints } : {}) };
 }

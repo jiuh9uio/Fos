@@ -45,7 +45,7 @@ afterEach(() => { cleanup(); localStorage.clear(); });
 
 describe('Schrauben – Angaben je Vorlage und Sammeldruck', () => {
   it('jede Schrauben-Vorlage ohne Tabelle hat wählbare Angaben; Vorgabe ist Teil der Auswahl', () => {
-    expect(Object.keys(DESIGN_PARTS).sort()).toEqual(['duebel', 'schraube', 'schraube-qr', 'sortiment']);
+    expect(Object.keys(DESIGN_PARTS).sort()).toEqual(['duebel', 'magazin', 'schraube', 'schraube-qr', 'sortiment']);
     for (const d of Object.values(DESIGN_PARTS)) for (const id of d.on) expect(d.parts).toContain(id);
   });
   it('Dübel und Sortiment: Angaben abwählbar, Vorgabe wie bisher', () => {

@@ -5,7 +5,7 @@
 export type Rot = 0 | 90 | 180 | 270;
 interface Base { id: string; x: number; y: number; rot?: Rot }
 export type FontId = 'sans' | 'serif' | 'mono';
-export interface TextEl extends Base { type: 'text'; text: string; size: number; bold?: boolean; w?: number; align?: 'left' | 'center' | 'right'; /** Schriftart (Vorschau, Windows, PDF, Rasterdruck); Zebra/TSC nutzen ihre eingebauten Schriften */ font?: FontId }
+export interface TextEl extends Base { type: 'text'; text: string; size: number; bold?: boolean; w?: number; /** zu lange Texte kleiner setzen statt schmaler drücken (Mini-Etiketten) */ shrink?: boolean; align?: 'left' | 'center' | 'right'; /** Schriftart (Vorschau, Windows, PDF, Rasterdruck); Zebra/TSC nutzen ihre eingebauten Schriften */ font?: FontId }
 export interface CodeEl extends Base { type: 'qr' | 'datamatrix'; data: string; size: number }
 export interface BarcodeEl extends Base { type: 'barcode'; data: string; w: number; h: number; text?: boolean }
 export interface LineEl extends Base { type: 'line'; w: number; thickness: number }
@@ -37,7 +37,17 @@ export function fill(text: string, data: Data, index = 0, serialStart = 1, today
 /** Alle Texte und Code-Inhalte eines Etiketts für einen Datensatz auflösen. */
 export function resolve(doc: LabelDoc, data: Data, index = 0, serialStart = 1, today = new Date()): LabelDoc {
   const f = (t: string) => fill(t, data, index, serialStart, today);
-  return { ...doc, elements: doc.elements.map((e) => (e.type === 'text' ? { ...e, text: f(e.text) } : e.type === 'qr' || e.type === 'datamatrix' || e.type === 'barcode' ? { ...e, data: f(e.data) } : e.type === 'table' ? { ...e, rows: e.rows.map((r) => r.map(f)) } : e)) };
+  return { ...doc, elements: doc.elements.map((e) => (e.type === 'text' ? shrinkText({ ...e, text: f(e.text) }) : e.type === 'qr' || e.type === 'datamatrix' || e.type === 'barcode' ? { ...e, data: f(e.data) } : e.type === 'table' ? { ...e, rows: e.rows.map((r) => r.map(f)) } : e)) };
+}
+/** Kleinste Schrift beim Verkleinern; darunter wird (wie sonst) schmaler gedruckt */
+export const SHRINK_MIN_PT = 3.5;
+/** Mini-Etikett: passt der Text nicht in die Breite, wird die Schrift kleiner (mittig in der alten Zeile) */
+function shrinkText(e: TextEl): TextEl {
+  if (!e.shrink || !e.w || !e.text.trim()) return e;
+  const tw = textWidthMm(e.text, e.size, e.bold, e.font);
+  if (tw <= e.w) return e;
+  const size = Math.max(SHRINK_MIN_PT, Math.floor(e.size * (e.w / tw) * 10) / 10);
+  return { ...e, size, y: Math.round((e.y + ((e.size - size) * PT * 1.2) / 2) * 100) / 100 };
 }
 /** Welche Felder verwendet eine Vorlage? (für die Anzeige „braucht: …“) */
 export function fieldsOf(doc: LabelDoc): string[] {

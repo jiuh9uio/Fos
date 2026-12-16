@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.284.0 (Schrauben-Etiketten: Sechskant, schneller Mehrfachdruck, Holzdübel, Winkel, Längenmessung). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.285.0 (Mini-Etikett für Kleinteilmagazine). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2549,3 +2549,20 @@ Holzdübel, Winkel, Längenmessung). Angepasst wurden `bibliothek-drucker` (jetz
 `schrauben-katalog` (Arten ohne feste Größenreihe nur mit Hinweis „laut Packung eintragen“) und `schrauben-skizzen` (Antrieb „kein Antrieb“, Linsenkopf).
 Im Browser bei 390 px dunkel und 1100 px hell geprüft (Schlüsselschraube → SW 13 → Ø 8 → Messbild): keine Fehler, kein seitliches Scrollen.
 Nicht geprüft: echter Druck auf P-touch/MakeID (nicht in der Sitzung verfügbar), Windows-EXE, echtes Handy.
+
+## 0.285.0 – Mini-Etikett für Kleinteilmagazine
+
+- Neue Bibliotheks-Vorlage **„Kleinteilmagazin (Mini-Etikett fürs Schubfach)“** unter Schrauben & Befestigung › Fächer &
+  Sortimentskästen. Bänder: 12 mm (Vorgabe), 9, 18 und 24 mm. Die Schrauben-Auswahl füllt sie wie das normale Schrauben-Etikett
+  (auch „Mehrere Größen – je ein Etikett“).
+- **Feste Länge = Breite des Schildfelds:** In Schritt 2 fragt die Vorlage „Wie breit ist das Schildfeld am Fach?“ (Vorgabe 35 mm).
+  Das Band wächst bei langem Text nicht mit.
+- **Kleiner statt gequetscht:** Passt ein Text nicht in die Breite, wird die Schrift kleiner gesetzt (neue Eigenschaft
+  `shrink` an Textfeldern, in `resolve`; kleinste Schrift 3,5 pt, darunter wird wie bisher schmaler gedruckt). Auf 12 mm Band
+  gibt es drei statt zwei Zeilen. Wird die kleinste Schrift kleiner als 5 pt, kommt ein Hinweis (weniger Angaben, breiter
+  messen oder breiteres Band). Auf 24 mm dieselben Angaben gut lesbar.
+
+Geprüft: `tsc`, die gesamte Testsuite inkl. des neuen Tests `kleinteilmagazin` (12 mm: drei Zeilen, feste Länge, kein Stauchen, alles im Band;
+24 mm größer; Auswahl füllt drei Zeilen; Feld für die Schildfeld-Breite). Im Browser bei 390 px dunkel und 1100 px hell (Vorschau 35 × 12 mm,
+drei Zeilen) geprüft: keine Fehler, kein seitliches Scrollen.
+Nicht geprüft: **echter Druck auf der P-touch** – wie lesbar 4–5 pt auf 12 mm Band wirklich sind, muss am Gerät ausprobiert werden. Windows-EXE.

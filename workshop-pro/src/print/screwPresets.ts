@@ -56,7 +56,7 @@ const sameSize = (a: Size, b: Size) => a.d === b.d && a.l === b.l && a.t === b.t
 
 /** Wie viele Größen eine Vorlage aufnimmt: eine, mehrere Längen eines Durchmessers oder eine Tabelle */
 export type PickMode = 'eine' | 'laengen' | 'tabelle';
-export const SCREW_DESIGNS: Record<string, PickMode> = { schraube: 'eine', 'schraube-qr': 'eine', duebel: 'eine', 'sortiment-tabelle': 'eine', sortiment: 'laengen', 'schrauben-tabelle': 'tabelle' };
+export const SCREW_DESIGNS: Record<string, PickMode> = { schraube: 'eine', magazin: 'eine', 'schraube-qr': 'eine', duebel: 'eine', 'sortiment-tabelle': 'eine', sortiment: 'laengen', 'schrauben-tabelle': 'tabelle' };
 /** Vorlagen, die mit Dübeln statt Schrauben beginnen */
 export const ANCHOR_DESIGNS = new Set(['duebel']);
 export const TABLE_ROWS = 8;
@@ -159,6 +159,7 @@ export const SCREW_PARTS: { id: ScrewPart; label: string; hint: string }[] = [
 /** Je Vorlage: welche Angaben wählbar sind und welche zu Anfang angetippt sind. Tabellen haben feste Spalten und stehen hier nicht. */
 export const DESIGN_PARTS: Record<string, { parts: ScrewPart[]; on: ScrewPart[]; labels?: Partial<Record<ScrewPart, string>> }> = {
   schraube: { parts: ['antrieb', 'art', 'vorbohren'], on: ['art', 'antrieb'] },
+  magazin: { parts: ['antrieb', 'art', 'vorbohren'], on: ['art', 'antrieb'] },
   'schraube-qr': { parts: ['antrieb', 'art', 'vorbohren'], on: ['art', 'antrieb'] },
   duebel: { parts: ['art', 'vorbohren'], on: ['art', 'vorbohren'], labels: { art: 'Art', vorbohren: 'Bohrer und Schraube' } },
   sortiment: { parts: ['laengen', 'antrieb', 'vorbohren'], on: ['laengen'] },
@@ -189,7 +190,7 @@ export function screwFields(design: string, p0: ScrewPreset, sel: Size[], head =
   const p = head ? { ...p0, head } : p0;
   const first = sel[0];
   switch (design) {
-    case 'schraube': {
+    case 'magazin': case 'schraube': {
       const size = first ? sizeText(p, first) : p.name, art = first ? title(p) : [p.heads ? p.head : '', p.norm ?? ''].filter(Boolean).join(' ');
       if (!layout) return { text: size, zeile2: art, zeile3: toolText(p, first, drive) };
       const all = { art: { text: art, short: art }, antrieb: { text: toolText(p, first, drive), short: toolText(p, first, drive, true) }, vorbohren: { text: drillText(p, first), short: drillText(p, first, true) } };

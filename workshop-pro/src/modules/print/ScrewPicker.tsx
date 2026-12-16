@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Pencil, Plus, Search, X } from 'lucide-react';
 import { AREAS, DRIVES, FAMILIES, searchCatalog, type DriveId } from '../../data/screwCatalog';
-import { bandLines, designOf, FORMATS } from '../../print/library';
+import { designOf, FORMATS, linesOf } from '../../print/library';
 import { sketchById } from '../../print/screwSketch';
 import { ScrewSketch } from '../../ui/ScrewSketch';
 import type { Data } from '../../print/model';
@@ -38,7 +38,7 @@ export function ScrewPicker({ templateId, values, onFill, onBatch, inStep = fals
   const [multi, setMulti] = useState(false);
   /** Sammeldruck: abweichende Bit-Größe je Durchmesser (Schlüssel „Antrieb:Durchmesser“) */
   const [bitBy, setBitBy] = useState<Record<string, number>>({});
-  const fmt = designOf(templateId)?.format, lines = fmt ? bandLines(FORMATS[fmt]) : 3;
+  const ref0 = designOf(templateId), fmt = ref0?.format, lines = ref0 && fmt ? linesOf(ref0.design, FORMATS[fmt]) : 3;
   const parts = PART_DESIGNS.has(design);
   const layout: ScrewLayout | undefined = parts ? { show, lines } : undefined;
   const refillRef = useRef<() => void>(() => {});
