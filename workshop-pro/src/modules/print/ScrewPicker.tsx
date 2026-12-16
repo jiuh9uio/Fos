@@ -7,11 +7,12 @@ import { sketchById } from '../../print/screwSketch';
 import { ScrewSketch } from '../../ui/ScrewSketch';
 import type { Data } from '../../print/model';
 import { NumPad, padNumber } from '../../ui/NumPad';
+import { lengthRule, type LengthRule } from '../../print/screwPresets';
 import { ANCHOR_DESIGNS, SCREW_DESIGNS, SCREW_PRESETS, TABLE_ROWS, comboDrive, de, DESIGN_PARTS, drillText, needsDriveSize, PART_DESIGNS, rowsOf, SCREW_PARTS, screwFields, sizeText, snapLength, toggleSize, toolText, type DrivePick, type ScrewLayout, type ScrewPart, type ScrewPreset, type Size } from '../../print/screwPresets';
 
 const ANCHOR_AREA = 'Dübel & Anker';
 /** Bild je Oberkategorie: eine typische Unterart */
-const AREA_PIC: Record<string, string> = { Holz: 'spanplatte', 'Metall & Maschinenbau': 'zylinder', 'Trockenbau, Blech & Dach': 'schnellbau-fein', 'Beton & Mauerwerk': 'beton', 'Möbel & Innenausbau': 'confirmat', 'Fahrzeug & Motor': 'rad-kegel', 'Elektro, Sanitär & Heizung': 'geraet', 'Sicherheits- & Sonderschrauben': 'sicher-tr', 'Muttern & Scheiben': 'mutter' };
+const AREA_PIC: Record<string, string> = { Holz: 'spanplatte', 'Metall & Maschinenbau': 'zylinder', 'Trockenbau, Blech & Dach': 'schnellbau-fein', 'Beton & Mauerwerk': 'beton', 'Möbel & Innenausbau': 'confirmat', 'Fahrzeug & Motor': 'rad-kegel', 'Elektro, Sanitär & Heizung': 'geraet', 'Sicherheits- & Sonderschrauben': 'sicher-tr', 'Muttern & Scheiben': 'mutter', 'Winkel & Verbinder': 'w-loch' };
 const Pic = ({ id, label, small = true }: { id: string; label: string; small?: boolean }) => { const sk = sketchById(id); return sk ? <ScrewSketch sketch={sk} label={label} small={small} /> : null; };
 type StepId = 'art' | 'typ' | 'kopf' | 'antrieb' | 'groesse';
 
@@ -23,7 +24,8 @@ type StepId = 'art' | 'typ' | 'kopf' | 'antrieb' | 'groesse';
 export interface ScrewChoice { preset: ScrewPreset; sel: Size[]; head: string; drive?: DrivePick }
 export function ScrewPicker({ templateId, values, onFill, onBatch, inStep = false, onPick }: { templateId: string; values: Data; onFill: (d: Data) => void; /** Sammeldruck: je gewählter Größe ein Satz Felder (leer = kein Sammeldruck) */ onBatch?: (list: Data[]) => void; inStep?: boolean; /** Auswahl ohne Etikett nutzen (Einkaufszettel): meldet jede Änderung, blendet die Etikett-Fragen aus */ onPick?: (c: ScrewChoice | null) => void }) {
   /** zuletzt von hier eingesetzte Werte – was jemand selbst eingetippt hat, wird nie überschrieben */
-  const last = useRef<Data>({});
+  // Werte, mit denen die Auswahl startet (z. B. vom vorigen Etikett übernommen), gelten als eingesetzt – sonst bliebe beim Wechsel die alte Schraube stehen
+  const last = useRef<Data>(values);
   const design = designOf(templateId)?.design.id ?? '';
   const mode = SCREW_DESIGNS[design];
   const anchors = ANCHOR_DESIGNS.has(design);
@@ -79,7 +81,8 @@ export function ScrewPicker({ templateId, values, onFill, onBatch, inStep = fals
   useEffect(() => { if (bitFirst.current) { bitFirst.current = false; return; } refillRef.current(); }, [bitByKey]);
   const pick = (id: string) => {
     const np = SCREW_PRESETS.find((x) => x.id === id)!;
-    const nd: DrivePick | undefined = np.drives.length === 1 && !needsDriveSize(np, np.drives[0]) ? { id: np.drives[0] } : undefined;
+    // Nur ein Antrieb möglich (z. B. Sechskant-Holzschraube): gleich vorwählen, dann stehen die Schlüsselweiten sofort zur Wahl
+    const nd: DrivePick | undefined = np.drives.length === 1 ? { id: np.drives[0] } : undefined;
     setPid(id); setSel([]); setBitBy({}); setHead(''); setDrive(nd); setEdit(''); setDia(''); setLen(''); setPad(false); fill(screwFields(design, np, [], '', nd, layout));
   };
   const pickGroup = (id: string, type?: string) => {
@@ -141,9 +144,9 @@ export function ScrewPicker({ templateId, values, onFill, onBatch, inStep = fals
       {g && g.types.length > 1 && step('typ', 'Welche genau?', p ? p.name : '',
         <div className="choice-row compact">{g.types.map((id) => { const x = SCREW_PRESETS.find((y) => y.id === id)!; return <button key={id} type="button" className={`choice-btn screw-type-btn${id === pid ? ' on' : ''}`} aria-pressed={id === pid} data-screw-type={id} onClick={() => pick(id)}><Pic id={id} label={x.name} /><span><strong>{x.name}</strong>{(x.norm || x.alt) && <span className="small muted">{[x.norm, x.alt?.split(' · ')[0]].filter(Boolean).join(' · früher ')}</span>}</span></button>; })}</div>)}
       {p?.heads && step('kopf', 'Welcher Kopf?', head,
-        <div className="choice-row compact">{p.heads.map((x) => <button key={x} type="button" className={`choice-btn${x === head ? ' on' : ''}`} aria-pressed={x === head} data-screw-head={x} onClick={() => { const nh = x === head ? '' : x; setHead(nh); setEdit(''); refill({ head: nh }); }}>{x}</button>)}</div>)}
+        <div className="choice-row compact">{p.heads.map((x) => <button key={x} type="button" className={`choice-btn${x === head ? ' on' : ''}`} aria-pressed={x === head} data-screw-head={x} onClick={() => { const nh = x === head ? '' : x; setHead(nh); setEdit(''); /* Sechskantkopf: Außensechskant gleich vorwählen, Schlüsselweite wählt man dann */ const nd = nh.includes('Sechskant') && p.drives.includes('SW') && drive?.id !== 'SW' ? { id: 'SW' as DriveId } : drive; if (nd !== drive) setDrive(nd); refill({ head: nh, drive: nd }); }}>{x}</button>)}</div>)}
       {p && showDrive && step('antrieb', 'Welcher Antrieb?', driveDone, <>
-        <div className="choice-row compact">{driveChoices.map((d) => <button key={d} type="button" className={`choice-btn${drive?.id === d ? ' on' : ''}`} aria-pressed={drive?.id === d} data-screw-drive={d} onClick={() => { const nd = drive?.id === d ? undefined : { id: d }; setDrive(nd); if (nd && !needsDriveSize(p, d)) setEdit(''); refill({ drive: nd }); }}>{DRIVES[d].name}</button>)}</div>
+        <div className="choice-row compact">{driveChoices.map((d) => <button key={d} type="button" className={`choice-btn${drive?.id === d ? ' on' : ''}`} aria-pressed={drive?.id === d} data-screw-drive={d} onClick={() => { /* nochmal antippen hebt nicht auf (z. B. vorgewählter Sechskant) – anderer Antrieb wechselt */ const nd = drive?.id === d ? drive : { id: d }; setDrive(nd); if (nd && !needsDriveSize(p, d)) setEdit(''); refill({ drive: nd }); }}>{DRIVES[d].name}</button>)}</div>
         {drive && needsDriveSize(p, drive.id) && <>
           <div className="screw-sizes screw-bits" data-screw-bits>{DRIVES[drive.id].sizes.map((x) => <button key={x} type="button" className={`screw-size${drive.n === x ? ' sel' : ''}`} aria-pressed={drive.n === x} data-screw-bit={x} onClick={() => { const nd: DrivePick = { id: drive.id, n: drive.n === x ? undefined : x, ...(drive.also ? { also: drive.also } : {}) }; setDrive(nd); if (nd.n !== undefined && (!nd.also || full(nd.also))) setEdit(''); refill({ drive: nd }); }}>{DRIVES[drive.id].text(x)}</button>)}</div>
           <p className="small muted">Bit bzw. Schlüsselweite selbst wählen – sie hängt vom Hersteller ab.</p>
@@ -161,6 +164,7 @@ export function ScrewPicker({ templateId, values, onFill, onBatch, inStep = fals
         </div>}
         {withLen ? <>
           <p className="small muted">Erst den Durchmesser antippen, dann die Länge eintippen – gemessen reicht, das Programm nimmt die nächste übliche Länge.</p>
+          {(() => { const lr = lengthRule(p, head); return lr && <details className="len-how" data-len-how={lr.rule}><summary>Wie wird die Länge gemessen?</summary><div className="len-how-body"><LengthPic rule={lr.rule} /><p>{lr.text}</p><p className="small muted">Übliche Regel der Schraubennormen. Bei Sonderschrauben gilt die Angabe auf der Packung.</p></div></details>; })()}
           <div className="screw-sizes" data-screw-dias>{rows.map((r) => <button key={r.label} type="button" className={`screw-size${r.label === dia ? ' sel' : ''}`} aria-pressed={r.label === dia} data-screw-dia={r.label} onClick={() => { setDia(r.label === dia ? '' : r.label); setLen(''); setPad(r.label !== dia); }}>{r.label}</button>)}</div>
           {diaRow && <div className="len-entry" data-len-entry>
             <div className="len-field">
@@ -217,7 +221,7 @@ export function ScrewPicker({ templateId, values, onFill, onBatch, inStep = fals
       {p && <div className="screw-facts screw-facts-row" data-screw-facts>
         {sk && <ScrewSketch sketch={sk} drive={drive?.id ?? (p.drives.length === 1 ? p.drives[0] : undefined)} label={[p.name, head].filter(Boolean).join(' ')} caption />}
         <div>
-          <p><strong>{p.name}</strong>{head ? ` · ${head}` : p.heads ? '' : p.head ? ` · ${p.head}` : ''}{drive ? ` · ${DRIVES[drive.id].name}` : ''}</p>
+          <p><strong>{p.name}</strong>{head ? ` · ${head}` : p.heads ? '' : p.head ? ` · ${p.head}` : ''}{drive && drive.id !== 'NIX' ? ` · ${DRIVES[drive.id].name}` : ''}</p>
           {drill && <p data-screw-drill><strong>Vorbohren:</strong> {drill}</p>}
           {p.note && <p className="small">{p.note}</p>}
         </div>
@@ -244,4 +248,22 @@ export function ScrewPicker({ templateId, values, onFill, onBatch, inStep = fals
 /** Hauptart mit Bild (Bild der ersten Unterart) */
 function FamBtn({ f, on, pick }: { f: (typeof FAMILIES)[number]; on: boolean; pick: (id: string) => void }) {
   return <button type="button" className={`choice-btn screw-fam-btn${on ? ' on' : ''}`} data-screw-group={f.id} onClick={() => pick(f.id)}><Pic id={f.types[0]} label={f.name} /><span>{f.name}{f.types.length > 1 && <small>{f.types.length} Unterarten</small>}</span></button>;
+}
+
+/** Bild: Schraube liegend, darunter der Pfeil über die Länge, die zählt */
+function LengthPic({ rule }: { rule: LengthRule }) {
+  // Kopf links (x 10–30), Schaft bis x 150; Pfeil von a bis 150
+  const a = rule === 'gesamt' ? 10 : rule === 'senkkante' ? 16 : rule === 'ohneKopf' ? 10 : 30;
+  const head = rule === 'gesamt' ? <path className="ssk-m" d="M10 12L30 26V34L10 48Z" />
+    : rule === 'senkkante' ? <><path className="ssk-m" d="M16 12L30 26V34L16 48Z" /><path className="ssk-m" d="M16 12Q6 30 16 48Z" /></>
+    : rule === 'ohneKopf' ? null : <rect className="ssk-m" x={14} y={14} width={16} height={32} rx={2} />;
+  return (
+    <svg className="ssk len-pic" viewBox="0 0 160 76" role="img" aria-label="So wird die Länge gemessen">
+      {head}
+      <path className="ssk-m" d={rule === 'ohneKopf' ? 'M10 25H150V35H10Z' : 'M30 25H140L150 30L140 35H30Z'} />
+      {Array.from({ length: 12 }, (_, i) => <line key={i} className="ssk-l" x1={(rule === 'ohneKopf' ? 16 : 40) + i * 9} y1={25} x2={(rule === 'ohneKopf' ? 20 : 44) + i * 9} y2={35} />)}
+      <line className="len-pic-mark" x1={a} y1={8} x2={a} y2={66} /><line className="len-pic-mark" x1={150} y1={8} x2={150} y2={66} />
+      <path className="len-pic-arrow" d={`M${a + 1} 62H149M${a + 6} 58L${a + 1} 62L${a + 6} 66M144 58L149 62L144 66`} />
+    </svg>
+  );
 }

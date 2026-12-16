@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.283.0 (Neues Projekt: einfach hinschreiben, was man vorhat). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.284.0 (Schrauben-Etiketten: Sechskant, schneller Mehrfachdruck, Holzdübel, Winkel, Längenmessung). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2518,3 +2518,34 @@ Geprüft: `tsc`, die gesamte Testsuite inkl. der neuen Tests `projekt-erkennung`
 keine Fehler, kein seitliches Scrollen.
 Nicht geprüft: Windows-EXE, echtes Handy. Die Erkennung ist eine Stichwortliste; ungewöhnliche Formulierungen
 oder Tippfehler erkennt sie nicht. Bei echten Nutzertexten nicht erprobt.
+
+## 0.284.0 – Schrauben-Etiketten: Sechskant, schneller Mehrfachdruck, Holzdübel, Winkel, Längenmessung
+
+- **Sechskant wählbar:** Hat eine Schraubenart nur einen Antrieb (z. B. Sechskant-Holzschraube DIN 571), ist er gleich
+  vorgewählt, und die Schlüsselweiten (SW) stehen sofort zur Wahl. Bisher musste man erst „Außensechskant“ antippen.
+  Wählt man den Kopf „Sechskant“ (z. B. Spanplattenschraube), wird Außensechskant vorgewählt. Durchgesehen
+  wurden alle Arten: Konstruktionsschraube Teilgewinde und Dübelschraube hatten einen Sechskantkopf ohne SW-Antrieb; SW ist
+  dort ergänzt. Ein Test prüft jetzt jede Art mit Sechskantkopf. Ein zweites Antippen des gewählten Antriebs hebt ihn nicht mehr auf.
+- **Fehler „Schraube ändert sich nicht“ behoben:** Auf der Druckseite galten die vom vorigen Etikett übernommenen Texte
+  als selbst eingetippt und wurden beim Wechsel nicht ersetzt („bleibt Holz-Sechskantschraube“). Jetzt gelten sie als
+  eingesetzt und werden beim Wechsel ersetzt.
+- **Schneller mehrere Schrauben drucken:** In der Bibliothek wird ein Schrauben- oder Dübel-Etikett jetzt gleich auf der Seite
+  gedruckt. Danach wählt man oben einfach die nächste Schraube oder Größe und druckt wieder. Die eigene Druckseite
+  gibt es weiter als Link. Mehrere Größen auf einmal (je ein Etikett) gingen schon vorher.
+- **Holzdübel im Dübel-Etikett:** Holzdübel geriffelt, mit Spiralnut, glatt (Rundstab) und Flachdübel (Größe 0, 10, 20; Maße als
+  „ca.“ / Richtwert). Vorbohren: Bohrer = Dübel-Ø, in jedes Teil etwa halbe Dübellänge + 1 mm (Werkstattregel, Richtwert);
+  Flachdübel: Nut mit der Flachdübelfräse in der Dübelgröße.
+- **Neue Kategorie „Winkel & Verbinder“** beim Schrauben-Etikett: Winkelverbinder, verstärkt mit Rippe, Stuhlwinkel, Flachverbinder,
+  Lochband, T-Verbinder, Balkenschuh, jeweils mit Skizze. Größen sind übliche Handelsgrößen (Richtwert); wo es keine feste Reihe gibt, wird die Größe nach Packung
+  eingetragen. Ausdrücklich ohne Belastungsangaben: Befestigungsmittel und Anzahl laut Hersteller.
+- **„Wie wird die Länge gemessen?“** (aufklappbar mit Bild beim Eintippen der Länge): Senk- und Trompetenkopf mit der ganzen
+  Länge; Linsensenkkopf bis zur Senkkante (die Wölbung zählt nicht); alle anderen Köpfe ab der Unterseite des Kopfes; ohne Kopf
+  die ganze Länge. Das ist die übliche Regel der Schraubennormen (aus Fachwissen, nicht gegen die Normausgaben geprüft); bei Sonderschrauben gilt die Packung.
+- Alter Fehler gefunden: „Linsenkopf“ wurde als Senkkopf gezeichnet (das Wort enthält „senk“). Behoben.
+- Handy: Lange Schraubennamen ragten über den Rand; sie brechen jetzt um.
+
+Geprüft: `tsc`, die gesamte Testsuite inkl. des neuen Tests `schrauben-sechskant` (Sechskant überall, Druckseite übernimmt den Wechsel,
+Holzdübel, Winkel, Längenmessung). Angepasst wurden `bibliothek-drucker` (jetzt Druck auf der Seite statt Link),
+`schrauben-katalog` (Arten ohne feste Größenreihe nur mit Hinweis „laut Packung eintragen“) und `schrauben-skizzen` (Antrieb „kein Antrieb“, Linsenkopf).
+Im Browser bei 390 px dunkel und 1100 px hell geprüft (Schlüsselschraube → SW 13 → Ø 8 → Messbild): keine Fehler, kein seitliches Scrollen.
+Nicht geprüft: echter Druck auf P-touch/MakeID (nicht in der Sitzung verfügbar), Windows-EXE, echtes Handy.

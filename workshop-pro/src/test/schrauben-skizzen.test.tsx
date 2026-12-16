@@ -26,6 +26,7 @@ describe('Schrauben-Skizzen', () => {
     expect(fehlt).toEqual([]);
     expect(headShape('Senkkopf')).toBe('senk');
     expect(headShape('Linsensenkkopf')).toBe('linsensenk');
+    expect(headShape('Linsenkopf')).toBe('linsen');
     expect(headShape('Trompetenkopf')).toBe('trompete');
     expect(headShape('Sechskant mit Dichtscheibe')).toBe('sechskant-dicht');
   });
@@ -41,7 +42,7 @@ describe('Schrauben-Skizzen', () => {
     for (const d of Object.keys(DRIVES) as DriveId[]) {
       const v = render(<DriveTop drive={d} />);
       const shown = !!v.container.querySelector('svg.ssk-top');
-      expect(shown, d).toBe(!['HAND', 'OHNE', 'VK'].includes(d));
+      expect(shown, d).toBe(!['HAND', 'OHNE', 'VK', 'NIX'].includes(d));
       cleanup();
     }
   });

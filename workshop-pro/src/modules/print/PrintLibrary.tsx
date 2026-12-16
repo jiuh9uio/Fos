@@ -183,6 +183,10 @@ export function PrintLibrary({ initialCat = '', initialSub = '' }: { initialCat?
             <PrinterPanel docs={batchViews.map((b) => b.doc)} title={`${batch.length} × ${ref.design.name}`} initialPrinter={v.best?.p.id} goLabel={`Alle ${batch.length} Etiketten drucken`} />
             <p className="small muted">Die Texte kommen aus der Auswahl in Schritt 1. Was du selbst in die Felder getippt hast, gilt beim Druck mehrerer Größen nicht.</p>
           </div>
+          : SCREW_DESIGNS[v.d] && why === null && v.best ? <div data-lib-print-here>
+            <PrinterPanel docs={[resolve(v.t.doc, v.data)]} title={ref.design.name} initialPrinter={v.best.p.id} />
+            <p className="small muted" data-lib-next>Gedruckt? Gleich oben die nächste Schraube oder Größe wählen und wieder drucken – du bleibst auf dieser Seite. <Link to={v.href} data-lib-print-page>Auf eigener Druckseite öffnen</Link></p>
+          </div>
           : why === null && v.best ? <Link className="btn primary big" data-lib-print to={v.href}><Printer size={20} /> Drucken auf {v.best.p.name}</Link>
             : <><button type="button" className="btn big" data-lib-print disabled><Printer size={20} /> Drucken</button>{why && <p className="lib-why" data-lib-why>{why}</p>}</>}
         </section>

@@ -11,7 +11,7 @@
  */
 
 /** Antrieb: wie die Schraube gedreht wird */
-export type DriveId = 'TX' | 'PZ' | 'PH' | 'SL' | 'SW' | 'ISK' | 'TR' | 'ZW' | 'EW' | 'VK' | 'HAND' | 'OHNE';
+export type DriveId = 'TX' | 'PZ' | 'PH' | 'SL' | 'SW' | 'ISK' | 'TR' | 'ZW' | 'EW' | 'VK' | 'HAND' | 'OHNE' | 'NIX';
 export const DRIVES: Record<DriveId, { name: string; sizes: number[]; text: (n?: number) => string }> = {
   TX: { name: 'Torx (TX)', sizes: [8, 10, 15, 20, 25, 27, 30, 40, 45, 50], text: (n) => (n ? `TX${n}` : 'TX') },
   PZ: { name: 'Pozidriv (PZ)', sizes: [0, 1, 2, 3, 4], text: (n) => (n !== undefined ? `PZ${n}` : 'PZ') },
@@ -25,6 +25,8 @@ export const DRIVES: Record<DriveId, { name: string; sizes: number[]; text: (n?:
   VK: { name: 'Vierkantansatz (Mutter drehen)', sizes: [], text: () => '' },
   HAND: { name: 'von Hand (Rändel/Flügel)', sizes: [], text: () => '' },
   OHNE: { name: 'ohne Antrieb (mit Muttern)', sizes: [], text: () => '' },
+  /** kein Antrieb und nichts zum Drehen (Holzdübel, Winkel, Verbinder) */
+  NIX: { name: 'kein Antrieb', sizes: [], text: () => '' },
 };
 
 /** Wie die Größe geschrieben wird */
@@ -37,7 +39,7 @@ export interface CatalogType {
   /** Vorbohren: Werkstattregel Holz, Maßtabelle (metrisch), Dübel, selbstbohrend oder nur laut Hersteller */
   drill?: DrillRule;
 }
-export type DrillRule = 'holz' | 'metrisch' | 'duebel' | 'kunststoff' | 'bolzen' | 'anker' | 'selbst' | 'hersteller' | 'packung';
+export type DrillRule = 'holz' | 'metrisch' | 'duebel' | 'kunststoff' | 'bolzen' | 'anker' | 'selbst' | 'hersteller' | 'packung' | 'holzduebel' | 'flachduebel' | 'verbinder';
 export interface Family { id: string; name: string; area: string; types: string[]; also?: string }
 
 // ── Größenreihen (Richtwerte: übliche Handelsgrößen) ──
@@ -67,7 +69,7 @@ export const CATALOG_TYPES: CatalogType[] = [
   wood('spanplatte', 'Spanplattenschraube', '', ['TX', 'PZ', 'PH', 'SW'], { heads: ['Senkkopf', 'Linsenkopf', 'Linsensenkkopf', 'Halbrundkopf', 'Tellerkopf', 'Zylinderkopf', 'Sechskant'], note: 'Keine DIN-Norm; Maße und Bit laut Hersteller. Sechskant (SW) nur bei Sechskantkopf.' }, { d: WOOD_D, l: [...WOOD_L, 140, 160, 180, 200] }),
   wood('holzbau-senk', 'Holzbauschraube Senkkopf', 'Senkkopf', ['TX'], { drill: 'hersteller', heads: ['Senkkopf', 'Tellerkopf', 'Zylinderkopf'], note: 'Bemessung nur nach der Zulassung (ETA) des Herstellers.' }, { d: [5, 6, 8, 10, 12], l: [60, 80, 100, 120, 140, 160, 180, 200, 240, 280, 300] }),
   wood('konstr-vg', 'Konstruktionsschraube Vollgewinde', 'Zylinderkopf', ['TX'], { drill: 'hersteller', heads: ['Zylinderkopf', 'Senkkopf'], note: 'Bemessung nur nach der Zulassung (ETA) des Herstellers.' }, { d: [6, 8, 10, 12], l: [80, 100, 120, 140, 160, 180, 200, 240, 280, 300, 340, 400, 500, 600] }),
-  wood('konstr-tg', 'Konstruktionsschraube Teilgewinde', 'Tellerkopf', ['TX'], { drill: 'hersteller', heads: ['Tellerkopf', 'Senkkopf', 'Sechskant'], note: 'Bemessung nur nach der Zulassung (ETA) des Herstellers.' }, { d: [6, 8, 10, 12], l: [80, 100, 120, 140, 160, 180, 200, 240, 280, 300, 340, 400] }),
+  wood('konstr-tg', 'Konstruktionsschraube Teilgewinde', 'Tellerkopf', ['TX', 'SW'], { drill: 'hersteller', heads: ['Tellerkopf', 'Senkkopf', 'Sechskant'], note: 'Bemessung nur nach der Zulassung (ETA) des Herstellers.' }, { d: [6, 8, 10, 12], l: [80, 100, 120, 140, 160, 180, 200, 240, 280, 300, 340, 400] }),
   wood('schluessel', 'Sechskant-Holzschraube (Schlüsselschraube)', 'Sechskant', ['SW'], { norm: 'DIN 571' }, { d: [6, 8, 10, 12, 16], l: [30, 40, 50, 60, 70, 80, 100, 120, 140, 160, 180, 200] }),
   wood('terrasse', 'Terrassenschraube', '', ['TX'], { heads: ['Zylinderkopf', 'Linsenkopf', 'Senkkopf'], note: 'Meist Edelstahl (A2/A4) oder gehärtet beschichtet – Werkstoff ins dritte Feld.' }, { d: [4.5, 5, 5.5, 6], l: [40, 45, 50, 55, 60, 70, 80] }),
   wood('diele', 'Dielenschraube', 'Senkkopf', ['TX', 'PZ'], { heads: ['Senkkopf', 'Zylinderkopf'] }, { d: [3.5, 4, 4.5, 5], l: [40, 45, 50, 55, 60, 70] }),
@@ -140,7 +142,7 @@ export const CATALOG_TYPES: CatalogType[] = [
   T('beton', 'Betonschraube', 'holz', { d: [6, 7.5, 8, 10, 12, 14], l: [40, 50, 60, 70, 80, 100, 120, 140, 160, 200, 240, 300] }, '', ['SW', 'TX'], { heads: ['Sechskant mit Bund', 'Senkkopf', 'Linsenkopf', 'Flachkopf'], note: 'Ø bezeichnet je nach Hersteller den Schrauben- oder Bohrdurchmesser – Bohr-Ø laut Hersteller ins dritte Feld. Tragfähigkeit nur nach Zulassung.' }),
   T('rahmen', 'Rahmenschraube', 'holz', { d: [7.5], l: [52, 62, 72, 82, 92, 102, 112, 132, 152, 182, 212] }, '', ['TX'], { heads: ['Zylinderkopf', 'Senkkopf'], note: 'Für Tür- und Fensterrahmen ohne Dübel; Bohr-Ø laut Hersteller.' }),
   T('fensterbau', 'Fensterbauschraube', 'holz', { d: [7.5], l: [52, 62, 72, 82, 92, 102, 112, 132, 152, 182, 212] }, '', ['TX'], { heads: ['Zylinderkopf', 'Senkkopf'] }),
-  wood('duebel', 'Dübelschraube (für Kunststoffdübel)', '', ['TX', 'PZ'], { drill: 'duebel', heads: ['Senkkopf', 'Linsenkopf', 'Sechskant'] }, { d: [4, 4.5, 5, 6, 8, 10], l: [30, 35, 40, 50, 60, 70, 80, 100, 120] }),
+  wood('duebel', 'Dübelschraube (für Kunststoffdübel)', '', ['TX', 'PZ', 'SW'], { drill: 'duebel', heads: ['Senkkopf', 'Linsenkopf', 'Sechskant'] }, { d: [4, 4.5, 5, 6, 8, 10], l: [30, 35, 40, 50, 60, 70, 80, 100, 120] }),
   metric('anker', 'Ankerstange (Injektion)', 'Ankerstange', ['OHNE'], { drill: 'anker', note: 'Nur nach Zulassung des Injektionssystems verwenden.' }, { d: [8, 10, 12, 16, 20, 24], l: [110, 130, 160, 190, 200, 260, 300] }),
   metric('stein', 'Steinschraube (Fundamentschraube)', 'Steinschraube', ['OHNE'], { drill: 'anker', norm: 'DIN 529' }, { d: [10, 12, 16, 20, 24], l: [100, 125, 160, 200, 250, 300, 400, 500] }),
   T('geruest', 'Gerüstschraube (Ringöse)', 'holz', { d: [12, 14], l: [90, 120, 160, 190, 230, 300, 350] }, 'Ringöse', ['HAND'], { note: 'Verankerung nur nach Aufbau- und Verwendungsanleitung des Gerüsts.' }),
@@ -189,6 +191,19 @@ export const CATALOG_TYPES: CatalogType[] = [
   T('d-rahmen', 'Rahmendübel (Langschaft)', 'duebel', { d: [8, 10], l: [60, 80, 100, 120, 140, 160] }, 'Rahmendübel', ['OHNE'], { drill: 'kunststoff', note: 'Durchsteckmontage; Verankerungstiefe laut Hersteller.' }),
   T('d-porenbeton', 'Porenbetondübel', 'duebel', { d: [8, 10, 12, 14], l: [50, 60, 70, 80] }, 'Porenbetondübel', ['OHNE'], { drill: 'packung', note: 'Ohne Schlag bohren; Bohr-Ø meist kleiner als der Dübel – laut Packung.' }),
   T('d-gipskarton', 'Gipskartondübel (selbstbohrend)', 'duebel', {}, 'Gipskartondübel', ['OHNE'], { drill: 'selbst', note: 'Nur für leichte Teile; Größe laut Packung unten eintragen.' }),
+  // ── Holzdübel und Flachdübel (Holzverbindung, kein Dübel für die Wand) ──
+  T('d-holz-riffel', 'Holzdübel geriffelt (Riffeldübel)', 'duebel', { d: [5, 6, 8, 10, 12], l: [25, 30, 35, 40, 50, 60] }, 'Holzdübel', ['NIX'], { drill: 'holzduebel', note: 'Rund, mit Längsriffeln für den Leim. Meist Buche.' }),
+  T('d-holz-spiral', 'Holzdübel mit Spiralnut', 'duebel', { d: [5, 6, 8, 10, 12], l: [25, 30, 35, 40, 50, 60] }, 'Holzdübel', ['NIX'], { drill: 'holzduebel', note: 'Rund, Leim verteilt sich über die Spiralnut.' }),
+  T('d-holz-glatt', 'Holzdübel glatt (Rundstab)', 'duebel', { d: [6, 8, 10, 12, 16, 20] }, 'Rundstab', ['NIX'], { drill: 'holzduebel', note: 'Glatter Rundstab, wird selbst abgelängt – Länge unten eintragen.' }),
+  named('d-flach', 'Flachdübel (Lamelle)', ['Größe 0', 'Größe 10', 'Größe 20'], 'Flachdübel', ['NIX'], { drill: 'flachduebel', note: 'Ungefähre Maße (Richtwert, je Hersteller leicht anders): Größe 0 ≈ 47 × 15 mm, Größe 10 ≈ 53 × 19 mm, Größe 20 ≈ 56 × 23 mm, etwa 4 mm dick.' }),
+  // ── Winkel und Verbinder (Holzverbinder aus Stahlblech) – Größen: übliche Handelsgrößen, keine Aussage zur Belastbarkeit ──
+  named('w-loch', 'Winkelverbinder (Lochwinkel)', ['40 × 40 × 40', '50 × 50 × 35', '60 × 60 × 45', '70 × 70 × 55', '90 × 90 × 65', '105 × 105 × 90'], 'Winkel', ['NIX'], { drill: 'verbinder', note: 'Maße: Schenkel × Schenkel × Breite in mm.' }),
+  named('w-rippe', 'Winkelverbinder mit Rippe (verstärkt)', ['70 × 70 × 55', '90 × 90 × 65', '105 × 105 × 90'], 'Winkel mit Rippe', ['NIX'], { drill: 'verbinder', note: 'Maße: Schenkel × Schenkel × Breite in mm.' }),
+  named('w-stuhl', 'Stuhlwinkel (Möbelwinkel)', ['30 mm', '40 mm', '50 mm', '60 mm', '75 mm', '100 mm'], 'Stuhlwinkel', ['NIX'], { drill: 'verbinder', note: 'Maß = Schenkellänge. Schmaler Winkel zum Verschrauben mit Holzschrauben.' }),
+  named('w-flach', 'Flachverbinder (Lochplatte)', [], 'Lochplatte', ['NIX'], { drill: 'verbinder', note: 'Größe (Länge × Breite) laut Packung unten eintragen.' }),
+  named('w-lochband', 'Lochband', ['20 mm breit', '25 mm breit', '30 mm breit', '40 mm breit', '60 mm breit'], 'Lochband', ['NIX'], { drill: 'verbinder', note: 'Meist als Rolle; Länge und Dicke laut Packung.' }),
+  named('w-balkenschuh', 'Balkenschuh', [], 'Balkenschuh', ['NIX'], { drill: 'verbinder', note: 'Größe (Balkenbreite × Balkenhöhe) laut Packung unten eintragen.' }),
+  named('w-t', 'T-Verbinder', [], 'T-Verbinder', ['NIX'], { drill: 'verbinder', note: 'Größe laut Packung unten eintragen.' }),
   T('d-hohlraum', 'Metall-Hohlraumdübel', 'liste', { t: ['M4', 'M5', 'M6', 'M8'] }, 'Hohlraumdübel', ['OHNE'], { drill: 'packung', note: 'Länge nach Plattendicke (Klemmbereich) laut Packung im zweiten Feld.' }),
   T('d-kipp', 'Kippdübel', 'liste', { t: ['M4', 'M5', 'M6'] }, 'Kippdübel', ['OHNE'], { drill: 'packung', note: 'Hohlraum hinter der Platte muss tief genug sein.' }),
   T('d-bolzen', 'Bolzenanker (Durchsteckanker)', 'metrisch', { d: [8, 10, 12, 16], l: [75, 90, 100, 115, 120, 140, 160] }, 'Bolzenanker', ['SW'], { drill: 'bolzen', note: 'Tragfähigkeit, Setztiefe und Randabstand nur laut Zulassung.' }),
@@ -308,7 +323,11 @@ export const FAMILIES: Family[] = [
   { id: 'schloss', name: 'Schlossschrauben', area: 'Sicherheits- & Sonderschrauben', types: ['schloss'] },
   { id: 'reparatur', name: 'Reparaturschrauben', area: 'Sicherheits- & Sonderschrauben', types: ['reparatur'] },
   { id: 'befestigung', name: 'Befestigungsschrauben', area: 'Sicherheits- & Sonderschrauben', types: ['befestigung', 'sechskant', 'zylinder', 'spanplatte'] },
+  { id: 'winkel', name: 'Winkel', area: 'Winkel & Verbinder', types: ['w-loch', 'w-rippe', 'w-stuhl'], also: 'Winkelverbinder Lochwinkel Möbelwinkel' },
+  { id: 'verbinder', name: 'Flachverbinder und Lochband', area: 'Winkel & Verbinder', types: ['w-flach', 'w-lochband', 'w-t'] },
+  { id: 'balkenschuh', name: 'Balkenschuhe', area: 'Winkel & Verbinder', types: ['w-balkenschuh'] },
   { id: 'kunststoffduebel', name: 'Kunststoffdübel', area: 'Dübel & Anker', types: ['d-spreiz', 'd-universal', 'd-nagel'] },
+  { id: 'holzduebel', name: 'Holzdübel und Flachdübel', area: 'Dübel & Anker', types: ['d-holz-riffel', 'd-holz-spiral', 'd-holz-glatt', 'd-flach'], also: 'Riffeldübel Lamello Lamelle Holzverbindung' },
   { id: 'rahmenduebel', name: 'Rahmendübel', area: 'Dübel & Anker', types: ['d-rahmen'] },
   { id: 'hohlraumduebel', name: 'Hohlraum- und Gipskartondübel', area: 'Dübel & Anker', types: ['d-gipskarton', 'd-hohlraum', 'd-kipp'] },
   { id: 'porenbetonduebel', name: 'Porenbetondübel', area: 'Dübel & Anker', types: ['d-porenbeton'] },

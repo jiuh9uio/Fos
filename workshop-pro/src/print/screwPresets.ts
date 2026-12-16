@@ -9,6 +9,7 @@ import { PLUG_SCREW } from '../data/anchorData';
 import { COARSE_THREADS } from '../data/threadData';
 import { METRIC_ROWS } from '../data/screwData';
 import type { Data } from './model';
+import { sketchById } from './screwSketch';
 
 export type ScrewKind = SizeUnit;
 export interface ScrewPreset extends CatalogType { kind: SizeUnit; /** Schlüssel/Innensechskant aus der Maßtabelle */ tool?: (d: number, short?: boolean) => string }
@@ -127,6 +128,10 @@ export function drillText(p: ScrewPreset, s: Size | undefined, short = false): s
     case 'anker': return short ? '' : 'Bohr-Ø und -tiefe laut Zulassung';
     case 'packung': return short ? '' : 'Bohr-Ø laut Packung';
     case 'hersteller': return short ? '' : 'Vorbohren laut Hersteller';
+    // Holzdübel: Bohrer = Dübel-Ø, in jedes Teil etwa halbe Dübellänge plus Luft für Leim (Werkstattregel, Richtwert)
+    case 'holzduebel': return d ? (short ? `Ø ${de(d)}` : `Bohrer Ø ${de(d)}${s?.l ? `, in jedes Teil ca. ${de(s.l / 2 + 1)} mm tief (Richtwert)` : ''}`) : (short ? '' : 'Bohrer-Ø = Dübel-Ø');
+    case 'flachduebel': return s?.t ? (short ? `Fräse ${s.t}` : `Nut mit der Flachdübelfräse fräsen, eingestellt auf ${s.t}`) : (short ? '' : 'Nut mit der Flachdübelfräse, eingestellt auf die Dübelgröße');
+    case 'verbinder': return short ? '' : 'Befestigungsmittel (Kammnägel bzw. Verbinderschrauben) und deren Anzahl laut Hersteller';
   }
   return '';
 }
@@ -230,4 +235,22 @@ export function screwFields(design: string, p0: ScrewPreset, sel: Size[], head =
     }
   }
   return {};
+}
+
+/**
+ * Wie die Länge gemessen wird (übliche Regel der Schraubennormen, Bild in der Auswahl):
+ * Senk- und Trompetenkopf: ganze Länge mit Kopf · Linsensenkkopf: bis zur Kante der Senkung, die Wölbung zählt nicht ·
+ * alle anderen Köpfe: ab Unterseite des Kopfes bis zur Spitze · ohne Kopf (Gewindestange, Stift, Dübel): ganze Länge.
+ * Sonderformen: Angabe des Herstellers geht vor.
+ */
+export type LengthRule = 'gesamt' | 'senkkante' | 'unterKopf' | 'ohneKopf';
+export function lengthRule(p: ScrewPreset, head = ''): { rule: LengthRule; text: string } | null {
+  if (!p.sizes.l?.length && !p.sizes.pairs?.length) return null;
+  if (['mutter', 'scheibe'].includes(p.kind)) return null;
+  const sk = sketchById(p.id, head);
+  const h = sk?.part ? 'keiner' : sk?.head ?? 'keiner';
+  if (h === 'senk' || h === 'trompete') return { rule: 'gesamt', text: 'Senkkopf: die ganze Länge messen – vom Kopf oben bis zur Spitze.' };
+  if (h === 'linsensenk') return { rule: 'senkkante', text: 'Linsensenkkopf: von der Kante des Senkkopfs bis zur Spitze – die Wölbung oben zählt nicht mit.' };
+  if (h === 'keiner') return { rule: 'ohneKopf', text: 'Ohne Kopf: die ganze Länge von Ende zu Ende messen.' };
+  return { rule: 'unterKopf', text: 'Kopf zählt nicht mit: von der Unterseite des Kopfes bis zur Spitze messen.' };
 }

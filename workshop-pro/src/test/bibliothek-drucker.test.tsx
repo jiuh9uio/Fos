@@ -104,9 +104,10 @@ describe('Bibliothek – Oberfläche', () => {
     expect(v.container.querySelector('[data-lib-size="lib-schraube-band24"]')!.getAttribute('title')).toContain('Braucht Band 24 mm (eingelegt: Band 12 mm)');
     const ed = edit(v, 'lib-schraube-band12');
     fireEvent.change(v.getByLabelText('Text'), { target: { value: 'M8 × 30' } });
-    const go = ed().querySelector('[data-lib-print]') as HTMLAnchorElement;
-    expect(go.tagName).toBe('A'); expect(go.textContent).toContain('Drucken auf P-touch');
-    expect(go.getAttribute('href')).toContain('vorlage=lib-schraube-band12'); expect(go.getAttribute('href')).toContain('drucker=pt');
+    // Schrauben-Etiketten druckt man gleich hier – danach die nächste Schraube wählen, ohne die Seite zu wechseln
+    const here = ed().querySelector('[data-lib-print-here]')!;
+    expect(here).toBeTruthy(); expect(here.textContent).toContain('P-touch');
+    expect(ed().querySelector('[data-lib-next]')).toBeTruthy();
     expect(ed().querySelector('[data-lib-example]')).toBeTruthy(); // Zeilen 2 und 3 noch leer → Beispiel
     fireEvent.click(ed().querySelector('[data-lib-format="lib-schraube-band24"]')!);
     expect((ed().querySelector('[data-lib-print]') as HTMLButtonElement).disabled).toBe(true);
@@ -193,8 +194,9 @@ describe('Bibliothek – direkt beschriften', () => {
     expect(len).toBeGreaterThan(60);
     expect(ed().querySelector('[data-lib-squeeze]')).toBeNull();
     expect(squeezeOf(resolve(libraryTemplate('lib-schraube-band12', { bandLen: len })!.doc, { text: 'M6 × 20', zeile2: long }))).toBe(1);
-    await waitFor(() => expect(ed().querySelector('a[data-lib-print]')).toBeTruthy());
-    const href = ed().querySelector('a[data-lib-print]')!.getAttribute('href')!;
+    await waitFor(() => expect(ed().querySelector('a[data-lib-print-page]')).toBeTruthy());
+    expect(ed().querySelector('[data-lib-print-here]')).toBeTruthy();
+    const href = ed().querySelector('a[data-lib-print-page]')!.getAttribute('href')!;
     const p = new URLSearchParams(href.split('?')[1]);
     expect([p.get('vorlage'), p.get('drucker'), p.get('feld.text'), p.get('laenge')]).toEqual(['lib-schraube-band12', 'pt', 'M6 × 20', String(len)]);
     // „so kurz wie möglich“ setzt die Länge von Hand

@@ -2945,3 +2945,15 @@ input[type='tel'] { width: 100%; min-height: 46px; font: inherit; color: var(--t
 .pr-block .btn { align-self: flex-start; margin-top: 0.3rem; }
 .warn-text { color: var(--warn); }
 .flow-details > summary { margin: 0.4rem 0 0.6rem; }
+/* Wie wird die Länge gemessen? */
+.len-how { margin: 0.4rem 0 0.6rem; }
+.len-how summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+.len-how-body { display: flex; flex-wrap: wrap; gap: 0.8rem; align-items: center; margin-top: 0.4rem; }
+.len-how-body p { margin: 0; flex: 1 1 200px; }
+.len-pic { width: 180px; max-width: 100%; height: auto; flex: none; }
+.len-pic .len-pic-mark { stroke: var(--accent); stroke-width: 1; stroke-dasharray: 3 2; }
+.len-pic .len-pic-arrow { stroke: var(--accent); stroke-width: 1.6; fill: none; }
+.screw-step.done > strong { flex: 1 1 10rem; min-width: 0; overflow-wrap: anywhere; }
+.screw-summary { overflow-wrap: anywhere; }
+.screw-facts-row { flex-wrap: wrap; }
+.screw-facts-row > div { min-width: 0; flex: 1 1 12rem; overflow-wrap: break-word; }

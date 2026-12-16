@@ -19,7 +19,9 @@ export type Part =
   | 'mutter-lang' | 'mutter-kronen' | 'mutter-sicher' | 'mutter-tnut' | 'mutter-nut' | 'mutter-einschlag' | 'mutter-einniet' | 'mutter-kaefig' | 'mutter-schweiss'
   | 'scheibe' | 'scheibe-zahn' | 'scheibe-feder'
   | 'duebel-spreiz' | 'duebel-universal' | 'duebel-nagel' | 'duebel-rahmen' | 'duebel-porenbeton' | 'duebel-gipskarton' | 'duebel-hohlraum'
-  | 'duebel-kipp' | 'anker-bolzen' | 'anker-einschlag';
+  | 'duebel-kipp' | 'anker-bolzen' | 'anker-einschlag'
+  | 'holzduebel-riffel' | 'holzduebel-spiral' | 'holzduebel-glatt' | 'flachduebel'
+  | 'winkel' | 'winkel-rippe' | 'winkel-stuhl' | 'flachverbinder' | 'lochband' | 'balkenschuh' | 't-verbinder';
 
 export interface Sketch { part?: Part; head: HeadShape; shank: Shank; tip: Tip }
 
@@ -28,9 +30,10 @@ export function headShape(name: string): HeadShape {
   const h = name.toLowerCase();
   if (h.includes('dichtscheibe')) return h.includes('linsen') ? 'linsen-dicht' : 'sechskant-dicht';
   if (h.includes('linsensenk')) return 'linsensenk';
+  // „Linsenkopf“ enthält die Buchstaben „senk“ – deshalb Linse vor Senk prüfen
+  if (h.includes('linsen')) return 'linsen';
   if (h.includes('senk')) return 'senk';
   if (h.includes('trompete')) return 'trompete';
-  if (h.includes('linsen')) return 'linsen';
   if (h.includes('halbrund')) return 'halbrund';
   if (h.includes('teller')) return 'teller';
   if (h.includes('zylinder')) return h.includes('niedrig') ? 'zylinder-niedrig' : 'zylinder';
@@ -60,6 +63,8 @@ const PARTS: Record<string, Part> = {
   scheibe: 'scheibe', 'scheibe-gross': 'scheibe', 'scheibe-holz': 'scheibe', 'scheibe-zahn': 'scheibe-zahn', 'scheibe-feder': 'scheibe-feder',
   'd-spreiz': 'duebel-spreiz', 'd-universal': 'duebel-universal', 'd-nagel': 'duebel-nagel', 'd-rahmen': 'duebel-rahmen', 'd-porenbeton': 'duebel-porenbeton',
   'd-gipskarton': 'duebel-gipskarton', 'd-hohlraum': 'duebel-hohlraum', 'd-kipp': 'duebel-kipp', 'd-bolzen': 'anker-bolzen', 'd-einschlag': 'anker-einschlag',
+  'd-holz-riffel': 'holzduebel-riffel', 'd-holz-spiral': 'holzduebel-spiral', 'd-holz-glatt': 'holzduebel-glatt', 'd-flach': 'flachduebel',
+  'w-loch': 'winkel', 'w-rippe': 'winkel-rippe', 'w-stuhl': 'winkel-stuhl', 'w-flach': 'flachverbinder', 'w-lochband': 'lochband', 'w-balkenschuh': 'balkenschuh', 'w-t': 't-verbinder',
 };
 
 /** Abweichungen von der Regel „Kopf aus dem Namen, Schaft aus der Größenart“ */
@@ -106,4 +111,4 @@ export function sketchOf(t: CatalogType, head = ''): Sketch {
 export const sketchById = (id: string, head = ''): Sketch | undefined => { const t = CATALOG_TYPES.find((x) => x.id === id); return t ? sketchOf(t, head) : undefined; };
 
 /** Antrieb von oben: nur zeichnen, wenn es eine Werkzeugaufnahme gibt */
-export const drawsDrive = (d: DriveId | undefined): d is Exclude<DriveId, 'HAND' | 'OHNE' | 'VK'> => !!d && d !== 'HAND' && d !== 'OHNE' && d !== 'VK';
+export const drawsDrive = (d: DriveId | undefined): d is Exclude<DriveId, 'HAND' | 'OHNE' | 'VK' | 'NIX'> => !!d && d !== 'HAND' && d !== 'OHNE' && d !== 'VK' && d !== 'NIX';

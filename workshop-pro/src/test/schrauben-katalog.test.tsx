@@ -29,7 +29,8 @@ describe('Schraubenkatalog', () => {
   });
   it('jede Unterart hat Größen und einen Antrieb; keine Last- oder Momentangaben', () => {
     for (const t of CATALOG_TYPES) {
-      if (t.id !== 'd-gipskarton') expect(rowsOf(presetOf(t.id)!).length, t.id).toBeGreaterThan(0);
+      // ohne feste Größenreihe nur, wo die Größe ausdrücklich von Hand nach Packung eingetragen wird
+      if (!/laut Packung unten (selbst )?eintragen/.test(t.note ?? '')) expect(rowsOf(presetOf(t.id)!).length, t.id).toBeGreaterThan(0);
       expect(t.drives.length, t.id).toBeGreaterThan(0);
       expect(`${t.note ?? ''} ${t.name}`).not.toMatch(/\d\s*(kN|kg|Nm)\b/);
     }
