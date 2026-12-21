@@ -59,3 +59,23 @@ describe('Verkofferung: Seite', () => {
     expect(q('[data-landed]')).not.toBeNull();
   });
 });
+
+import { boxing as boxingCalc, BOX_DEFAULTS as BOX_D } from '../calc/boxing';
+describe('Verkofferung: Kanten immer anfasen', () => {
+  it('Schritt und Kantenlänge sind immer dabei; ungefasste Platte hat mehr Kante', () => {
+    const r = boxingCalc(BOX_D);
+    expect(r.steps.some((x) => /anfasen/.test(x))).toBe(true);
+    expect(r.chamferLength).toBeGreaterThan(0);
+    expect(r.chamferLengthAll).toBeGreaterThan(r.chamferLength);
+    const m = boxingCalc({ ...BOX_D, frame: 'metall', layers: 2 });
+    expect(m.steps.some((x) => /anfasen/.test(x))).toBe(true);
+  });
+});
+
+describe('Verkofferung: Seite zeigt das Anfasen', () => {
+  it('Karte „Kanten anfasen – immer“ mit Kantenlänge', () => {
+    const v = render(<MemoryRouter initialEntries={['/verkofferung']}><Routes><Route path="/verkofferung" element={<BoxingPage />} /></Routes></MemoryRouter>);
+    expect(v.container.querySelector('[data-box-chamfer]')!.textContent).toContain('Kanten anfasen');
+    expect(v.container.querySelector('[data-box-chamfer-len]')!.textContent).toMatch(/\d+,\d m Schnittkante/);
+  });
+});

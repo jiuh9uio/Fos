@@ -150,6 +150,11 @@ export default function BoxingPage() {
               </table>
             </div>
             <p className="row-actions no-print"><button type="button" className="btn primary" data-box-to-cut onClick={toCutting}><Grid2x2 size={16} /> Im Gipskarton-Zuschnitt aufteilen</button></p>
+            <div className="gk-chamfer" data-box-chamfer>
+              <strong>Kanten anfasen – immer</strong>
+              <p>Jede selbst geschnittene Kante leicht anfasen (etwa 45°, Hobel oder Raspel), auch an den Stößen und Ecken. Nur die ab Werk gefasste Längskante der Platte bleibt, wie sie ist.</p>
+              <p className="small muted" data-box-chamfer-len>Zusammen ca. {fmt(res.chamferLength / 1000, 1)} m Schnittkante{res.chamferLengthAll !== res.chamferLength ? ` (bei ungefasster Platte ${fmt(res.chamferLengthAll / 1000, 1)} m)` : ''}. Maß der Fase und der Spachtelfuge laut Plattenhersteller.</p>
+            </div>
             <p className="small muted">Dort siehst du den Schnittplan, die gefassten Kanten und welche Kanten du anfasen musst. Ein Reststück kannst du dort ausmessen – es wird zuerst verplant.</p>
             <details className="advanced">
               <summary>Gerüst ablängen ({s.frame === 'metall' ? 'Profile' : 'Latten'})</summary>

@@ -13,6 +13,7 @@
 import { CalcError } from '../core/num';
 import { DRYWALL_DEFAULTS } from './drywall';
 import { optimizePanels, type PartSpec } from './cutting/panel';
+import { gkCutLength } from './cutting/gipskarton';
 import { optimizeLinear, type LinPart } from './cutting/linear';
 import type { ShopItem } from './shopping';
 
@@ -62,6 +63,10 @@ export interface BoxResult {
   /** Zuschnittteile Gipskarton (gleiche Maße zusammengefasst) */
   parts: PartSpec[];
   sheets: number;
+  /** Schnittkanten, die du selbst anfasen musst (mm Gesamtlänge; Annahme: Platten mit ab Werk gefassten Längskanten) */
+  chamferLength: number;
+  /** dasselbe, wenn die Platten ungefasst sind (alle Kanten) */
+  chamferLengthAll: number;
   /** Unterkonstruktion: Teile zum Ablängen und Stangenbedarf */
   frameParts: { group: 'wand' | 'ecke' | 'quer'; name: string; length: number; qty: number }[];
   bars: number; uwBars: number;
@@ -126,6 +131,10 @@ export function boxing(i: BoxInput): BoxResult {
   const plan = optimizePanels(parts, [{ id: 'gk', name: 'Platte', length: BL, width: BW, qty: null }], { kerf: 0, trim: 0, minRemnantLength: 300, minRemnantWidth: 150 });
   const sheets = plan.best?.stats.sheetCount ?? 0;
   if (plan.errors.length) warnings.push(...plan.errors);
+  const sheetLayouts = plan.best?.sheets ?? [];
+  const chamferLength = gkCutLength(sheetLayouts, true), chamferLengthAll = gkCutLength(sheetLayouts, false);
+  // Kanten anfasen gehört bei jeder Verkofferung dazu – ohne Fase lassen sich Stöße und Ecken nicht sauber verspachteln (Verarbeitungshinweis)
+  steps.push(`Alle selbst geschnittenen Kanten anfasen (leicht schräg, etwa 45°, mit Hobel oder Raspel) – auch die Stöße und Ecken. Die ab Werk gefasste Längskante der Platte bleibt. Zusammen ca. ${fm(chamferLength / 1000, 1)} m Schnittkante (bei ungefasster Platte ${fm(chamferLengthAll / 1000, 1)} m). Maß der Fase und Spachtelfuge laut Plattenhersteller.`);
 
   // 3) Unterkonstruktion
   const crossPositions = Math.max(0, up(H / pos(i.spacing, 'Abstand der Querstücke')) - 1);
@@ -187,5 +196,5 @@ export function boxing(i: BoxInput): BoxResult {
     { key: 'spachtel', group: 'Verspachtelung', name: 'Fugenspachtel', qty: r1(Math.max(0.1, jointM * i.fillerPerMeter)), unit: 'kg', detail: `${fm(jointM, 2)} m Fugen und Ecken × ${fm(i.fillerPerMeter, 2)} kg/m (üblicher Wert, Herstellerangabe beachten)` },
   ];
   if (B > 1000 || T > 1000) warnings.push('Großer Koffer: Abstände und Unterkonstruktion mit dem Systemhersteller abgleichen.');
-  return { faces, parts, sheets, frameParts, bars, uwBars, crossPositions, items, steps, warnings };
+  return { faces, parts, sheets, chamferLength, chamferLengthAll, frameParts, bars, uwBars, crossPositions, items, steps, warnings };
 }

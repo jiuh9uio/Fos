@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.285.0 (Mini-Etikett für Kleinteilmagazine). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.286.0 (Verkofferung: Kanten immer anfasen). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2566,3 +2566,13 @@ Geprüft: `tsc`, die gesamte Testsuite inkl. des neuen Tests `kleinteilmagazin` 
 24 mm größer; Auswahl füllt drei Zeilen; Feld für die Schildfeld-Breite). Im Browser bei 390 px dunkel und 1100 px hell (Vorschau 35 × 12 mm,
 drei Zeilen) geprüft: keine Fehler, kein seitliches Scrollen.
 Nicht geprüft: **echter Druck auf der P-touch** – wie lesbar 4–5 pt auf 12 mm Band wirklich sind, muss am Gerät ausprobiert werden. Windows-EXE.
+
+## 0.286.0 – Verkofferung: Kanten immer anfasen
+
+- Die Verkofferung führt das Anfasen jetzt immer mit: eigener Schritt in der Schrittliste und die Karte „Kanten anfasen – immer“ auf der Seite
+  (alle selbst geschnittenen Kanten leicht anfasen, auch Stöße und Ecken; die ab Werk gefasste Längskante der Platte bleibt).
+- Dazu die Gesamtlänge der Schnittkante aus dem Schnittplan (`chamferLength`; bei ungefasster Platte `chamferLengthAll`).
+  Maß der Fase und der Spachtelfuge: laut Plattenhersteller (keine eigenen Herstellerwerte erfunden; „etwa 45°“ ist eine übliche Werkstattangabe).
+- Der Gipskarton-Zuschnitt zeigte die Kanten schon seit 0.278; der Projekt-Ablauf hatte den Schritt „Kanten anfasen und spachteln“.
+
+Geprüft: `tsc`, Tests (Schritt und Kantenlänge, Karte auf der Seite). Nicht geprüft: echter Bau eines Koffers, Windows-EXE, echtes Handy.

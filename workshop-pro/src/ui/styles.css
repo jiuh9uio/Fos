@@ -2957,3 +2957,5 @@ input[type='tel'] { width: 100%; min-height: 46px; font: inherit; color: var(--t
 .screw-summary { overflow-wrap: anywhere; }
 .screw-facts-row { flex-wrap: wrap; }
 .screw-facts-row > div { min-width: 0; flex: 1 1 12rem; overflow-wrap: break-word; }
+.gk-chamfer { margin: 0.6rem 0; padding: 0.6rem 0.8rem; border-left: 3px solid var(--accent); background: var(--surface-2); border-radius: 0 10px 10px 0; }
+.gk-chamfer p { margin: 0.2rem 0; }
