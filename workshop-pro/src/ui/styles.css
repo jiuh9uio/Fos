@@ -2959,3 +2959,7 @@ input[type='tel'] { width: 100%; min-height: 46px; font: inherit; color: var(--t
 .screw-facts-row > div { min-width: 0; flex: 1 1 12rem; overflow-wrap: break-word; }
 .gk-chamfer { margin: 0.6rem 0; padding: 0.6rem 0.8rem; border-left: 3px solid var(--accent); background: var(--surface-2); border-radius: 0 10px 10px 0; }
 .gk-chamfer p { margin: 0.2rem 0; }
+/* Eigene Beschriftung: lange Etiketten dürfen die Seite nicht breiter machen */
+[data-free-list], .print-side { min-width: 0; max-width: 100%; }
+[data-free-list] .lib-batch-list li { max-width: 100%; overflow-x: auto; display: flex; flex-direction: column; gap: 0.15rem; }
+[data-free-items] .card-lite { border: 1px solid var(--line, #d8dde3); border-radius: 12px; padding: 0.7rem 0.8rem; margin-bottom: 0.6rem; }

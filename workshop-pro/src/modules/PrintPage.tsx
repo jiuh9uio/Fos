@@ -15,6 +15,7 @@ import { PrintLibrary } from './print/PrintLibrary';
 import { PrintMaterial } from './print/PrintMaterial';
 import { PrintMatrix } from './print/PrintMatrix';
 import { PrintPrinters } from './print/PrintPrinters';
+import { PrintFree } from './print/PrintFree';
 import { PrintQuick } from './print/PrintQuick';
 import { PrintHazard } from './print/PrintHazard';
 import { PrintSigns } from './print/PrintSigns';
@@ -47,7 +48,8 @@ export default function PrintPage() {
       {pt && (tab === 'drucken' || tab === 'bibliothek' || tab === 'gefahr') && <CassetteButton printer={pt} />}
       {tab === 'drucken' && params.get('geraet') && <DeviceLabel key={params.get('geraet')!} start={params.get('geraet')!} />}
       {tab === 'drucken' && !params.get('geraet') && params.get('kabel') && <PrintTube />}
-      {tab === 'drucken' && !params.get('geraet') && !params.get('kabel') && <><PrintQuick key={params.toString()} initialTemplate={params.get('vorlage') ?? undefined} initialRecord={params.get('satz') ?? undefined} initialRecords={params.get('saetze')?.split(',').filter(Boolean)} initialPrinter={params.get('drucker') ?? undefined} initialFree={Object.fromEntries([...params].filter(([k]) => k.startsWith('feld.')).map(([k, v]) => [k.slice(5), v]))} libOptions={{ head: params.get('kopf') ?? undefined, bandLen: params.has('laenge') ? Number(params.get('laenge')) : undefined, icon: params.get('zeichen') ?? undefined }} />
+      {tab === 'drucken' && !params.get('geraet') && !params.get('kabel') && params.get('frei') && <><p className="row-actions no-print"><Link className="btn ghost" to="/drucken">← Andere Vorlage</Link></p><PrintFree initialPrinter={params.get('drucker') ?? undefined} /></>}
+      {tab === 'drucken' && !params.get('geraet') && !params.get('kabel') && !params.get('frei') && <><PrintQuick key={params.toString()} initialTemplate={params.get('vorlage') ?? undefined} initialRecord={params.get('satz') ?? undefined} initialRecords={params.get('saetze')?.split(',').filter(Boolean)} initialPrinter={params.get('drucker') ?? undefined} initialFree={Object.fromEntries([...params].filter(([k]) => k.startsWith('feld.')).map(([k, v]) => [k.slice(5), v]))} libOptions={{ head: params.get('kopf') ?? undefined, bandLen: params.has('laenge') ? Number(params.get('laenge')) : undefined, icon: params.get('zeichen') ?? undefined }} />
         <Card title="Weitere Druckwege"><ul className="plain-list"><li><Link to="/zettel" data-slip-link>Zettel auf dem Bondrucker (Notiz, Einkaufszettel, Aufgaben, Hinweis)</Link></li><li><Link to="/gewinde?teil=etiketten">Schrauben- und Sortierkasten-Etiketten (Bögen und Rollen)</Link></li><li><span>Listen, Protokolle und Pläne druckt der Drucker-Knopf oben rechts auf jeder Seite.</span></li></ul></Card></>}
       {tab === 'bibliothek' && <PrintLibrary key={`${params.get('kat') ?? ''}|${params.get('unter') ?? ''}`} initialCat={params.get('kat') ?? ''} initialSub={params.get('unter') ?? ''} />}
       {tab === 'gefahr' && (

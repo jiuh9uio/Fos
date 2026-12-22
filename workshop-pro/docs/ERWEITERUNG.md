@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.286.0 (Verkofferung: Kanten immer anfasen). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.287.0 (Etiketten: automatische Länge, eigene Beschriftung). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2576,3 +2576,12 @@ Nicht geprüft: **echter Druck auf der P-touch** – wie lesbar 4–5 pt auf 12 
 - Der Gipskarton-Zuschnitt zeigte die Kanten schon seit 0.278; der Projekt-Ablauf hatte den Schritt „Kanten anfasen und spachteln“.
 
 Geprüft: `tsc`, Tests (Schritt und Kantenlänge, Karte auf der Seite). Nicht geprüft: echter Bau eines Koffers, Windows-EXE, echtes Handy.
+
+## 0.287.0 – Etiketten: automatische Länge und eigene Beschriftung
+
+- **Automatische Länge** im Schnelldruck: Bandetiketten (P-touch) sind nur so lang, wie der Text es braucht – kürzer als die Vorlage bei kurzem Text, länger bei langem. Bibliotheks-Vorlagen nutzen `fitBandLength`, einfache Standardvorlagen `autoLength` (`src/print/autoLength.ts`). Bei mehreren Etiketten in einem Auftrag bekommt jedes seine eigene Länge. Schalter „Länge automatisch anpassen“ (aus = feste Länge der Vorlage; eine Länge aus der Bibliothek-Adresse bleibt fest).
+- **Bleibt fest:** Sicherungsbeschriftung (18 mm = Teilungseinheit), Kabelfahne, Etiketten mit QR-/Strichcode oder Tabelle, Schlauch, Kleinteilmagazin (feste Länge = Schildfeld).
+- **Eigene Beschriftung** (`/drucken?frei=1`, Kachel auf der Startseite des Druckens): Bandbreite 6–24 mm, ein-/zwei-/dreizeilig (zwei Zeilen ab 12 mm, drei ab 18 mm – nach vorhandenen Vorlagen), Sonderzeichen und Symbole, mehrere Etiketten mit Anzahl in einem Druckauftrag.
+- Nicht umgestellt: Geräte-Etikett, Kabel-Schlauch, Gefahr & Schilder (eigene Längenlogik).
+- Geprüft: Tests (Länge kürzer/länger, nichts gestaucht, feste Vorlagen unverändert, freier Modus mit mehreren Etiketten), Browser 390/1100 px ohne Seitenüberlauf.
+- Nicht geprüft: echter Druck auf P-touch (Lesbarkeit, tatsächlicher Bandverbrauch), Windows-EXE, Handy.

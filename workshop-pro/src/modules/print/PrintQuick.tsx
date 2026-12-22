@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom';
 import { Cable, Library, Plus, Tag } from 'lucide-react';
 import { exampleData, hintExample, hintLabel, withExamples } from '../../print/examples';
 import { LIBRARY, designOf, libraryTemplate, type LibOptions } from '../../print/library';
+import { canAutoLength, fitResolve } from '../../print/autoLength';
 import { fieldsOf, resolve, type Data, type LabelTemplate } from '../../print/model';
 import { records, SOURCE_LABEL } from '../../print/sources';
 import { allTemplates, useOwnTemplates } from '../../print/templates';
@@ -28,6 +29,7 @@ export function PrintQuick({ initialTemplate, initialRecord, initialRecords, ini
   const [free, setFree] = useState<Data>({ text: '', zeile2: '', zeile3: '', ...initialFree });
   /** Sammeldruck bei Schrauben: je gewählter Größe ein Satz Felder */
   const [batch, setBatch] = useState<Data[]>([]);
+  const [autoLen, setAutoLen] = useState(libOptions?.bandLen === undefined);
   const first = Number.isFinite(start) ? Math.round(start) : 1;
   const found = known.find((x) => x.id === tid);
   /** Bibliotheks-Vorlage mit eigener Überschrift bzw. Bandlänge aus der Bibliothek */
@@ -41,6 +43,7 @@ export function PrintQuick({ initialTemplate, initialRecord, initialRecords, ini
   if (!t) return (
     <Card title="Was soll gedruckt werden?">
       <Link className="dl-start" to="/drucken?geraet=neu" data-device-label-start><Plus size={26} aria-hidden /><span><strong>Neues Gerät anlegen und Etikett drucken</strong><span className="small muted">Eintragen, Etikett sehen, Werte wählen – landet gleich im Inventar</span></span></Link>
+      <Link className="dl-start" to="/drucken?frei=1" data-free-start><Tag size={26} aria-hidden /><span><strong>Eigene Beschriftung: 1, 2 oder 3 Zeilen</strong><span className="small muted">Text und Sonderzeichen eintippen, mehrere Etiketten auf einmal drucken – jedes nur so lang wie nötig</span></span></Link>
       <p className="row-actions"><Link className="btn" to="/drucken?geraet=vorhanden"><Tag size={16} /> Geräte-Etikett für ein vorhandenes Gerät</Link><Link className="btn" to="/drucken?kabel=1" data-tube-start><Cable size={16} /> Kabel beschriften (Schlauch, Fahne oder Etikett)</Link><Link className="btn" to="/drucken?reiter=bibliothek"><Library size={16} /> Bibliothek mit {LIBRARY.length} fertigen Etiketten öffnen</Link></p>
       {groups.map((g) => (
         <div key={g}><h3 className="sub-h">{g}</h3>
@@ -55,7 +58,9 @@ export function PrintQuick({ initialTemplate, initialRecord, initialRecords, ini
   const chosen = recs.filter((r) => picked.includes(r.id));
   const usesSerial = t.doc.elements.some((e) => (e.type === 'text' ? e.text : 'data' in e ? e.data : '').includes('{{nr'));
   const many = isFree && batch.length > 1;
-  const docs = many ? batch.map((b, i) => resolve(t.doc, { ...free, ...b }, i, first)) : isFree ? Array.from({ length: usesSerial ? Math.max(1, Math.min(500, Math.round(count) || 1)) : 1 }, (_, i) => resolve(t.doc, free, i, first)) : chosen.map((r, i) => resolve(t.doc, r.data, i, first));
+  const fit = canAutoLength(t0!) && autoLen;
+  const mk = (data: Data, i: number) => fitResolve(t0!, data, fit, { head, icon, iconOk: rule.icon, index: i, first });
+  const docs = many ? batch.map((b, i) => mk({ ...free, ...b }, i)) : isFree ? Array.from({ length: usesSerial ? Math.max(1, Math.min(500, Math.round(count) || 1)) : 1 }, (_, i) => mk(free, i)) : chosen.map((r, i) => mk(r.data, i));
   const freeFields = isFree ? fieldsOf(t.doc) : [];
   const nothingTyped = isFree && freeFields.length > 0 && freeFields.every((f) => !(free[f] ?? '').trim());
   /** Vorschau: was gedruckt wird; solange nichts eingetragen bzw. gewählt ist, ein Beispiel */
@@ -87,7 +92,8 @@ export function PrintQuick({ initialTemplate, initialRecord, initialRecords, ini
           <div className="print-side">
             {!many && <div className="label-stage"><LabelPreview doc={sample} zoom={Math.min(3, 70 / sample.w)} /></div>}
             {showExample && <p className="lib-example" data-print-example>{isFree ? 'Beispiel – gedruckt wird nur, was du einträgst.' : 'Beispiel – gedruckt werden die Einträge, die du auswählst.'}</p>}
-            <p className="small muted">Vorschau vergrößert. Gedruckt wird {t.doc.w} × {t.doc.h} mm.</p>
+            <p className="small muted">Vorschau vergrößert. Gedruckt wird {showExample ? t.doc.w : docs[0]?.w ?? t.doc.w} × {t.doc.h} mm{docs.length > 1 && fit ? ' (je Etikett so lang wie nötig)' : ''}.</p>
+            {canAutoLength(t0!) && <label className="check" data-auto-len-label><input type="checkbox" data-auto-len checked={autoLen} onChange={(e) => setAutoLen(e.target.checked)} /> Länge automatisch anpassen – das Etikett wird nur so lang, wie der Text es braucht{!autoLen && <span className="small muted"> (jetzt: feste Länge der Vorlage)</span>}</label>}
 
             {many && <div data-print-batch>
               <p><strong>{docs.length} Etiketten</strong> – je Größe eines, alle in einem Druckauftrag:</p>
