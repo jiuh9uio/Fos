@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.287.0 (Etiketten: automatische Länge, eigene Beschriftung). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.288.0 (Gang-Berater für Akkuschrauber mit Gängen). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2585,3 +2585,12 @@ Geprüft: `tsc`, Tests (Schritt und Kantenlänge, Karte auf der Seite). Nicht ge
 - Nicht umgestellt: Geräte-Etikett, Kabel-Schlauch, Gefahr & Schilder (eigene Längenlogik).
 - Geprüft: Tests (Länge kürzer/länger, nichts gestaucht, feste Vorlagen unverändert, freier Modus mit mehreren Etiketten), Browser 390/1100 px ohne Seitenüberlauf.
 - Nicht geprüft: echter Druck auf P-touch (Lesbarkeit, tatsächlicher Bandverbrauch), Windows-EXE, Handy.
+
+## 0.288.0 – Gang-Berater für Akkuschrauber mit Gängen (Metall)
+
+- Neue Karte oben in „Bohren“ (`src/modules/GearAdvisor.tsx`, Rechnung in `src/calc/gearAdvisor.ts`): Arbeit (Loch bohren, Stufenbohrer, Bohrkrone/Lochsäge, Gewinde schneiden), Metall (Stahl, Edelstahl, Aluminium) und Durchmesser bzw. Gewinde wählen → Soll-Drehzahlbereich und Gangvorschlag.
+- Beim Gewinde zwei Schritte: Kernloch bohren (Tabellenwert aus `threadData.ts`) und Gewinde schneiden, mit Hinweis auf Abreißgefahr.
+- **Keine erfundenen Gerätewerte:** Wie schnell jeder Gang dreht, trägt der Nutzer aus der Betriebsanleitung ein (4 Felder, bleibt gespeichert, `wp.gears`). Ohne Eintrag gibt es die Soll-Drehzahl, aber keinen Gang. Vorschlag = niedrigster Gang, dessen Höchstdrehzahl die Mitte des Soll-Bereichs erreicht; Hinweise bei „Maschine zu langsam“ und „kleinster Gang schon zu schnell“.
+- Schnittgeschwindigkeiten: vorhandene Richtwerte (`drillingData.ts`); neu für Gewindebohren Stahl 5–10, Edelstahl 2–5, Aluminium 8–15 m/min – allgemeine Werkstatt-Richtwerte, **nicht normativ, nicht herstellergeprüft**, Herstellerangaben gehen vor. Bohrkrone nutzt die Lochsägen-Werte.
+- Geprüft: Tests (Rechnung, Gangwahl unabhängig von der Eingabereihenfolge, Speichern, Gewinde-Ablauf), Browser 390/1100 px ohne Seitenüberlauf.
+- Nicht geprüft: echte Maschine (Gangdrehzahlen, Drehmoment), echtes Gewindeschneiden, Windows-EXE, Handy.

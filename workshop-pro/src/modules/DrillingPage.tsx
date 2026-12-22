@@ -8,6 +8,7 @@ import { Drill3D } from '../ui/Scenes3D';
 import { Card, Errors, Notice, NumField, PageHeader, SaveBar, Stat, Steps } from '../ui/components';
 import { stepTitle } from '../ui/CalcPicker';
 import { BitPortrait } from '../ui/BitPortrait';
+import { GearAdvisor } from './GearAdvisor';
 import { BIT_GUIDE } from '../data/bitGuide';
 
 export const DRILL_MODULE = 'bohren';
@@ -69,6 +70,7 @@ export default function DrillingPage() {
   return (
     <>
       <PageHeader moduleId={DRILL_MODULE} title="Bohrtechnik" subtitle="Drehzahl, Vorschub, Bearbeitungszeit, Senktiefe und Bohrlochvolumen" />
+      <GearAdvisor />
       <Card title={stepTitle(1, 'Was bohrst du womit?')}>
         <div className="bit-stage">
           <figure className="bit-figure"><BitPortrait tool={s.tool} d={s.d} material={/stahl|alu/i.test(s.material) ? 'metall' : /kunst/i.test(s.material) ? 'kunststoff' : 'holz'} label={`Bild: ${tool.label}`} /><figcaption>{tool.label}</figcaption></figure>
