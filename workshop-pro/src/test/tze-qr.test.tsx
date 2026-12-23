@@ -137,3 +137,66 @@ describe('Automatische Länge bei QR-Etiketten', () => {
     expect(d.elements.some((e) => e.type === 'qr')).toBe(true);
   });
 });
+
+describe('Länge fest, Seite von Symbol und QR-Code', () => {
+  it('QR-Code rechts: Code steht rechts, Text links davon; links: umgekehrt', async () => {
+    const { fitResolve } = await import('../print/autoLength');
+    const { libraryTemplate } = await import('../print/library');
+    const t = libraryTemplate('lib-qr-frei-band18')!, data = { text: 'https://beispiel.de', zeile2: 'Anleitung', zeile3: '' };
+    const l = fitResolve(t, data, true, { side: 'links' }), r = fitResolve(t, data, true, { side: 'rechts' });
+    const qx = (d: typeof l) => { const e = d.elements.find((x) => x.type === 'qr')!; return e.x + (e.type === 'qr' ? e.size : 0) / 2; };
+    const tx = (d: typeof l) => d.elements.find((x) => x.type === 'text' && x.text === 'Anleitung')!.x;
+    expect(qx(l)).toBeLessThan(l.w / 2); expect(qx(r)).toBeGreaterThan(r.w / 2);
+    expect(tx(l)).toBeGreaterThan(qx(l)); expect(tx(r)).toBeLessThan(qx(r));
+    expect(r.w).toBe(l.w);
+    // alles bleibt auf dem Etikett
+    for (const e of r.elements) if (e.type === 'text' && e.w) { expect(e.x).toBeGreaterThanOrEqual(0); expect(e.x + e.w).toBeLessThanOrEqual(r.w + 0.01); }
+  });
+  it('Symbol rechts', async () => {
+    const { fitResolve } = await import('../print/autoLength');
+    const { libraryTemplate } = await import('../print/library');
+    const t = libraryTemplate('lib-frei1-band12')!;
+    const l = fitResolve(t, { text: 'Steckdosen' }, true, { icon: 'steckdose', side: 'links' }), r = fitResolve(t, { text: 'Steckdosen' }, true, { icon: 'steckdose', side: 'rechts' });
+    const ix = (d: typeof l) => d.elements.find((e) => e.type === 'image')!.x;
+    expect(ix(l)).toBeLessThan(l.w / 2); expect(ix(r)).toBeGreaterThan(r.w / 2);
+  });
+  it('feste Länge: genau diese Länge, zu langer Text wird kleiner statt gequetscht', async () => {
+    const { fitResolve } = await import('../print/autoLength');
+    const { libraryTemplate, squeezeOf } = await import('../print/library');
+    const t = libraryTemplate('lib-frei1-band12')!;
+    const long = 'Werkzeugschrank mit Akkus und Ladegeräten';
+    const auto = fitResolve(t, { text: long }, true), fix = fitResolve(t, { text: long }, false, { fixedLen: 40 });
+    expect(fix.w).toBe(40);
+    expect(auto.w).toBeGreaterThan(40);
+    const size = (d: typeof fix) => (d.elements.find((e) => e.type === 'text')! as { size: number }).size;
+    expect(size(fix)).toBeLessThan(size(auto));
+    expect(squeezeOf(fix)).toBeLessThanOrEqual(1.001);
+    const short = fitResolve(t, { text: 'A' }, false, { fixedLen: 60 });
+    expect(short.w).toBe(60);
+  });
+  it('feste Länge mit Symbol bleibt insgesamt so lang wie gewählt', async () => {
+    const { fitResolve } = await import('../print/autoLength');
+    const { libraryTemplate } = await import('../print/library');
+    const d = fitResolve(libraryTemplate('lib-frei1-band12')!, { text: 'Steckdosen Küche' }, false, { fixedLen: 50, icon: 'steckdose' });
+    expect(Math.abs(d.w - 50)).toBeLessThan(1);
+  });
+  it('Oberfläche: Länge fest, Seite des QR-Codes wählbar', () => {
+    localStorage.clear();
+    const v = render(<MemoryRouter initialEntries={['/drucken?frei=1']}><PrintPage /></MemoryRouter>);
+    const q = (s: string) => v.container.querySelector(s) as HTMLElement;
+    fireEvent.click(q('[data-free-mode="qr"]'));
+    fireEvent.click(q('[data-free-qrkind="text"]'));
+    fireEvent.change(v.getByLabelText('Text im Code (Etikett 1)'), { target: { value: 'Hallo' } });
+    fireEvent.change(v.getByLabelText('Erste Zeile neben dem Code (Etikett 1)'), { target: { value: 'Test' } });
+    const w0 = Number(q('[data-free-doc]').getAttribute('data-free-doc'));
+    fireEvent.click(q('[data-auto-len]'));
+    fireEvent.change(v.getByLabelText('Feste Länge'), { target: { value: '70' } });
+    expect(Number(q('[data-free-doc]').getAttribute('data-free-doc'))).toBe(70);
+    expect(w0).not.toBe(70);
+    expect(q('[data-layout-side]').textContent).toContain('QR-Code');
+    const svgX = () => (q('[data-free-doc] svg rect, [data-free-doc] svg image, [data-free-doc] svg path') as unknown as SVGElement).getAttribute('x');
+    void svgX;
+    fireEvent.click(q('[data-side="rechts"]'));
+    expect(q('[data-side="rechts"]').getAttribute('aria-pressed')).toBe('true');
+  });
+});

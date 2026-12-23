@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.289.0 (Etiketten: nur TZe-Band, Kategorien, QR-Codes). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.290.0 (Etiketten: feste Länge, Symbol und QR-Code links oder rechts). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2604,3 +2604,11 @@ Geprüft: `tsc`, Tests (Schritt und Kantenlänge, Karte auf der Seite). Nicht ge
 - Oberfläche: „Eigene Beschriftung“ in vier nummerierten Schritten (Art, Band und Zeilen, Inhalt, Ansehen und drucken), Untertitel nennt TZe-Band.
 - Geprüft: Tests (nur TZe, Kategorien, QR-Inhalte inkl. WLAN-Sonderzeichen, QR-Modus, Länge bei QR-Etiketten), Browser 390/1100 px ohne Seitenüberlauf.
 - Nicht geprüft: echter Druck auf P-touch, **echter Scan** der QR-Codes mit Handys (besonders 12-mm-Band), Windows-EXE.
+
+## 0.290.0 – Etiketten: Länge selbst bestimmen, Symbol und QR-Code links oder rechts
+
+- **Länge:** Neben „automatisch“ lässt sich eine **feste Länge** (mm) eintragen. Bei fester Länge wird zu langer Text **kleiner gedruckt statt gequetscht** (Schrift passt sich an, Mindestgröße 3,5 pt wie beim Kleinteilmagazin); ein Symbol zählt dabei zur gewählten Gesamtlänge. Gemeinsame Bedienelemente: `LayoutControls`.
+- **Seite:** Symbol (Text-Etikett) bzw. QR-Code (QR-Modus) steht **links oder rechts** vom Text (`mirrorDoc` in `src/print/autoLength.ts`; Rahmen bleiben). „In der Mitte“ gibt es bewusst nicht.
+- Gilt in „Eigene Beschriftung“ (neuer Schritt „Länge und Anordnung“) und im Schnelldruck für Vorlagen, deren Länge sich anpassen lässt (nicht: QR-/Strichcode-Vorlagen mit festem Layout, Tabellen, Sicherungsbeschriftung, Kabelfahne).
+- Geprüft: Tests (Seite links/rechts für QR und Symbol, feste Länge mit/ohne Symbol, kleinere Schrift statt Stauchung, Bedienung), Browser 390/1100 px ohne Seitenüberlauf.
+- Nicht geprüft: echter Druck (Lesbarkeit kleiner Schrift auf Band), echter QR-Scan, Windows-EXE.

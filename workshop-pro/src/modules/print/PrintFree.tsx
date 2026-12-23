@@ -13,6 +13,7 @@ import { Card, Field, Notice, NumInput } from '../../ui/components';
 import { IconPicker } from '../../ui/IconPicker';
 import { SymbolInput } from '../../ui/SymbolInput';
 import { LabelPreview } from './LabelPreview';
+import { LayoutControls } from './LayoutControls';
 import { PrinterPanel } from './PrinterPanel';
 
 const BANDS = [6, 9, 12, 18, 24] as const;
@@ -59,6 +60,7 @@ export function PrintFree({ initialPrinter }: { initialPrinter?: string }) {
   const [lines, setLines] = useState<Lines>(1);
   const [kind, setKind] = useState<QrKind>('link');
   const [icon, setIcon] = useState('');
+  const [autoLen, setAutoLen] = useState(true), [len, setLen] = useState(40), [side, setSide] = useState<'links' | 'rechts'>('links');
   const [items, setItems] = useState<Item[]>([blank(1)]);
   const [next, setNext] = useState(2);
   const rule = symbolRule('Freitext & QR-Code');
@@ -77,12 +79,13 @@ export function PrintFree({ initialPrinter }: { initialPrinter?: string }) {
   const dataOf = (i: Item): Data => (mode === 'qr'
     ? { text: qrContent(kind, i.qa, i.qb), zeile2: i.zeile2, zeile3: lineCount === 2 ? i.zeile3 : '' }
     : { text: i.text, zeile2: i.zeile2, zeile3: i.zeile3 });
+  const fitOpts = { icon: mode === 'text' ? icon : '', iconOk: rule.icon, side, ...(autoLen ? {} : { fixedLen: len }) };
   const filled = items.filter((i) => (mode === 'qr' ? !!qrContent(kind, i.qa, i.qb) : FIELDS.slice(0, lineCount).some((f) => i[f.key].trim())));
   const docs = useMemo(() => {
     if (!t) return [];
-    return filled.flatMap((i) => { const d = fitResolve(t, dataOf(i), true, { icon: mode === 'text' ? icon : '', iconOk: rule.icon }); return Array.from({ length: Math.max(1, Math.min(MAX_LABELS, Math.round(i.n) || 1)) }, () => d); }).slice(0, MAX_LABELS);
-  }, [t, mode, kind, lineCount, filled.map((i) => `${i.text}|${i.zeile2}|${i.zeile3}|${i.qa}|${i.qb}|${i.n}`).join('§'), icon]); // eslint-disable-line react-hooks/exhaustive-deps
-  const example = t ? fitResolve(t, mode === 'qr' ? { text: 'https://beispiel.de/anleitung', zeile2: 'Anleitung', zeile3: 'Drucker' } : withExamples({}, exampleData(t)), true, { icon: mode === 'text' ? icon : '', iconOk: rule.icon }) : undefined;
+    return filled.flatMap((i) => { const d = fitResolve(t, dataOf(i), true, fitOpts); return Array.from({ length: Math.max(1, Math.min(MAX_LABELS, Math.round(i.n) || 1)) }, () => d); }).slice(0, MAX_LABELS);
+  }, [t, mode, kind, lineCount, filled.map((i) => `${i.text}|${i.zeile2}|${i.zeile3}|${i.qa}|${i.qb}|${i.n}`).join('§'), icon, autoLen, len, side]); // eslint-disable-line react-hooks/exhaustive-deps
+  const example = t ? fitResolve(t, mode === 'qr' ? { text: 'https://beispiel.de/anleitung', zeile2: 'Anleitung', zeile3: 'Drucker' } : withExamples({}, exampleData(t)), true, fitOpts) : undefined;
   const dens = mode === 'qr' ? qrDensity(docs.length ? docs : example ? [example] : [], cas?.printer.dpi ?? 180) : null;
   const set = (id: number, patch: Partial<Item>) => setItems((l) => l.map((i) => (i.id === id ? { ...i, ...patch } : i)));
   const add = (from?: Item) => { setItems((l) => [...l, { ...blank(next), ...(from ? { text: from.text, zeile2: from.zeile2, zeile3: from.zeile3, qa: from.qa, qb: from.qb } : {}) }]); setNext((n) => n + 1); };
@@ -153,10 +156,15 @@ export function PrintFree({ initialPrinter }: { initialPrinter?: string }) {
         {mode === 'text' && rule.icon && <IconPicker groups={rule.icons} value={icon} onChange={setIcon} />}
       </section>
 
+      <section className="free-step">
+        <h3 className="free-h"><span className="free-nr">4</span> Länge und Anordnung</h3>
+        <LayoutControls auto={autoLen} onAuto={setAutoLen} len={len} onLen={setLen} side={side} onSide={setSide} sideWhat={mode === 'qr' ? 'QR-Code' : icon && icon !== 'ohne' ? 'Symbol' : null} />
+      </section>
+
       {!t && <Notice kind="warn">Für diese Bandbreite gibt es keine Vorlage.</Notice>}
       {t && (
         <section className="free-step print-side">
-          <h3 className="free-h"><span className="free-nr">4</span> Ansehen und drucken</h3>
+          <h3 className="free-h"><span className="free-nr">5</span> Ansehen und drucken</h3>
           {docs.length === 0 && example && <><div className="label-stage"><LabelPreview doc={example} zoom={Math.min(3, 70 / example.w)} /></div><p className="lib-example" data-free-example>Beispiel – gedruckt wird nur, was du einträgst.</p></>}
           {docs.length > 0 && <div data-free-list><p><strong>{docs.length} {docs.length === 1 ? 'Etikett' : 'Etiketten'}</strong>{docs.length > 1 ? ' – alle in einem Druckauftrag, jedes so lang wie nötig:' : ':'}</p>
             <ul className="lib-batch-list">{docs.slice(0, 40).map((d, i) => <li key={i} data-free-doc={d.w}><LabelPreview doc={d} zoom={Math.min(2.2, 150 / Math.max(d.w, 1))} /><span className="small muted">{d.w} mm</span></li>)}</ul>

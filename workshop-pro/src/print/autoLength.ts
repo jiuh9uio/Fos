@@ -5,7 +5,7 @@
  */
 import { BAND_MIN, designOf, fitBandLength, libraryTemplate } from './library';
 import { withIcon } from './icons';
-import { resolve, textWidthMm, type Data, type LabelDoc, type LabelEl, type LabelTemplate } from './model';
+import { boxOf, resolve, textWidthMm, type Data, type LabelDoc, type LabelEl, type LabelTemplate } from './model';
 
 /** Vorlagen, deren Länge eine feste Bedeutung hat (Teilungseinheit am Sicherungsautomaten, Kabelfahne mit zwei Hälften) */
 const FIXED = new Set(['std-sicherung', 'std-kabel']);
@@ -38,26 +38,60 @@ export function autoLength(doc: LabelDoc, maxLen = 1000): LabelDoc {
     } else if (e.type === 'image') need = Math.max(need, e.x + e.w + m);
   }
   const len = Math.min(maxLen, Math.max(BAND_MIN, Math.ceil(need - 0.001)));
-  if (Math.abs(len - doc.w) < 0.05) return doc;
-  return {
-    ...doc, w: len,
-    elements: doc.elements.map((e): LabelEl => (spans(e) && (e.type === 'text' || e.type === 'rect' || e.type === 'line') ? { ...e, w: r1(len - m - e.x - (e.type === 'rect' ? 0 : 0)) } : e)),
-  };
+  return resizeBand(doc, len);
 }
 
-export interface FitOptions { head?: string; icon?: string; /** Symbol links überhaupt erlaubt (symbolRule) */ iconOk?: boolean; index?: number; first?: number }
-/** Etikett für einen Datensatz: ausgefüllt, mit Symbol und – wenn `auto` – auf die nötige Länge gebracht. */
+/** Einfaches Bandetikett auf eine bestimmte Länge bringen: Texte, Rahmen und Striche, die bis zum rechten Rand reichten, wachsen bzw. schrumpfen mit. */
+export function resizeBand(doc: LabelDoc, len: number): LabelDoc {
+  if (!simpleBand(doc) || Math.abs(len - doc.w) < 0.05) return doc;
+  const m = Math.max(0.5, Math.min(...doc.elements.map((e) => e.x)));
+  const spans = (e: LabelEl) => 'w' in e && typeof e.w === 'number' && e.x + e.w >= doc.w - m - 1.5 && e.x + e.w <= doc.w + 0.01;
+  return { ...doc, w: len, elements: doc.elements.map((e): LabelEl => (spans(e) && (e.type === 'text' || e.type === 'rect' || e.type === 'line') ? { ...e, w: r1(len - m - e.x) } : e)) };
+}
+
+/** Links/rechts spiegeln: Symbol bzw. QR-Code wandert auf die andere Seite, der Text rückt nach (jedes Element behält seine Ausrichtung). Rahmen und Striche über die ganze Länge bleiben. */
+export function mirrorDoc(doc: LabelDoc): LabelDoc {
+  const W = doc.w;
+  const flip = (e: LabelEl): LabelEl => {
+    if (e.rot === 90 || e.rot === 270) return e;
+    const b = e.type === 'text' ? (e.w ?? textWidthMm(e.text, e.size, e.bold, e.font)) : boxOf(e).w;
+    return { ...e, x: r1(W - e.x - b) };
+  };
+  return { ...doc, elements: doc.elements.map(flip) };
+}
+
+export interface FitOptions {
+  head?: string; icon?: string; /** Symbol links überhaupt erlaubt (symbolRule) */ iconOk?: boolean; index?: number; first?: number;
+  /** feste Länge in mm (statt automatisch): zu lange Texte werden kleiner gedruckt statt schmaler */ fixedLen?: number;
+  /** Symbol bzw. QR-Code links (Vorgabe) oder rechts vom Text */ side?: 'links' | 'rechts';
+}
+const shrinkAll = (doc: LabelDoc): LabelDoc => ({ ...doc, elements: doc.elements.map((e): LabelEl => (e.type === 'text' && e.w ? { ...e, shrink: true } : e)) });
+/**
+ * Etikett für einen Datensatz: ausgefüllt, mit Symbol, auf die nötige (`auto`) oder eine feste Länge (`fixedLen`) gebracht,
+ * Symbol/Code auf Wunsch rechts. Bei fester Länge passt sich die Schrift an (kleiner statt gequetscht).
+ */
 export function fitResolve(t0: LabelTemplate, data: Data, auto: boolean, o: FitOptions = {}): LabelDoc {
-  const { head, icon, iconOk = true, index = 0, first = 1 } = o;
+  const { head, icon, iconOk = true, index = 0, first = 1, fixedLen, side = 'links' } = o;
   const icn = icon && iconOk ? icon : '';
   const put = (doc: LabelDoc) => (icn ? withIcon(doc, icn) : doc);
+  const done = (doc: LabelDoc) => (side === 'rechts' ? mirrorDoc(doc) : doc);
+  if (fixedLen !== undefined && Number.isFinite(fixedLen)) {
+    const len = Math.max(BAND_MIN, Math.min(1000, Math.round(fixedLen)));
+    if (t0.id.startsWith('lib-') && canAutoLength(t0)) {
+      // mit Symbol ist das Etikett um dessen Platz länger: Textteil entsprechend kürzer bauen, damit die Gesamtlänge stimmt
+      const build = (l: number) => put(shrinkAll((libraryTemplate(t0.id, { head, bandLen: l }) ?? t0).doc));
+      const first1 = build(len), add = Math.max(0, first1.w - len);
+      return done(resolve(add > 0 ? build(Math.max(BAND_MIN, len - add)) : first1, data, index, first));
+    }
+    if (canAutoLength(t0)) return done(resolve(resizeBand(shrinkAll(put(t0.doc)), len), data, index, first));
+  }
   if (auto && canAutoLength(t0)) {
     if (t0.id.startsWith('lib-')) {
       const len = fitBandLength(t0.id, data, head);
       const t = libraryTemplate(t0.id, { head, ...(len !== undefined ? { bandLen: len } : {}) }) ?? t0;
-      return resolve(put(t.doc), data, index, first);
+      return done(resolve(put(t.doc), data, index, first));
     }
-    return autoLength(resolve(put(t0.doc), data, index, first));
+    return done(autoLength(resolve(put(t0.doc), data, index, first)));
   }
-  return resolve(put(t0.doc), data, index, first);
+  return done(resolve(put(t0.doc), data, index, first));
 }

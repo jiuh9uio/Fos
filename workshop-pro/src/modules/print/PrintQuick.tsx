@@ -14,6 +14,7 @@ import { records, SOURCE_LABEL } from '../../print/sources';
 import { allTemplates, useOwnTemplates } from '../../print/templates';
 import { Card, Field, Notice, NumInput } from '../../ui/components';
 import { LabelPreview } from './LabelPreview';
+import { LayoutControls } from './LayoutControls';
 import { PrinterPanel } from './PrinterPanel';
 import { ScrewPicker } from './ScrewPicker';
 
@@ -31,6 +32,7 @@ export function PrintQuick({ initialTemplate, initialRecord, initialRecords, ini
   /** Sammeldruck bei Schrauben: je gewählter Größe ein Satz Felder */
   const [batch, setBatch] = useState<Data[]>([]);
   const [autoLen, setAutoLen] = useState(libOptions?.bandLen === undefined);
+  const [fixLen, setFixLen] = useState(libOptions?.bandLen ?? 0), [side, setSide] = useState<'links' | 'rechts'>('links');
   const first = Number.isFinite(start) ? Math.round(start) : 1;
   const found = known.find((x) => x.id === tid);
   /** Bibliotheks-Vorlage mit eigener Überschrift bzw. Bandlänge aus der Bibliothek */
@@ -62,7 +64,8 @@ export function PrintQuick({ initialTemplate, initialRecord, initialRecords, ini
   const usesSerial = t.doc.elements.some((e) => (e.type === 'text' ? e.text : 'data' in e ? e.data : '').includes('{{nr'));
   const many = isFree && batch.length > 1;
   const fit = canAutoLength(t0!) && autoLen;
-  const mk = (data: Data, i: number) => fitResolve(t0!, data, fit, { head, icon, iconOk: rule.icon, index: i, first });
+  const manual = canAutoLength(t0!) && !autoLen;
+  const mk = (data: Data, i: number) => fitResolve(t0!, data, fit, { head, icon, iconOk: rule.icon, index: i, first, side, ...(manual ? { fixedLen: fixLen > 0 ? fixLen : t0!.doc.w } : {}) });
   const docs = many ? batch.map((b, i) => mk({ ...free, ...b }, i)) : isFree ? Array.from({ length: usesSerial ? Math.max(1, Math.min(500, Math.round(count) || 1)) : 1 }, (_, i) => mk(free, i)) : chosen.map((r, i) => mk(r.data, i));
   const freeFields = isFree ? fieldsOf(t.doc) : [];
   const nothingTyped = isFree && freeFields.length > 0 && freeFields.every((f) => !(free[f] ?? '').trim());
@@ -96,7 +99,7 @@ export function PrintQuick({ initialTemplate, initialRecord, initialRecords, ini
             {!many && <div className="label-stage"><LabelPreview doc={sample} zoom={Math.min(3, 70 / sample.w)} /></div>}
             {showExample && <p className="lib-example" data-print-example>{isFree ? 'Beispiel – gedruckt wird nur, was du einträgst.' : 'Beispiel – gedruckt werden die Einträge, die du auswählst.'}</p>}
             <p className="small muted">Vorschau vergrößert. Gedruckt wird {showExample ? t.doc.w : docs[0]?.w ?? t.doc.w} × {t.doc.h} mm{docs.length > 1 && fit ? ' (je Etikett so lang wie nötig)' : ''}.</p>
-            {canAutoLength(t0!) && <label className="check" data-auto-len-label><input type="checkbox" data-auto-len checked={autoLen} onChange={(e) => setAutoLen(e.target.checked)} /> Länge automatisch anpassen – das Etikett wird nur so lang, wie der Text es braucht{!autoLen && <span className="small muted"> (jetzt: feste Länge der Vorlage)</span>}</label>}
+            <LayoutControls canLen={canAutoLength(t0!)} auto={autoLen} onAuto={(v) => { setAutoLen(v); if (!v && fixLen <= 0) setFixLen(Math.round(t0!.doc.w)); }} len={fixLen > 0 ? fixLen : Math.round(t0!.doc.w)} onLen={setFixLen} side={side} onSide={setSide} sideWhat={icon && rule.icon ? 'Symbol' : null} />
 
             {many && <div data-print-batch>
               <p><strong>{docs.length} Etiketten</strong> – je Größe eines, alle in einem Druckauftrag:</p>
