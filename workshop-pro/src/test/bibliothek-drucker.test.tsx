@@ -168,12 +168,13 @@ describe('Bibliothek – direkt beschriften', () => {
     expect(squeezeOf(resolve(libraryTemplate('lib-schraube-band12', { bandLen: long - 5 })!.doc, { text: 'M6 × 20 Zylinderkopf', zeile2: 'ISO 4762 Innensechskant, 8.8 verzinkt' }))).toBeGreaterThan(1);
     expect(fitBandLength('lib-schraube-e100x50', { text: 'x' })).toBeUndefined();
   });
-  it('Schlauch-Vorlagen: 5,8 mm höchstens 500 mm, Material-Übersicht sichtbar', () => {
+  it('Schlauch-Vorlagen: 5,8 mm höchstens 500 mm; die Bibliothek zeigt nur noch TZe-Band (keine Material-Übersicht anderer Marken)', () => {
     expect(libraryTemplate('lib-leitung-hse58', { bandLen: 900 })!.doc.w).toBe(500);
     expect(libraryTemplate('lib-leitung-hse117', { bandLen: 900 })!.doc.w).toBe(900);
     const v = render(<MemoryRouter initialEntries={['/drucken?reiter=bibliothek']}><PrintPage /></MemoryRouter>);
-    const t = v.container.querySelector('[data-lib-media]')!.textContent!;
-    expect(t).toContain('HSe-Schrumpfschlauch 2:1'); expect(t).toContain('FLe-Fahnenetiketten'); expect(t).toContain('MakeID EP53');
+    expect(v.container.querySelector('[data-lib-media]')).toBeNull();
+    expect(v.container.querySelector('[data-lib^="lib-leitung-hse"]')).toBeNull();
+    expect(v.container.querySelector('[data-lib^="lib-"][data-lib$="-e62x29"]')).toBeNull();
   });
   it('Oberfläche: Text eintippen → Vorschau in allen Größen, Band wächst mit, Drucken übernimmt alles', async () => {
     printerStore.set(() => ({ profiles: [PT()], defaults: {} }));

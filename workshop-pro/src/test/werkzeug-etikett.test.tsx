@@ -53,8 +53,8 @@ describe('Inventarnummer, Garantie und QR-Etikett: Logik', () => {
     expect(list[0].extra.warrantyNo).toBeUndefined();
   });
 
-  it('Vorlage passt zum Standarddrucker: P-touch 24 mm → Band 24, sonst 62 × 29 mm', () => {
-    expect(quickTemplate('inv')).toBe('lib-werkzeug-qr-e62x29');
+  it('Vorlage passt zum Standarddrucker: P-touch 24 mm → Band 24, sonst TZe-Band', () => {
+    expect(quickTemplate('inv')).toBe('lib-werkzeug-qr-band24'); // ohne P-touch: TZe-Band
     printerStore.set(() => ({ profiles: [emptyProfile({ id: 'pt', name: 'P-touch', adapter: 'ptouch-win', ptTape: 24 })], defaults: {} }));
     expect(quickTemplate('inv')).toBe('lib-werkzeug-qr-band24');
     expect(quickTemplate('art')).toBe('lib-artikel-qr-band24');
@@ -126,7 +126,7 @@ describe('Inventarnummer, Garantie und QR-Etikett: Oberfläche', () => {
     const a = render(<App />);
     const btn = await waitFor(() => { const b = a.container.querySelector('[data-art-print-qr]'); expect(b).toBeTruthy(); return b!; }, { timeout: 5000 });
     fireEvent.click(btn);
-    await waitFor(() => expect(window.location.hash).toBe(`#/drucken?vorlage=lib-artikel-qr-e62x29&satz=${art.id}`));
+    await waitFor(() => expect(window.location.hash).toBe(`#/drucken?vorlage=lib-artikel-qr-band24&satz=${art.id}`));
     await waitFor(() => expect(a.container.textContent).toContain('Spax 4 × 40'), { timeout: 5000 });
   });
 });

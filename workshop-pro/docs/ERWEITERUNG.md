@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.288.0 (Gang-Berater für Akkuschrauber mit Gängen). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.289.0 (Etiketten: nur TZe-Band, Kategorien, QR-Codes). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2594,3 +2594,13 @@ Geprüft: `tsc`, Tests (Schritt und Kantenlänge, Karte auf der Seite). Nicht ge
 - Schnittgeschwindigkeiten: vorhandene Richtwerte (`drillingData.ts`); neu für Gewindebohren Stahl 5–10, Edelstahl 2–5, Aluminium 8–15 m/min – allgemeine Werkstatt-Richtwerte, **nicht normativ, nicht herstellergeprüft**, Herstellerangaben gehen vor. Bohrkrone nutzt die Lochsägen-Werte.
 - Geprüft: Tests (Rechnung, Gangwahl unabhängig von der Eingabereihenfolge, Speichern, Gewinde-Ablauf), Browser 390/1100 px ohne Seitenüberlauf.
 - Nicht geprüft: echte Maschine (Gangdrehzahlen, Drehmoment), echtes Gewindeschneiden, Windows-EXE, Handy.
+
+## 0.289.0 – Etiketten: nur TZe-Band, weniger Kategorien, mehr QR-Möglichkeiten
+
+- **Nur TZe-Band** (Brother P-touch): Bibliothek und Kacheln „Etikett drucken“ zeigen nur noch Endlosband in TZe-Breite (`printableOnTze` in `src/print/tze.ts`). Ausgeblendet sind Stanzetiketten (50 × 25, 62 × 29, 100 × …), Schlauch (HSe) und Gestaltungen ohne TZe-Format (Gerät ausführlich, Typenschild, Kiste, Versand/Paket). Entfernt aus der Bibliothek: Filter „Art“ und Material-Übersicht Brother/MakeID. **Im Code bleiben** die Formate und Drucker-Anbindungen (gespeicherte Aufträge, Bon-/Zettel-Modul, Kabel-Schlauch-Seite) – sie werden nur nirgends mehr angeboten. Ohne eingerichteten Drucker schlagen die Kurzwege jetzt ein TZe-Band vor (12 mm zuerst, sonst 24 mm) statt 62 × 29 mm. Neue eigene Vorlagen starten als Band 60 × 12 mm. Fortlaufende Nummer und Werkzeugkennzeichnung (40 × 12) sind jetzt Band.
+- **Kategorien:** „Versand & Allgemein“ → „Freitext & QR-Code“ (Versand/Paket gibt es nicht mehr); „Sicherheit & Hinweise“ und „Prüfung & Wartung“ → eine Kategorie „Warnung, Prüfung & Wartung“ mit Unterbereich „Warnen & Hinweisen“. 10 → 9 Kategorien.
+- **QR-Codes** in „Eigene Beschriftung“ (`/drucken?frei=1`): Modus „Mit QR-Code“ ab 12 mm Band, Art Internetseite, Text, WLAN (WIFI:-Format), Telefon (tel:), E-Mail (mailto:), ein bis zwei Zeilen neben dem Code, mehrere Etiketten je Auftrag. Inhalte in `src/print/qrContent.ts`. Neue Bibliotheks-Gestaltung „QR-Code mit ein bis zwei Zeilen“. Die Seite zeigt die Feinheit des Codes (Druckpunkte je Feld, Richtwert ≥ 3, unter 2 nicht verlässlich); die Druckprüfung vor dem Druck bleibt zusätzlich.
+- **Fehler behoben:** Bei Etiketten mit Code verkürzte die automatische Länge das Band so weit, dass der Text neben dem Code wegfiel. `fitBandLength` verlangt jetzt, dass alles Eingetragene mit Platz und der Code in voller Größe drauf sind.
+- Oberfläche: „Eigene Beschriftung“ in vier nummerierten Schritten (Art, Band und Zeilen, Inhalt, Ansehen und drucken), Untertitel nennt TZe-Band.
+- Geprüft: Tests (nur TZe, Kategorien, QR-Inhalte inkl. WLAN-Sonderzeichen, QR-Modus, Länge bei QR-Etiketten), Browser 390/1100 px ohne Seitenüberlauf.
+- Nicht geprüft: echter Druck auf P-touch, **echter Scan** der QR-Codes mit Handys (besonders 12-mm-Band), Windows-EXE.

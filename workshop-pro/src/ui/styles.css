@@ -2963,3 +2963,12 @@ input[type='tel'] { width: 100%; min-height: 46px; font: inherit; color: var(--t
 [data-free-list], .print-side { min-width: 0; max-width: 100%; }
 [data-free-list] .lib-batch-list li { max-width: 100%; overflow-x: auto; display: flex; flex-direction: column; gap: 0.15rem; }
 [data-free-items] .card-lite { border: 1px solid var(--line, #d8dde3); border-radius: 12px; padding: 0.7rem 0.8rem; margin-bottom: 0.6rem; }
+/* Eigene Beschriftung: Schritte als ruhige Abschnitte */
+.free-step { margin: 1.1rem 0 0; padding-top: 0.9rem; border-top: 1px solid var(--line, #d8dde3); }
+.free-step:first-of-type { border-top: 0; padding-top: 0; }
+.free-h { display: flex; align-items: center; gap: 0.55rem; font-size: 1.05rem; margin: 0 0 0.6rem; }
+.free-nr { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--accent, #2f6fdb); color: #fff; font-size: 0.85rem; font-weight: 700; flex: none; }
+.free-modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.6rem; }
+.free-mode { display: flex; flex-direction: column; align-items: flex-start; gap: 0.2rem; padding: 0.8rem 0.95rem; border: 2px solid var(--line, #d8dde3); border-radius: 14px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.free-mode.on { border-color: var(--accent, #2f6fdb); background: color-mix(in srgb, var(--accent, #2f6fdb) 10%, transparent); }
+.warn-text { color: var(--warn, #b45309); }

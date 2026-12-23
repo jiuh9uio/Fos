@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { ElektroBoard as ElektroBoardPage } from '../modules/ElektroBoard';
 import InventoryPage from '../modules/InventoryPage';
 import PrintPage from '../modules/PrintPage';
-import { CATEGORIES, LIBRARY } from '../print/library';
+import { CATEGORIES, LIBRARY, designOf } from '../print/library';
 import { emptyProfile, printerStore } from '../print/printers';
 import { addAsset, addLog, addTask, assetStore } from '../store/assets';
 import { addBoard, distributionStore, newCircuit, updateBoard } from '../store/distribution';
@@ -42,9 +42,10 @@ describe('Bibliothek: Bereiche und Druckerauswahl', () => {
   it('neue Bereiche belegt, Vorlagen in jedem Bereich', () => {
     expect(CATEGORIES).not.toContain('Maschinen & Werkstatt');
     expect(CATEGORIES).not.toContain('Inventar & Geräte');
-    for (const c of ['Geräte & Maschinen', 'Sicherheit & Hinweise', 'Sanitär, Heizung & Kühlung']) expect(CATEGORIES).toContain(c);
+    for (const c of ['Geräte & Maschinen', 'Warnung, Prüfung & Wartung', 'Sanitär, Heizung & Kühlung']) expect(CATEGORIES).toContain(c);
     for (const c of CATEGORIES) expect(LIBRARY.filter((t) => t.group === c).length, c).toBeGreaterThan(2);
-    expect(LIBRARY.filter((t) => t.group === 'Sicherheit & Hinweise').every((t) => (t.note ?? '').includes('ISO 7010') || (t.note ?? '').includes('13850'))).toBe(true);
+    const warn = ['spannung', 'heiss', 'quetsch', 'zutritt', 'psa', 'nothalt'];
+    expect(LIBRARY.filter((t) => warn.includes(designOf(t.id)?.design.id ?? '')).every((t) => (t.note ?? '').includes('ISO 7010') || (t.note ?? '').includes('13850'))).toBe(true);
   });
   it('„nur für P-touch“ zeigt nur Band und Schlauch', () => {
     printerStore.set(() => ({ profiles: [emptyProfile({ id: 'pt', name: 'P-touch', adapter: 'ptouch-win', ptTape: 12, model: 'PT-E560BT' })], defaults: {} }));

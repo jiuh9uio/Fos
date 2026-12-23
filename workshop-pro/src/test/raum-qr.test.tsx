@@ -40,19 +40,19 @@ describe('Raum-QR-Code', () => {
     const doc = resolve(t.doc, rec.data);
     expect(doc.elements.find((e) => e.type === 'qr')).toMatchObject({ data: identOf('raum', r.id) });
     expect(doc.elements.some((e) => e.type === 'text' && e.text === 'Küche')).toBe(true);
-    expect(quickLabelPath('raum', [r.id], { profiles: [], defaults: {} })).toBe(`/drucken?vorlage=lib-raum-qr-e62x29&satz=${r.id}`);
+    expect(quickLabelPath('raum', [r.id], { profiles: [], defaults: {} })).toBe(`/drucken?vorlage=lib-raum-qr-band24&satz=${r.id}`);
   });
 
   it('Raumseite: QR-Code sehen und Etikett drucken; Übersicht druckt alle', async () => {
     const a = addRoom('Zimmer 101', '1. OG'), b = addRoom('Zimmer 102', '1. OG');
     const one = render(<MemoryRouter initialEntries={[`/raeume?id=${a.id}`]}><RoomsPage /></MemoryRouter>);
     expect(one.container.querySelector(`[data-room-qr="${a.id}"] svg`)).toBeTruthy();
-    expect(one.container.querySelector('[data-room-qr-print]')?.getAttribute('href')).toBe(`/drucken?vorlage=lib-raum-qr-e62x29&satz=${a.id}`);
+    expect(one.container.querySelector('[data-room-qr-print]')?.getAttribute('href')).toBe(`/drucken?vorlage=lib-raum-qr-band24&satz=${a.id}`);
     one.unmount();
     const all = render(<MemoryRouter initialEntries={['/raeume']}><RoomsPage /></MemoryRouter>);
-    expect(all.container.querySelector('[data-rooms-qr-all]')?.getAttribute('href')).toBe(`/drucken?vorlage=lib-raum-qr-e62x29&saetze=${a.id},${b.id}`);
+    expect(all.container.querySelector('[data-rooms-qr-all]')?.getAttribute('href')).toBe(`/drucken?vorlage=lib-raum-qr-band24&saetze=${a.id},${b.id}`);
     all.unmount();
-    const print = render(<MemoryRouter initialEntries={[`/drucken?vorlage=lib-raum-qr-e62x29&saetze=${a.id},${b.id}`]}><PrintPage /></MemoryRouter>);
+    const print = render(<MemoryRouter initialEntries={[`/drucken?vorlage=lib-raum-qr-band24&saetze=${a.id},${b.id}`]}><PrintPage /></MemoryRouter>);
     await waitFor(() => expect(print.container.querySelector('[data-label-preview]')?.innerHTML).toContain('Zimmer 101'));
   });
 });

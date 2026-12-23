@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom';
 import { Cable, Library, Plus, Tag } from 'lucide-react';
 import { exampleData, hintExample, hintLabel, withExamples } from '../../print/examples';
 import { LIBRARY, designOf, libraryTemplate, type LibOptions } from '../../print/library';
+import { printableOnTze } from '../../print/tze';
 import { canAutoLength, fitResolve } from '../../print/autoLength';
 import { fieldsOf, resolve, type Data, type LabelTemplate } from '../../print/model';
 import { records, SOURCE_LABEL } from '../../print/sources';
@@ -39,7 +40,9 @@ export function PrintQuick({ initialTemplate, initialRecord, initialRecords, ini
   const rule = symbolRule(t0?.group);
   const t = useMemo(() => (t0 && icon && symbolRule(t0.group).icon ? { ...t0, doc: withIcon(t0.doc, icon) } : t0), [t0, icon]);
   const recs = useMemo(() => (t ? records(t.source) : []), [t]);
-  const groups = [...new Set(templates.map((x) => x.group))];
+  /** Kacheln: nur, was auf TZe-Band geht (eigene Vorlagen bleiben immer sichtbar) */
+  const tiles = templates.filter((x) => !x.builtin || printableOnTze(x.doc));
+  const groups = [...new Set(tiles.map((x) => x.group))];
   if (!t) return (
     <Card title="Was soll gedruckt werden?">
       <Link className="dl-start" to="/drucken?geraet=neu" data-device-label-start><Plus size={26} aria-hidden /><span><strong>Neues Gerät anlegen und Etikett drucken</strong><span className="small muted">Eintragen, Etikett sehen, Werte wählen – landet gleich im Inventar</span></span></Link>
@@ -47,7 +50,7 @@ export function PrintQuick({ initialTemplate, initialRecord, initialRecords, ini
       <p className="row-actions"><Link className="btn" to="/drucken?geraet=vorhanden"><Tag size={16} /> Geräte-Etikett für ein vorhandenes Gerät</Link><Link className="btn" to="/drucken?kabel=1" data-tube-start><Cable size={16} /> Kabel beschriften (Schlauch, Fahne oder Etikett)</Link><Link className="btn" to="/drucken?reiter=bibliothek"><Library size={16} /> Bibliothek mit {LIBRARY.length} fertigen Etiketten öffnen</Link></p>
       {groups.map((g) => (
         <div key={g}><h3 className="sub-h">{g}</h3>
-          <div className="part-grid">{templates.filter((x) => x.group === g).map((x) => <button key={x.id} type="button" className="part-tile print-tile" data-template={x.id} onClick={() => { setTid(x.id); setPicked([]); }}><strong>{x.name}</strong><div className="small muted">{x.doc.w} × {x.doc.h} mm{x.doc.continuous ? ' · Endlosband' : ''} · {SOURCE_LABEL[x.source]}</div></button>)}</div>
+          <div className="part-grid">{tiles.filter((x) => x.group === g).map((x) => <button key={x.id} type="button" className="part-tile print-tile" data-template={x.id} onClick={() => { setTid(x.id); setPicked([]); }}><strong>{x.name}</strong><div className="small muted">{x.doc.w} × {x.doc.h} mm{x.doc.continuous ? ' · Endlosband' : ''} · {SOURCE_LABEL[x.source]}</div></button>)}</div>
         </div>
       ))}
     </Card>

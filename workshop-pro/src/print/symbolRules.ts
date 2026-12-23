@@ -11,9 +11,9 @@ export interface SymbolRule { /** Symbol links auf dem Etikett anbieten */ icon:
 const PLAIN = ['pfeile', 'zeichen'];
 const ALL = ['elektro', 'kurz', 'netz', ...PLAIN];
 /** freie, allgemeine Etiketten (dort ist der Zweck offen): alles */
-const FULL = new Set(['Versand & Allgemein', 'Eigene Vorlagen']);
+const FULL = new Set(['Freitext & QR-Code', 'Eigene Vorlagen']);
 /** Hier steht oft eine Spannung oder ein Warnzeichen drauf, aber kein Schaltzeichen: Elektro-Zeichen ja, Schaltzeichen und Kürzel nein */
-const SIGNS = new Set(['Geräte & Maschinen', 'Prüfung & Wartung', 'Sicherheit & Hinweise']);
+const SIGNS = new Set(['Geräte & Maschinen', 'Warnung, Prüfung & Wartung']);
 
 export function symbolRule(group: string | undefined): SymbolRule {
   if (group === undefined || FULL.has(group)) return { icon: true, icons: ['elektro', 'netz'], groups: ALL };

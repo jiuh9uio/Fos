@@ -7,7 +7,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Pencil, PencilLine, Printer, RefreshCw, Ruler, Search, X } from 'lucide-react';
 import { canPrint, checkOnline, fitFor, needText, printable, realPrinters, type Fit, type Online } from '../../print/compat';
 import { exampleData, hintExample, hintLabel, withExamples } from '../../print/examples';
-import { BAND_MIN, CATEGORIES, SUBCATS, designOf, editableHead, fitBandLength, LIBRARY, libraryFormat, libraryTemplate, maxLenOf, MEDIA_OVERVIEW, squeezeOf } from '../../print/library';
+import { BAND_MIN, CATEGORIES, SUBCATS, designOf, editableHead, fitBandLength, libraryFormat, libraryTemplate, maxLenOf, squeezeOf } from '../../print/library';
 import { fieldsOf, resolve, type Data, type LabelTemplate } from '../../print/model';
 import { usePrinters, type PrinterProfile } from '../../print/printers';
 import { printApi } from '../../print/queue';
@@ -17,6 +17,7 @@ import { Card, Field, Notice, NumInput, useHiddenHint } from '../../ui/component
 import { LabelPreview } from './LabelPreview';
 import { ScrewPicker } from './ScrewPicker';
 import { PrinterPanel } from './PrinterPanel';
+import { TZE_LIBRARY } from '../../print/tze';
 import { SCREW_DESIGNS } from '../../print/screwPresets';
 import { searchCatalog } from '../../data/screwCatalog';
 
@@ -61,7 +62,7 @@ interface Custom { vals: Record<string, Data>; heads: Record<string, string>; le
 export function PrintLibrary({ initialCat = '', initialSub = '' }: { initialCat?: string; initialSub?: string } = {}) {
   const db = usePrinters(), navigate = useNavigate();
   const [sub, setSub] = useState(initialSub);
-  const [cat, setCat] = useState<string>((CATEGORIES as readonly string[]).includes(initialCat) ? initialCat : ''), [q, setQ] = useState(''), [only, setOnly] = useState(false), [shown, setShown] = useState(PAGE), [kind, setKind] = useState<'' | 'band' | 'etikett'>('');
+  const [cat, setCat] = useState<string>((CATEGORIES as readonly string[]).includes(initialCat) ? initialCat : ''), [q, setQ] = useState(''), [only, setOnly] = useState(false), [shown, setShown] = useState(PAGE);
   /** auch Formate zeigen, die kein eingerichteter Drucker drucken kann */
   const [all, setAll] = useState(false);
   const [online, setOnline] = useState<Record<string, Online>>({}), [checking, setChecking] = useState(false);
@@ -113,18 +114,18 @@ export function PrintLibrary({ initialCat = '', initialSub = '' }: { initialCat?
   };
 
   const needle = q.trim().toLowerCase();
-  const rows = LIBRARY.map((t) => ({ base: t, v: view(t) }));
+  const rows = TZE_LIBRARY.map((t) => ({ base: t, v: view(t) }));
   /** Suche nach einer Schraubenart (z. B. „Betonschraube“, „DIN 912“) findet die Schrauben-Vorlagen */
   const screwHit = !!needle && searchCatalog(needle).length > 0;
   const can = (t: LabelTemplate) => all || t.id === open || canPrint(t.doc, db.profiles);
-  const hiddenCount = all ? 0 : new Set(LIBRARY.filter((t) => !canPrint(t.doc, db.profiles)).map((t) => t.id)).size;
+  const hiddenCount = all ? 0 : new Set(TZE_LIBRARY.filter((t) => !canPrint(t.doc, db.profiles)).map((t) => t.id)).size;
   const subs = SUBCATS[cat as keyof typeof SUBCATS] ?? [], subNow = subs.find((x) => x.id === sub);
-  const list = rows.filter(({ base, v }) => can(base) && (!subNow || subNow.designs.includes(v.d)) && (!forP || v.fits.some((x) => x.p.id === forP && x.fit !== 'nein')) && (!cat || base.group === cat) && (!only || !!v.best) && (!kind || (kind === 'band') === !!base.doc.continuous) && (!needle || `${base.name} ${base.group} ${needText(base.doc)}`.toLowerCase().includes(needle) || (screwHit && !!SCREW_DESIGNS[v.d])));
+  const list = rows.filter(({ base, v }) => can(base) && (!subNow || subNow.designs.includes(v.d)) && (!forP || v.fits.some((x) => x.p.id === forP && x.fit !== 'nein')) && (!cat || base.group === cat) && (!only || !!v.best) && (!needle || `${base.name} ${base.group} ${needText(base.doc)}`.toLowerCase().includes(needle) || (screwHit && !!SCREW_DESIGNS[v.d])));
   /** Eine Karte je Gestaltung – die Größe (Band, Etikett) wird erst beim Beschriften gewählt. Gezeigt wird die geöffnete, sonst eine druckbare, sonst die erste Größe. */
   const groups = new Map<string, typeof list>();
   for (const r of list) groups.set(r.v.d, [...(groups.get(r.v.d) ?? []), r]);
   const cards = [...groups.values()].map((rs) => ({ rs, main: rs.find((r) => r.base.id === open) ?? rs.find((r) => r.v.best?.on === 'ja') ?? rs.find((r) => r.v.best) ?? rs[0] }));
-  const designCount = new Set(LIBRARY.map((t) => designOf(t.id)?.design.id ?? t.id)).size;
+  const designCount = new Set(TZE_LIBRARY.map((t) => designOf(t.id)?.design.id ?? t.id)).size;
   const adapt = (t: LabelTemplate) => { duplicateTemplate(t); navigate('/drucken?reiter=editor'); };
   const set = <K extends keyof Custom>(k: K, key: string, v: Custom[K][string] | undefined) => setC((s) => { const m = { ...s[k] } as Record<string, unknown>; if (v === undefined) delete m[key]; else m[key] = v; return { ...s, [k]: m }; });
   const fitList = (v: ReturnType<typeof view>) => <div className="lib-fit">{v.fits.length === 0 ? <span className="small muted">kein Drucker eingerichtet</span> : v.fits.map((x) => <span key={x.p.id} className={`lib-dot ${stateOf(x)}`} title={`${x.why}${x.on === 'nein' ? ' – Drucker nicht erreichbar' : ''}`}><i />{x.p.name}{x.fit !== 'passt' && <span className="small muted"> · {x.why}</span>}{x.fit === 'passt' && x.on === 'nein' && <span className="small muted"> · nicht erreichbar</span>}</span>)}</div>;
@@ -146,7 +147,7 @@ export function PrintLibrary({ initialCat = '', initialSub = '' }: { initialCat?
 
   const editor = (base: LabelTemplate) => {
     const v = view(base), ref = designOf(base.id)!, f = libraryFormat(base)!, head = editableHead(ref.design);
-    const siblings = LIBRARY.filter((x) => designOf(x.id)?.design.id === v.d && (x.id === base.id || can(x)));
+    const siblings = TZE_LIBRARY.filter((x) => designOf(x.id)?.design.id === v.d && (x.id === base.id || can(x)));
     const recs = recsOf(base), why = blocker(base, v);
     const squeezed = v.typed && squeezeOf(resolve(v.t.doc, v.data)) > 1.15;
     const batch = batches[v.d] ?? [];
@@ -217,7 +218,7 @@ export function PrintLibrary({ initialCat = '', initialSub = '' }: { initialCat?
   };
 
   const visible = cards.slice(0, shown);
-  const openBase = open ? LIBRARY.find((x) => x.id === open) : undefined;
+  const openBase = open ? TZE_LIBRARY.find((x) => x.id === open) : undefined;
   const openDesign = openBase ? designOf(openBase.id)?.design.id ?? openBase.id : '';
   const sizeChips = (rs: typeof list) => <div className="lib-sizes" data-lib-sizes>{rs.map(({ base: s, v: sv }) => { const st = sv.best ? (sv.best.on === 'ja' ? 'ja' : 'unbekannt') : 'nein'; const why = sv.fits.filter((x) => x.fit !== 'passt').map((x) => `${x.p.name}: ${x.why}`).join(' · '); return <span key={s.id} className={`lib-dot ${st}`} data-lib-size={s.id} title={why || undefined}><i />{libraryFormat(s)?.name ?? s.name}</span>; })}</div>;
   return (
@@ -229,7 +230,7 @@ export function PrintLibrary({ initialCat = '', initialSub = '' }: { initialCat?
         <label className="search"><Search size={18} aria-hidden /><input type="search" aria-label="Bibliothek durchsuchen" placeholder="Suchen, z. B. Schraube, Stromkreis, 12 mm …" value={q} onChange={(e) => { setQ(e.target.value); setShown(PAGE); }} /></label>
         <div className="variants" data-lib-cats>
           <button type="button" className={`btn small ${cat === '' ? 'active' : ''}`} onClick={() => { setCat(''); setSub(''); setShown(PAGE); }}>Alle</button>
-          {CATEGORIES.map((x) => <button key={x} type="button" className={`btn small ${cat === x ? 'active' : ''}`} onClick={() => { setCat(x); setSub(''); setShown(PAGE); }}>{x}</button>)}
+          {CATEGORIES.filter((x) => TZE_LIBRARY.some((t) => t.group === x)).map((x) => <button key={x} type="button" className={`btn small ${cat === x ? 'active' : ''}`} onClick={() => { setCat(x); setSub(''); setShown(PAGE); }}>{x}</button>)}
         </div>
         {subs.length > 0 && <div className="variants" data-lib-subs>
           <button type="button" className={`btn small ${!subNow ? 'active' : ''}`} onClick={() => { setSub(''); setShown(PAGE); }}>alles in {cat}</button>
@@ -237,21 +238,12 @@ export function PrintLibrary({ initialCat = '', initialSub = '' }: { initialCat?
         </div>}
         <p className="row-actions">
           {db.profiles.length > 0 && <select aria-label="Für Drucker" data-lib-for value={forP} onChange={(e) => { setForP(e.target.value); setShown(PAGE); }}><option value="">für alle Drucker</option>{db.profiles.map((p) => <option key={p.id} value={p.id}>nur für {p.name}</option>)}</select>}
-          <select aria-label="Art" value={kind} onChange={(e) => { setKind(e.target.value as typeof kind); setShown(PAGE); }}><option value="">Band und Etiketten</option><option value="band">nur Band und Schlauch (P-touch)</option><option value="etikett">nur Etiketten</option></select>
           <label className="check"><input type="checkbox" checked={only} onChange={(e) => { setOnly(e.target.checked); setShown(PAGE); }} /> nur, was ich gerade drucken kann</label>
 {(hiddenCount > 0 || all) && realPrinters(db.profiles).length > 0 && <label className="check" data-lib-all><input type="checkbox" checked={all} onChange={(e) => { setAll(e.target.checked); setShown(PAGE); }} /> auch Größen zeigen, die meine Drucker nicht drucken können{hiddenCount > 0 ? ` (${hiddenCount} ausgeblendet)` : ''}</label>}
           <span className="small muted">{cards.length} Treffer</span>
         </p>
         <p className="small muted"><span className="lib-dot ja"><i />grün</span> passt und Drucker ist bereit · <span className="lib-dot unbekannt"><i />gelb</span> passt, Verbindung zeigt sich beim Druck · <span className="lib-dot nein"><i />grau</span> anderes Material nötig oder Drucker aus</p>
       </Card>
-      <details className="card lib-media" data-lib-media>
-        <summary><strong>Material-Übersicht Brother und MakeID</strong> <span className="small muted">– was es gibt, welches Gerät es kann, was S.OS druckt</span></summary>
-        <div className="table-wrap"><table className="grid">
-          <thead><tr><th>Marke</th><th>Material</th><th>Größen</th><th>Gerät</th><th>In S.OS</th></tr></thead>
-          <tbody>{MEDIA_OVERVIEW.map((m) => <tr key={m.brand + m.material}><td>{m.brand}</td><td>{m.material}<div className="small muted">{m.note}</div></td><td>{m.sizes}</td><td>{m.devices}</td><td><span className={`lib-dot ${m.status === 'angebunden' ? 'ja' : 'nein'}`}><i />{m.status}</span></td></tr>)}</tbody>
-        </table></div>
-        <p className="small muted">Quellen: Brother-Anleitung und Kompatibilitätstabelle PT-E560BT, Brother-Rasterreferenz PT-E550W/P750W/P710BT (zitiert in den offenen Projekten ptouch-go und nbuchwitz/ptouch), ptouch-print; MakeID-Angaben aus Händlerseiten.</p>
-      </details>
       {openBase && !visible.some((x) => x.main.v.d === openDesign) && <div className="lib-grid">{editor(openBase)}</div>}
       <div className="lib-grid" data-lib-grid>{visible.map(({ rs, main: { base, v } }) => openBase && v.d === openDesign ? editor(openBase) : (
         <article key={v.d} className="lib-card" data-lib={base.id} data-lib-design={v.d}>

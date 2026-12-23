@@ -15,7 +15,7 @@ const NARROW: Partial<Record<keyof typeof DESIGN, keyof typeof DESIGN>> = { raum
 export function quickTemplate(kind: keyof typeof DESIGN, db: PrinterDb = printerStore.get()): string {
   const p = printerFor('etikett', db), narrow = NARROW[kind];
   if (narrow && p && (p.adapter === 'ptouch-win' || p.adapter === 'ptouch-serial') && p.ptTape <= 12) return quickTemplate(narrow, db);
-  return designTemplate(DESIGN[kind], db) ?? `lib-${DESIGN[kind]}-e62x29`;
+  return designTemplate(DESIGN[kind], db) ?? `lib-${DESIGN[kind]}-band12`;
 }
 
 /** Vorlagen-Kennung einer beliebigen Bibliotheks-Gestaltung im Format des Standarddruckers; undefined, wenn es die Gestaltung nicht gibt. */
@@ -29,6 +29,8 @@ export function designTemplate(d: string, db: PrinterDb = printerStore.get()): s
     const near = [6, 9, 12, 18, 24].filter((mm) => has(`band${mm}`)).sort((x, y) => Math.abs(x - p.ptTape) - Math.abs(y - p.ptTape) || y - x)[0];
     if (near) return `lib-${d}-band${near}`;
   }
+  // kein P-touch eingerichtet: trotzdem ein TZe-Band anbieten (12 mm zuerst) – Stanzetiketten gibt es in der Bibliothek nicht mehr
+  if (!p) { const b = [12, 24, 18, 9, 6].find((mm) => has(`band${mm}`)); if (b) return `lib-${d}-band${b}`; }
   if (has('e62x29') && (!p || canPrint(LIBRARY.find((t) => t.id === `lib-${d}-e62x29`)!.doc, db.profiles))) return `lib-${d}-e62x29`;
   const all = LIBRARY.filter((t) => t.id.startsWith(`lib-${d}-`) && designOf(t.id)?.design.id === d);
   return (all.find((t) => canPrint(t.doc, db.profiles)) ?? all[0])?.id;

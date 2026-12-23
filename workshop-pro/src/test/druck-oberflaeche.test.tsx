@@ -20,8 +20,7 @@ describe('Druckmodul – Oberfläche', () => {
     const html = vi.fn(async () => ({ state: 'uebergeben' }));
     desk({ print: { html } });
     saveProfile(emptyProfile({ name: 'Brother', adapter: 'windows', deviceName: 'Brother QL-820NWB' }));
-    const { container } = show();
-    fireEvent.click(container.querySelector('[data-template="std-frei"]')!);
+    const { container } = show('/drucken?vorlage=std-frei'); // per Adresse noch erreichbar, als Kachel nur TZe-Band
     fireEvent.change(screen.getByLabelText('Text'), { target: { value: 'Hobelmaschine' } });
     expect(container.querySelector('[data-label-preview]')!.innerHTML).toContain('Hobelmaschine');
     fireEvent.click(container.querySelector('[data-print-go]')!);

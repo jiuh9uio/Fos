@@ -34,7 +34,7 @@ export default function PrintPage() {
   const go = (t: Tab) => setParams(t === 'drucken' ? {} : { reiter: t }, { replace: true });
   return (
     <>
-      <PageHeader moduleId="drucken" title="Drucken & Etiketten" subtitle="Etiketten für Geräte, Lager, Räume und Elektro – auf jedem eingerichteten Drucker" />
+      <PageHeader moduleId="drucken" title="Drucken & Etiketten" subtitle="Etiketten für Werkzeug, Lager, Räume und Elektro – auf TZe-Band (Brother P-touch)" />
       <Tabs menu="Was möchtest du machen?" value={tab} onChange={go} tabs={[
         { id: 'drucken', label: 'Etikett drucken', hint: 'In wenigen Schritten zum fertigen Etikett', icon: Printer },
         { id: 'bibliothek', label: 'Fertige Etiketten', hint: 'Aussuchen statt selbst gestalten', icon: Library },

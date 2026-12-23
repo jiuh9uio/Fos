@@ -81,7 +81,7 @@ describe('QR-Code des Fachs', () => {
     const r = records('lager').find((x) => x.id === `fach:${s.bins[0].id}`)!;
     expect(r.data).toMatchObject({ name: 'Fach 1', lagerplatz: 'Keller › Regal 1', inhalt: 'Kabelbinder' });
     for (const f of ['band24', 'e50x25', 'e62x29', 'e100x50']) expect(LIBRARY.some((t) => t.id === `lib-fach-qr-${f}`), f).toBe(true);
-    expect(quickLabelPath('fach', s.bins.map((b) => `fach:${b.id}`))).toBe(`/drucken?vorlage=lib-fach-qr-e62x29&saetze=${s.bins.map((b) => encodeURIComponent(`fach:${b.id}`)).join(',')}`);
+    expect(quickLabelPath('fach', s.bins.map((b) => `fach:${b.id}`))).toBe(`/drucken?vorlage=lib-fach-qr-band24&saetze=${s.bins.map((b) => encodeURIComponent(`fach:${b.id}`)).join(',')}`);
   });
 });
 
@@ -105,7 +105,7 @@ describe('Reiter „Regale & Fächer“', () => {
     expect(v.container.querySelector('[data-bin="2"]')!.textContent).toContain('Spax 4 × 40, Spax 5 × 60');
     const bin = shelfStore.get().depots[0].shelves[0].bins[1];
     fireEvent.click(v.container.querySelector('[data-bin-print]')!);
-    expect(v.container.querySelector('[data-where]')!.textContent).toBe(`/drucken?vorlage=lib-fach-qr-e62x29&satz=${encodeURIComponent(`fach:${bin.id}`)}`);
+    expect(v.container.querySelector('[data-where]')!.textContent).toBe(`/drucken?vorlage=lib-fach-qr-band24&satz=${encodeURIComponent(`fach:${bin.id}`)}`);
   });
   it('Scan-Link öffnet das Fach; Artikel lässt sich dem Fach zuordnen', () => {
     const d = addDepot('Werkstatt'), s = addShelf(d.id, 'Regal A', 1, 3), a = addArticle('Holzdübel 8 mm');

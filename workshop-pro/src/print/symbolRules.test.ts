@@ -10,14 +10,14 @@ import { BUILTIN } from './templates';
 describe('Symbole je Etiketten-Kategorie', () => {
   it('gezeichnete Symbole: Schaltzeichen nur bei Elektro, Netzwerk-Symbole nur bei Netzwerk & IT, beides bei den freien Etiketten', () => {
     const by = Object.fromEntries([...CATEGORIES, 'Eigene Vorlagen'].map((c) => [c, symbolRule(c).icons.join('+')]));
-    expect(by).toMatchObject({ Elektro: 'elektro', 'Netzwerk & IT': 'netz', 'Versand & Allgemein': 'elektro+netz', 'Eigene Vorlagen': 'elektro+netz', 'Schrauben & Befestigung': '', 'Lager & Ordnung': '', 'Geräte & Maschinen': '' });
+    expect(by).toMatchObject({ Elektro: 'elektro', 'Netzwerk & IT': 'netz', 'Freitext & QR-Code': 'elektro+netz', 'Eigene Vorlagen': 'elektro+netz', 'Schrauben & Befestigung': '', 'Lager & Ordnung': '', 'Geräte & Maschinen': '' });
     for (const c of CATEGORIES) expect(symbolRule(c).icon).toBe(symbolRule(c).icons.length > 0);
   });
   it('Schrauben, Lager, Räume, Sanitär: nur Pfeile und Maße – keine Elektro- oder Netzwerk-Zeichen', () => {
     for (const c of ['Schrauben & Befestigung', 'Lager & Ordnung', 'Räume & Gebäude', 'Sanitär, Heizung & Kühlung']) expect(symbolRule(c).groups).toEqual(['pfeile', 'zeichen']);
   });
   it('Geräte, Prüfung, Sicherheit: Elektro-Zeichen (Spannung, Achtung), aber keine Kürzel; Netzwerk: Netzwerk-Kürzel statt L1/FI', () => {
-    for (const c of ['Geräte & Maschinen', 'Prüfung & Wartung', 'Sicherheit & Hinweise']) expect(symbolRule(c).groups).toEqual(['elektro', 'pfeile', 'zeichen']);
+    for (const c of ['Geräte & Maschinen', 'Warnung, Prüfung & Wartung']) expect(symbolRule(c).groups).toEqual(['elektro', 'pfeile', 'zeichen']);
     expect(symbolRule('Netzwerk & IT').groups).toEqual(['netz', 'pfeile', 'zeichen']);
     expect(symbolRule('Elektro').groups).not.toContain('netz');
     expect(SYMBOL_GROUPS.find((g) => g.id === 'netz')!.items.map((i) => i.ch)).toEqual(expect.arrayContaining(['LAN', 'WLAN', 'VLAN', 'PoE']));

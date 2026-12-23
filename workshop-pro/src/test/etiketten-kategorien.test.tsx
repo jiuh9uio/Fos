@@ -22,7 +22,7 @@ describe('Unterkategorien der Etiketten', () => {
     }
   });
   it('Sprungziel im Format des Druckers: P-touch 12 mm → Band 12 mm bzw. das nächstliegende Band', () => {
-    expect(designTemplate('leitung')).toBe('lib-leitung-e50x25'.replace('e50x25', LIBRARY.some((t) => t.id === 'lib-leitung-e62x29') ? 'e62x29' : 'band6'));
+    expect(designTemplate('leitung')).toBe('lib-leitung-band12'); // ohne Drucker: TZe-Band 12 mm
     saveProfile(ptouchProfile({ model: 'PT-E560BT', way: 'usb', deviceName: 'Brother PT-E560BT', tape: 12 }));
     expect(designTemplate('leitung')).toBe('lib-leitung-band12');
     expect(designTemplate('verteiler')).toBe('lib-verteiler-band24');
