@@ -81,3 +81,19 @@ describe('Internet-Seite', () => {
     expect(href).toContain('band24');
   });
 });
+
+describe('WLAN-Etikett für ein Gerät (WiFi Direct)', () => {
+  it('Eingabe → Etikett mit WIFI-Code, Name und Passwort; ohne Namen kein Knopf', async () => {
+    w.workshopDesktop = { net: { status: async () => ({ value: { online: true, ms: 1, checkedAt: new Date().toISOString(), addresses: [], error: null } }), outages: async () => ({ value: { outages: [] } }), fritzGet: async () => ({ value: {} }) } };
+    const v = render(<MemoryRouter initialEntries={['/internet?tab=wlan']}><InternetPage /></MemoryRouter>);
+    await waitFor(() => expect(v.getByLabelText('WLAN-Name des Geräts')).toBeTruthy());
+    expect(v.container.querySelector('[data-device-wifi-label]')).toBeNull();
+    fireEvent.change(v.getByLabelText('WLAN-Name des Geräts'), { target: { value: 'DIRECT-5C-Drucker' } });
+    fireEvent.change(v.getByLabelText('Passwort des Geräts'), { target: { value: '12345678' } });
+    const href = decodeURIComponent(v.container.querySelector('[data-device-wifi-label]')!.getAttribute('href')!);
+    expect(href).toContain('feld.text=WIFI:T:WPA;S:DIRECT-5C-Drucker;P:12345678;;');
+    expect(href).toContain('feld.zeile2=Drucker WiFi Direct');
+    fireEvent.change(v.getByLabelText('Passwort des Geräts'), { target: { value: 'kurz' } });
+    expect(v.container.querySelector('[data-device-wifi-label]')).toBeNull(); // Passwort zu kurz
+  });
+});

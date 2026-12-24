@@ -282,12 +282,34 @@ export function Devices() {
   );
 }
 
+/** WLAN-Etikett für ein einzelnes Gerät, z. B. WiFi Direct am Drucker: Name und Passwort stehen im Handbuch bzw. am Gerät – der Nutzer trägt sie ein. */
+function DeviceWifiLabel() {
+  const [f, setF] = useState({ title: 'Drucker WiFi Direct', ssid: '', password: '', open: false, band: 24 as 18 | 24 });
+  const w = { ssid: f.ssid, password: f.password, note: '', open: f.open };
+  const problem = wifiProblem(w);
+  return (
+    <Card title="WLAN-Etikett für ein Gerät (z. B. WiFi Direct am Drucker)" className="no-print">
+      <p className="small">Viele Drucker bauen ein eigenes WLAN auf („WiFi Direct“). Name und Passwort dafür stehen im Handbuch oder im Menü des Druckers. Hier eintragen – das Etikett bekommt einen QR-Code, mit dem das Handy sich direkt verbindet, und klebt am Gerät.</p>
+      <div className="form-grid">
+        <Field label="Beschriftung"><input type="text" aria-label="Beschriftung" value={f.title} maxLength={40} onChange={(e) => setF({ ...f, title: e.target.value })} /></Field>
+        <Field label="WLAN-Name des Geräts" help="Bei WiFi Direct beginnt er oft mit „DIRECT-“. Genau so eintragen, wie das Gerät ihn anzeigt."><input type="text" aria-label="WLAN-Name des Geräts" value={f.ssid} maxLength={32} onChange={(e) => setF({ ...f, ssid: e.target.value })} /></Field>
+        <Field label="Passwort"><input type="text" aria-label="Passwort des Geräts" value={f.password} maxLength={63} disabled={f.open} onChange={(e) => setF({ ...f, password: e.target.value })} /></Field>
+        <Field label="Bandbreite"><select aria-label="Bandbreite" value={f.band} onChange={(e) => setF({ ...f, band: Number(e.target.value) as 18 | 24 })}><option value={24}>24 mm (größerer Code)</option><option value={18}>18 mm</option></select></Field>
+      </div>
+      <label className="check"><input type="checkbox" checked={f.open} onChange={(e) => setF({ ...f, open: e.target.checked })} /> Ohne Passwort</label>
+      {problem ? <Notice>{problem}</Notice> : <p className="row-actions"><Link className="btn primary" data-device-wifi-label to={qrLabelLink(f.band, wifiQrText(w), f.title.trim() || f.ssid, f.open ? f.ssid : `${f.ssid} · ${f.password}`)}><Printer size={16} /> Etikett drucken</Link></p>}
+      <p className="muted small">Das Programm stellt am Drucker selbst nichts ein – das geht nur am Gerät. Bei WiFi Direct druckt das Handy meist direkt, hat dann aber kein Internet. Der QR-Code wurde nicht mit echten Handys und Druckern geprüft.</p>
+    </Card>
+  );
+}
+
 function WifiCard() {
   const { wifi } = useNet();
   const problem = wifiProblem(wifi);
   return (
     <>
       <FritzWlanCard />
+      <DeviceWifiLabel />
       <Card title="Gäste-WLAN-Aushang" className="no-print">
         <div className="form-grid">
           <Field label="WLAN-Name (SSID)"><input type="text" value={wifi.ssid} maxLength={32} onChange={(e) => setWifi({ ...wifi, ssid: e.target.value })} /></Field>

@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.297.0 (Internet & Hausnetz: Ausfall-Auswertung, Verwaltungs-QR, WLAN-Etikett). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.298.0 (WLAN-Etikett für Geräte, z. B. WiFi Direct). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2671,3 +2671,9 @@ Geprüft: `tsc`, Tests (Schritt und Kantenlänge, Karte auf der Seite). Nicht ge
 - **Ruhiger:** FRITZ!Box-Verbindung und Fernzugriff stehen jetzt zugeklappt unter „Für Fachleute“; oben bleiben Ampel „Internet ist da / Kein Internet“, Neustart-Zeitschalter und Ausfallprotokoll.
 - **Bewusst nicht gebaut:** das WLAN eines Druckers per Programm einstellen. Dafür gibt es keine dokumentierte Schnittstelle (PT-E560BT: Bluetooth; Epson-Bondrucker: Einrichtung am Gerät bzw. dessen Seite). Hilfsmittel: Verwaltungs-QR öffnet die Geräteseite, das WLAN-Etikett liefert Name und Passwort zum Abtippen.
 - Geprüft: Tests (Auswertung, Wochenbalken, Anbieter-Text, Karte, Verwaltungs-QR, WLAN-Etikett). Nicht geprüft: an echter FRITZ!Box, echter QR-Scan, Optik im Browser, Windows-EXE.
+
+## 0.298.0 – WLAN-Etikett für ein Gerät (z. B. WiFi Direct am Drucker)
+
+- Internet & Hausnetz › Gäste-WLAN: neue Karte „WLAN-Etikett für ein Gerät“. Name und Passwort des Geräte-WLANs (bei WiFi Direct im Handbuch oder im Gerätemenü zu finden) werden eingetragen; daraus entsteht ein QR-Etikett (18 oder 24 mm TZe-Band) im Standardformat `WIFI:T:…;S:…;P:…;;` mit Beschriftung und Zugangsdaten zum Abtippen. Prüfung wie beim Aushang (Name ≤ 32 Byte, Passwort 8–63 Zeichen).
+- Das Programm stellt am Drucker selbst nichts ein (keine dokumentierte Schnittstelle). Hinweis im Programm: Bei WiFi Direct druckt das Handy meist direkt, hat dann aber kein Internet.
+- Geprüft: Test (Etikett-Link mit WIFI-Code, zu kurzes Passwort sperrt den Knopf). Nicht geprüft: echter QR-Scan am Handy, echter Drucker, Windows-EXE.
