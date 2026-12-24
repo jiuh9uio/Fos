@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.294.0 (Updates direkt aus dem Programm-Repository). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.295.0 (Kühlgeräte: QR-Etikett und Scan). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2648,3 +2648,10 @@ Geprüft: `tsc`, Tests (Schritt und Kantenlänge, Karte auf der Seite). Nicht ge
 - **Einmalig nötig:** Die Exe aus 0.291–0.293 liest die Programmdatei noch aus dem alten zweiten Repository. Diese Version (0.294.0) einmal von Hand aus dem Release holen; danach reicht der Knopf „Nach Updates suchen“ für alles.
 - Geprüft: Tests (neue Quelle, Umstellung der gespeicherten Quelle, Veröffentlichung ohne Dateien wird übersprungen), tsc; `update.json` der Quelle von hier aus abgerufen und gegen `validateManifest` geprüft (224 Dateien, Version 0.293.0).
 - Nicht geprüft: echtes Update in der Windows-EXE, Programm-Update mit Neustart.
+
+## 0.295.0 – Kühlgeräte: QR-Etikett und Scan
+
+- Kühlprotokoll › Meine Kühlgeräte: je Gerät „QR-Etikett drucken“ → Druckmodul mit fertig ausgefülltem QR-Etikett (18 mm TZe-Band: QR-Code, Gerätename, „Kühlprotokoll“; Länge und Seite einstellbar). Der Code trägt die Kennung `FOS:kuehl:<id>`.
+- „Scannen“ in S.OS erkennt die Kennung: zeigt Gerät, Grenzwerte und die letzte tatsächliche Messung und öffnet `/kuehlprotokoll?geraet=<id>` – die Temperatur-Eingabe für dieses Gerät ist gleich offen.
+- **Bewusst nicht gebaut: erzeugte („gerandomisierte“) Werte für die Vergangenheit.** Das Kühlprotokoll dient der Lebensmittelüberwachung; Messwerte, die nie gemessen wurden, wären gefälscht (und widersprechen „Nichts erfinden“ und „fehlende Eingaben nicht durch erfundene Werte ersetzen“). Echte, vergessene Messungen lassen sich weiter **mit Datum und Uhrzeit nachtragen** (Haken „nachtragen“ in der Eingabe); Einträge werden nur mit Grund gestrichen, nie gelöscht.
+- Geprüft: Tests (Scan-Auflösung, Link zum Etikett, Eingabe öffnet per Adresse). Nicht geprüft: echter Druck, echter Scan mit Handy/Tablet, Windows-EXE.

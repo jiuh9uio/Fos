@@ -9,11 +9,12 @@ import { assetStore } from './assets';
 import { projectStore } from './projects';
 import { ROOM_STATUS, roomStore } from './rooms';
 import { stockStore } from './stock';
+import { coolStore } from './coolLog';
 import { findBin } from './shelves';
 import { binName, contentLines } from '../calc/shelves';
 
-export type IdentKind = 'art' | 'inv' | 'raum' | 'proj' | 'platz' | 'fach';
-const KINDS: IdentKind[] = ['art', 'inv', 'raum', 'proj', 'platz', 'fach'];
+export type IdentKind = 'art' | 'inv' | 'raum' | 'proj' | 'platz' | 'fach' | 'kuehl';
+const KINDS: IdentKind[] = ['art', 'inv', 'raum', 'proj', 'platz', 'fach', 'kuehl'];
 /** Adresse, die der QR-Code eines Geräts öffnet – nur, wenn die App über eine Web-Adresse läuft (im Windows-Programm leer). */
 export function assetUrl(id: string, appUrl = ''): string { return pageUrl(`/inventar?id=${id}`, appUrl); }
 /** Adresse, die der QR-Code eines Raums öffnet (Raum mit Mängelliste) – nur in der Browser-Version. */
@@ -108,6 +109,14 @@ export function resolveScan(raw: string): ScanHit | { error: string } {
         ['Zuletzt angesehen', r.lastCheck ? r.lastCheck.slice(0, 10).split('-').reverse().join('.') : ''],
       ] as [string, string][]).filter(([, v]) => v.trim());
       return { kind: 'raum', id: r.id, title: r.name, sub: [r.area, r.kind].filter(Boolean).join(' · '), path: `/raeume?id=${encodeURIComponent(r.id)}`, details };
+    }
+    case 'kuehl': {
+      const u = coolStore.get().units.find((x) => x.id === p.value);
+      if (!u) return { error: 'Dieses Kühlgerät gibt es im Kühlprotokoll auf diesem Gerät nicht (gelöscht oder Daten nicht übertragen).' };
+      const last = coolStore.get().entries.filter((e) => e.unitId === u.id && !e.voided).sort((a, b) => b.at.localeCompare(a.at))[0];
+      const lim = [u.min !== null ? `ab ${String(u.min).replace('.', ',')} °C` : '', u.max !== null ? `bis ${String(u.max).replace('.', ',')} °C` : ''].filter(Boolean).join(' ');
+      const details: [string, string][] = ([['Grenzwerte', lim], ['Letzte Messung', last ? `${String(last.temp).replace('.', ',')} °C am ${last.at.slice(0, 10).split('-').reverse().join('.')} um ${last.at.slice(11)} Uhr` : 'noch keine'], ['Standort', u.location]] as [string, string][]).filter(([, v]) => v.trim());
+      return { kind: 'kuehl', id: u.id, title: u.name, sub: 'Kühlprotokoll – Temperatur eintragen', path: `/kuehlprotokoll?geraet=${encodeURIComponent(u.id)}`, details };
     }
     case 'proj': {
       const pr = projectStore.get().find((x) => x.id === p.value);

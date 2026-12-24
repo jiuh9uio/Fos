@@ -1,6 +1,7 @@
 import { ArrowLeftRight as TiArrowLeftRight, Printer as TiPrinter, Snowflake as TiSnowflake, Thermometer as TiThermometer } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import { identOf } from '../store/ident';
 import { Check, Download, FileUp, Minus, Plus, Printer, Snowflake, Thermometer, TriangleAlert, Upload } from 'lucide-react';
 import {
   ACTIONS, coolCsv, dayOf, dayState, fmtAt, fmtDay, fmtTemp, isLate, limitText, LIMIT_NOTE, localStamp, monthSheet, openToday, parseTemp, UNIT_KINDS, verdict, VERDICT_TEXT,
@@ -32,13 +33,13 @@ export default function CoolLogPage() {
   const [params, setParams] = useSearchParams();
   // Ohne Geräte beginnt die Seite beim Anlegen – und bleibt dort, bis man selbst wechselt (sonst spränge sie nach dem ersten Gerät weg)
   const [start] = useState<View>(db.units.length ? 'heute' : 'geraete');
-  const view = (VIEWS.some((v) => v.id === params.get('ansicht')) ? params.get('ansicht') : start) as View;
+  const view = (VIEWS.some((v) => v.id === params.get('ansicht')) ? params.get('ansicht') : params.get('geraet') && db.units.length ? 'heute' : start) as View;
   const go = (v: View) => setParams(new URLSearchParams({ ansicht: v }));
   return (
     <div className="coollog">
       <PageHeader moduleId={COOL_MODULE} title="Kühlprotokoll" subtitle="Temperaturen der Kühlgeräte täglich eintragen – für die Lebensmittelüberwachung, auch am Tablet" />
       <Tabs menu="Was möchtest du machen?" tone="bau" value={view} onChange={go} tabs={VIEWS} />
-      {view === 'heute' && <Today onSetup={() => go('geraete')} />}
+      {view === 'heute' && <Today onSetup={() => go('geraete')} focusId={params.get('geraet')} />}
       {view === 'geraete' && <Units onDone={() => go('heute')} />}
       {view === 'geraete' && <LabelShortcuts cat="Sanitär, Heizung & Kühlung" sub="armaturen" only={['kuehl']} title="Kühlgeräte beschriften" />}
       {view === 'bogen' && <Sheet />}
@@ -47,9 +48,10 @@ export default function CoolLogPage() {
   );
 }
 
-function Today({ onSetup }: { onSetup: () => void }) {
+function Today({ onSetup, focusId }: { onSetup: () => void; focusId?: string | null }) {
   const db = useCool();
-  const [open, setOpen] = useState<string | null>(null);
+  // per QR-Code am Gerät geöffnet: Eingabe für dieses Gerät gleich aufklappen
+  const [open, setOpen] = useState<string | null>(focusId && db.units.some((u) => u.id === focusId && u.active) ? focusId : null);
   const [msg, setMsg] = useState('');
   const now = localStamp(), day = dayOf(now);
   const active = db.units.filter((u) => u.active);
@@ -219,6 +221,7 @@ function Units({ onDone }: { onDone: () => void }) {
               <li key={u.id} className={u.active ? '' : 'voided'}>
                 <span><b>{u.name}</b> · {UNIT_KINDS.find((k) => k.id === u.kind)?.label} · {limitText(u)} · {u.checks}-mal täglich{u.location ? ` · ${u.location}` : ''}{u.active ? '' : ' · stillgelegt'}</span>
                 <span className="row-actions">
+                  {u.active && <Link className="btn small" data-cool-qr={u.id} to={`/drucken?vorlage=lib-qr-frei-band18&feld.text=${encodeURIComponent(identOf('kuehl', u.id))}&feld.zeile2=${encodeURIComponent(u.name)}&feld.zeile3=${encodeURIComponent('Kühlprotokoll')}`}><Printer size={14} /> QR-Etikett drucken</Link>}
                   <button className="btn small" onClick={() => { setEdit(u.id); setF({ name: u.name, kind: u.kind, max: u.max === null ? '' : String(u.max).replace('.', ','), min: u.min === null ? '' : String(u.min).replace('.', ','), checks: u.checks, location: u.location }); setInfo(''); }}>Ändern</button>
                   {u.active
                     ? <button className="btn small ghost" onClick={() => { if (confirm(`„${u.name}“ entfernen? Hat es schon Messungen, wird es nur stillgelegt – die Messungen bleiben im Protokoll.`)) setInfo(removeUnit(u.id) === 'stillgelegt' ? `„${u.name}“ stillgelegt – die Messungen bleiben erhalten.` : `„${u.name}“ gelöscht.`); }}>Entfernen</button>
