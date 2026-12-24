@@ -7,7 +7,8 @@ import { Link } from 'react-router-dom';
 import { Cable, Plus, Tag } from 'lucide-react';
 import { exampleData, hintExample, hintLabel, withExamples } from '../../print/examples';
 import { LIBRARY, designOf, libraryTemplate, type LibOptions } from '../../print/library';
-import { printableOnTze } from '../../print/tze';
+import { printableOnTze, TZE_LIBRARY } from '../../print/tze';
+import { libraryFormat } from '../../print/library';
 import { canAutoLength, fitResolve } from '../../print/autoLength';
 import { fieldsOf, resolve, type Data, type LabelTemplate } from '../../print/model';
 import { records, SOURCE_LABEL } from '../../print/sources';
@@ -32,6 +33,8 @@ export function PrintQuick({ initialTemplate, initialRecord, initialRecords, ini
   const [free, setFree] = useState<Data>({ text: '', zeile2: '', zeile3: '', ...initialFree });
   /** Sammeldruck bei Schrauben: je gewählter Größe ein Satz Felder */
   const [batch, setBatch] = useState<Data[]>([]);
+  /** weitere Größen derselben Vorlage, die im selben Auftrag mitgedruckt werden */
+  const [alsoSizes, setAlsoSizes] = useState<string[]>([]);
   const [autoLen, setAutoLen] = useState(libOptions?.bandLen === undefined);
   const [fixLen, setFixLen] = useState(libOptions?.bandLen ?? 0), [side, setSide] = useState<'links' | 'rechts'>('links');
   const first = Number.isFinite(start) ? Math.round(start) : 1;
@@ -68,6 +71,13 @@ export function PrintQuick({ initialTemplate, initialRecord, initialRecords, ini
   const manual = canAutoLength(t0!) && !autoLen;
   const mk = (data: Data, i: number) => fitResolve(t0!, data, fit, { head, icon, iconOk: rule.icon, index: i, first, side, ...(manual ? { fixedLen: fixLen > 0 ? fixLen : t0!.doc.w } : {}) });
   const docs = many ? batch.map((b, i) => mk({ ...free, ...b }, i)) : isFree ? Array.from({ length: usesSerial ? Math.max(1, Math.min(500, Math.round(count) || 1)) : 1 }, (_, i) => mk(free, i)) : chosen.map((r, i) => mk(r.data, i));
+  /** gleiche Vorlage in anderen Größen (Band 12/18/24 mm …) – umschalten oder zusätzlich mitdrucken */
+  const designId = tid.startsWith('lib-') ? designOf(tid)?.design.id : undefined;
+  const siblings = designId ? TZE_LIBRARY.filter((x) => designOf(x.id)?.design.id === designId) : [];
+  const extraTpls = many ? [] : alsoSizes.map((id) => siblings.find((x) => x.id === id)).filter((x): x is LabelTemplate => !!x && x.id !== tid);
+  const dataList: Data[] = isFree ? Array.from({ length: docs.length }, () => free) : chosen.map((r) => r.data);
+  const sizeDocs = extraTpls.flatMap((tpl) => dataList.map((d, i) => fitResolve(tpl, d, true, { head, icon, iconOk: symbolRule(tpl.group).icon, index: i, first, side })));
+  const allDocs = [...docs, ...sizeDocs];
   const freeFields = isFree ? fieldsOf(t.doc) : [];
   const nothingTyped = isFree && freeFields.length > 0 && freeFields.every((f) => !(free[f] ?? '').trim());
   /** Vorschau: was gedruckt wird; solange nichts eingetragen bzw. gewählt ist, ein Beispiel */
@@ -78,6 +88,12 @@ export function PrintQuick({ initialTemplate, initialRecord, initialRecords, ini
       <p className="row-actions no-print"><button type="button" className="btn ghost" onClick={() => setTid('')}>← Andere Vorlage</button></p>
       <Card title={t.name}>
         {t.note && <Notice>{t.note}</Notice>}
+        {siblings.length > 1 && <div className="size-switch" data-size-switch>
+          <h4 className="sub-h">Welche Größe?</h4>
+          <p className="row-actions">{siblings.map((x) => <button key={x.id} type="button" className={`btn small${x.id === tid ? ' primary' : ''}`} aria-pressed={x.id === tid} data-size-set={x.id} onClick={() => { setTid(x.id); setAlsoSizes([]); setPicked([]); }}>{libraryFormat(x)?.name ?? x.name}</button>)}</p>
+          {!many && <p className="row-actions small">Gleich mitdrucken: {siblings.filter((x) => x.id !== tid).map((x) => <label key={x.id} className="check"><input type="checkbox" data-size-also={x.id} checked={alsoSizes.includes(x.id)} onChange={(e) => setAlsoSizes((a) => (e.target.checked ? [...a, x.id] : a.filter((i) => i !== x.id)))} /> {libraryFormat(x)?.name ?? x.name}</label>)}</p>}
+          <p className="muted small">Das Etikett wird für jede Größe automatisch neu angeordnet; die Eingaben bleiben.</p>
+        </div>}
         {isFree && <ElektroPicker key={`e-${t.id}`} templateId={t.id} values={free} onFill={(d) => setFree((f) => ({ ...f, ...d }))} />}
         {isFree && <ScrewPicker key={t.id} templateId={t.id} values={free} onFill={(d) => setFree((f) => ({ ...f, ...d }))} onBatch={(list) => setBatch((b) => (list.length === 0 && b.length === 0 ? b : list))} />}
         <div className="print-quick">
@@ -103,12 +119,16 @@ export function PrintQuick({ initialTemplate, initialRecord, initialRecords, ini
             <p className="small muted">Vorschau vergrößert. Gedruckt wird {showExample ? t.doc.w : docs[0]?.w ?? t.doc.w} × {t.doc.h} mm{docs.length > 1 && fit ? ' (je Etikett so lang wie nötig)' : ''}.</p>
             <LayoutControls canLen={canAutoLength(t0!)} auto={autoLen} onAuto={(v) => { setAutoLen(v); if (!v && fixLen <= 0) setFixLen(Math.round(t0!.doc.w)); }} len={fixLen > 0 ? fixLen : Math.round(t0!.doc.w)} onLen={setFixLen} side={side} onSide={setSide} sideWhat={icon && rule.icon ? 'Symbol' : null} />
 
+            {sizeDocs.length > 0 && <div data-print-sizes>
+              <p><strong>Zusätzlich in {extraTpls.length === 1 ? 'einer weiteren Größe' : `${extraTpls.length} weiteren Größen`}</strong> – automatisch angeordnet, im selben Druckauftrag:</p>
+              <ul className="lib-batch-list">{sizeDocs.map((d, i) => <li key={i} data-print-size-item><LabelPreview doc={d} zoom={Math.min(1.6, 120 / Math.max(d.w, 1))} /></li>)}</ul>
+            </div>}
             {many && <div data-print-batch>
               <p><strong>{docs.length} Etiketten</strong> – je Größe eines, alle in einem Druckauftrag:</p>
               <ul className="lib-batch-list">{docs.map((d, i) => <li key={i} data-print-batch-item><LabelPreview doc={d} zoom={Math.min(1.6, 120 / Math.max(d.w, 1))} /></li>)}</ul>
               <p className="small muted">Die Texte kommen aus der Auswahl in Schritt 1. Was du selbst in die Felder getippt hast, gilt beim Druck mehrerer Größen nicht.</p>
             </div>}
-            <PrinterPanel docs={docs} title={many ? `${docs.length} × ${t.name}` : t.name} initialPrinter={initialPrinter} goLabel={many ? `Alle ${docs.length} Etiketten drucken` : undefined} waitText={nothingTyped ? 'Erst oben eintragen, was draufstehen soll' : undefined} />
+            <PrinterPanel docs={allDocs} title={allDocs.length > 1 ? `${allDocs.length} × ${t.name}` : t.name} initialPrinter={initialPrinter} goLabel={many || sizeDocs.length ? `Alle ${allDocs.length} Etiketten drucken` : undefined} waitText={nothingTyped ? 'Erst oben eintragen, was draufstehen soll' : undefined} />
           </div>
         </div>
       </Card>

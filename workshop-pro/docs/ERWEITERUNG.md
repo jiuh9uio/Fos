@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.301.0 (Verwaltungs-QR auf 24 mm). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.302.0 (Größe wechseln und mehrere Größen drucken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2696,3 +2696,10 @@ Geprüft: `tsc`, Tests (Schritt und Kantenlänge, Karte auf der Seite). Nicht ge
 
 - Internet & Hausnetz › Geräte: „Verwaltungs-QR“ öffnet jetzt das QR-Etikett auf **24 mm** TZe-Band (vorher 18 mm), größerer Code. Sonst unverändert (Code = `http://<IP>`).
 - Geprüft: Test (Link zeigt auf `lib-qr-frei-band24`). Nicht geprüft: echter Druck, echter QR-Scan, Windows-EXE.
+
+## 0.302.0 – Etikett-Größe wechseln und mehrere Größen in einem Auftrag
+
+- Drucken › Etikett drucken, sobald eine Bibliotheks-Vorlage offen ist: Reihe „Welche Größe?“ mit allen Bändern der Vorlage (z. B. 12 / 18 / 24 mm). Antippen wechselt die Größe, Eingaben bleiben, das Etikett wird automatisch neu angeordnet.
+- „Gleich mitdrucken“: weitere Größen ankreuzen – dasselbe Etikett kommt in jeder gewählten Größe in denselben Druckauftrag (Vorschau darunter, Knopf „Alle N Etiketten drucken“). Gilt für eigene Eingaben und für ausgewählte Datensätze; beim Schrauben-Sammeldruck (je Größe eine andere Schraube) nicht.
+- Die Bibliothek (Karten mit Größen-Punkten) kannte das Wechseln schon; jetzt geht es auch direkt im Druckfenster.
+- Geprüft: Tests (Größenreihe, Umschalten, Mitdrucken). Nicht geprüft: echter Druck mit mehreren Größen, Windows-EXE.
