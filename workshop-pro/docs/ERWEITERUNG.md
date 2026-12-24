@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.298.0 (WLAN-Etikett für Geräte, z. B. WiFi Direct). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.299.0 (Elektro-Kleinteile: Kürzel- und Langetiketten). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2677,3 +2677,11 @@ Geprüft: `tsc`, Tests (Schritt und Kantenlänge, Karte auf der Seite). Nicht ge
 - Internet & Hausnetz › Gäste-WLAN: neue Karte „WLAN-Etikett für ein Gerät“. Name und Passwort des Geräte-WLANs (bei WiFi Direct im Handbuch oder im Gerätemenü zu finden) werden eingetragen; daraus entsteht ein QR-Etikett (18 oder 24 mm TZe-Band) im Standardformat `WIFI:T:…;S:…;P:…;;` mit Beschriftung und Zugangsdaten zum Abtippen. Prüfung wie beim Aushang (Name ≤ 32 Byte, Passwort 8–63 Zeichen).
 - Das Programm stellt am Drucker selbst nichts ein (keine dokumentierte Schnittstelle). Hinweis im Programm: Bei WiFi Direct druckt das Handy meist direkt, hat dann aber kein Internet.
 - Geprüft: Test (Etikett-Link mit WIFI-Code, zu kurzes Passwort sperrt den Knopf). Nicht geprüft: echter QR-Scan am Handy, echter Drucker, Windows-EXE.
+
+## 0.299.0 – Fertige Etiketten für Elektro-Kleinteile (Hülsen, Kabelschuhe, Klemmen)
+
+- Drucken › Etiketten › Elektro › „Hülsen, Kabelschuhe & Klemmen“: drei Vorlagen zur Wahl – **nur Kürzel** (3 cm lang, höchstens 4 cm; zu langer Text wird kleiner statt breiter), **nur lange Beschriftung** (wächst mit dem Text) oder **Kürzel und lange Beschriftung**. Bänder 12/18/24 mm (Beides: 18/24 mm).
+- Auswahl wie bei den Schrauben: Teil → Größe/Farbe → Zusatz. Teile: Aderendhülse (Farbe nach DIN-Farbreihe), Zwillings-Aderendhülse, Ring-/Gabelkabelschuh (optional Schraube M3–M10), Flachsteckhülse (optional Steckbreite), Stoßverbinder, Stiftkabelschuh, WAGO 221, WAGO 2273, „Anderes Teil“ zum Selbsteintragen. Farben und Bereiche kommen nur aus `calc/connectors.ts` (mit Quellenvorbehalt); die Kürzel (AEH, RKS, …) sind Vorschläge und ließen sich im Etikett ändern. Eigene Eingaben werden nie überschrieben.
+- Neu: `Design.maxLen` (größte Länge je Gestaltung) – gilt für Auto-Länge, feste Länge und die Längen-Eingabe.
+- Nicht enthalten: „Vakuumklemmen“ – dazu gibt es im Programm keine belegten Angaben; über „Anderes Teil“ beschriftbar.
+- Geprüft: Tests (Texte, Längen 3/4 cm, drei Etikett-Arten, Auswahl-Oberfläche), Browser-Ansicht 390/1100 px. Nicht geprüft: echter Druck, Windows-EXE.

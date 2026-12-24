@@ -17,6 +17,7 @@ import { LabelPreview } from './LabelPreview';
 import { LayoutControls } from './LayoutControls';
 import { PrinterPanel } from './PrinterPanel';
 import { ScrewPicker } from './ScrewPicker';
+import { ElektroPicker } from './ElektroPicker';
 
 /** Schnelldruck: Vorlage antippen, Datensätze wählen, drucken. Nach der Einrichtung zwei Schritte. */
 export function PrintQuick({ initialTemplate, initialRecord, initialRecords, initialPrinter, initialFree, libOptions }: { initialTemplate?: string; initialRecord?: string; initialRecords?: string[]; initialPrinter?: string; initialFree?: Data; libOptions?: LibOptions }) {
@@ -77,6 +78,7 @@ export function PrintQuick({ initialTemplate, initialRecord, initialRecords, ini
       <p className="row-actions no-print"><button type="button" className="btn ghost" onClick={() => setTid('')}>← Andere Vorlage</button></p>
       <Card title={t.name}>
         {t.note && <Notice>{t.note}</Notice>}
+        {isFree && <ElektroPicker key={`e-${t.id}`} templateId={t.id} values={free} onFill={(d) => setFree((f) => ({ ...f, ...d }))} />}
         {isFree && <ScrewPicker key={t.id} templateId={t.id} values={free} onFill={(d) => setFree((f) => ({ ...f, ...d }))} onBatch={(list) => setBatch((b) => (list.length === 0 && b.length === 0 ? b : list))} />}
         <div className="print-quick">
           <div>

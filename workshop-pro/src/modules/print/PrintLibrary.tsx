@@ -7,7 +7,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Pencil, PencilLine, Printer, RefreshCw, Ruler, Search, X } from 'lucide-react';
 import { canPrint, checkOnline, fitFor, needText, printable, realPrinters, type Fit, type Online } from '../../print/compat';
 import { exampleData, hintExample, hintLabel, withExamples } from '../../print/examples';
-import { BAND_MIN, CATEGORIES, SUBCATS, designOf, editableHead, fitBandLength, libraryFormat, libraryTemplate, maxLenOf, squeezeOf } from '../../print/library';
+import { BAND_MIN, CATEGORIES, SUBCATS, designOf, editableHead, fitBandLength, libraryFormat, libraryTemplate, maxLenOfId, squeezeOf } from '../../print/library';
 import { fieldsOf, resolve, type Data, type LabelTemplate } from '../../print/model';
 import { usePrinters, type PrinterProfile } from '../../print/printers';
 import { printApi } from '../../print/queue';
@@ -16,6 +16,7 @@ import { duplicateTemplate } from '../../print/templates';
 import { Card, Field, Notice, NumInput, useHiddenHint } from '../../ui/components';
 import { LabelPreview } from './LabelPreview';
 import { ScrewPicker } from './ScrewPicker';
+import { ELEKTRO_DESIGNS, ElektroPicker } from './ElektroPicker';
 import { PrinterPanel } from './PrinterPanel';
 import { TZE_LIBRARY } from '../../print/tze';
 import { SCREW_DESIGNS } from '../../print/screwPresets';
@@ -162,9 +163,10 @@ export function PrintLibrary({ initialCat = '', initialSub = '' }: { initialCat?
           {v.isExample && <p className="lib-example" data-lib-example>{base.source === 'frei' ? 'Beispiel – so sieht es aus. Gedruckt wird nur, was du einträgst.' : 'Beispiel – gedruckt werden die Daten, die du auswählst.'}</p>}
         </div>
 
-        <section className="lib-step"><h4><span className="lib-step-nr">1</span> {SCREW_DESIGNS[v.d] ? (v.d === 'duebel' ? 'Welcher Dübel?' : 'Welche Schraube?') : base.source === 'frei' ? 'Was soll draufstehen?' : PICK_LABEL[base.source] ?? 'Was soll drauf?'}</h4>
+        <section className="lib-step"><h4><span className="lib-step-nr">1</span> {SCREW_DESIGNS[v.d] ? (v.d === 'duebel' ? 'Welcher Dübel?' : 'Welche Schraube?') : ELEKTRO_DESIGNS[v.d] ? 'Welches Teil?' : base.source === 'frei' ? 'Was soll draufstehen?' : PICK_LABEL[base.source] ?? 'Was soll drauf?'}</h4>
           {SCREW_DESIGNS[v.d] && <ScrewPicker inStep templateId={base.id} values={v.vals} onFill={(d) => set('vals', v.d, { ...v.vals, ...d })} onBatch={(list) => setBatches((b) => (list.length === 0 && !b[v.d]?.length ? b : { ...b, [v.d]: list }))} />}
-          {SCREW_DESIGNS[v.d] && <p className="small strong lib-own">Steht dann auf dem Etikett – hier lässt sich alles ändern oder selbst eintragen:</p>}
+          {ELEKTRO_DESIGNS[v.d] && <ElektroPicker templateId={base.id} values={v.vals} onFill={(d) => set('vals', v.d, { ...v.vals, ...d })} />}
+          {(SCREW_DESIGNS[v.d] || ELEKTRO_DESIGNS[v.d]) && <p className="small strong lib-own">Steht dann auf dem Etikett – hier lässt sich alles ändern oder selbst eintragen:</p>}
           {base.source === 'frei' && tableOf(base) && <TableInputs t={base} vals={v.vals} onChange={(k, x) => set('vals', v.d, { ...v.vals, [k]: x })} />}
           {base.source === 'frei' ? <div className="lib-inputs">{fieldsOf(base.doc).filter((k) => !tableFields(base).has(k)).map((k) => { const h = base.hints?.[k]; return (
             <Field key={k} label={h ? hintLabel(h) : FIELD_LABEL[k] ?? k}><SymbolInput className="big" groups={symbolRule(base.group).groups} ariaLabel={FIELD_LABEL[k] ?? k} placeholder={h ? hintExample(h) : ''} value={v.vals[k] ?? ''} onChange={(x) => set('vals', v.d, { ...v.vals, [k]: x })} /></Field>); })}</div>
@@ -202,7 +204,7 @@ export function PrintLibrary({ initialCat = '', initialSub = '' }: { initialCat?
           <div className="form-grid">
             {head !== undefined && (headShown || c.heads[v.d] !== undefined) && <Field label="Überschrift (leer = ohne)"><input type="text" aria-label="Überschrift" value={c.heads[v.d] ?? head} onChange={(e) => set('heads', v.d, e.target.value)} /></Field>}
             {f.band && (
-              <Field label={`Länge (${BAND_MIN}–${maxLenOf(f.id)} mm)`}>
+              <Field label={`Länge (${BAND_MIN}–${maxLenOfId(base.id)} mm)`}>
                 <span className="row-actions"><NumInput ariaLabel="Bandlänge" unit="mm" value={v.t.doc.w} onChange={(n) => set('lens', base.id, Number.isFinite(n) ? n : undefined)} />
                   <button type="button" className="btn small" data-lib-fitlen onClick={() => { const n = fitBandLength(base.id, v.data, c.heads[v.d]); if (n) set('lens', base.id, n); }}><Ruler size={15} /> so kurz wie möglich</button></span>
               </Field>

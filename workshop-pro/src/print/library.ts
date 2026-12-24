@@ -31,6 +31,7 @@ export const SUBCATS: Partial<Record<Category, SubCat[]>> = {
   Elektro: [
     { id: 'kabel', name: 'Kabel & Leitungen', designs: ['leitung', 'kabelfahne', 'klemme'] },
     { id: 'verteiler', name: 'Verteiler & Stromkreise', designs: ['stromkreis', 'sicherung', 'verteiler', 'schaltanlage'] },
+    { id: 'kleinteile', name: 'Hülsen, Kabelschuhe & Klemmen', designs: ['elektro-kurz', 'elektro-lang', 'elektro-beides'] },
     { id: 'dosen', name: 'Schalter, Steckdosen & Hinweise', designs: ['steckdose', 'hinweis'] },
   ],
   'Netzwerk & IT': [
@@ -74,6 +75,7 @@ export interface Design {
   formats: FormatId[];
   /** Länge auf dem Band in mm (Vorgabe 50) */ bandLen?: number;
   frame?: boolean;
+  /** größte Länge in mm (kleiner als das Band zulässt), z. B. für Kürzel-Etiketten */ maxLen?: number;
   /** Mini-Etikett: eine Zeile mehr auf schmalem Band, zu lange Texte werden kleiner statt breiter (Band wächst nicht mit) */ mini?: boolean;
   /** zwei gleiche Hälften (Kabelfahne) */ twin?: boolean;
   /** Symbol, das links schon vorgewählt ist (print/icons.ts); lässt sich abwählen */ icon?: string;
@@ -110,6 +112,9 @@ export const DESIGNS: Design[] = [
   { id: 'verteiler', name: 'Verteiler', cat: 'Elektro', source: 'frei', hints: FREI3('Verteiler, z. B. UV 1.OG', 'gespeist von, z. B. HV Keller F12', 'Ort, z. B. Flur'), head: 'VERTEILER', lines: [{ t: '{{text}}', w: 2, bold: true }, { t: '{{zeile2}}' }, { t: '{{zeile3}}' }], formats: ['band24', 'e62x29', 'e100x50'], frame: true, bandLen: 80 },
   { id: 'leitung', name: 'Leitung / Kabel', cat: 'Elektro', source: 'frei', hints: FREI3('Bezeichnung, z. B. W12', 'Ziel oder Leitung, z. B. Küche · NYM-J 3×2,5'), lines: [{ t: '{{text}}', w: 2, bold: true }, { t: '{{zeile2}}' }], formats: ['band6', 'band9', 'band12', 'band18', 'e50x25', 'hse58', 'hse88', 'hse117', 'hse177', 'hse236'], bandLen: 50, note: 'Zum Umwickeln von Leitungen eignet sich flexibles Band (TZe-FX).' },
   { id: 'kabelfahne', name: 'Kabelfahne (beidseitig lesbar)', cat: 'Elektro', source: 'frei', hints: FREI3('Bezeichnung, z. B. W12', 'Ziel, z. B. Küche'), lines: [{ t: '{{text}}', w: 2, bold: true }, { t: '{{zeile2}}' }], formats: ['band9', 'band12', 'band18', 'band24'], bandLen: 70, twin: true, note: 'Um die Leitung legen und die Hälften zusammenkleben – Inhalt steht auf beiden Seiten.' },
+  { id: 'elektro-kurz', name: 'Elektro-Kleinteil: nur Kürzel (kurz, max. 4 cm)', cat: 'Elektro', source: 'frei', hints: FREI3('Kürzel, z. B. AEH 1,5'), lines: [{ t: '{{text}}', bold: true }], mini: true, formats: ['band12', 'band18', 'band24'], bandLen: 30, maxLen: 40, note: 'Kurzes Etikett: 3 cm lang, höchstens 4 cm – zu langer Text wird kleiner statt breiter.' },
+  { id: 'elektro-lang', name: 'Elektro-Kleinteil: nur lange Beschriftung', cat: 'Elektro', source: 'frei', hints: FREI3('Bezeichnung, z. B. Aderendhülse 1,5 mm²', 'Einzelheiten, z. B. schwarz'), lines: [{ t: '{{text}}', w: 2, bold: true }, { t: '{{zeile2}}' }], formats: ['band12', 'band18', 'band24'], bandLen: 50 },
+  { id: 'elektro-beides', name: 'Elektro-Kleinteil: Kürzel und lange Beschriftung', cat: 'Elektro', source: 'frei', hints: FREI3('Kürzel, z. B. AEH 1,5', 'Bezeichnung, z. B. Aderendhülse 1,5 mm²', 'Einzelheiten, z. B. schwarz'), lines: [{ t: '{{text}}', w: 2, bold: true }, { t: '{{zeile2}}' }, { t: '{{zeile3}}' }], formats: ['band18', 'band24'], bandLen: 60 },
   { id: 'klemme', name: 'Klemme / Ader', cat: 'Elektro', source: 'frei', hints: FREI3('Klemme, z. B. X1.3'), lines: [{ t: '{{text}}', bold: true }], formats: ['band6', 'band9', 'hse58', 'hse88'], bandLen: 20 },
   { id: 'steckdose', name: 'Steckdose / Schalter', cat: 'Elektro', source: 'frei', hints: FREI3('Stromkreis, z. B. F7', 'Raum oder Nummer, z. B. Büro 2'), lines: [{ t: '{{text}}', w: 2, bold: true }, { t: '{{zeile2}}' }], formats: ['band9', 'band12', 'e50x25'], bandLen: 30 },
   { id: 'hinweis', name: 'Hinweis (Text, kein Sicherheitszeichen)', cat: 'Elektro', source: 'frei', hints: FREI3('Hinweis, z. B. Nicht einschalten', 'Grund, z. B. Arbeiten im Gange', 'Name und Datum, z. B. M. Muster 02.12.'), lines: [{ t: '{{text}}', w: 2, bold: true }, { t: '{{zeile2}}' }, { t: '{{zeile3}}' }], formats: ['band18', 'band24', 'e62x29', 'e100x50'], frame: true, bandLen: 90, note: 'Ersetzt keine genormten Sicherheitszeichen und kein Schild nach den fünf Sicherheitsregeln.' },
@@ -302,13 +307,15 @@ export const editableHead = (d: Design): string | undefined => (d.head && !d.hea
 export interface LibOptions { /** eigene Überschrift; leer = ohne Überschrift */ head?: string; /** Bandlänge in mm (nur Band) */ bandLen?: number; /** Schaltzeichen (print/icons.ts) – setzt die Oberfläche mit withIcon */ icon?: string }
 export const BAND_MIN = 15, BAND_MAX = 1000;
 /** größte Länge eines Band-Formats (Schlauch 5,8/8,8 mm: 500 mm) */
-export const maxLenOf = (fid: FormatId): number => (FORMATS[fid].band ? tapeOfFormat(FORMATS[fid]).maxLen : 0);
+export const maxLenOf = (fid: FormatId, design?: { maxLen?: number }): number => (FORMATS[fid].band ? Math.min(tapeOfFormat(FORMATS[fid]).maxLen, design?.maxLen ?? Infinity) : 0);
+/** größte zulässige Länge einer Bibliotheks-Vorlage (Band und Gestaltung) */
+export const maxLenOfId = (id: string): number => { const r = designOf(id); return r ? maxLenOf(r.format, r.design) : 0; };
 /** Bibliotheks-Vorlage, auf Wunsch mit eigener Überschrift und Bandlänge neu angeordnet. */
 export function libraryTemplate(id: string, o: LibOptions = {}): LabelTemplate | undefined {
   const base = LIBRARY.find((t) => t.id === id), ref = designOf(id);
   if (!base || !ref) return undefined;
   const head = o.head !== undefined && editableHead(ref.design) !== undefined ? o.head.trim() : undefined;
-  const len = FORMATS[ref.format].band && o.bandLen !== undefined && Number.isFinite(o.bandLen) ? Math.max(BAND_MIN, Math.min(maxLenOf(ref.format), Math.round(o.bandLen))) : undefined;
+  const len = FORMATS[ref.format].band && o.bandLen !== undefined && Number.isFinite(o.bandLen) ? Math.max(BAND_MIN, Math.min(maxLenOf(ref.format, ref.design), Math.round(o.bandLen))) : undefined;
   if (head === undefined && len === undefined) return base;
   return buildTemplate({ ...ref.design, ...(head !== undefined ? { head: head || undefined } : {}), ...(len !== undefined ? { bandLen: len } : {}) }, ref.format);
 }
@@ -324,7 +331,7 @@ export const squeezeOf = (doc: LabelDoc): number => Math.max(1, ...doc.elements.
 export function fitBandLength(id: string, data: Data, head?: string, from = BAND_MIN): number | undefined {
   const ref = designOf(id);
   if (!ref || !FORMATS[ref.format].band) return undefined;
-  const max = maxLenOf(ref.format);
+  const max = maxLenOf(ref.format, ref.design);
   // Bei Etiketten mit Code bleibt neben dem Code erst ab einer Mindestlänge Platz für Text: so lang, dass alles Eingetragene und der Code (in voller Größe) drauf sind
   const full = libraryTemplate(id, { head, bandLen: Math.min(max, 400) });
   const fullDoc = full ? resolve(full.doc, data) : undefined;

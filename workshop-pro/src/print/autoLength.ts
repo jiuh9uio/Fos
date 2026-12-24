@@ -3,7 +3,7 @@
  * Bibliotheks-Vorlagen werden mit `fitBandLength` neu gebaut; einfache Standardvorlagen (nur Text, Symbol, Rahmen, Strich)
  * werden hier gekürzt oder verlängert. Alles andere (QR-Code, Strichcode, Tabelle, Schlauch, feste Maße) bleibt unverändert.
  */
-import { BAND_MIN, designOf, fitBandLength, libraryTemplate } from './library';
+import { BAND_MIN, designOf, fitBandLength, libraryTemplate, maxLenOfId } from './library';
 import { withIcon } from './icons';
 import { boxOf, resolve, textWidthMm, type Data, type LabelDoc, type LabelEl, type LabelTemplate } from './model';
 
@@ -76,7 +76,7 @@ export function fitResolve(t0: LabelTemplate, data: Data, auto: boolean, o: FitO
   const put = (doc: LabelDoc) => (icn ? withIcon(doc, icn) : doc);
   const done = (doc: LabelDoc) => (side === 'rechts' ? mirrorDoc(doc) : doc);
   if (fixedLen !== undefined && Number.isFinite(fixedLen)) {
-    const len = Math.max(BAND_MIN, Math.min(1000, Math.round(fixedLen)));
+    const cap = t0.id.startsWith('lib-') ? maxLenOfId(t0.id) : 0, len = Math.max(BAND_MIN, Math.min(cap > 0 ? cap : 1000, Math.round(fixedLen)));
     if (t0.id.startsWith('lib-') && canAutoLength(t0)) {
       // mit Symbol ist das Etikett um dessen Platz länger: Textteil entsprechend kürzer bauen, damit die Gesamtlänge stimmt
       const build = (l: number) => put(shrinkAll((libraryTemplate(t0.id, { head, bandLen: l }) ?? t0).doc));
