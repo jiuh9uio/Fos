@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.300.0 (Farbpunkte bei den Elektro-Kleinteilen). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.301.0 (Verwaltungs-QR auf 24 mm). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2691,3 +2691,8 @@ Geprüft: `tsc`, Tests (Schritt und Kantenlänge, Karte auf der Seite). Nicht ge
 - In der Auswahl (Elektro › Hülsen, Kabelschuhe & Klemmen) steht vor jeder Farbe ein Farbpunkt: Aderendhülsen (DIN-Farbreihe), Kabelschuhe (rot/blau/gelb), WAGO 2273 (Deckelfarbe), WAGO 221 (orange). Zwillings-Aderendhülsen haben keinen Punkt, weil die Farbe je Hersteller verschieden ist. Die Farbwerte stammen aus `calc/connectors.ts`; der Farbname steht weiter im Text – Farbe ist nie die einzige Angabe.
 - Das gedruckte Etikett bleibt einfarbig (TZe schwarz auf Band); die Farbe steht als Wort darauf.
 - Geprüft: Test (Punkte je Teil), Browser-Ansicht. Nicht geprüft: echter Druck, Windows-EXE.
+
+## 0.301.0 – Verwaltungs-QR auf 24-mm-Band
+
+- Internet & Hausnetz › Geräte: „Verwaltungs-QR“ öffnet jetzt das QR-Etikett auf **24 mm** TZe-Band (vorher 18 mm), größerer Code. Sonst unverändert (Code = `http://<IP>`).
+- Geprüft: Test (Link zeigt auf `lib-qr-frei-band24`). Nicht geprüft: echter Druck, echter QR-Scan, Windows-EXE.

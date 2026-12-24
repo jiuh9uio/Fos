@@ -68,7 +68,7 @@ describe('Internet-Seite', () => {
     await waitFor(() => expect(v.container.querySelector('[data-device-qr="aa:aa:aa:00:00:03"]')).toBeTruthy());
     const href = decodeURIComponent(v.container.querySelector('[data-device-qr="aa:aa:aa:00:00:03"]')!.getAttribute('href')!);
     expect(href).toContain('feld.text=http://192.168.178.31');
-    expect(href).toContain('vorlage=lib-qr-frei-band18');
+    expect(href).toContain('vorlage=lib-qr-frei-band24');
     expect(v.container.querySelector('[data-device-qr="aa:aa:aa:00:00:02"]')).toBeNull(); // eigener Rechner
   });
   it('Gäste-WLAN: Etikett mit WIFI-Code', async () => {
