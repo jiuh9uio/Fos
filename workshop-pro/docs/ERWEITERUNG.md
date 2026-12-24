@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.291.0 (Ein Knopf „Nach Updates suchen“). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.292.0 (Vorlagen und fertige Etiketten an einem Ort, neue Band-Vorlagen). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2622,3 +2622,10 @@ Geprüft: `tsc`, Tests (Schritt und Kantenlänge, Karte auf der Seite). Nicht ge
 - **Voraussetzung:** Das öffentliche Update-Repository (`jiuh9uio/workshop-pro-updates`) muss von der Actions-Pipeline befüllt werden (Secret `UPDATES_TOKEN`). Solange der Windows-Build wegen der GitHub-Abrechnung nicht läuft, findet der Knopf nichts Neues. Von hier aus war die Adresse nicht prüfbar (404 über den Zugangsfilter).
 - Geprüft: Tests (Knopf, aktuell/neu/Fehler/„noch nichts“, Programmdatei-Angebot, Paket-Modus per Schalter), Browser mit nachgebildeter Desktop-Schnittstelle.
 - Nicht geprüft: echtes Update in der Windows-EXE (alte EXE ohne den neuen Knopf kann ihn nicht erhalten – einmal manuell die neue EXE holen), echtes Update-Repository, Neustart nach Programm-Update.
+
+## 0.292.0 – „Etikett drucken“ und „Fertige Etiketten“ zusammengelegt, mehr Vorlagen
+
+- Der Reiter „Fertige Etiketten“ ist weg. Unter „Etikett drucken“ gibt es oben einen Umschalter **Vorlagen | Fertige Etiketten (nach Bereich)**; die Bibliothek erscheint dort unverändert (Suche, Bereiche, Direktdruck). Die alte Adresse `?reiter=bibliothek` (auch `&kat=…&unter=…`, z. B. von den Schnellwegen in den Modulen) zeigt dieselbe Ansicht. Der Umschalter erscheint nur auf der Startansicht, nicht innerhalb einer geöffneten Vorlage. Die Kachel „Bibliothek mit … öffnen“ entfällt (der Umschalter ersetzt sie). Reiter 8 → 7.
+- **Fünf neue Vorlagen** auf TZe-Band (Schnelldruck, mit Länge automatisch/fest und Symbol-/Code-Seite): Lagerplatz (18 mm), Raumschild (18 mm), Ersatzteil (12 mm), Inventar mit QR-Code (18 mm), Prüfplakette schmal (12 mm; nur aus dokumentierter Prüfung). Inhalte liegen im bedruckbaren Mittelstreifen (12 mm ≈ 9,9 mm, 18 mm ≈ 15,8 mm, aus `ptouch.ts`); ein Test prüft das.
+- Geprüft: Tests (Umschalter, alte Adresse, neue Vorlagen TZe-tauglich und im Streifen), Browser 1000 px ohne Seitenüberlauf.
+- Nicht geprüft: echter Druck der neuen Vorlagen (Textgrößen auf Band), Windows-EXE.

@@ -200,3 +200,37 @@ describe('Länge fest, Seite von Symbol und QR-Code', () => {
     expect(q('[data-side="rechts"]').getAttribute('aria-pressed')).toBe('true');
   });
 });
+
+describe('Vorlagen und Fertige Etiketten an einem Ort', () => {
+  const page = (url: string) => render(<MemoryRouter initialEntries={[url]}><PrintPage /></MemoryRouter>);
+  it('neue Band-Vorlagen: TZe-tauglich, Inhalt im bedruckbaren Streifen', async () => {
+    const { PT_TAPES, safeMm } = await import('../print/ptouch');
+    for (const id of ['lagerplatz18', 'raum18', 'ersatzteil12', 'inventar18', 'pruefung12']) {
+      const t = BUILTIN.find((x) => x.id === `std-${id}`)!;
+      expect(t, id).toBeTruthy(); expect(printableOnTze(t.doc), id).toBe(true);
+      const tape = PT_TAPES.find((x) => x.kind === 'tze' && x.mm === t.doc.h)!;
+      const lim = safeMm(tape), off = (t.doc.h - lim) / 2;
+      for (const e of t.doc.elements) {
+        const h = e.type === 'text' ? e.size * 0.3528 * 1.0 : e.type === 'qr' ? e.size : 0;
+        expect(e.y + h, `${id} ${e.type}`).toBeLessThanOrEqual(off + lim + 0.6);
+      }
+    }
+  });
+  it('„Fertige Etiketten“ ist kein eigener Reiter mehr, sondern eine Ansicht von „Etikett drucken“', () => {
+    const v = page('/drucken');
+    expect([...v.container.querySelectorAll('[role="tab"]')].some((e) => e.textContent!.includes('Fertige Etiketten'))).toBe(false);
+    expect(v.container.querySelector('[data-print-view]')).toBeTruthy();
+    expect(v.container.querySelector('[data-template]')).toBeTruthy();
+    expect(v.container.querySelector('[data-lib]')).toBeNull();
+    fireEvent.click(v.container.querySelector('[data-view="fertige"]')!);
+    expect(v.container.querySelector('[data-lib]')).toBeTruthy();
+    expect(v.container.querySelector('[data-template]')).toBeNull();
+    fireEvent.click(v.container.querySelector('[data-view="vorlagen"]')!);
+    expect(v.container.querySelector('[data-template]')).toBeTruthy();
+  });
+  it('alte Adresse reiter=bibliothek zeigt die fertigen Etiketten', () => {
+    const v = page('/drucken?reiter=bibliothek');
+    expect(v.container.querySelector('[data-lib]')).toBeTruthy();
+    expect(v.container.querySelector('[data-view="fertige"]')!.getAttribute('aria-pressed')).toBe('true');
+  });
+});

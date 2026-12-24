@@ -37,6 +37,12 @@ export const BUILTIN: LabelTemplate[] = [
   mk('pt12', 'P-touch-Band 12 mm: eine Zeile', 'Freitext & QR-Code', 'frei', 60, 12, [T(2, 1.3, 22, '{{text}}', { bold: true, w: 56 })], 'Für 12-mm-TZe-Band. Bedruckbar ist der mittlere Streifen von rund 10,7 mm.', true),
   mk('pt9-stromkreis', 'P-touch-Band 9 mm: Stromkreis', 'Elektro', 'stromkreis', 40, 9, [T(1.5, 1.1, 16, '{{name}}', { bold: true, w: 37 })], 'Für 9-mm-TZe-Band, z. B. an Klemmen und Leitungen.', true),
   mk('laufnummer', 'Fortlaufende Nummer', 'Freitext & QR-Code', 'frei', 40, 12, [T(2, 2, 8, '{{text}}', { w: 36 }), T(2, 5.5, 13, '{{nr:4}}', { bold: true, w: 36 })], undefined, true),
+  // weitere Bänder (TZe): Inhalte im bedruckbaren Mittelstreifen (12 mm: rund 9,9 mm, 18 mm: rund 15,8 mm)
+  mk('lagerplatz18', 'Lagerplatz (Band 18 mm)', 'Lager & Ordnung', 'lager', 70, 18, [T(2, 1.5, 24, '{{lagerplatz}}', { bold: true, w: 66 }), T(2, 10.5, 14, '{{name}}', { w: 66 })], 'Für 18-mm-TZe-Band, z. B. an Regalfächern und Kisten.', true),
+  mk('raum18', 'Raumschild (Band 18 mm)', 'Räume & Gebäude', 'raum', 70, 18, [T(2, 1.5, 24, '{{name}}', { bold: true, w: 66 }), T(2, 10.5, 14, '{{bereich}}', { w: 66 })], 'Für 18-mm-TZe-Band, z. B. an Türen und Schränken.', true),
+  mk('ersatzteil12', 'Ersatzteil (Band 12 mm)', 'Lager & Ordnung', 'lager', 60, 12, [T(1.5, 0.8, 12, '{{name}}', { bold: true, w: 57 }), T(1.5, 5.8, 9, 'Platz: {{lagerplatz}}', { w: 57 })], 'Für 12-mm-TZe-Band, z. B. an Schubladen und Sortierkästen.', true),
+  mk('inventar18', 'Inventar mit QR-Code (Band 18 mm)', 'Geräte & Maschinen', 'inventar', 58, 18, [T(1.5, 1.2, 14, '{{name}}', { bold: true, w: 38 }), T(1.5, 6.8, 11, '{{standort}}', { w: 38 }), T(1.5, 11.4, 12, '{{code}}', { bold: true, w: 38 }), QR(41, 1.1, 15.8, '{{kennung}}')], 'Für 18-mm-TZe-Band. Der QR-Code führt zurück zum Eintrag in S.OS.', true),
+  mk('pruefung12', 'Prüfplakette schmal (Band 12 mm)', 'Warnung, Prüfung & Wartung', 'pruefung', 60, 12, [T(1.5, 0.8, 12, '{{pruefart}} {{pruefdatum}}', { bold: true, w: 57 }), T(1.5, 5.8, 10, 'Nächste: {{naechste}}', { w: 57 })], 'Nur für Geräte mit dokumentierter Prüfung oder Kalibrierung in der Gerätehistorie.', true),
   mk('frei', 'Freies Etikett (drei Zeilen)', 'Freitext & QR-Code', 'frei', 62, 29, [T(2, 2.5, 14, '{{text}}', { bold: true, w: 58 }), T(2, 11, 10, '{{zeile2}}', { w: 58 }), T(2, 18, 9, '{{zeile3}}', { w: 58 })]),
 ];
 // die Fahnen-Trennlinie ist senkrecht

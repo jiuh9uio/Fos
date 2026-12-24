@@ -4,7 +4,7 @@ import { symbolRule } from '../../print/symbolRules';
 import { SymbolInput } from '../../ui/SymbolInput';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Cable, Library, Plus, Tag } from 'lucide-react';
+import { Cable, Plus, Tag } from 'lucide-react';
 import { exampleData, hintExample, hintLabel, withExamples } from '../../print/examples';
 import { LIBRARY, designOf, libraryTemplate, type LibOptions } from '../../print/library';
 import { printableOnTze } from '../../print/tze';
@@ -49,7 +49,7 @@ export function PrintQuick({ initialTemplate, initialRecord, initialRecords, ini
     <Card title="Was soll gedruckt werden?">
       <Link className="dl-start" to="/drucken?geraet=neu" data-device-label-start><Plus size={26} aria-hidden /><span><strong>Neues Gerät anlegen und Etikett drucken</strong><span className="small muted">Eintragen, Etikett sehen, Werte wählen – landet gleich im Inventar</span></span></Link>
       <Link className="dl-start" to="/drucken?frei=1" data-free-start><Tag size={26} aria-hidden /><span><strong>Eigene Beschriftung: 1, 2 oder 3 Zeilen</strong><span className="small muted">Text und Sonderzeichen eintippen, mehrere Etiketten auf einmal drucken – jedes nur so lang wie nötig</span></span></Link>
-      <p className="row-actions"><Link className="btn" to="/drucken?geraet=vorhanden"><Tag size={16} /> Geräte-Etikett für ein vorhandenes Gerät</Link><Link className="btn" to="/drucken?kabel=1" data-tube-start><Cable size={16} /> Kabel beschriften (Schlauch, Fahne oder Etikett)</Link><Link className="btn" to="/drucken?reiter=bibliothek"><Library size={16} /> Bibliothek mit {LIBRARY.length} fertigen Etiketten öffnen</Link></p>
+      <p className="row-actions"><Link className="btn" to="/drucken?geraet=vorhanden"><Tag size={16} /> Geräte-Etikett für ein vorhandenes Gerät</Link><Link className="btn" to="/drucken?kabel=1" data-tube-start><Cable size={16} /> Kabel beschriften (Schlauch, Fahne oder Etikett)</Link></p>
       {groups.map((g) => (
         <div key={g}><h3 className="sub-h">{g}</h3>
           <div className="part-grid">{tiles.filter((x) => x.group === g).map((x) => <button key={x.id} type="button" className="part-tile print-tile" data-template={x.id} onClick={() => { setTid(x.id); setPicked([]); }}><strong>{x.name}</strong><div className="small muted">{x.doc.w} × {x.doc.h} mm{x.doc.continuous ? ' · Endlosband' : ''} · {SOURCE_LABEL[x.source]}</div></button>)}</div>
