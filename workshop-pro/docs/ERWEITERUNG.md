@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.290.0 (Etiketten: feste Länge, Symbol und QR-Code links oder rechts). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.291.0 (Ein Knopf „Nach Updates suchen“). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2612,3 +2612,13 @@ Geprüft: `tsc`, Tests (Schritt und Kantenlänge, Karte auf der Seite). Nicht ge
 - Gilt in „Eigene Beschriftung“ (neuer Schritt „Länge und Anordnung“) und im Schnelldruck für Vorlagen, deren Länge sich anpassen lässt (nicht: QR-/Strichcode-Vorlagen mit festem Layout, Tabellen, Sicherungsbeschriftung, Kabelfahne).
 - Geprüft: Tests (Seite links/rechts für QR und Symbol, feste Länge mit/ohne Symbol, kleinere Schrift statt Stauchung, Bedienung), Browser 390/1100 px ohne Seitenüberlauf.
 - Nicht geprüft: echter Druck (Lesbarkeit kleiner Schrift auf Band), echter QR-Scan, Windows-EXE.
+
+## 0.291.0 – Ein Knopf „Nach Updates suchen“
+
+- Das Online-Update (seit 0.119 ausgeblendet) ist wieder an: `UPDATE_FLAGS.online = true`. Einstellungen › Programm aktualisieren zeigt jetzt oben **einen** großen Knopf „Nach Updates suchen“ (`EasyUpdate`): prüft App-Dateien **und** Programmdatei (Exe), meldet in einfachen Worten „Alles auf dem neuesten Stand“ / „Neue Version … ist bereit“ → „Jetzt neu laden und verwenden“ / „Programmdatei … installieren“. Vor dem Umschalten wird ein Sicherungsstand angelegt (`safeSnapshot`).
+- Quelle, Zugriffsschlüssel und Einzelschritte stehen in „Für Fachleute“ (zugeklappt); Update-Paket (.fosupdate) bleibt darunter.
+- Automatische Prüfung beim Start/alle 4 h wie zuvor (abschaltbar). „Im Update-Repository liegt noch nichts“ ist kein Fehler mehr und löst keinen Hinweis beim Start aus.
+- Die Programmdatei-Aktualisierung lädt nur aus dem öffentlichen Update-Repository, mit Prüfsumme (unverändert, `electron/shell-update.cjs`); keine Installer, keine Systembefehle.
+- **Voraussetzung:** Das öffentliche Update-Repository (`jiuh9uio/workshop-pro-updates`) muss von der Actions-Pipeline befüllt werden (Secret `UPDATES_TOKEN`). Solange der Windows-Build wegen der GitHub-Abrechnung nicht läuft, findet der Knopf nichts Neues. Von hier aus war die Adresse nicht prüfbar (404 über den Zugangsfilter).
+- Geprüft: Tests (Knopf, aktuell/neu/Fehler/„noch nichts“, Programmdatei-Angebot, Paket-Modus per Schalter), Browser mit nachgebildeter Desktop-Schnittstelle.
+- Nicht geprüft: echtes Update in der Windows-EXE (alte EXE ohne den neuen Knopf kann ihn nicht erhalten – einmal manuell die neue EXE holen), echtes Update-Repository, Neustart nach Programm-Update.

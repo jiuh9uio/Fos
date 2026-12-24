@@ -14,10 +14,10 @@ export interface ShellCheck { supported?: boolean; current?: string; latest?: st
 export interface ShellStatus { installing: boolean; step: 'check' | 'download' | 'verify' | 'restart' | null; received: number; total: number | null; attempt: number; error: string | null }
 interface UpdateApi { shellUpdateCheck?: (t: string) => Promise<ShellCheck>; shellUpdateInstall?: (t: string) => Promise<{ ok: boolean; error?: string }>; shellUpdateStatus?: () => Promise<ShellStatus | null>; onShellUpdateProgress?: (f: (s: ShellStatus) => void) => void; takeUpdateSetup?: () => Promise<UpdateSetup | null>; updateInfo: () => Promise<UpdateInfo | null>; checkUpdate: (url: string, token?: string) => Promise<UpdateResult>; applyUpdate: () => Promise<boolean>; resetUpdate: () => Promise<boolean> }
 /**
- * Welche Update-Wege angeboten werden. Vorerst nur Update-Pakete (.fosupdate): Online-Update und Programm-Update (Exe)
- * sind ausgeblendet, bis das öffentliche Update-Repository eingerichtet ist. Zum Wiedereinschalten `online` auf true setzen.
+ * Welche Update-Wege angeboten werden. Seit 0.291 ist das Online-Update (App-Dateien und Programmdatei) wieder an –
+ * mit einem einzigen Knopf „Nach Updates suchen“. Update-Pakete (.fosupdate) gehen weiterhin. `online` auf false = nur Pakete.
  */
-export const UPDATE_FLAGS = { online: false };
+export const UPDATE_FLAGS = { online: true };
 const pkgApi = (): PackageApi | undefined => (window as unknown as { workshopDesktop?: PackageApi }).workshopDesktop;
 const api = (): UpdateApi | undefined => {
   const d = (window as unknown as { workshopDesktop?: Partial<UpdateApi> }).workshopDesktop;
@@ -72,7 +72,7 @@ export function UpdateBanner() {
         if (r.status === 'bereit' && r.version) {
           const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName ?? '');
           if (Date.now() - startedAt < AUTO_APPLY_MS && !typing) void a.applyUpdate(); else setReady(r.version);
-        } else if (r.status === 'fehler') setProblem((p) => p ?? r.message ?? 'Unbekannter Fehler');
+        } else if (r.status === 'fehler') { if (!/liegt noch nichts/.test(r.message ?? '')) setProblem((p) => p ?? r.message ?? 'Unbekannter Fehler'); }
         else setProblem(null);
       }).catch(() => undefined);
     };
@@ -117,6 +117,57 @@ export function UpdateBanner() {
   return null;
 }
 
+/**
+ * Ein Knopf für alles: sucht neue App-Dateien und eine neue Programmdatei, sagt in einfachen Worten, was los ist,
+ * und bietet nur an, was gerade sinnvoll ist. Vor dem Umschalten wird ein Sicherungsstand angelegt.
+ */
+export function EasyUpdate({ source, token }: { source: string; token: string }) {
+  const a = api();
+  const st = useShellProgress();
+  const [busy, setBusy] = useState(false);
+  const [app, setApp] = useState<UpdateResult | null>(null);
+  const [shell, setShell] = useState<ShellCheck | null>(null);
+  const [done, setDone] = useState(false);
+  if (!a) return null;
+  const run = async () => {
+    setBusy(true); setApp(null); setShell(null); setDone(false);
+    try {
+      const r = await a.checkUpdate(source, token).catch((e: unknown): UpdateResult => ({ status: 'fehler', message: e instanceof Error ? e.message : 'Unbekannter Fehler' }));
+      writeUpdateStatus(r); setApp(r);
+      if (a.shellUpdateCheck) setShell(await a.shellUpdateCheck(token).catch((e: unknown): ShellCheck => ({ error: e instanceof Error ? e.message : 'Unbekannter Fehler' })));
+    } finally { setBusy(false); setDone(true); }
+  };
+  const apply = async () => { await safeSnapshot('vor Update', __APP_VERSION__); await a.applyUpdate(); };
+  const newApp = app?.status === 'bereit', newShell = !!(shell?.available && shell.supported);
+  const nothing = done && app?.status === 'aktuell' && !shell?.available && !shell?.error;
+  return (
+    <div className="easy-update" data-easy-update-box>
+      <p className="small">Mit einem Klick prüft S.OS, ob es eine neuere Version gibt. Deine Daten bleiben dabei unberührt, vorher wird automatisch ein Sicherungsstand angelegt.</p>
+      <div className="row-actions">
+        <button type="button" className="btn primary big" data-easy-update disabled={busy || !!st?.installing || !source} onClick={() => { void run(); }}><RefreshCw size={18} /> {busy ? 'Suche läuft …' : 'Nach Updates suchen'}</button>
+      </div>
+      {nothing && <Notice kind="ok">Alles auf dem neuesten Stand{app?.version ? ` (Version ${app.version})` : ''}.</Notice>}
+      {newApp && (
+        <Notice kind="ok">
+          <strong>Neue Version {app!.version} ist bereit.</strong> Sie ist geladen und geprüft.
+          <div className="row-actions"><button type="button" className="btn primary" data-easy-apply onClick={() => { void apply(); }}>Jetzt neu laden und verwenden</button></div>
+        </Notice>
+      )}
+      {app?.status === 'fehler' && /liegt noch nichts/.test(app.message ?? '') && <Notice>Im Update-Ordner liegt gerade noch keine neue Version. Das ist kein Fehler – bitte später noch einmal suchen.</Notice>}
+      {app?.status === 'fehler' && !/liegt noch nichts/.test(app.message ?? '') && <Notice kind="error">Das Suchen hat nicht geklappt: {app.message}. Prüfe die Internetverbindung und versuche es noch einmal.</Notice>}
+      {newShell && !st?.installing && (
+        <Notice>
+          <strong>Es gibt auch eine neue Programmdatei ({shell!.latest}).</strong> Sie wird gebraucht, wenn sich Drucken oder Bluetooth geändert haben. S.OS lädt sie, prüft sie und startet neu.
+          <div className="row-actions"><button type="button" className="btn" data-easy-shell onClick={() => { void safeSnapshot('vor Programm-Update', __APP_VERSION__).then(() => a.shellUpdateInstall?.(token)); }}>Programmdatei {shell!.latest} installieren</button></div>
+        </Notice>
+      )}
+      {shell?.available && !shell.supported && <Notice>Eine neue Programmdatei ({shell.latest}) gibt es – sie lässt sich nur in der Windows-Exe selbst einspielen.</Notice>}
+      <ShellProgress st={st} />
+      {app?.shellNeu && <Notice kind="warn">{SHELL_HINT}</Notice>}
+    </div>
+  );
+}
+
 /** Einstellungskarte „Programm-Update“ – nur im Windows-Programm sichtbar. */
 export function UpdateCard() {
   const s = useSettings();
@@ -145,6 +196,11 @@ export function UpdateCard() {
   return (
     <Card title="Programm-Update">
       <p className="small">App-Version <strong>{info?.version ?? '–'}</strong>{info?.source === 'update' ? ' (nachgeladen)' : ''} · Programmhülle {info?.shell ?? '–'}</p>
+      <EasyUpdate source={source} token={token} />
+      <label className="check"><input type="checkbox" checked={s.autoUpdate} onChange={(e) => updateSettings({ autoUpdate: e.target.checked })} /> Automatisch nach Updates suchen (beim Start und alle 4 Stunden)</label>
+      {info?.source === 'update' && <div className="row-actions"><button className="btn ghost" onClick={() => { if (confirm('Nachgeladene Version entfernen und zur mitgelieferten Version des Programms zurückkehren?')) a.resetUpdate(); }}>Zur mitgelieferten Version zurück</button></div>}
+      <details className="advanced" data-update-advanced>
+      <summary>Für Fachleute: Quelle, Zugriffsschlüssel, einzelne Schritte</summary>
       <Field label="Update-Quelle" help="Voreingestellt ist das öffentliche Update-Repository von S.OS – dafür ist kein Zugriffsschlüssel nötig. Alternativ eine eigene https-Adresse, unter der die Web-App liegt. Leer = Web-Adresse der App aus den Einstellungen.">
         <input type="text" value={s.updateUrl} placeholder={GITHUB_UPDATE_URL} aria-label="Update-Quelle" onChange={(e) => updateSettings({ updateUrl: e.target.value })} />
       </Field>
@@ -168,24 +224,23 @@ export function UpdateCard() {
           <p className="muted small">Der Schlüssel darf nur lesen und nur dieses eine Repository. Läuft er ab, meldet die App das und du trägst einen neuen ein.</p>
         </details>
       )}
-      <label className="check"><input type="checkbox" checked={s.autoUpdate} onChange={(e) => updateSettings({ autoUpdate: e.target.checked })} /> Automatisch aktualisieren (beim Start und alle 4 Stunden prüfen)</label>
       {last && <p className="small muted">Zuletzt geprüft: {new Date(last.at).toLocaleString('de-DE')} – {last.status === 'aktuell' ? `aktuell (Version ${last.version})` : last.status === 'bereit' ? `Version ${last.version} geladen` : `Fehler: ${last.message}`}</p>}
       <div className="row-actions">
         <button className="btn primary" disabled={busy || !source} onClick={check}><RefreshCw size={16} /> {busy ? 'Prüfe …' : 'Jetzt nach Update suchen'}</button>
         {res?.status === 'bereit' && <button className="btn" onClick={() => a.applyUpdate()}>Neu laden und Version {res.version} verwenden</button>}
-        {info?.source === 'update' && <button className="btn ghost" onClick={() => { if (confirm('Nachgeladene Version entfernen und zur mitgelieferten Version des Programms zurückkehren?')) a.resetUpdate(); }}>Zur mitgelieferten Version zurück</button>}
       </div>
       {res?.status === 'aktuell' && <Notice kind="ok">Das Programm ist aktuell (Version {res.version}).</Notice>}
       {res?.status === 'bereit' && <Notice kind="ok">Version {res.version} wurde vollständig geladen und geprüft. Sie wird nach dem Neuladen verwendet.{typeof res.loaded === 'number' ? ` Geladen wurden nur ${res.loaded} geänderte Datei(en) (${mbText(res.bytes)}); ${res.reused ?? 0} unveränderte kamen vom eigenen Stand.` : ''}</Notice>}
       {res?.shellNeu && <Notice kind="warn">{SHELL_HINT}</Notice>}
       {res?.status === 'fehler' && <Notice kind="error">Update nicht möglich: {res.message}</Notice>}
-      <PackagePanel />
       <ShellUpdatePanel />
       <p className="muted small">
         Bequemer einrichten: die Datei „Update einrichten.bat“ neben das Programm legen und doppelklicken – sie fragt Link und Zugriffsschlüssel ab, prüft die Verbindung und trägt alles beim nächsten Start ein. Hier kannst du auch den normalen GitHub-Link aus dem Browser einfügen (…/tree/Zweig/werkstatt).
         <br />Das Update lädt nur die App-Dateien, die sich seit deinem Stand geändert haben (unveränderte werden übernommen), von der angegebenen Adresse, prüft jede Datei per Prüfsumme und schaltet erst danach um; deine Daten bleiben unberührt. Schlägt etwas fehl, bleibt die bisherige Version aktiv.
         Vertraut wird dabei der eingetragenen Quelle – nur die eigene eintragen. Neue Versionen erscheinen bei GitHub wenige Minuten nach dem Hochladen. Die Programmhülle selbst (Fenster, Druckanbindung) wird so nicht erneuert; dafür ist gelegentlich eine neue Exe nötig.
       </p>
+      </details>
+      <PackagePanel />
     </Card>
   );
 }

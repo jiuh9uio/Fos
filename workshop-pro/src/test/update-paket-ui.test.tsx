@@ -41,13 +41,14 @@ describe('Update-Paket (Oberfläche)', () => {
     fireEvent.click(v.getByText('Jetzt einspielen'));
     await waitFor(() => expect(applyUpdate).toHaveBeenCalledTimes(1));
   });
-  it('vorerst nur Pakete: keine Online-Prüfung, keine Exe-Aktualisierung, Einstellungen zeigen nur das Paket', async () => {
+  it('Schalter online=false (nur Pakete): keine Online-Prüfung, keine Exe-Aktualisierung, Einstellungen zeigen nur das Paket', async () => {
     const checkUpdate = vi.fn().mockResolvedValue({ status: 'fehler', message: 'nicht erreichbar' }), shellUpdateCheck = vi.fn();
     desk({ checkUpdate, shellUpdateCheck, updateInfo: vi.fn().mockResolvedValue({ shell: '0.118.1', version: '0.118.1', source: 'programm' }), updatePackageOpen: vi.fn(), updatePackageInstall: vi.fn(), updatePackageFind: vi.fn().mockResolvedValue(null) });
     const { updateSettings } = await import('../store/settings');
     updateSettings({ autoUpdate: true, updateUrl: 'https://example.org/app/' });
     const mod = await import('../ui/DesktopUpdate');
-    expect(mod.UPDATE_FLAGS.online).toBe(false);
+    expect(mod.UPDATE_FLAGS.online).toBe(true); // seit 0.291 an; hier bewusst ausgeschaltet
+    mod.UPDATE_FLAGS.online = false;
     const b = render(<MemoryRouter><mod.UpdateBanner /><mod.ShellUpdateBanner /></MemoryRouter>);
     await act(async () => { await Promise.resolve(); await Promise.resolve(); });
     expect(checkUpdate).not.toHaveBeenCalled(); expect(shellUpdateCheck).not.toHaveBeenCalled();
