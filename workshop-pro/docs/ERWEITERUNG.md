@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.296.0 (Kühlprotokoll: schnell nachtragen). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.297.0 (Internet & Hausnetz: Ausfall-Auswertung, Verwaltungs-QR, WLAN-Etikett). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2662,3 +2662,12 @@ Geprüft: `tsc`, Tests (Schritt und Kantenlänge, Karte auf der Seite). Nicht ge
 - Alle so gespeicherten Werte gelten als „nachgetragen“ (Speicherzeit ≠ Messzeit) und tragen den Vermerk „nachgetragen aus Papierbogen (Uhrzeit pauschal …)“. Die Uhrzeit je Runde ist ein änderbarer Platzhalter (07:30 / 12:00 / 17:30), wenn der Bogen keine hat. Pflicht: Kürzel; Zukunft und unlesbare Werte werden abgelehnt; Werte außerhalb der Grenzwerte werden vor dem Speichern gezählt und zum Gegenprüfen angezeigt.
 - Weiterhin **keine erzeugten oder gerandomisierten Werte**: Das Programm trägt nur ein, was der Nutzer eingibt (`addBackfill` in `store/coolLog.ts`).
 - Geprüft: Tests (Speichern, Kennzeichnung, Zukunft/Unsinn, Einfügen aus Tabelle, vorhandene Werte unverändert). Nicht geprüft: Bedienung am echten Tablet, Windows-EXE.
+
+## 0.297.0 – Internet & Hausnetz: Ausfall-Auswertung, Verwaltungs-QR, WLAN-Etikett
+
+- **Ausfallprotokoll:** Kennzahlen für 7/30/90 Tage (Anzahl, zusammen ohne Internet, längster Ausfall, Erreichbarkeit – nur für die Zeit, in der das Programm lief), Balkenbild „Ausfallminuten je Woche“ (8 Wochen) und ein sachlicher **Text für den Anbieter** zum Kopieren (nur aufgezeichnete Ausfälle, mit Messmethode und Hinweis auf ungenaue Enden). Rechnung getrennt in `src/calc/net/outageStats.ts`, mit Tests; nichts wird geschätzt oder ergänzt.
+- **Geräte im Netz:** je Gerät (außer dem eigenen Rechner) „Verwaltungs-QR“ → fertig ausgefülltes QR-Etikett (18 mm Band) mit `http://<IP>`; der Code öffnet die Seite des Geräts (z. B. Drucker, Router) im Browser. Hinweis: Wechselt die Adresse (DHCP), stimmt der Code nicht mehr – für Drucker und Router in der FRITZ!Box eine feste Adresse vergeben.
+- **Gäste-WLAN:** neben dem A4-Aushang „Als Etikett drucken (24 mm Band)“: QR-Code im Standardformat `WIFI:T:…;S:…;P:…;;`, daneben Netzname und Passwort. (Der Code wurde nicht mit echten Handys gelesen.)
+- **Ruhiger:** FRITZ!Box-Verbindung und Fernzugriff stehen jetzt zugeklappt unter „Für Fachleute“; oben bleiben Ampel „Internet ist da / Kein Internet“, Neustart-Zeitschalter und Ausfallprotokoll.
+- **Bewusst nicht gebaut:** das WLAN eines Druckers per Programm einstellen. Dafür gibt es keine dokumentierte Schnittstelle (PT-E560BT: Bluetooth; Epson-Bondrucker: Einrichtung am Gerät bzw. dessen Seite). Hilfsmittel: Verwaltungs-QR öffnet die Geräteseite, das WLAN-Etikett liefert Name und Passwort zum Abtippen.
+- Geprüft: Tests (Auswertung, Wochenbalken, Anbieter-Text, Karte, Verwaltungs-QR, WLAN-Etikett). Nicht geprüft: an echter FRITZ!Box, echter QR-Scan, Optik im Browser, Windows-EXE.

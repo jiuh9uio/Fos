@@ -1,9 +1,10 @@
 import { MonitorSmartphone as TiMonitorSmartphone, Plug as TiPlug, Router as TiRouter, Users as TiUsers, Wifi as TiWifi } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Copy, Printer, RefreshCw, Router, Search, Wifi, WifiOff } from 'lucide-react';
 import { DEVICE_KINDS, guessDevice, stripLocalDomain, type DeviceKind } from '../calc/net/devicekind';
 import { EVENT_KIND, dbText, kbitText, lineSummary, providerText } from '../calc/net/line';
+import { minutesText, outageReport, outageStats, weeklyOutage } from '../calc/net/outageStats';
 import { mbit, outageDuration, uptimeText, wifiProblem, wifiQrText } from '../calc/net/wifi';
 import { guestNet, smartState, smartValues, wlanKind } from '../calc/net/fritzExtra';
 import { browserOnline, fritzLinkStore, nameDevice, netApi, type FritzWlanNet, type Res, type SmartDevice, type FritzLast, type RemoteView, setRules, setWifi, useNet, type FritzInfo, type FritzSettings, type BoxEvent, type BoxEventKind, type LineData, type NetOutage, type NetScan, type NetStatus, type NetUsage, type NetDevice } from '../store/net';
@@ -21,6 +22,46 @@ export const INTERNET_MODULE = 'internet';
 type Tab = 'verbindung' | 'box' | 'geraete' | 'wlan' | 'smarthome';
 const fmt = (iso: string) => new Date(iso).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' });
 const DesktopOnly = ({ what }: { what: string }) => <Notice>{what} gibt es nur im Windows-Programm am Rechner im Haus – ein Tablet oder Browser darf das Hausnetz nicht durchsuchen bzw. die FRITZ!Box nicht direkt ansprechen.</Notice>;
+
+/** Adresse im Druckmodul: fertig ausgefülltes QR-Etikett (Band) – Text im Code, zwei Zeilen daneben. */
+const qrLabelLink = (band: 12 | 18 | 24, text: string, line2: string, line3: string) =>
+  `/drucken?vorlage=lib-qr-frei-band${band}&feld.text=${encodeURIComponent(text)}&feld.zeile2=${encodeURIComponent(line2)}&feld.zeile3=${encodeURIComponent(line3)}`;
+
+function OutageCard({ outages, api }: { outages: NetOutage[]; api: boolean }) {
+  const [days, setDays] = useState<7 | 30 | 90>(30), [copied, setCopied] = useState(false);
+  const now = Date.now();
+  const st = outageStats(outages, now, days), weeks = weeklyOutage(outages, now, 8), maxW = Math.max(1, ...weeks.map((w) => w.minutes));
+  const report = outageReport(outages, now, days);
+  return (
+    <Card title="Ausfallprotokoll">
+      {!api ? <DesktopOnly what="Das Ausfallprotokoll (Prüfung jede Minute, auch im Hintergrund)" /> : outages.length === 0 ? <p className="muted">Bisher kein Ausfall aufgezeichnet. Geprüft wird jede Minute, solange das Windows-Programm läuft; ein Ausfall erscheint hier, sobald er vorbei ist.</p> : (
+        <div data-outage-stats>
+          <div className="variants no-print" role="group" aria-label="Zeitraum">{([7, 30, 90] as const).map((d) => <button key={d} type="button" className={`btn ${days === d ? 'active' : ''}`} aria-pressed={days === d} data-outage-days={d} onClick={() => setDays(d)}>{d} Tage</button>)}</div>
+          <div className="stats">
+            <Stat primary label="Ausfälle" value={st.count} sub={`in ${days} Tagen`} />
+            <Stat label="Zusammen ohne Internet" value={minutesText(st.totalMin)} />
+            <Stat label="Längster Ausfall" value={minutesText(st.longestMin)} />
+            <Stat label="Erreichbar" value={`${(st.availability ?? 100).toLocaleString('de-DE', { maximumFractionDigits: 2 })} %`} sub="nur solange das Programm lief" />
+          </div>
+          <div className="outage-weeks" data-outage-weeks aria-label="Ausfallminuten je Woche">
+            {weeks.map((w) => <div key={w.start} title={`Woche ab ${w.start.split('-').reverse().join('.')}: ${minutesText(w.minutes)}`}><i style={{ height: `${Math.max(2, (w.minutes / maxW) * 100)}%` }} className={w.minutes ? 'has' : ''} /><span className="small muted">{w.start.slice(8, 10)}.{w.start.slice(5, 7)}.</span></div>)}
+          </div>
+          <p className="small muted">Ausfallminuten je Woche (Wochenbeginn unten).</p>
+          <div className="table-wrap"><table className="list">
+            <thead><tr><th>Beginn</th><th>Ende</th><th>Dauer</th></tr></thead>
+            <tbody>{outages.map((o) => <tr key={o.id}><td>{fmt(o.startedAt)}</td><td>{o.endedAt ? `${fmt(o.endedAt)}${o.uncertain ? ' (Ende unbekannt – Programm war aus)' : ''}` : <strong>läuft noch</strong>}</td><td>{outageDuration(o.startedAt, o.endedAt ?? new Date().toISOString())}</td></tr>)}</tbody>
+          </table></div>
+          <details className="advanced" data-outage-report>
+            <summary>Auswertung für den Anbieter (Text zum Kopieren)</summary>
+            <textarea readOnly rows={Math.min(14, report.split('\n').length + 1)} value={report} aria-label="Auswertung für den Anbieter" />
+            <p className="row-actions"><button type="button" className="btn small" onClick={() => { void navigator.clipboard?.writeText(report).then(() => setCopied(true)).catch(() => undefined); }}><Copy size={14} /> {copied ? 'Kopiert' : 'Kopieren'}</button></p>
+            <p className="small muted">Nur aufgezeichnete Ausfälle; ersetzt keine Messung des Anbieters.</p>
+          </details>
+        </div>
+      )}
+    </Card>
+  );
+}
 
 function Connection() {
   const api = netApi();
@@ -49,15 +90,8 @@ function Connection() {
         <p className="muted small">{api ? 'Geprüft wird gegen zwei unabhängige Adressen; online, wenn eine antwortet. Es werden keine Daten übermittelt.' : 'Auf dem Tablet bzw. im Browser: Prüfung jede Minute, solange diese Seite offen ist (eine kleine Anfrage an einen öffentlichen Server, ohne eigene Daten).'}</p>
       </Card>
       <RestartTimerCard />
-      <Card title="Ausfallprotokoll">
-        {!api ? <DesktopOnly what="Das Ausfallprotokoll (Prüfung jede Minute, auch im Hintergrund)" /> : outages.length === 0 ? <p className="muted">Bisher kein Ausfall aufgezeichnet. Geprüft wird jede Minute, solange das Windows-Programm läuft; ein Ausfall zählt ab der zweiten fehlgeschlagenen Prüfung.</p> : (
-          <div className="table-wrap"><table className="list">
-            <thead><tr><th>Beginn</th><th>Ende</th><th>Dauer</th></tr></thead>
-            <tbody>{outages.map((o) => <tr key={o.id}><td>{fmt(o.startedAt)}</td><td>{o.endedAt ? `${fmt(o.endedAt)}${o.uncertain ? ' (Ende unbekannt – Programm war aus)' : ''}` : <strong>läuft noch</strong>}</td><td>{outageDuration(o.startedAt, o.endedAt ?? new Date().toISOString())}</td></tr>)}</tbody>
-          </table></div>
-        )}
-      </Card>
-      {api ? <><FritzCard /><RemoteCard /></> : <FritzViaPc />}
+      <OutageCard outages={outages} api={!!api} />
+      {api ? <details className="advanced" data-net-expert><summary>Für Fachleute: FRITZ!Box verbinden und Fernzugriff</summary><FritzCard /><RemoteCard /></details> : <FritzViaPc />}
     </>
   );
 }
@@ -208,7 +242,7 @@ export function Devices() {
               <tr key={d.mac} className={d.online ? '' : 'off'} data-device={d.mac}>
                 <td><strong>{sv?.name || stripLocalDomain(d.box?.name || d.hostname) || '(ohne Namen)'}</strong>{d.self && <span className="badge">dieser Rechner</span>}{d.gateway && <span className="badge">Router</span>}{!d.online && <span className="badge bad">nicht erreichbar</span>}{d.box?.guest && <span className="badge">Gastnetz</span>}<span className="muted small">{[d.box?.link, d.box?.speedMbit ? `${d.box.speedMbit} Mbit/s` : ''].filter(Boolean).join(' · ')}</span></td>
                 <td><select value={sv?.kind ?? ''} aria-label={`Art von ${d.mac}`} onChange={(e) => nameDevice(d.mac, sv?.name ?? '', e.target.value, sv?.room)}><option value="">{guess.basis === 'set' ? 'automatisch' : `automatisch: ${guess.label}`}</option>{(Object.keys(DEVICE_KINDS) as DeviceKind[]).map((k) => <option key={k} value={k}>{DEVICE_KINDS[k]}</option>)}</select>{guess.basis !== 'set' && guess.reason && <div className="small muted" data-guess-reason>{guess.reason}</div>}</td>
-                <td className="mono small">{d.ip || '–'}<br />{d.mac}{d.randomMac && <span className="muted"> (zufällig)</span>}</td>
+                <td className="mono small">{d.ip || '–'}<br />{d.mac}{d.randomMac && <span className="muted"> (zufällig)</span>}{d.ip && !d.self && <><br /><Link className="btn small" data-device-qr={d.mac} title="Etikett mit QR-Code: öffnet die Seite des Geräts (z. B. Drucker, Router) im Browser" to={qrLabelLink(18, `http://${d.ip}`, sv?.name || stripLocalDomain(d.box?.name || d.hostname) || d.ip, d.ip)}><Printer size={13} /> Verwaltungs-QR</Link></>}</td>
                 <td><input type="text" value={sv?.name ?? ''} placeholder="z. B. Drucker Rezeption" aria-label={`Name für ${d.mac}`} onChange={(e) => nameDevice(d.mac, e.target.value, sv?.kind ?? '', sv?.room)} /></td>
                 <td><select value={sv?.room ?? ''} aria-label={`Raum für ${d.mac}`} onChange={(e) => nameDevice(d.mac, sv?.name ?? '', sv?.kind ?? '', e.target.value || undefined)}><option value="">–</option>{rooms.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select></td>
                 <td data-block-cell>{!d.online && api.fritzWake && !d.randomMac ? <button className="btn small" data-wake={d.mac} title="Weckruf (Wake on LAN) über die FRITZ!Box senden – klappt nur bei Geräten am Kabel, bei denen das Aufwecken eingeschaltet ist" disabled={blocking === d.mac} onClick={() => void wake(d, sv?.name || stripLocalDomain(d.box?.name || d.hostname) || d.mac)}>Aufwecken</button> : !d.online || d.self || d.gateway || !d.ip ? <span className="muted small">–</span> : !scan.canBlock || !api.fritzBlock ? <span className="muted small" title="Sperren geht nur mit verbundener FRITZ!Box">–</span> : d.blocked
@@ -261,7 +295,7 @@ function WifiCard() {
           <Field label="Hinweis auf dem Aushang"><input type="text" value={wifi.note} maxLength={200} placeholder="z. B. Viel Spaß im Schützenhaus!" onChange={(e) => setWifi({ ...wifi, note: e.target.value })} /></Field>
         </div>
         <label className="check"><input type="checkbox" checked={wifi.open} onChange={(e) => setWifi({ ...wifi, open: e.target.checked })} /> Offenes Netz ohne Passwort</label>
-        {problem ? <Notice>{problem}</Notice> : <p><button className="btn primary" onClick={() => window.print()}><Printer size={16} /> Aushang drucken</button></p>}
+        {problem ? <Notice>{problem}</Notice> : <p className="row-actions"><button className="btn primary" onClick={() => window.print()}><Printer size={16} /> Aushang drucken</button><Link className="btn" data-wifi-label to={qrLabelLink(24, wifiQrText(wifi), wifi.ssid, wifi.open ? 'offenes Netz' : `Passwort: ${wifi.password}`)}><Printer size={16} /> Als Etikett drucken (24 mm Band)</Link></p>}
         <p className="muted small">Nur für das Gäste-WLAN gedacht: Das Passwort liegt unverschlüsselt auf diesem Gerät und in der Datensicherung. WPA/WPA2/WPA3 oder offen, kein WPA-Enterprise. Der QR-Code wurde nicht mit echten Handys getestet.</p>
       </Card>
       {!problem && (
