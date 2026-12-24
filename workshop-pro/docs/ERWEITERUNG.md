@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.293.0 (Prüfplakette mit QR-Code, eigene Angaben am Gerät). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.294.0 (Updates direkt aus dem Programm-Repository). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2637,3 +2637,14 @@ Geprüft: `tsc`, Tests (Schritt und Kantenlänge, Karte auf der Seite). Nicht ge
 - **Eigene Angaben** je Gerät (`Asset.extra`, Name + Wert frei, z. B. „Nennleistung – 1400 W“): hinzufügen, ändern, entfernen; Namensvorschläge sind nur Namen, keine Werte. Wird mit den Geräten gespeichert und gesichert; ältere Daten bleiben unverändert gültig.
 - Geprüft: Tests (Angaben speichern/entfernen, Historie sichtbar, Link erst nach Prüfung, Plakette nur bei bestandener Prüfung, QR = Kennung, TZe-tauglich), tsc.
 - Nicht geprüft: echter Druck der Plakette (Lesbarkeit auf 18-mm-Band), echter Scan mit Handy, Windows-EXE.
+
+## 0.294.0 – Updates direkt aus dem Programm-Repository (ein Repository, kein Schlüssel)
+
+- Das Repository `jiuh9uio/Fos` ist öffentlich. Deshalb holt S.OS Updates jetzt **direkt dort** – das zweite „Update-Repository“ (`workshop-pro-updates`) und das Secret `UPDATES_TOKEN` werden nicht mehr gebraucht:
+  - **App-Dateien:** `https://raw.githubusercontent.com/jiuh9uio/Fos/claude/workshop-pro-app-lozgih/werkstatt/` (`GITHUB_UPDATE_URL`). Sie sind sofort nach dem Push abrufbar, ohne auf den Windows-Build zu warten. Eine gespeicherte Quelle aus dem zweiten Repository wird beim Start automatisch auf die neue umgestellt.
+  - **Programmdatei (Exe):** Veröffentlichungen von `jiuh9uio/Fos`. Gewählt wird die neueste **mit fertiger Programmdatei** (`pickFromList`) – während der Build läuft und die allerneueste Veröffentlichung noch ohne Dateien ist, meldet der Knopf keinen Fehler mehr, sondern nimmt die vorherige.
+  - Öffentliche Quellen bekommen nie einen Zugriffsschlüssel (`isPublicBase`).
+- Der Workflow-Schritt „Öffentliches Update-Repository füllen“ bleibt unverändert bestehen (schadet nicht, wird aber nicht mehr gelesen).
+- **Einmalig nötig:** Die Exe aus 0.291–0.293 liest die Programmdatei noch aus dem alten zweiten Repository. Diese Version (0.294.0) einmal von Hand aus dem Release holen; danach reicht der Knopf „Nach Updates suchen“ für alles.
+- Geprüft: Tests (neue Quelle, Umstellung der gespeicherten Quelle, Veröffentlichung ohne Dateien wird übersprungen), tsc; `update.json` der Quelle von hier aus abgerufen und gegen `validateManifest` geprüft (224 Dateien, Version 0.293.0).
+- Nicht geprüft: echtes Update in der Windows-EXE, Programm-Update mit Neustart.

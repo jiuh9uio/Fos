@@ -9,6 +9,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 const up = createRequire(import.meta.url)('../../electron/shell-update.cjs') as {
   isNewer: (a: string, b: string) => boolean;
+  pickFromList: (d: unknown) => { version: string };
+  RELEASES_API: string; RELEASES_LIST_API: string;
   pickRelease: (d: unknown) => { version: string; exe: { name: string; api: string; size: number | null }; sha: { api: string } | null; notes: string };
   parseSha: (t: string) => string;
   sha256File: (f: string) => Promise<string>;
@@ -55,6 +57,14 @@ describe('Programm-Update (Exe) wie beim PMS', () => {
     expect(up.isNewer('v1.0.0', '0.99.9')).toBe(true);
     expect(up.isNewer('0.75.0', '0.75.0')).toBe(false);
     expect(up.isNewer('0.74.9', '0.75.0')).toBe(false);
+  });
+  it('Quelle ist das öffentliche Programm-Repository; die neueste Veröffentlichung ohne Dateien wird übersprungen', () => {
+    expect(up.RELEASES_API).toContain('/repos/jiuh9uio/Fos/');
+    expect(up.RELEASES_LIST_API).toContain('/repos/jiuh9uio/Fos/releases');
+    const full = (v: string) => ({ tag_name: `v${v}`, assets: [{ name: `FacilityOS-${v}.exe`, url: 'u', size: 1 }, { name: `FacilityOS-${v}.exe.sha256`, url: 's' }] });
+    expect(up.pickFromList([{ tag_name: 'v0.294.0', assets: [] }, full('0.293.0'), full('0.292.0')]).version).toBe('0.293.0');
+    expect(up.pickFromList([{ ...full('0.295.0'), draft: true }, { ...full('0.294.0'), prerelease: true }, full('0.293.0')]).version).toBe('0.293.0');
+    expect(() => up.pickFromList([{ tag_name: 'v1', assets: [] }])).toThrow(/noch keine fertige/);
   });
   it('Veröffentlichung auswerten: Exe und Prüfsumme über die API-Adresse', () => {
     const r = up.pickRelease({ tag_name: 'v0.76.0', body: 'Neu', html_url: 'x', assets: [

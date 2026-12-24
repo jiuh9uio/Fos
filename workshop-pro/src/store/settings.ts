@@ -58,9 +58,11 @@ const NO_COMPANY: Company = { name: '', address: '', contact: '', taxId: '', foo
 
 /** Veröffentlichter Web-Ordner im GitHub-Repository dieses Projekts (Zweig der laufenden Entwicklung). */
 /** Öffentliches Update-Repository: nur fertige Programmdateien, kein Quellcode – darum ohne Zugriffsschlüssel abrufbar. */
-export const GITHUB_UPDATE_URL = 'https://raw.githubusercontent.com/jiuh9uio/workshop-pro-updates/main/werkstatt/';
+export const GITHUB_UPDATE_URL = 'https://raw.githubusercontent.com/jiuh9uio/Fos/claude/workshop-pro-app-lozgih/werkstatt/';
 /** frühere Quelle im privaten Repository – wird beim Laden automatisch auf die öffentliche umgestellt */
 export const OLD_UPDATE_URL = 'https://raw.githubusercontent.com/jiuh9uio/Website/claude/workshop-pro-app-lozgih/werkstatt/';
+/** Frühere Standard-Quelle (zweites Repository) – wird auf die aktuelle umgestellt */
+export const OLD_UPDATE_URL_2 = 'https://raw.githubusercontent.com/jiuh9uio/workshop-pro-updates/main/werkstatt/';
 /** Zugriffsschlüssel für ein privates Repository – außerhalb von „wp.“, damit er nicht in der Datensicherung landet. */
 export const GITHUB_TOKEN_KEY = 'wpsecret.githubToken';
 export const readGithubToken = (): string => { try { return localStorage.getItem(GITHUB_TOKEN_KEY) ?? ''; } catch { return ''; } };
@@ -86,7 +88,7 @@ export const settingsStore = createStore<Settings>('wp.settings', DEFAULTS, (raw
     autoUpdate: r.autoUpdate !== false,
     effects: r.effects !== false,
     sounds: r.sounds !== false,
-    updateUrl: typeof r.updateUrl === 'string' && r.updateUrl.trim() !== OLD_UPDATE_URL ? r.updateUrl : GITHUB_UPDATE_URL,
+    updateUrl: typeof r.updateUrl === 'string' && ![OLD_UPDATE_URL, OLD_UPDATE_URL_2].includes(r.updateUrl.trim()) ? r.updateUrl : GITHUB_UPDATE_URL,
     performance: r.performance === 'schoen' || r.performance === 'lehrbuch' ? r.performance : 'auto',
     company: { ...NO_COMPANY, ...(r.company && typeof r.company === 'object' ? r.company : {}) },
     laser: sanitizeLaser(r.laser),

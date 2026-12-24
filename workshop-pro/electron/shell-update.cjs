@@ -9,7 +9,9 @@ const fs = require('node:fs');
 const http = require('node:http');
 const https = require('node:https');
 
-const RELEASES_API = 'https://api.github.com/repos/jiuh9uio/workshop-pro-updates/releases/latest';
+const RELEASES_API = 'https://api.github.com/repos/jiuh9uio/Fos/releases/latest';
+/** Liste der letzten Veröffentlichungen – für den Fall, dass die neueste noch gebaut wird (Release da, Dateien noch nicht) */
+const RELEASES_LIST_API = 'https://api.github.com/repos/jiuh9uio/Fos/releases?per_page=6';
 // Programmdatei heißt seit 0.99 „FacilityOS-x.y.z.exe“; der frühere Name bleibt gültig
 const EXE_RE = /^(?:FacilityOS|WorkshopPro)-(\d+\.\d+\.\d+)\.exe$/;
 
@@ -37,6 +39,16 @@ function pickRelease(data) {
   const tag = String(data.tag_name || '').replace(/^v/, '');
   if (tag && tag !== version) throw new Error(`Veröffentlichung ${tag} enthält die Programmdatei ${version}.`);
   return { version, notes: String(data.body || '').slice(0, 3000), url: data.html_url || '', exe: { name: exe.name, size: Number(exe.size) || null, api: exe.url }, sha: sha ? { api: sha.url } : null };
+}
+
+/** Aus einer Liste von Veröffentlichungen die neueste, an der die Programmdatei schon hängt (keine Entwürfe/Vorabversionen). */
+function pickFromList(list) {
+  if (!Array.isArray(list)) throw new Error('Die Antwort von GitHub ist ungültig.');
+  for (const r of list) {
+    if (!r || r.draft || r.prerelease) continue;
+    try { return pickRelease(r); } catch { /* noch ohne Dateien – nächste */ }
+  }
+  throw new Error('Es gibt noch keine fertige Veröffentlichung mit Programmdatei.');
 }
 
 /** Prüfsummen-Datei lesen: „<hex>  name“ oder nur „<hex>“. */
@@ -155,4 +167,4 @@ function applyScript({ target, source, log }) {
   ].join('\r\n');
 }
 
-module.exports = { RELEASES_API, isNewer, apiHeaders, pickRelease, parseSha, sha256File, downloadFile, errorText, applyScript, validToken };
+module.exports = { RELEASES_API, RELEASES_LIST_API, pickFromList, isNewer, apiHeaders, pickRelease, parseSha, sha256File, downloadFile, errorText, applyScript, validToken };

@@ -14,6 +14,7 @@ const core = createRequire(import.meta.url)('../../electron/update-core.cjs') as
   sha256: (b: Buffer) => string;
   githubBase: (o: { owner: string; repo: string; branch: string; dir: string }) => string;
   authHeadersFor: (url: string, token: unknown) => Record<string, string>;
+  isPublicBase: (url: string) => boolean;
   githubPageToRaw: (u: string) => string;
 };
 
@@ -32,6 +33,9 @@ describe('Update von GitHub', () => {
     expect(core.authHeadersFor('https://raw.githubusercontent.com/a/b/main/werkstatt/update.json', token)).toEqual({ Authorization: `token ${token}` });
     expect(core.authHeadersFor('https://example.org/werkstatt/update.json', token)).toEqual({});
     expect(core.authHeadersFor('https://raw.githubusercontent.com/jiuh9uio/workshop-pro-updates/main/werkstatt/update.json', token)).toEqual({});
+    expect(core.authHeadersFor('https://raw.githubusercontent.com/jiuh9uio/Fos/claude/workshop-pro-app-lozgih/werkstatt/update.json', token)).toEqual({});
+    expect(core.isPublicBase('https://raw.githubusercontent.com/jiuh9uio/Fos/claude/x/werkstatt/')).toBe(true);
+    expect(core.isPublicBase('https://example.org/app/')).toBe(false);
     expect(core.authHeadersFor('https://raw.githubusercontent.com.evil.example/x', token)).toEqual({});
     expect(core.authHeadersFor('http://raw.githubusercontent.com/a/b/main/x', token)).toEqual({});
     expect(core.authHeadersFor('https://raw.githubusercontent.com/a/b/main/x', '')).toEqual({});
