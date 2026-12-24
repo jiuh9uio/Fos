@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.292.0 (Vorlagen und fertige Etiketten an einem Ort, neue Band-Vorlagen). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.293.0 (Prüfplakette mit QR-Code, eigene Angaben am Gerät). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2629,3 +2629,11 @@ Geprüft: `tsc`, Tests (Schritt und Kantenlänge, Karte auf der Seite). Nicht ge
 - **Fünf neue Vorlagen** auf TZe-Band (Schnelldruck, mit Länge automatisch/fest und Symbol-/Code-Seite): Lagerplatz (18 mm), Raumschild (18 mm), Ersatzteil (12 mm), Inventar mit QR-Code (18 mm), Prüfplakette schmal (12 mm; nur aus dokumentierter Prüfung). Inhalte liegen im bedruckbaren Mittelstreifen (12 mm ≈ 9,9 mm, 18 mm ≈ 15,8 mm, aus `ptouch.ts`); ein Test prüft das.
 - Geprüft: Tests (Umschalter, alte Adresse, neue Vorlagen TZe-tauglich und im Streifen), Browser 1000 px ohne Seitenüberlauf.
 - Nicht geprüft: echter Druck der neuen Vorlagen (Textgrößen auf Band), Windows-EXE.
+
+## 0.293.0 – Prüfplakette mit QR-Code, eigene Angaben am Gerät
+
+- Die Geräteverwaltung gibt es schon (Werkstatt & Lager › Geräte: Stammdaten, Historie mit Wartung/Prüfung/Kalibrierung/Störung/Reparatur/Diagnose/Notiz, Aufgaben, Kosten, Fotos, QR-Code). Erweitert, nicht neu gebaut:
+- **Neue Etiketten „Prüfplakette mit QR-Code“** auf TZe-Band **18 mm** und **24 mm (groß)**: links QR-Code, rechts „Geprüft/Kalibriert am …“, „Nächste: …“ (24 mm: auch „durch …“) und Kennung · Name. Der QR-Code trägt die dauerhafte Gerätekennung; „Scannen“ in S.OS öffnet damit das Gerät samt Historie. Quelle bleibt „Dokumentierte Prüfungen“: Es gibt sie nur zu einem Prüf- oder Kalibriereintrag in der Historie, und **nie bei „nicht bestanden“**. Knopf „Prüfplakette mit QR-Code (18 mm Band)“ auf der Geräteseite, sobald eine Prüfung eingetragen ist. Ob das Gerät sicher ist, sagt die Plakette nicht – sie zeigt nur, was dokumentiert wurde (keine Prüfbescheinigung).
+- **Eigene Angaben** je Gerät (`Asset.extra`, Name + Wert frei, z. B. „Nennleistung – 1400 W“): hinzufügen, ändern, entfernen; Namensvorschläge sind nur Namen, keine Werte. Wird mit den Geräten gespeichert und gesichert; ältere Daten bleiben unverändert gültig.
+- Geprüft: Tests (Angaben speichern/entfernen, Historie sichtbar, Link erst nach Prüfung, Plakette nur bei bestandener Prüfung, QR = Kennung, TZe-tauglich), tsc.
+- Nicht geprüft: echter Druck der Plakette (Lesbarkeit auf 18-mm-Band), echter Scan mit Handy, Windows-EXE.

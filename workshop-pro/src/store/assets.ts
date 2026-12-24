@@ -76,9 +76,12 @@ export interface Asset {
   /** Akkus: Spannung in V und Kapazität in Ah laut Aufdruck */
   voltage?: number;
   capacityAh?: number;
+  /** Eigene Angaben (frei benannt, z. B. „Nennleistung“ – „900 W“), so wie der Nutzer sie einträgt */
+  extra?: AssetField[];
   tasks: AssetTask[];
   log: LogEntry[];
 }
+export interface AssetField { id: string; name: string; value: string }
 
 export interface Site { id: string; name: string; address: string; areas: string; notes: string }
 
@@ -91,13 +94,14 @@ function normalize(raw: unknown): AssetDb {
   return {
     sites: Array.isArray(r.sites) ? r.sites.filter((s) => s && typeof s.id === 'string') : [],
     assets: assets.map((a) => {
-      const { roomId, power, batterySystem, voltage, capacityAh, inventoryNo, warrantyNo, ...rest } = a;
+      const { roomId, power, batterySystem, voltage, capacityAh, inventoryNo, warrantyNo, extra, ...rest } = a;
       // Maschinen gehören seit 0.157 nur noch zu „Werkzeuge & Maschinen“ (vorher auch unter Anlagen). Die Kennung (z. B. A-0003)
       // bleibt unverändert, damit gedruckte Etiketten weiter stimmen.
       if (rest.kind === 'anlage' && rest.category === 'Maschine') rest.kind = 'werkzeug';
       const base: Asset = { ...rest, tasks: Array.isArray(a.tasks) ? a.tasks : [], log: Array.isArray(a.log) ? a.log : [] };
       if (typeof inventoryNo === 'string' && inventoryNo.trim()) base.inventoryNo = inventoryNo;
       if (typeof warrantyNo === 'string' && warrantyNo.trim()) base.warrantyNo = warrantyNo;
+      if (Array.isArray(extra)) { const f = extra.filter((x) => x && typeof x.id === 'string' && typeof x.name === 'string' && typeof x.value === 'string'); if (f.length) base.extra = f; }
       if (power === 'akku' || power === 'kabel' || power === 'ohne') base.power = power;
       if (typeof batterySystem === 'string' && batterySystem.trim()) base.batterySystem = batterySystem;
       if (typeof voltage === 'number' && Number.isFinite(voltage) && voltage > 0) base.voltage = voltage;

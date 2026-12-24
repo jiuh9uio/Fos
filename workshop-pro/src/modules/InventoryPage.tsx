@@ -5,13 +5,13 @@ import { createPortal } from 'react-dom';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Check, FileUp, Plus, Printer, Trash2 } from 'lucide-react';
 import { DUE_LABEL, dueInfo, dueList, INTERVAL_PRESETS, needsResult, today, type DueStatus } from '../calc/maintenance';
-import { fmt, money } from '../core/num';
+import { fmt, money, uid } from '../core/num';
 import { useActiveLoans } from '../store/loans';
 import { Photos } from '../ui/Photos';
 import { removePhotosOf } from '../store/files';
 import {
   addAsset, addLog, labelName, addSite, addTask, ASSET_CATEGORIES, assetCost, KIND_LABEL, LOG_LABEL, openIssues, POWER_LABEL, removeAsset, removeLog, removeSite, removeTask,
-  assetByInventoryNo, setAssetRoom, updateAsset, updateLog, updateSite, updateTask, useAssetDb, type Asset, type AssetKind, type LogType, type PowerSource,
+  assetByInventoryNo, setAssetRoom, updateAsset, updateLog, updateSite, updateTask, useAssetDb, type Asset, type AssetField, type AssetKind, type LogType, type PowerSource,
 } from '../store/assets';
 import { systemSuggestions } from '../calc/toolBatteries';
 import { BatteryOverview, ToolWizard } from './inventory/ToolWizard';
@@ -87,6 +87,27 @@ function LogForm({ asset, taskId, onDone }: { asset: Asset; taskId?: string; onD
       {f.type === 'stoerung' && <label className="check"><input type="checkbox" checked={f.open} onChange={(e) => setF({ ...f, open: e.target.checked })} /> als offenen Mangel führen</label>}
       {err && <Notice kind="error">{err}</Notice>}
       <div className="row-actions"><button className="btn primary" onClick={save}><Check size={16} /> Eintrag speichern</button><button className="btn ghost" onClick={onDone}>Abbrechen</button></div>
+    </div>
+  );
+}
+
+const EXTRA_HINTS = ['Nennleistung', 'Gewicht', 'Farbe', 'Zubehör', 'Spannung', 'Baujahr', 'Ersatzteil-Nr.', 'Schlüssel/Zubehör liegt in', 'Händler'];
+/** Eigene Angaben zum Gerät: Name und Wert frei – z. B. „Nennleistung: 900 W“. Vorschläge sind nur Namen, keine Werte. */
+function ExtraFields({ asset }: { asset: Asset }) {
+  const list = asset.extra ?? [];
+  const put = (extra: AssetField[]) => updateAsset(asset.id, { extra: extra.length ? extra : undefined });
+  return (
+    <div data-asset-extra className="extra-fields">
+      <h3 className="sub-h">Eigene Angaben</h3>
+      <p className="small muted">Alles, was du zu diesem Gerät festhalten willst – frei benannt, z. B. „Nennleistung“ und „900 W“.</p>
+      {list.map((f) => (
+        <div key={f.id} className="form-grid extra-row" data-asset-extra-row>
+          <Field label="Name"><input type="text" list={`ex-${asset.id}`} aria-label="Name der Angabe" value={f.name} onChange={(e) => put(list.map((x) => (x.id === f.id ? { ...x, name: e.target.value } : x)))} /></Field>
+          <Field label="Wert"><span className="row-actions"><input type="text" aria-label={`Wert von ${f.name || 'Angabe'}`} value={f.value} onChange={(e) => put(list.map((x) => (x.id === f.id ? { ...x, value: e.target.value } : x)))} /><button type="button" className="btn icon ghost" aria-label={`Angabe ${f.name || ''} entfernen`} onClick={() => put(list.filter((x) => x.id !== f.id))}><Trash2 size={16} /></button></span></Field>
+        </div>
+      ))}
+      <datalist id={`ex-${asset.id}`}>{EXTRA_HINTS.map((x) => <option key={x} value={x} />)}</datalist>
+      <button type="button" className="btn small no-print" data-asset-extra-add onClick={() => put([...list, { id: uid('ang'), name: '', value: '' }])}><Plus size={14} /> Angabe hinzufügen</button>
     </div>
   );
 }
@@ -172,6 +193,7 @@ function AssetDetail({ asset, onBack }: { asset: Asset; onBack: () => void }) {
           <Field label="Garantie bis"><input type="date" value={asset.warrantyUntil} onChange={(e) => set({ warrantyUntil: e.target.value })} /></Field>
         </div>
         {asset.kind === 'werkzeug' && <ToolPowerFields asset={asset} assets={db.assets} />}
+        <ExtraFields asset={asset} />
         {(() => {
           const room = rooms.find((r) => r.id === asset.roomId);
           return room ? <p className="small" data-asset-room={room.id}>Steht in: <Link to={`/raeume?id=${room.id}`}>{room.name}</Link></p> : null;
@@ -252,7 +274,7 @@ function AssetDetail({ asset, onBack }: { asset: Asset; onBack: () => void }) {
               <p className="small">Mit „Scannen“ in S.OS (Handscanner oder Kamera) öffnet der Code diese Geräteseite.</p>
               <p className="small muted" style={{ overflowWrap: 'anywhere' }}>{qrText}</p>
               <button className="btn no-print" onClick={() => { setPrintMode(true, w, h); setTimeout(() => window.print(), 50); }}><Printer size={16} /> Etikett drucken ({w} × {h} mm)</button>
-              <p className="row-actions no-print"><Link className="btn small primary" data-print-quick to={`/drucken?geraet=${encodeURIComponent(asset.id)}`}>Etikett mit QR-Code und Inventarnummer</Link><Link className="btn small" to={`/drucken?vorlage=std-betriebsmittel&satz=${asset.id}`}>Geräteetikett im Druckmodul</Link>{asset.tasks[0] ? <Link className="btn small" data-print-maint to={`/drucken?vorlage=std-wartung&satz=${encodeURIComponent(`${asset.id}:${asset.tasks[0].id}`)}`}>Wartungsetikett</Link> : <span className="small muted">Wartungsetikett: erst eine Wartungsaufgabe anlegen</span>}{lastCheck ? <Link className="btn small" data-print-check-label to={`/drucken?vorlage=std-pruefung&satz=${encodeURIComponent(`${asset.id}:${lastCheck.id}`)}`}>Prüfkennzeichnung</Link> : <span className="small muted">Prüfkennzeichnung: erst eine Prüfung in der Historie eintragen</span>}</p>
+              <p className="row-actions no-print"><Link className="btn small primary" data-print-quick to={`/drucken?geraet=${encodeURIComponent(asset.id)}`}>Etikett mit QR-Code und Inventarnummer</Link><Link className="btn small" to={`/drucken?vorlage=std-betriebsmittel&satz=${asset.id}`}>Geräteetikett im Druckmodul</Link>{asset.tasks[0] ? <Link className="btn small" data-print-maint to={`/drucken?vorlage=std-wartung&satz=${encodeURIComponent(`${asset.id}:${asset.tasks[0].id}`)}`}>Wartungsetikett</Link> : <span className="small muted">Wartungsetikett: erst eine Wartungsaufgabe anlegen</span>}{lastCheck ? <><Link className="btn small" data-print-check-label to={`/drucken?vorlage=std-pruefung&satz=${encodeURIComponent(`${asset.id}:${lastCheck.id}`)}`}>Prüfkennzeichnung</Link><Link className="btn small primary" data-print-check-qr to={`/drucken?vorlage=std-pruefung18&satz=${encodeURIComponent(`${asset.id}:${lastCheck.id}`)}`}>Prüfplakette mit QR-Code (18 mm Band)</Link></> : <span className="small muted">Prüfkennzeichnung: erst eine Prüfung in der Historie eintragen</span>}</p>
             </div>
           </div>
         )}
