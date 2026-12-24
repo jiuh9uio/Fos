@@ -74,6 +74,26 @@ export function addEntry(p: { unitId: string; temp: string | number; by: string;
   coolStore.set((db) => ({ ...db, entries: [...db.entries, e], lastBy: e.by }));
   return e;
 }
+/**
+ * Echte, früher gemessene Werte (z. B. von Papierbögen) auf einmal nachtragen. Jeder Wert braucht Datum und Uhrzeit,
+ * keiner darf in der Zukunft liegen; Einträge gelten automatisch als „nachgetragen“ (Speicherzeitpunkt = jetzt).
+ * Es werden nur übergebene Werte gespeichert – nichts wird ergänzt oder berechnet.
+ */
+export function addBackfill(unitId: string, rows: { at: string; temp: number; note?: string }[], by: string, note: string): { saved: number } {
+  if (!by.trim()) throw new Error('Bitte dein Kürzel eintragen – das Hygieneamt will sehen, wer gemessen hat.');
+  const unit = coolStore.get().units.find((u) => u.id === unitId);
+  if (!unit) throw new Error('Gerät nicht gefunden.');
+  const now = localStamp(), savedAt = new Date().toISOString(), dev = deviceName();
+  const made: CoolEntry[] = rows.map((r) => {
+    if (!STAMP.test(r.at) || !Number.isFinite(r.temp) || r.temp < -60 || r.temp > 60) throw new Error(`Ungültiger Wert für ${r.at}.`);
+    if (r.at > now) throw new Error('Ein Messzeitpunkt liegt in der Zukunft.');
+    const e: CoolEntry = { id: uid('km'), unitId, at: r.at, temp: r.temp, by: by.trim(), action: '', note: [note.trim(), r.note].filter(Boolean).join(' · '), savedAt, lim: { max: unit.max, min: unit.min } };
+    if (dev) e.device = dev;
+    return e;
+  });
+  if (made.length) coolStore.set((db) => ({ ...db, entries: [...db.entries, ...made], lastBy: by.trim() }));
+  return { saved: made.length };
+}
 /** Nachträglich eine Maßnahme zu einer Abweichung eintragen (der Messwert selbst bleibt unverändert). */
 export function addAction(id: string, action: string, by: string) {
   const a = action.trim();

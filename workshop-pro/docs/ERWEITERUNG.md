@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.295.0 (Kühlgeräte: QR-Etikett und Scan). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.296.0 (Kühlprotokoll: schnell nachtragen). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2655,3 +2655,10 @@ Geprüft: `tsc`, Tests (Schritt und Kantenlänge, Karte auf der Seite). Nicht ge
 - „Scannen“ in S.OS erkennt die Kennung: zeigt Gerät, Grenzwerte und die letzte tatsächliche Messung und öffnet `/kuehlprotokoll?geraet=<id>` – die Temperatur-Eingabe für dieses Gerät ist gleich offen.
 - **Bewusst nicht gebaut: erzeugte („gerandomisierte“) Werte für die Vergangenheit.** Das Kühlprotokoll dient der Lebensmittelüberwachung; Messwerte, die nie gemessen wurden, wären gefälscht (und widersprechen „Nichts erfinden“ und „fehlende Eingaben nicht durch erfundene Werte ersetzen“). Echte, vergessene Messungen lassen sich weiter **mit Datum und Uhrzeit nachtragen** (Haken „nachtragen“ in der Eingabe); Einträge werden nur mit Grund gestrichen, nie gelöscht.
 - Geprüft: Tests (Scan-Auflösung, Link zum Etikett, Eingabe öffnet per Adresse). Nicht geprüft: echter Druck, echter Scan mit Handy/Tablet, Windows-EXE.
+
+## 0.296.0 – Kühlprotokoll: echte Messungen schnell nachtragen
+
+- Neuer Reiter „Nachtragen“: Monatstabelle je Gerät (Tag × Runde), Monat für Monat zurückblättern („Eintragen und zum Vormonat“). Nur eintragen, was auf den Papierbögen steht; leere Felder bleiben leer. Aus Excel lässt sich eine Spalte oder ein Block (Tab/Zeilenumbruch) direkt in ein Feld einfügen. Bereits vorhandene Messungen erscheinen als „schon da“ und werden nie überschrieben.
+- Alle so gespeicherten Werte gelten als „nachgetragen“ (Speicherzeit ≠ Messzeit) und tragen den Vermerk „nachgetragen aus Papierbogen (Uhrzeit pauschal …)“. Die Uhrzeit je Runde ist ein änderbarer Platzhalter (07:30 / 12:00 / 17:30), wenn der Bogen keine hat. Pflicht: Kürzel; Zukunft und unlesbare Werte werden abgelehnt; Werte außerhalb der Grenzwerte werden vor dem Speichern gezählt und zum Gegenprüfen angezeigt.
+- Weiterhin **keine erzeugten oder gerandomisierten Werte**: Das Programm trägt nur ein, was der Nutzer eingibt (`addBackfill` in `store/coolLog.ts`).
+- Geprüft: Tests (Speichern, Kennzeichnung, Zukunft/Unsinn, Einfügen aus Tabelle, vorhandene Werte unverändert). Nicht geprüft: Bedienung am echten Tablet, Windows-EXE.

@@ -12,11 +12,12 @@ import { addAction, addEntry, coolFile, deviceName, importCoolFile, removeUnit, 
 import { useSettings } from '../store/settings';
 import { Card, Field, Notice, PageHeader, SelectField, Tabs, type TabDef } from '../ui/components';
 import { LabelShortcuts } from './print/LabelShortcuts';
+import { BackfillSheet } from './cool/BackfillSheet';
 import './coollog.css';
 
 export const COOL_MODULE = 'kuehlprotokoll';
-type View = 'heute' | 'geraete' | 'bogen' | 'uebertragen';
-const VIEWS: TabDef<View>[] = [{ id: 'heute', hint: 'Temperaturen eintragen', icon: TiThermometer, label: 'Heute messen' }, { id: 'geraete', hint: 'Kühlschränke und Truhen anlegen', icon: TiSnowflake, label: 'Kühlgeräte' }, { id: 'bogen', hint: 'Liste für die Kontrolle', icon: TiPrinter, label: 'Monatsbogen & Druck' }, { id: 'uebertragen', hint: 'Daten zwischen zwei Geräten', icon: TiArrowLeftRight, label: 'Tablet ↔ Rechner' }];
+type View = 'heute' | 'geraete' | 'bogen' | 'nachtragen' | 'uebertragen';
+const VIEWS: TabDef<View>[] = [{ id: 'heute', hint: 'Temperaturen eintragen', icon: TiThermometer, label: 'Heute messen' }, { id: 'geraete', hint: 'Kühlschränke und Truhen anlegen', icon: TiSnowflake, label: 'Kühlgeräte' }, { id: 'bogen', hint: 'Liste für die Kontrolle', icon: TiPrinter, label: 'Monatsbogen & Druck' }, { id: 'nachtragen', hint: 'Vergessene Messungen aus Papierbögen eintragen', icon: TiThermometer, label: 'Nachtragen' }, { id: 'uebertragen', hint: 'Daten zwischen zwei Geräten', icon: TiArrowLeftRight, label: 'Tablet ↔ Rechner' }];
 
 function download(name: string, text: string, type: string) {
   const url = URL.createObjectURL(new Blob([text], { type }));
@@ -43,6 +44,7 @@ export default function CoolLogPage() {
       {view === 'geraete' && <Units onDone={() => go('heute')} />}
       {view === 'geraete' && <LabelShortcuts cat="Sanitär, Heizung & Kühlung" sub="armaturen" only={['kuehl']} title="Kühlgeräte beschriften" />}
       {view === 'bogen' && <Sheet />}
+      {view === 'nachtragen' && <BackfillSheet />}
       {view === 'uebertragen' && <Transfer />}
     </div>
   );

@@ -80,3 +80,8 @@
 .choice-btn.cs-temp.sel.in { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 16%, var(--surface)); color: var(--text); }
 .choice-btn.cs-temp.sel.out { border-color: var(--danger); background: color-mix(in srgb, var(--danger) 16%, var(--surface)); color: var(--danger); }
 .cs-unit-c { margin-left: 0.2rem; }
+
+/* Nachtragen aus Papierbögen */
+.bf-cell { width: 5.5rem; min-height: 2.2rem; text-align: right; }
+.bf-cell:disabled { opacity: 0.4; }
+.cool-table td:has(.bf-cell) { white-space: nowrap; }
