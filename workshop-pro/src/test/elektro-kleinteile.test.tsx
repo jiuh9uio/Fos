@@ -82,3 +82,15 @@ describe('Elektro-Auswahl in der Oberfläche', () => {
     expect(container.querySelector('[data-elektro-picker]')).toBeNull();
   });
 });
+
+describe('Farbpunkte', () => {
+  it('Hülsen, Kabelschuhe und WAGO zeigen ihre Farbe; Zwillingshülse (Farbe je Hersteller) keine', () => {
+    const Host = ({ id, art }: { id: string; art: string }) => { const [v, setV] = useState<Data>({}); void v; return <ElektroPicker templateId={id} values={{}} onFill={setV} key={art} />; };
+    const { container } = render(<Host id="lib-elektro-lang-band18" art="x" />);
+    const dots = (art: string) => { fireEvent.click(container.querySelector(`[data-elektro-art="${art}"]`)!); return [...container.querySelectorAll('[data-elektro-choice] .color-dot')].map((d) => d.getAttribute('data-swatch')); };
+    const a = dots('aeh'); expect(a).toHaveLength(9); expect(a[3]).toBe('#222222'); // 1,5 mm² schwarz
+    expect(dots('ring')).toEqual(['#d32f2f', '#1e63c6', '#f2c200']);
+    expect(dots('wago2273')).toHaveLength(5);
+    expect(dots('zaeh')).toEqual([]);
+  });
+});

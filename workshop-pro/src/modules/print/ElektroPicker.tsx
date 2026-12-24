@@ -30,7 +30,7 @@ export function ElektroPicker({ templateId, values, onFill }: { templateId: stri
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [art, choice, extra, note, own.kurz, own.lang, mode]);
   if (!mode) return null;
-  const chip = (on: boolean, label: string, onClick: () => void, attr: Record<string, string>) => <button type="button" key={label} className={`btn small${on ? ' primary' : ''}`} aria-pressed={on} onClick={onClick} {...attr}>{label}</button>;
+  const chip = (on: boolean, label: string, onClick: () => void, attr: Record<string, string>, swatch?: string) => <button type="button" key={label} className={`btn small${on ? ' primary' : ''}`} aria-pressed={on} onClick={onClick} {...attr}>{swatch && <i className="color-dot" data-swatch={swatch} aria-hidden="true" style={{ background: swatch }} />}{label}</button>;
   return (
     <div className="elektro-picker" data-elektro-picker>
       <h4 className="sub-h">Welches Teil?</h4>
@@ -38,7 +38,7 @@ export function ElektroPicker({ templateId, values, onFill }: { templateId: stri
         {chip(art === 'eigen', 'Anderes Teil (selbst eintragen)', () => { setArt('eigen'); setChoice(''); setExtra(''); }, { 'data-elektro-art': 'eigen' })}</p>
       {kind && <>
         <h4 className="sub-h">Welche Größe oder Farbe?</h4>
-        <p className="row-actions">{kind.choices.map((c) => chip(choice === c.id, c.label, () => setChoice(c.id), { 'data-elektro-choice': c.id }))}</p>
+        <p className="row-actions">{kind.choices.map((c) => chip(choice === c.id, c.label, () => setChoice(c.id), { 'data-elektro-choice': c.id }, c.swatch))}</p>
         {kind.extra && <>
           <h4 className="sub-h">{kind.extra.label}</h4>
           <p className="row-actions">{kind.extra.options.map((o) => chip(extra === o.id, o.label, () => setExtra(extra === o.id ? '' : o.id), { 'data-elektro-extra': o.id }))}</p>

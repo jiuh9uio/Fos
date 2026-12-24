@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.299.0 (Elektro-Kleinteile: Kürzel- und Langetiketten). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.300.0 (Farbpunkte bei den Elektro-Kleinteilen). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2685,3 +2685,9 @@ Geprüft: `tsc`, Tests (Schritt und Kantenlänge, Karte auf der Seite). Nicht ge
 - Neu: `Design.maxLen` (größte Länge je Gestaltung) – gilt für Auto-Länge, feste Länge und die Längen-Eingabe.
 - Nicht enthalten: „Vakuumklemmen“ – dazu gibt es im Programm keine belegten Angaben; über „Anderes Teil“ beschriftbar.
 - Geprüft: Tests (Texte, Längen 3/4 cm, drei Etikett-Arten, Auswahl-Oberfläche), Browser-Ansicht 390/1100 px. Nicht geprüft: echter Druck, Windows-EXE.
+
+## 0.300.0 – Farbpunkte bei den Elektro-Kleinteilen
+
+- In der Auswahl (Elektro › Hülsen, Kabelschuhe & Klemmen) steht vor jeder Farbe ein Farbpunkt: Aderendhülsen (DIN-Farbreihe), Kabelschuhe (rot/blau/gelb), WAGO 2273 (Deckelfarbe), WAGO 221 (orange). Zwillings-Aderendhülsen haben keinen Punkt, weil die Farbe je Hersteller verschieden ist. Die Farbwerte stammen aus `calc/connectors.ts`; der Farbname steht weiter im Text – Farbe ist nie die einzige Angabe.
+- Das gedruckte Etikett bleibt einfarbig (TZe schwarz auf Band); die Farbe steht als Wort darauf.
+- Geprüft: Test (Punkte je Teil), Browser-Ansicht. Nicht geprüft: echter Druck, Windows-EXE.
