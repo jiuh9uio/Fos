@@ -284,7 +284,7 @@ export function ProjectWizard({ onDone, onCancel, preset }: { onDone: (p: Projec
               </div>
             )}
             {intent && intent.matches.length === 0 && wish.trim().length >= 6 && <p className="muted" data-wish-none>Das kenne ich noch nicht sicher. Such unten aus, was am nächsten kommt – deine Beschreibung übernehme ich als Notiz.</p>}
-            <details className="flow-details"><summary>Wie funktioniert das Erkennen?</summary><p className="muted">S.OS sucht in deinem Text nach Stichwörtern (z. B. „Rohr verkleiden“, „Schrank“, „Laminat“, „Steckdose“) und nach Maßen wie „80 × 200 cm“ oder „2,5 m hoch“. Das läuft nur auf diesem Gerät, ohne Internet und ohne KI. Zahlen ohne Einheit: unter 10 gelten als Meter, unter 400 als Zentimeter, sonst Millimeter – bitte im nächsten Schritt prüfen. Fehlt ein Maß, bleibt der Startwert stehen und muss gemessen werden.</p></details>
+            <details className="flow-details"><summary>Wie funktioniert das Erkennen?</summary><p className="muted">F.O.S sucht in deinem Text nach Stichwörtern (z. B. „Rohr verkleiden“, „Schrank“, „Laminat“, „Steckdose“) und nach Maßen wie „80 × 200 cm“ oder „2,5 m hoch“. Das läuft nur auf diesem Gerät, ohne Internet und ohne KI. Zahlen ohne Einheit: unter 10 gelten als Meter, unter 400 als Zentimeter, sonst Millimeter – bitte im nächsten Schritt prüfen. Fehlt ein Maß, bleibt der Startwert stehen und muss gemessen werden.</p></details>
           </div>
           <h3 className="sub-h">{wish.trim() ? 'Oder selbst aussuchen' : 'Oder aussuchen'}</h3>
           <p className="muted">Erst das Gewerk, darunter was genau.</p>

@@ -47,6 +47,6 @@ export function shortcutRecipes(pageUrl: string, o: { roomId?: string; meterId?:
     id: 'geraet', title: 'Gerät ansehen (mit Prüfung)', text: 'Öffnet auf dem Handy dieses Gerät: letzte Prüfung, Ergebnis, nächste Fälligkeit. Nur ansehen.', url: `${b}/#geraet=${encodeURIComponent(o.assetId)}`, post: false,
     steps: ['Neuer Kurzbefehl, Name z. B. „Bohrmaschine ansehen“.', 'Aktion „URLs öffnen“ mit der Adresse unten.', 'Ohne festes Gerät: die Handy-Seite öffnen, Reiter „Geräte“, Name oder gescannten Code eintippen.'],
   });
-  out.push({ id: 'oeffnen', title: 'Handy-Seite öffnen', text: 'Öffnet die ganze Erfassungsseite (Mängel, Rundgang, Zähler mit Foto).', url: `${b}/`, post: false, steps: ['Neuer Kurzbefehl, Name z. B. „S.OS Handy“.', 'Aktion „URLs öffnen“ mit der Adresse unten.'] });
+  out.push({ id: 'oeffnen', title: 'Handy-Seite öffnen', text: 'Öffnet die ganze Erfassungsseite (Mängel, Rundgang, Zähler mit Foto).', url: `${b}/`, post: false, steps: ['Neuer Kurzbefehl, Name z. B. „F.O.S Handy“.', 'Aktion „URLs öffnen“ mit der Adresse unten.'] });
   return out;
 }

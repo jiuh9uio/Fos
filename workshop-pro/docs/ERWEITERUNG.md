@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.305.0 (Programm-Update lädt im Hintergrund). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.306.0 (Name F.O.S, Maß vom Handy). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2726,3 +2726,10 @@ Geprüft: `tsc`, Tests (Schritt und Kantenlänge, Karte auf der Seite). Nicht ge
 - Danach erscheint „Version X ist geladen und geprüft – bereit zum Einspielen“ mit **einem** Knopf „Jetzt neu starten und einspielen“ (vorher wird ein Sicherungsstand angelegt). Der Neustart passiert bewusst nur auf Klick, damit keine Eingabe verloren geht. Ist die Datei schon geladen, entfällt das erneute Herunterladen (Marker `ready.version`).
 - Unverändert: Fehlt die Prüfsumme oder stimmt sie nicht, bricht das Update ab. Die **Update-Datei (.fosupdate)** bzw. die App-Dateien (ohne Neustart der Exe) werden weiter automatisch über die Online-Prüfung geholt; ein Paket im Download-Ordner wird beim Start angeboten.
 - Geprüft: Test (Laden beginnt ohne Klick, Einspielen erst auf Klick, „bereit“-Hinweis), `node --check` der Electron-Dateien. Nicht geprüft: echter Download und Einspielen in der Windows-Exe, GitHub-Build.
+
+## 0.306.0 – Name wieder „F.O.S“; Maß vom Handy eintragen
+
+- **Angezeigter Name:** überall „F.O.S“ statt „S.OS“ (Fenstertitel, Texte, Installationsname der Web-App, `CLAUDE.md`). Technische Datei-/Ordnernamen bleiben „FacilityOS…“. Ältere Abschnitte in dieser Datei nennen weiter „S.OS“ – sie beschreiben frühere Versionen.
+- **iPhone-AR:** Safari erlaubt Webseiten keinen Zugriff auf ARKit/LiDAR (aus meinem Wissen, nicht mit echtem Gerät geprüft) – eine echte Verknüpfung gibt es nicht. Stattdessen: Handy-Seite, Reiter **Maß**: Raum, „Was wurde gemessen?“, Zahl, Einheit (mm/cm/m), optional Foto. Das Maß wird **von Hand eingetippt**; die Seite misst nicht selbst. Am Rechner steht es als Zeile in der Notiz des Raums („Maß 2026-12-25: Türbreite 88,5 cm (vom Handy, von Hand eingetippt)“), das Foto hängt am Raum. Gleiche Schutzmaßnahmen wie die anderen Meldungen (nur POST mit Kopf, Zugangscode, Eingang, doppelt gesendet = einmal eingetragen, ohne Empfang wird nachgereicht).
+- Nicht gebaut: Einlesen von Raumscan-Dateien (kein belegtes Format, keine Scan-App genannt).
+- Geprüft: Tests (Maß im Eingang, Ablehnung von Unsinn, Notiz am Raum, Seite/Skript gültig), `tsc`, alle Tests nach der Umbenennung. Nicht geprüft: echtes iPhone, Windows-EXE.

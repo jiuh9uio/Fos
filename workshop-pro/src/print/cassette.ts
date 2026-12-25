@@ -1,7 +1,7 @@
 /**
  * Eingelegte Kassette eines P-touch: Bandbreite, Bandfarbe und Schriftfarbe an einer Stelle umstellen.
  *
- * Die Farbe kommt immer von der Kassette – S.OS kann sie nicht auslesen und nicht steuern; sie dient der Vorschau
+ * Die Farbe kommt immer von der Kassette – F.O.S kann sie nicht auslesen und nicht steuern; sie dient der Vorschau
  * und der Zuordnung zur Materialliste. Eine Brother-Bestellnummer wird nur genannt, wenn genau diese Kombination in der
  * hinterlegten TZe-Liste steht (consumables.ts) – sonst bleibt die Zuordnung leer, es wird keine Nummer erfunden.
  */

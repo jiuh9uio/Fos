@@ -12,8 +12,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg'],
       manifest: {
-        name: 'S.OS',
-        short_name: 'S.OS',
+        name: 'F.O.S',
+        short_name: 'F.O.S',
         description: 'Werkstattrechner und Nachschlagewerk für Holz- und Metallbearbeitung',
         lang: 'de',
         display: 'standalone',

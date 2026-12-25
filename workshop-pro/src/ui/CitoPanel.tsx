@@ -56,14 +56,14 @@ export function CitoPanel() {
         <CitoPicture />
         <ol className="thread-steps">
           <li><span className="step-no">1</span><div><strong>Verbinden</strong><span className="muted small">Maßband einschalten, Bluetooth am CITO an, die SOLA-App am Handy schließen.</span></div></li>
-          <li><span className="step-no">2</span><div><strong>Einmal anlernen</strong><span className="muted small">Zwei Längen messen und eintippen, was das Display zeigt – dann versteht S.OS die Werte.</span></div></li>
+          <li><span className="step-no">2</span><div><strong>Einmal anlernen</strong><span className="muted small">Zwei Längen messen und eintippen, was das Display zeigt – dann versteht F.O.S die Werte.</span></div></li>
           <li><span className="step-no">3</span><div><strong>Messen und senden</strong><span className="muted small">Der Wert landet im angeklickten Längenfeld – im Zuschnitt auf Wunsch direkt als neues Teil.</span></div></li>
         </ol>
-        <Notice kind="warn">SOLA veröffentlicht kein Protokoll für fremde Programme (nur die eigene App „SOLA Measures“). Darum lernt S.OS das Format an deinem Gerät an und sendet nichts an das Maßband. Ob dein CITO sich so auslesen lässt, zeigt erst der Versuch – das wurde nicht an einem echten Gerät erprobt.</Notice>
+        <Notice kind="warn">SOLA veröffentlicht kein Protokoll für fremde Programme (nur die eigene App „SOLA Measures“). Darum lernt F.O.S das Format an deinem Gerät an und sendet nichts an das Maßband. Ob dein CITO sich so auslesen lässt, zeigt erst der Versuch – das wurde nicht an einem echten Gerät erprobt.</Notice>
       </Card>
 
       <Card title="1 · Verbinden" actions={s.status === 'verbunden' ? <button type="button" className="btn small" onClick={() => disconnectCito()}><BluetoothOff size={15} /> Trennen</button> : undefined}>
-        {!citoSupported() ? <Notice kind="warn">Bluetooth geht nur im Windows-Programm von S.OS (oder in Chrome/Edge am PC).</Notice> : s.status !== 'verbunden' ? (
+        {!citoSupported() ? <Notice kind="warn">Bluetooth geht nur im Windows-Programm von F.O.S (oder in Chrome/Edge am PC).</Notice> : s.status !== 'verbunden' ? (
           <>
             <p><button type="button" className="btn primary" data-cito-connect disabled={s.status === 'suche'} onClick={() => void connectCito()}><Bluetooth size={16} /> {s.status === 'suche' ? 'Suche …' : 'Maßband suchen'}</button></p>
             <Picker s={s} />

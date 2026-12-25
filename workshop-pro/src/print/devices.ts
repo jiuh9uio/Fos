@@ -5,7 +5,7 @@
 import type { AdapterId } from './printers';
 
 export type DeviceId = 'pt-e560bt' | 'makeid-d50' | 'makeid-ep71';
-/** direkt = S.OS erzeugt die Druckdaten selbst; treiber = über Windows-Treiber bzw. Hersteller-Druckdienst; export = nur Datei für die Hersteller-App */
+/** direkt = F.O.S erzeugt die Druckdaten selbst; treiber = über Windows-Treiber bzw. Hersteller-Druckdienst; export = nur Datei für die Hersteller-App */
 export type Integration = 'direkt' | 'treiber' | 'export';
 export interface Fact { text: string; source: string }
 export interface DeviceProfile {
@@ -20,8 +20,8 @@ const MAKEID_SDK = 'MakeID-SDK auf GitHub (MakeID-Developer/label-print): Treibe
 export const DEVICES: DeviceProfile[] = [
   {
     id: 'pt-e560bt', maker: 'Brother', name: 'Brother P-touch PT-E560BT', kind: 'Beschriftungsgerät, Thermotransfer auf Kassette (Band oder Schlauch)',
-    dpi: 180, maxPrintMm: 18, media: 'TZe-Band 3,5–24 mm (Endlos), HSe-Schrumpfschlauch 2:1 (5,8–23,6 mm); HSe 3:1 (5,2–21 mm) kann das Gerät laut Brother, in S.OS noch nicht freigegeben', consumable: 'TZe- und HSe-Kassetten (Band bzw. Schlauch mit Farbband)',
-    cutter: 'automatischer Vollschnitt und Halbschnitt (Halbschnitt wird von S.OS nicht genutzt)', connections: ['USB-C (Druckerklasse, Brother-Windows-Treiber)', 'Bluetooth Classic (SPP – als COM-Anschluss koppelbar)'],
+    dpi: 180, maxPrintMm: 18, media: 'TZe-Band 3,5–24 mm (Endlos), HSe-Schrumpfschlauch 2:1 (5,8–23,6 mm); HSe 3:1 (5,2–21 mm) kann das Gerät laut Brother, in F.O.S noch nicht freigegeben', consumable: 'TZe- und HSe-Kassetten (Band bzw. Schlauch mit Farbband)',
+    cutter: 'automatischer Vollschnitt und Halbschnitt (Halbschnitt wird von F.O.S nicht genutzt)', connections: ['USB-C (Druckerklasse, Brother-Windows-Treiber)', 'Bluetooth Classic (SPP – als COM-Anschluss koppelbar)'],
     integration: 'direkt', adapters: ['ptouch-win', 'ptouch-serial'], untested: 'Rasterdruck und Bluetooth am Gerät; Schrumpfschlauch-Druckbereich am PT-E560BT selbst.',
     facts: [
       { text: '180 dpi, 128-Punkte-Druckkopf, max. 18 mm Druckbreite', source: BROTHER_DOC },
@@ -50,13 +50,13 @@ export const DEVICES: DeviceProfile[] = [
     facts: [
       { text: '300 dpi, 105,6 mm Druckbreite', source: 'MakeID-Handbuch/FCC-Unterlagen EP71 (Suchauszüge)' },
       { text: 'Kein Windows-Treiber im MakeID-SDK (dort nur D50, P31, P51, P71)', source: MAKEID_SDK },
-      { text: 'Druck darum über die MakeID-App: S.OS gibt das Etikett als PNG (300 dpi, Originalgröße) oder PDF aus', source: 'S.OS (eigene Umsetzung)' },
+      { text: 'Druck darum über die MakeID-App: F.O.S gibt das Etikett als PNG (300 dpi, Originalgröße) oder PDF aus', source: 'F.O.S (eigene Umsetzung)' },
     ],
   },
 ];
 export const deviceOf = (id: string | undefined) => DEVICES.find((d) => d.id === id);
 export const INTEGRATION_TEXT: Record<Integration, string> = {
-  direkt: 'Direkt angesteuert – S.OS erzeugt die Druckdaten selbst',
+  direkt: 'Direkt angesteuert – F.O.S erzeugt die Druckdaten selbst',
   treiber: 'Über Windows-Treiber bzw. MakeID-Druckdienst (beides vom Hersteller)',
   export: 'Nicht direkt ansteuerbar – Ausgabe als Bild/PDF für die Hersteller-App',
 };

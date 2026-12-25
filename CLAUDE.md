@@ -1,7 +1,7 @@
-# S.OS (früher FacilityOS) – Arbeitsregeln für Claude
+# F.O.S (früher S.OS, davor FacilityOS) – Arbeitsregeln für Claude
 
 App: `workshop-pro/` (Vite + React 19 + TypeScript strict, HashRouter, Tests mit vitest/jsdom).
-Angezeigter Name „S.OS“; technische Datei-/Ordnernamen heißen weiter „FacilityOS…“ (nicht ändern).
+Angezeigter Name „F.O.S“; technische Datei-/Ordnernamen heißen weiter „FacilityOS…“ (nicht ändern).
 Läuft lokal als Windows-EXE (Electron, gebaut per GitHub Actions) – keine Pflicht-Cloud.
 Stand und Entscheidungen je Version: `workshop-pro/docs/ERWEITERUNG.md` (vor größeren Änderungen lesen).
 

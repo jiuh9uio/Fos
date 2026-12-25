@@ -59,9 +59,9 @@ export function LineLaserPanel() {
   const keep = () => { if (!tg || !bytes || !label.trim()) { setErr('Zum Speichern: Bytes eintragen und einen Namen vergeben.'); return; } saveCommand({ label: label.trim(), service: tg.service, char: tg.char, hex: toHex(bytes) }); setLabel(''); setErr(''); };
   return (
     <>
-      <Notice kind="warn">Für diese Laser ist kein Protokoll veröffentlicht. S.OS rät deshalb keine Befehle. Hier verbindest du den Laser, siehst, was er über Bluetooth anbietet und meldet, und lernst Befehle an, die nachweislich wirken. Erst angelernte Befehle erscheinen als Knöpfe in den Modulen.</Notice>
+      <Notice kind="warn">Für diese Laser ist kein Protokoll veröffentlicht. F.O.S rät deshalb keine Befehle. Hier verbindest du den Laser, siehst, was er über Bluetooth anbietet und meldet, und lernst Befehle an, die nachweislich wirken. Erst angelernte Befehle erscheinen als Knöpfe in den Modulen.</Notice>
       <Card title="1 · Verbinden" actions={s.status === 'verbunden' ? <button type="button" className="btn small" onClick={() => disconnectLine()}><BluetoothOff size={15} /> Trennen</button> : undefined}>
-        {!lineSupported() ? <Notice kind="warn">Bluetooth geht nur im Windows-Programm von S.OS (oder in Chrome/Edge am PC).</Notice> : s.status !== 'verbunden' ? (
+        {!lineSupported() ? <Notice kind="warn">Bluetooth geht nur im Windows-Programm von F.O.S (oder in Chrome/Edge am PC).</Notice> : s.status !== 'verbunden' ? (
           <>
             <ol className="small"><li>Laser einschalten und am Laser Bluetooth aktivieren (wie für die Hersteller-App).</li><li>Die Hersteller-App auf dem Handy schließen – der Laser verbindet sich nur mit einem Gerät.</li><li>„Laser suchen“ drücken und den Laser in der Liste wählen.</li></ol>
             <p><button type="button" className="btn primary" data-line-connect disabled={s.status === 'suche'} onClick={() => void connectLine()}><Bluetooth size={16} /> {s.status === 'suche' ? 'Suche …' : 'Laser suchen'}</button></p>

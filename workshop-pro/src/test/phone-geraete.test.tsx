@@ -39,3 +39,37 @@ describe('Handy: Geräte nur ansehen', () => {
     });
   });
 });
+
+import { addRoom } from '../store/rooms';
+import { applyPhoneItem } from '../store/phone';
+
+describe('Handy: Maß eintragen (von Hand getippt, kein Messen im Browser)', () => {
+  const phone = req('../../electron/phone-core.cjs') as { createPhone: (o: Record<string, unknown>) => { handler: (r: unknown, s: unknown) => Promise<void> }; page: () => string };
+  const TOKEN = 'd'.repeat(32);
+  const post = async (payload: unknown) => {
+    const added: unknown[] = [];
+    const h = phone.createPhone({ token: TOKEN, getContext: () => ({ ready: true, rooms: [{ id: 'r1', name: 'Küche', area: '' }], meters: [], defects: [] }), inbox: { count: () => 0, add: (i: unknown) => { added.push(i); return 'x'; } }, body: async () => JSON.stringify(payload) }).handler;
+    let out = '';
+    await h({ url: `/h/${TOKEN}/mass`, method: 'POST', headers: { 'x-fos': '1' }, socket: { remoteAddress: '192.168.1.5' } }, { writeHead() {}, end(b: string) { out = b; } });
+    return { added, json: JSON.parse(out) };
+  };
+  it('gültiges Maß kommt in den Eingang; Unsinn wird abgelehnt', async () => {
+    const ok = await post({ roomId: 'r1', what: 'Türbreite', value: 88.5, unit: 'cm' });
+    expect(ok.json).toEqual({ ok: true }); expect(ok.added[0]).toMatchObject({ type: 'mass', roomId: 'r1', what: 'Türbreite', value: 88.5, unit: 'cm' });
+    for (const bad of [{ roomId: 'r1', what: 'x', value: 0, unit: 'cm' }, { roomId: 'r1', what: 'x', value: 5, unit: 'km' }, { roomId: 'r1', what: '', value: 5, unit: 'cm' }, { roomId: 'zz', what: 'x', value: 5, unit: 'cm' }]) {
+      const r = await post(bad); expect(r.json.error).toBeTruthy(); expect(r.added).toHaveLength(0);
+    }
+  });
+  it('am Rechner wird das Maß als Notiz am Raum vermerkt – mit Hinweis „von Hand eingetippt“', async () => {
+    const room = addRoom('Küche');
+    const log = await applyPhoneItem({ id: 'i1', type: 'mass', at: Date.parse('2026-12-25T10:00:00Z'), roomId: room.id, what: 'Türbreite', value: 88.5, unit: 'cm' });
+    expect(log.ok).toBe(true); expect(log.text).toContain('Türbreite 88,5 cm');
+    expect(roomStore.get().find((r) => r.id === room.id)!.note).toContain('Maß 2026-12-25: Türbreite 88,5 cm (vom Handy, von Hand eingetippt)');
+    expect((await applyPhoneItem({ id: 'i2', type: 'mass', at: 1, roomId: 'weg', what: 'x', value: 1, unit: 'cm' })).ok).toBe(false);
+  });
+  it('Seite hat den Reiter „Maß“ und bleibt gültiges Skript', () => {
+    const page = phone.page();
+    expect(page).toContain('id="tA"'); expect(page).toContain('Diese Seite misst nicht selbst');
+    expect(() => new Function(/<script>([\s\S]*)<\/script>/.exec(page)![1])).not.toThrow();
+  });
+});

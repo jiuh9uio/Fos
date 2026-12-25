@@ -11,7 +11,7 @@ import { assetStore, KIND_LABEL } from './assets';
 import { dueInfo } from '../calc/maintenance';
 import { todayIso } from '../core/date';
 
-export interface PhoneItem { id: string; type: 'mangel' | 'zaehler' | 'erledigt' | 'geprueft'; at: number; roomId?: string; taskId?: string; title?: string; urgent?: boolean; /** Name, den die Person am Handy eingetragen hat */ by?: string; meterId?: string; value?: number; date?: string; note?: string; photo?: string }
+export interface PhoneItem { id: string; type: 'mangel' | 'zaehler' | 'erledigt' | 'geprueft' | 'mass'; at: number; roomId?: string; taskId?: string; title?: string; urgent?: boolean; /** Name, den die Person am Handy eingetragen hat */ by?: string; meterId?: string; what?: string; unit?: 'mm' | 'cm' | 'm'; value?: number; date?: string; note?: string; photo?: string }
 export interface PhoneView { enabled: boolean; port: number; running: boolean; error: string; waiting: number; urls: string[] }
 type Res<T> = Promise<{ value?: T; error?: string }>;
 export interface PhoneApi {
@@ -62,6 +62,13 @@ export async function applyPhoneItem(item: PhoneItem, savePhoto: typeof putPhoto
       const by = (item.by ?? '').trim().slice(0, 40);
       addRoomTask(room.id, title, item.urgent ? 'dringend' : 'normal', by || undefined);
       owner = `raum:${room.id}`; text = `Mangel in ${room.name}: ${title}${item.urgent ? ' (dringend)' : ''}${by ? ` · von ${by}` : ''}`;
+    } else if (item.type === 'mass') {
+      const room = roomStore.get().find((r) => r.id === item.roomId);
+      if (!room) return fail('Maß nicht übernommen: Den Raum gibt es nicht mehr.');
+      if (typeof item.value !== 'number' || !Number.isFinite(item.value) || item.value <= 0 || !item.unit || !(item.what ?? '').trim()) return fail(`Maß für ${room.name} nicht übernommen: Angaben unvollständig.`);
+      const by = (item.by ?? '').trim().slice(0, 40), line = `Maß ${at.slice(0, 10)}: ${(item.what ?? '').trim()} ${de(item.value)} ${item.unit} (vom Handy${by ? `, ${by}` : ''}, von Hand eingetippt)`;
+      roomStore.set((list) => list.map((r) => (r.id === room.id ? { ...r, note: [r.note, line].filter(Boolean).join('\n') } : r)));
+      owner = `raum:${room.id}`; text = `Maß in ${room.name}: ${(item.what ?? '').trim()} ${de(item.value)} ${item.unit}`;
     } else if (item.type === 'erledigt' || item.type === 'geprueft') {
       const room = roomStore.get().find((r) => r.id === item.roomId);
       if (!room) return fail('Meldung vom Rundgang nicht übernommen: Den Raum gibt es nicht mehr.');

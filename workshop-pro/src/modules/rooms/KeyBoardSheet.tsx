@@ -31,15 +31,15 @@ export function KeyBoardSheet() {
   return (
     <>
       <Card title="Bogen fürs Schlüsselbrett" className="no-print">
-        <p>Auf normales Papier drucken und ans Schlüsselbrett hängen. Oben ist ein <strong>großer Code für die Zimmerliste</strong>, darunter steht über jedem Haken das Zimmer mit seinem eigenen Code. Scannen öffnet das Zimmer mit Zustand und Mängeln in S.OS.</p>
+        <p>Auf normales Papier drucken und ans Schlüsselbrett hängen. Oben ist ein <strong>großer Code für die Zimmerliste</strong>, darunter steht über jedem Haken das Zimmer mit seinem eigenen Code. Scannen öffnet das Zimmer mit Zustand und Mängeln in F.O.S.</p>
         <div className="form-grid">
           {areas.length > 1 && <SelectField label="Welche Zimmer?" value={area} onChange={setArea} options={[{ value: 'alle', label: 'Alle Zimmer' }, ...areas.map((a) => ({ value: a, label: a }))]} />}
           <SelectField label="Größe je Zimmer-Code" value={size} onChange={setSize} options={[{ value: '25', label: '2,5 cm (viele Zimmer)' }, { value: '30', label: '3 cm (empfohlen)' }, { value: '40', label: '4 cm (aus größerer Entfernung)' }]} />
-          {web && <SelectField label="Gescannt wird mit …" value={target} onChange={(v) => setTarget(v as Target)} options={[{ value: 'app', label: '„Scannen“ in S.OS' }, { value: 'kamera', label: 'Handy-Kamera (Internetadresse)' }]} />}
+          {web && <SelectField label="Gescannt wird mit …" value={target} onChange={(v) => setTarget(v as Target)} options={[{ value: 'app', label: '„Scannen“ in F.O.S' }, { value: 'kamera', label: 'Handy-Kamera (Internetadresse)' }]} />}
         </div>
         <label className="check"><input type="checkbox" checked={withList} data-key-withlist onChange={(e) => setWithList(e.target.checked)} /> Großen Code für die Zimmerliste oben drucken</label>
         {shown.length === 0 ? <Notice>Noch keine Zimmer angelegt – zuerst unter „Raum anlegen“ Zimmer hinzufügen.</Notice> : <p><button className="btn primary" data-key-print onClick={() => window.print()}><Printer size={16} /> Bogen drucken ({shown.length} Zimmer)</button></p>}
-        <p className="small muted">{camera ? 'Handy-Kamera: Die Codes enthalten Internetadressen – jede Kamera-App öffnet sie im Browser. Zu sehen ist, was in diesem Browser gespeichert ist.' : 'Die Codes werden mit „Scannen“ in S.OS gelesen (Handy, Tablet oder Handscanner) und funktionieren auch ohne Internet. Umbenennen macht sie nicht ungültig.'} S.OS öffnet das Zimmer in der App – Türen aufschließen kann es nicht. Mit echten Handys am Schlüsselbrett noch nicht getestet.</p>
+        <p className="small muted">{camera ? 'Handy-Kamera: Die Codes enthalten Internetadressen – jede Kamera-App öffnet sie im Browser. Zu sehen ist, was in diesem Browser gespeichert ist.' : 'Die Codes werden mit „Scannen“ in F.O.S gelesen (Handy, Tablet oder Handscanner) und funktionieren auch ohne Internet. Umbenennen macht sie nicht ungültig.'} F.O.S öffnet das Zimmer in der App – Türen aufschließen kann es nicht. Mit echten Handys am Schlüsselbrett noch nicht getestet.</p>
         <p className="small" data-key-report>Sollen Mitarbeiter Schäden selbst mit dem Handy melden? Dafür gibt es den Aushang <Link to="/einstellungen?zeige=handy">„Reparatur melden“ unter „Handy verbinden“</Link>.</p>
       </Card>
       {shown.length > 0 && (

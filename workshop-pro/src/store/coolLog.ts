@@ -111,7 +111,7 @@ export const coolFile = () => JSON.stringify({ kind: COOL_FILE_KIND, version: 1,
 export function importCoolFile(text: string) {
   let raw: unknown;
   try { raw = JSON.parse(text); } catch { throw new Error('Die Datei ist keine Kühlprotokoll-Datei.'); }
-  if ((raw as { kind?: string })?.kind !== COOL_FILE_KIND) throw new Error('Die Datei ist keine Kühlprotokoll-Datei von S.OS.');
+  if ((raw as { kind?: string })?.kind !== COOL_FILE_KIND) throw new Error('Die Datei ist keine Kühlprotokoll-Datei von F.O.S.');
   const other = normalizeCool(raw);
   const cur = coolStore.get();
   const m = mergeCool(cur, other);

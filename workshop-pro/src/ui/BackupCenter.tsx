@@ -21,7 +21,7 @@ export function SnapshotCard() {
   };
   return (
     <Card title="Automatische Sicherungsstände" actions={<button type="button" className="btn small" data-snapshot-now disabled={busy} onClick={() => { setBusy(true); saveSnapshot('von Hand', __APP_VERSION__).then(() => { setMsg('Sicherungsstand angelegt.'); return load(); }).catch((e) => setMsg(e instanceof Error ? e.message : 'Fehlgeschlagen.')).finally(() => setBusy(false)); }}><Save size={15} /> Jetzt sichern</button>}>
-      <p className="small muted">S.OS legt selbst Sicherungsstände an: einmal täglich beim Start, vor jedem Update-Paket, vor jeder Wiederherstellung und vor „Alle Daten löschen“. Die neuesten 15 bleiben erhalten. Sie liegen auf diesem Gerät – gegen Geräteverlust hilft nur die Sicherungsdatei an einem anderen Ort (USB-Stick, Netzlaufwerk). Fotos sind nicht enthalten.</p>
+      <p className="small muted">F.O.S legt selbst Sicherungsstände an: einmal täglich beim Start, vor jedem Update-Paket, vor jeder Wiederherstellung und vor „Alle Daten löschen“. Die neuesten 15 bleiben erhalten. Sie liegen auf diesem Gerät – gegen Geräteverlust hilft nur die Sicherungsdatei an einem anderen Ort (USB-Stick, Netzlaufwerk). Fotos sind nicht enthalten.</p>
       {health.rescued.length > 0 && <Notice kind="warn">Beim Start war ein Datenbereich beschädigt und wurde unverändert beiseitegelegt ({health.rescued.join(', ')}). Bei Bedarf einen Sicherungsstand von vorher zurückholen.</Notice>}
       {msg && <Notice>{msg}</Notice>}
       {list === null ? <p className="muted">Lade …</p> : list.length === 0 ? <p className="muted">Noch kein Sicherungsstand vorhanden.</p> : (

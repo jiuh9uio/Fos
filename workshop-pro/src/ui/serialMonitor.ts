@@ -62,5 +62,5 @@ export function toSend(input: string, mode: 'text' | 'hex', ending: '' | 'cr' | 
 }
 /** Mitschnitt als Textdatei: Zeit, Richtung, Text und Hex je Zeile. */
 export function logFile(lines: LogLine[], settings: SerialSettings): string {
-  return [`S.OS – Mitschnitt serielle Schnittstelle (${shortForm(settings)})`, 'Zeit\tRichtung\tText\tHex', ...lines.map((l) => `${stamp(l.t)}\t${l.dir === 'rx' ? 'empfangen' : 'gesendet'}\t${asText(l.bytes)}\t${asHex(l.bytes)}`)].join('\r\n');
+  return [`F.O.S – Mitschnitt serielle Schnittstelle (${shortForm(settings)})`, 'Zeit\tRichtung\tText\tHex', ...lines.map((l) => `${stamp(l.t)}\t${l.dir === 'rx' ? 'empfangen' : 'gesendet'}\t${asText(l.bytes)}\t${asHex(l.bytes)}`)].join('\r\n');
 }

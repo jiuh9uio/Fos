@@ -204,7 +204,7 @@ function buildPackage({ manifest, readFile, shell = '', created = new Date().toI
 
 /** Paket lesen und vollständig prüfen, bevor irgendetwas verwendet wird. */
 function readPackage(buf) {
-  const bad = (why) => new Error(`Das ist keine gültige S.OS-Update-Datei (${why}).`);
+  const bad = (why) => new Error(`Das ist keine gültige F.O.S-Update-Datei (${why}).`);
   if (!Buffer.isBuffer(buf) || buf.length < 20 || buf.length > MAX_PKG) throw bad('Größe');
   let raw;
   try { raw = zlib.gunzipSync(buf, { maxOutputLength: MAX_BYTES + 4 * 1024 * 1024 }); } catch { throw bad('nicht lesbar oder zu groß'); }

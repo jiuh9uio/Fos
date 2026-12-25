@@ -31,7 +31,7 @@ const CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-i
 
 /** Die Seite für iPad/Handy: groß, ruhig, ohne fremde Dateien (läuft ohne Internet). */
 function page() {
-  return `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="FRITZ!Box"><title>FRITZ!Box – S.OS</title>
+  return `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="FRITZ!Box"><title>FRITZ!Box – F.O.S</title>
 <style>
 :root{--bg:#f4f6f8;--card:#fff;--text:#16202b;--muted:#5c6b7a;--ok:#1d7a3d;--bad:#b3261e;--line:#d8dee5;--btn:#e9eef3}
 @media (prefers-color-scheme:dark){:root{--bg:#0f151c;--card:#18212b;--text:#e8edf2;--muted:#9aa8b6;--ok:#4cc27a;--bad:#ff8a80;--line:#2a3542;--btn:#243140}}
@@ -46,7 +46,7 @@ button.danger{background:var(--bad);border-color:var(--bad);color:#fff}button:di
 <div class="card"><div id="net" class="state"><span class="dot"></span><span>Prüfe …</span></div><p class="muted" id="netsub"></p></div>
 <div class="card"><div id="box" class="state"><span class="dot"></span><span>FRITZ!Box …</span></div><dl id="info"></dl><p class="muted" id="boxsub"></p>
 <button id="reconnect">Internetverbindung neu aufbauen</button><button id="reboot" class="danger">FRITZ!Box neu starten</button><div id="msg" role="status"></div></div>
-<p class="muted">Diese Seite kommt vom Rechner mit S.OS im Hausnetz – sie funktioniert auch ohne Internet, solange der Rechner läuft und iPad bzw. Handy im selben WLAN sind. Tipp: In Safari „Teilen → Zum Home-Bildschirm“, dann ist sie immer griffbereit.</p>
+<p class="muted">Diese Seite kommt vom Rechner mit F.O.S im Hausnetz – sie funktioniert auch ohne Internet, solange der Rechner läuft und iPad bzw. Handy im selben WLAN sind. Tipp: In Safari „Teilen → Zum Home-Bildschirm“, dann ist sie immer griffbereit.</p>
 </main><script>
 const base=location.pathname.replace(/\\/$/,'');const $=(id)=>document.getElementById(id);
 const fmt=(iso)=>iso?new Date(iso).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'}):'';
@@ -59,7 +59,7 @@ set($('box'),b.fresh?'ok':'bad',b.fresh?'FRITZ!Box antwortet':'FRITZ!Box antwort
 const rows=[['Modell',b.model],['FRITZ!OS',b.version],['Internet laut Box',b.fresh?(b.connection==='Connected'?'verbunden':b.connection):''],['Läuft seit',b.fresh?up(b.uptimeSec):''],['Adresse',b.host]].filter(x=>x[1]);
 $('info').innerHTML='';rows.forEach(([k,v])=>{const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=k;dd.textContent=v;$('info').append(dt,dd)});
 $('boxsub').textContent=b.fresh?'gerade gelesen':(b.error||'')+(b.readAt?' · Werte von '+fmt(b.readAt):'');['reconnect','reboot'].forEach(i=>$(i).disabled=false)}
-catch(e){set($('net'),'bad','Rechner nicht erreichbar');$('netsub').textContent='Läuft S.OS am Rechner, und ist dieses Gerät im selben WLAN?'}}
+catch(e){set($('net'),'bad','Rechner nicht erreichbar');$('netsub').textContent='Läuft F.O.S am Rechner, und ist dieses Gerät im selben WLAN?'}}
 async function act(a,q){if(!confirm(q))return;$('msg').className='';$('msg').textContent='Sende …';['reconnect','reboot'].forEach(i=>$(i).disabled=true);
 try{const r=await fetch(base+'/'+a,{method:'POST',headers:{'X-FOS':'1'}});const j=await r.json();if(j.error){$('msg').className='err';$('msg').textContent=j.error}else{$('msg').className='ok';$('msg').textContent=a==='reboot'?'Die FRITZ!Box startet neu – Internet, WLAN und Telefon sind einige Minuten weg. Diese Seite ist dann kurz nicht erreichbar.':'Die Verbindung wird neu aufgebaut – meist unter einer Minute.'}}
 catch(e){$('msg').className='err';$('msg').textContent='Keine Antwort vom Rechner.'}finally{setTimeout(load,4000)}}

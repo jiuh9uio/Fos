@@ -107,7 +107,7 @@ export function PanelMeasureWizard({ material, thickness, stocks, trim, parts = 
           {cito.status === 'verbunden' && !setup.decoder ? (
             <Notice kind="warn">Das Maßband ist verbunden, aber noch nicht angelernt. Einmal <Link to="/laser?reiter=massband">anlernen</Link> (zwei Messungen), dann hierher zurück.</Notice>
           ) : !citoSupported() ? (
-            <Notice kind="warn">Bluetooth geht nur im Windows-Programm von S.OS (oder in Chrome/Edge am PC).</Notice>
+            <Notice kind="warn">Bluetooth geht nur im Windows-Programm von F.O.S (oder in Chrome/Edge am PC).</Notice>
           ) : (
             <>
               <p className="small">Maßband einschalten, Bluetooth am CITO an, SOLA-App am Handy schließen.</p>

@@ -142,7 +142,7 @@ export function EasyUpdate({ source, token }: { source: string; token: string })
   const nothing = done && app?.status === 'aktuell' && !shell?.available && !shell?.error;
   return (
     <div className="easy-update" data-easy-update-box>
-      <p className="small">Mit einem Klick prüft S.OS, ob es eine neuere Version gibt. Deine Daten bleiben dabei unberührt, vorher wird automatisch ein Sicherungsstand angelegt.</p>
+      <p className="small">Mit einem Klick prüft F.O.S, ob es eine neuere Version gibt. Deine Daten bleiben dabei unberührt, vorher wird automatisch ein Sicherungsstand angelegt.</p>
       <div className="row-actions">
         <button type="button" className="btn primary big" data-easy-update disabled={busy || !!st?.installing || !source} onClick={() => { void run(); }}><RefreshCw size={18} /> {busy ? 'Suche läuft …' : 'Nach Updates suchen'}</button>
       </div>
@@ -157,7 +157,7 @@ export function EasyUpdate({ source, token }: { source: string; token: string })
       {app?.status === 'fehler' && !/liegt noch nichts/.test(app.message ?? '') && <Notice kind="error">Das Suchen hat nicht geklappt: {app.message}. Prüfe die Internetverbindung und versuche es noch einmal.</Notice>}
       {newShell && !st?.installing && (
         <Notice>
-          <strong>Es gibt auch eine neue Programmdatei ({shell!.latest}).</strong> Sie wird gebraucht, wenn sich Drucken oder Bluetooth geändert haben. S.OS lädt sie, prüft sie und startet neu.
+          <strong>Es gibt auch eine neue Programmdatei ({shell!.latest}).</strong> Sie wird gebraucht, wenn sich Drucken oder Bluetooth geändert haben. F.O.S lädt sie, prüft sie und startet neu.
           <div className="row-actions"><button type="button" className="btn" data-easy-shell onClick={() => { void safeSnapshot('vor Programm-Update', __APP_VERSION__).then(() => a.shellUpdateInstall?.(token)); }}>Programmdatei {shell!.latest} installieren</button></div>
         </Notice>
       )}
@@ -201,7 +201,7 @@ export function UpdateCard() {
       {info?.source === 'update' && <div className="row-actions"><button className="btn ghost" onClick={() => { if (confirm('Nachgeladene Version entfernen und zur mitgelieferten Version des Programms zurückkehren?')) a.resetUpdate(); }}>Zur mitgelieferten Version zurück</button></div>}
       <details className="advanced" data-update-advanced>
       <summary>Für Fachleute: Quelle, Zugriffsschlüssel, einzelne Schritte</summary>
-      <Field label="Update-Quelle" help="Voreingestellt ist das öffentliche Update-Repository von S.OS – dafür ist kein Zugriffsschlüssel nötig. Alternativ eine eigene https-Adresse, unter der die Web-App liegt. Leer = Web-Adresse der App aus den Einstellungen.">
+      <Field label="Update-Quelle" help="Voreingestellt ist das öffentliche Update-Repository von F.O.S – dafür ist kein Zugriffsschlüssel nötig. Alternativ eine eigene https-Adresse, unter der die Web-App liegt. Leer = Web-Adresse der App aus den Einstellungen.">
         <input type="text" value={s.updateUrl} placeholder={GITHUB_UPDATE_URL} aria-label="Update-Quelle" onChange={(e) => updateSettings({ updateUrl: e.target.value })} />
       </Field>
       {s.updateUrl !== GITHUB_UPDATE_URL && <p><button className="btn small" onClick={() => updateSettings({ updateUrl: GITHUB_UPDATE_URL })}>GitHub als Quelle eintragen</button></p>}
@@ -215,7 +215,7 @@ export function UpdateCard() {
           <summary>So bekommst du den Zugriffsschlüssel (einmalig, etwa 2 Minuten)</summary>
           <ol>
             <li>Bei GitHub anmelden und <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noreferrer noopener">„Fine-grained token“ neu anlegen</a>.</li>
-            <li>Name frei wählen (z. B. „S.OS Update“), Ablaufdatum nach Wunsch.</li>
+            <li>Name frei wählen (z. B. „F.O.S Update“), Ablaufdatum nach Wunsch.</li>
             <li>Bei „Repository access“ <strong>Only select repositories</strong> wählen und nur das Repository mit der App ankreuzen.</li>
             <li>Bei „Permissions“ → „Repository permissions“ nur <strong>Contents: Read-only</strong> einstellen.</li>
             <li>„Generate token“ drücken, den Schlüssel (beginnt mit <code>github_pat_</code>) kopieren und oben einfügen.</li>
@@ -257,7 +257,7 @@ export function PackagePanel() {
   return (
     <div className="shell-update" data-package-panel>
       <h3 className="sub-h">Update-Paket einspielen (ohne Internet)</h3>
-      <p className="small muted">Eine Datei „FacilityOS-Update-….fosupdate“ (rund 2 MB) enthält alle App-Dateien einer Version. Öffnen, prüfen lassen, einspielen – fertig. Oder die Datei einfach in den Ordner des Programms oder in „Downloads“ legen: Beim nächsten Start bietet S.OS sie von selbst an.</p>
+      <p className="small muted">Eine Datei „FacilityOS-Update-….fosupdate“ (rund 2 MB) enthält alle App-Dateien einer Version. Öffnen, prüfen lassen, einspielen – fertig. Oder die Datei einfach in den Ordner des Programms oder in „Downloads“ legen: Beim nächsten Start bietet F.O.S sie von selbst an.</p>
       <div className="row-actions"><button type="button" className="btn" data-open-package onClick={() => { void open(); }}><FolderOpen size={16} /> Update-Paket öffnen …</button></div>
       {info?.error && <Notice kind="error">{info.error}</Notice>}
       {info && !info.error && (
@@ -274,7 +274,7 @@ export function PackagePanel() {
   );
 }
 
-const STEP_TEXT: Record<NonNullable<ShellStatus['step']>, string> = { check: 'Prüfe Veröffentlichung …', download: 'Lade neue Programmversion …', verify: 'Prüfe die Datei (Prüfsumme) …', restart: 'Fertig – S.OS startet neu …' };
+const STEP_TEXT: Record<NonNullable<ShellStatus['step']>, string> = { check: 'Prüfe Veröffentlichung …', download: 'Lade neue Programmversion …', verify: 'Prüfe die Datei (Prüfsumme) …', restart: 'Fertig – F.O.S startet neu …' };
 const mb = (n: number) => `${(n / 1e6).toLocaleString('de-DE', { maximumFractionDigits: 0 })} MB`;
 let progressHooked = false;
 const progressSubs = new Set<(s: ShellStatus) => void>();

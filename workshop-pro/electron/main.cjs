@@ -1,4 +1,4 @@
-// Desktop-Hülle für S.OS: lädt die gebaute Web-App aus dem Programmordner – ohne Internet.
+// Desktop-Hülle für F.O.S: lädt die gebaute Web-App aus dem Programmordner – ohne Internet.
 // Prüfmodus: WORKSHOP_PRO_SELFTEST=1 lädt die App, gibt Kennwerte auf der Konsole aus und beendet sich.
 const { app, BrowserWindow, ipcMain, Menu, net, protocol, safeStorage, shell } = require('electron');
 const path = require('node:path');
@@ -16,7 +16,7 @@ const makeid = require('./makeid-core.cjs');
 // Eigenes Schema statt file://: ES-Module und localStorage verhalten sich damit wie auf einem Webserver.
 const BUNDLED = path.join(__dirname, '..', 'dist');
 // Nachgeladene App-Stände liegen im Benutzerprofil; aktiv ist der neueste vollständige Stand.
-// Umbenannt in S.OS: Daten, Einstellungen und nachgeladene Updates bleiben im bisherigen Ordner „Workshop Pro“.
+// Umbenannt in F.O.S: Daten, Einstellungen und nachgeladene Updates bleiben im bisherigen Ordner „Workshop Pro“.
 app.setPath('userData', path.join(app.getPath('appData'), 'Workshop Pro'));
 const contentDir = () => path.join(app.getPath('userData'), 'content');
 const active = () => core.activeContent(contentDir(), BUNDLED, app.getVersion());
@@ -42,7 +42,7 @@ function createWindow() {
     minWidth: 380,
     minHeight: 560,
     backgroundColor: '#14171c',
-    title: 'S.OS',
+    title: 'F.O.S',
     icon: path.join(__dirname, 'icon.png'),
     autoHideMenuBar: true,
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, preload: path.join(__dirname, 'preload.cjs') },
@@ -215,7 +215,7 @@ ipcMain.handle('print-html-pdf', async (event, o) => {
   if (!fromApp(event) || !okSize(w, h) || typeof o.html !== 'string') return { state: 'fehler', error: 'Ungültige Anfrage.' };
   try {
     const pdf = await withHtml(o.html, (wc) => wc.printToPDF({ printBackground: true, preferCSSPageSize: true, pageSize: { width: w / 25.4, height: h / 25.4 }, margins: { top: 0, bottom: 0, left: 0, right: 0 }, landscape: !!o.landscape }));
-    const r = await dialog.showSaveDialog(BrowserWindow.fromWebContents(event.sender), { defaultPath: String(o.fileName || 'S.OS.pdf').replace(/[\\/:*?"<>|]/g, '-'), filters: [{ name: 'PDF', extensions: ['pdf'] }] });
+    const r = await dialog.showSaveDialog(BrowserWindow.fromWebContents(event.sender), { defaultPath: String(o.fileName || 'F.O.S.pdf').replace(/[\\/:*?"<>|]/g, '-'), filters: [{ name: 'PDF', extensions: ['pdf'] }] });
     if (r.canceled || !r.filePath) return { state: 'abgebrochen' };
     fs.writeFileSync(r.filePath, pdf);
     return { state: 'gespeichert', path: r.filePath };
@@ -350,7 +350,7 @@ ipcMain.handle('print-page-pdf', async (event, o) => {
     const m = o && o.margins === 'keine' ? 0 : o && o.margins === 'schmal' ? 0.2 : 0.4;
     const size = PAGE[o && o.paper] || 'A4';
     const pdf = await event.sender.printToPDF({ printBackground: true, landscape: !!(o && o.landscape), scale: pageOpts(o).scaleFactor / 100, pageSize: typeof size === 'string' ? size : { width: size.width / 25400, height: size.height / 25400 }, margins: { top: m, bottom: m, left: m, right: m }, preferCSSPageSize: !!(o && o.cssPage) });
-    const r = await dialog.showSaveDialog(BrowserWindow.fromWebContents(event.sender), { defaultPath: String((o && o.fileName) || 'S.OS.pdf').replace(/[\\/:*?"<>|]/g, '-'), filters: [{ name: 'PDF', extensions: ['pdf'] }] });
+    const r = await dialog.showSaveDialog(BrowserWindow.fromWebContents(event.sender), { defaultPath: String((o && o.fileName) || 'F.O.S.pdf').replace(/[\\/:*?"<>|]/g, '-'), filters: [{ name: 'PDF', extensions: ['pdf'] }] });
     if (r.canceled || !r.filePath) return { state: 'abgebrochen' };
     fs.writeFileSync(r.filePath, pdf);
     return { state: 'gespeichert', path: r.filePath };
@@ -407,7 +407,7 @@ const readPkgFile = (file) => {
 };
 ipcMain.handle('update-package-open', async (event) => {
   if (!fromApp(event)) return { error: 'Ungültige Anfrage.' };
-  const r = await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender), { title: 'Update-Paket öffnen', filters: [{ name: 'S.OS-Update', extensions: ['fosupdate'] }], properties: ['openFile'] });
+  const r = await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender), { title: 'Update-Paket öffnen', filters: [{ name: 'F.O.S-Update', extensions: ['fosupdate'] }], properties: ['openFile'] });
   if (r.canceled || !r.filePaths[0]) return { canceled: true };
   try { const pkg = readPkgFile(r.filePaths[0]); pendingPkg = pkg; return pkgSummary(pkg, r.filePaths[0], 'gewählt'); } catch (e) { pendingPkg = null; return { error: e instanceof Error ? e.message : 'Fehler' }; }
 });
@@ -613,7 +613,7 @@ ipcMain.handle('shell-update-install', async (event, token) => {
       const bat = path.join(dir, 'apply.bat');
       fs.writeFileSync(bat, shellUp.applyScript({ target: exeTarget(), source: file, log: path.join(dir, 'update.log') }));
       require('node:child_process').spawn('cmd', ['/c', bat], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
-      log('Hilfsskript gestartet, S.OS wird beendet');
+      log('Hilfsskript gestartet, F.O.S wird beendet');
       setTimeout(() => app.quit(), 1500);
     } catch (e) {
       shellStatus = idleStatus({ error: shellUp.errorText(e) });
