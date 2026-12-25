@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.306.0 (Name F.O.S, Maß vom Handy). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.307.0 (NFC-Sticker-Hilfe, Tafel, Kamera-Tipp). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2733,3 +2733,11 @@ Geprüft: `tsc`, Tests (Schritt und Kantenlänge, Karte auf der Seite). Nicht ge
 - **iPhone-AR:** Safari erlaubt Webseiten keinen Zugriff auf ARKit/LiDAR (aus meinem Wissen, nicht mit echtem Gerät geprüft) – eine echte Verknüpfung gibt es nicht. Stattdessen: Handy-Seite, Reiter **Maß**: Raum, „Was wurde gemessen?“, Zahl, Einheit (mm/cm/m), optional Foto. Das Maß wird **von Hand eingetippt**; die Seite misst nicht selbst. Am Rechner steht es als Zeile in der Notiz des Raums („Maß 2026-12-25: Türbreite 88,5 cm (vom Handy, von Hand eingetippt)“), das Foto hängt am Raum. Gleiche Schutzmaßnahmen wie die anderen Meldungen (nur POST mit Kopf, Zugangscode, Eingang, doppelt gesendet = einmal eingetragen, ohne Empfang wird nachgereicht).
 - Nicht gebaut: Einlesen von Raumscan-Dateien (kein belegtes Format, keine Scan-App genannt).
 - Geprüft: Tests (Maß im Eingang, Ablehnung von Unsinn, Notiz am Raum, Seite/Skript gültig), `tsc`, alle Tests nach der Umbenennung. Nicht geprüft: echtes iPhone, Windows-EXE.
+
+## 0.307.0 – NFC-Sticker-Hilfe, Tafel-Ansicht, Kamera-Tipp beim Zähler
+
+- **NFC-Sticker** (Einstellungen › Handy verbinden › „NFC-Sticker und Tafel fürs iPad“): je Raum und Gerät ein fertiger Link zum Kopieren; mit einer NFC-Schreib-App am **iPhone** („Link/URL“ schreiben) wird daraus ein Sticker. Antippen öffnet die Handy-Seite beim Raum (Mangel melden) bzw. beim Gerät (Prüfung ansehen). F.O.S selbst schreibt keine Sticker: Für Windows und das iPad gibt es dafür keine dokumentierte Schnittstelle, und ein iPad kann NFC-Sticker weder lesen noch beschreiben (so im Programm benannt). Warnhinweis: Der Link enthält den Zugangscode wie der QR-Aufkleber.
+- **Tafel-Ansicht** (`…/#tafel`, z. B. altes iPad an der Wand): nur lesen, aktualisiert sich jede Minute: offene Mängel (dringende zuerst), Prüfungen überfällig oder nicht bestanden, Prüfungen in den nächsten 30 Tagen. Kühlprotokoll und Internet-Ausfälle sind **nicht** dabei (stehen nicht im Handy-Kontext).
+- **Zähler:** Tipp, dass das iPhone im Feld „Text aus Kamera“ anbieten kann (iOS-abhängig, nicht geprüft); Hinweis, den Wert vor dem Senden mit dem Zähler zu vergleichen. Es gibt keine eigene Texterkennung; die bisherigen Prüfungen des Wertes bleiben.
+- `.ipa`-Datei: **nicht gebaut** – siehe Antwort; ein iOS-Programm bräuchte Mac/Xcode und ein Apple-Entwicklerkonto zum Signieren. Der Weg „Zum Home-Bildschirm“ bleibt.
+- Geprüft: Tests (Links passen zu den Verstehern der Handy-Seite, Tafel/Tipp im Skript, Anleitung, gültiges Skript). Nicht geprüft: echtes iPhone/iPad, echter NFC-Sticker, Windows-EXE.

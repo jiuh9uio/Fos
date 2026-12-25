@@ -47,6 +47,7 @@ button.pri{background:var(--pri);border-color:var(--pri);color:#fff}button:disab
 #msg{min-height:1.4em;margin:10px 0;font-weight:700}#msg.err{color:var(--bad)}#msg.ok{color:var(--ok)}img.prev{max-width:100%;border-radius:12px;margin-top:8px;display:none}.hide{display:none}
 </style></head><body><main>
 <h1>Erfassen für F.O.S</h1>
+<div id="board" class="hide"></div>
 <div id="bar" class="bar hide"><span id="barT"></span><button id="barB">Jetzt senden</button></div>
 <div id="fail" class="card hide"><h2>Nicht übernommen</h2><div id="failL"></div><button id="failOk">Verstanden</button></div>
 <div id="msg" role="status"></div>
@@ -60,6 +61,7 @@ button.pri{background:var(--pri);border-color:var(--pri);color:#fff}button:disab
 <button class="pri" id="mSend">An den Rechner senden</button></div>
 <div class="card hide" id="cZ"><h2>Zähler ablesen</h2>
 <label for="zMeter">Welcher Zähler?</label><select id="zMeter"></select><p class="muted" id="zLast"></p>
+<p class="muted">Tipp: Ins Feld „Zählerstand“ länger drücken – dort bietet das iPhone je nach iOS-Version „Text aus Kamera“ an. Dann die Kamera auf den Zähler halten; die Ziffern erscheinen im Feld. Bitte vor dem Senden mit dem Zähler vergleichen.</p>
 <label for="zVal">Zählerstand</label><input id="zVal" inputmode="decimal" placeholder="z. B. 12345,6">
 <label for="zDate">Datum</label><input type="date" id="zDate">
 <label for="zNote">Notiz (freiwillig)</label><input id="zNote" maxlength="200">
@@ -92,6 +94,17 @@ if(!list.length){const p=document.createElement('p');p.className='muted';p.textC
 const t=today();list.forEach(a=>{const box=document.createElement('div');box.className='room';const h=document.createElement('h3');h.textContent=a.code+' · '+a.name;const s=document.createElement('div');s.className='sub';s.textContent=[a.kind,a.room].filter(Boolean).join(' · ');box.append(h,s);
 const p=document.createElement('p');if(a.checkDate){p.textContent=(a.checkType==='kalibrierung'?'Kalibriert':'Geprüft')+' am '+deDate(a.checkDate)+(a.checkBy?' von '+a.checkBy:'')+(a.checkResult==='nicht'?' – NICHT bestanden':a.checkResult==='bestanden'?' – bestanden':' – Ergebnis nicht angegeben')+(a.checkText?'. '+a.checkText:'')}else p.textContent='Keine dokumentierte Prüfung am Rechner.';box.append(p);
 const n=document.createElement('p');if(a.nextDue){const over=a.nextDue<t;n.textContent='Nächste Prüfung: '+deDate(a.nextDue)+(over?' – überfällig':'');if(over||a.checkResult==='nicht')n.style.color='var(--bad)'}else n.textContent=a.checkDate?'Keine nächste Prüfung eingetragen.':'';if(n.textContent)box.append(n);host.append(box)})}
+
+// Tafel-Modus (#tafel): nur lesen, aktualisiert sich selbst – z. B. ein iPad an der Wand
+const tafel=/tafel/.test(location.hash);
+function board(){document.querySelector('.tabs').classList.add('hide');['cM','cR','cZ','cG','cA'].forEach(x=>$(x).classList.add('hide'));const b=$('board');b.classList.remove('hide');b.innerHTML='';
+const t=today(),soon=new Date(Date.now()+30*864e5),soonIso=soon.getFullYear()+'-'+String(soon.getMonth()+1).padStart(2,'0')+'-'+String(soon.getDate()).padStart(2,'0');
+const card=(title,lines,bad)=>{const c=document.createElement('div');c.className='card';const h=document.createElement('h2');h.textContent=title;c.append(h);if(!lines.length){const p=document.createElement('p');p.className='muted';p.textContent='Nichts offen.';c.append(p)}lines.slice(0,12).forEach(x=>{const p=document.createElement('p');p.style.fontSize='1.25rem';p.textContent=x;if(bad)p.style.color='var(--bad)';c.append(p)});if(lines.length>12){const p=document.createElement('p');p.className='muted';p.textContent='… und '+(lines.length-12)+' weitere';c.append(p)}b.append(c)};
+const rn=id=>{const r=(ctx.rooms||[]).find(x=>x.id===id);return r?r.name:'Raum'};
+const hd=document.createElement('p');hd.className='muted';hd.textContent='Stand '+new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr – nur zum Ansehen, aktualisiert sich selbst';b.append(hd);
+card('Offene Mängel ('+(ctx.defects||[]).length+')',(ctx.defects||[]).slice().sort((a,c)=>(c.urgent?1:0)-(a.urgent?1:0)).map(d=>(d.urgent?'DRINGEND · ':'')+rn(d.roomId)+': '+d.title),false);
+const as=ctx.assets||[];card('Prüfung überfällig oder nicht bestanden',as.filter(a=>(a.nextDue&&a.nextDue<t)||a.checkResult==='nicht').map(a=>a.code+' · '+a.name+(a.checkResult==='nicht'?' – nicht bestanden':' – fällig seit '+deDate(a.nextDue))),true);
+card('Prüfung in den nächsten 30 Tagen',as.filter(a=>a.nextDue&&a.nextDue>=t&&a.nextDue<=soonIso).sort((a,c)=>a.nextDue<c.nextDue?-1:1).map(a=>deDate(a.nextDue)+' · '+a.code+' · '+a.name),false)}
 function say(t,c){$('msg').className=c||'';$('msg').textContent=t}
 try{$('mWho').value=localStorage.getItem('fosName')||''}catch(e){}
 function tab(k){['M','R','Z','G','A'].forEach(x=>{$('c'+x).classList.toggle('hide',x!==k);$('t'+x).classList.toggle('on',x===k)});say('');if(k==='R')round();if(k==='G')devs()}
@@ -107,7 +120,7 @@ if(wantDev){const wd=(ctx.assets||[]).find(a=>a.id===wantDev);if(wd){$('gQ').val
 if(want){const wr=(ctx.rooms||[]).find(r=>r.id===want);if(wr){$('mRoom').value=want;want='';tab('M');say('Meldung für: '+wr.name,'ok')}}
 fill($('aRoom'),ctx.rooms||[],i=>i.name,'Am Rechner sind noch keine Räume angelegt');if(keepA&&(ctx.rooms||[]).some(r=>r.id===keepA))$('aRoom').value=keepA;
 fill($('zMeter'),ctx.meters||[],i=>i.name+(i.number?' ('+i.number+')':''),'Am Rechner sind noch keine Zähler angelegt');if(keepZ&&(ctx.meters||[]).some(m=>m.id===keepZ))$('zMeter').value=keepZ;last();areas();if(!$('cR').classList.contains('hide'))round()}
-async function load(){try{const r=await fetch(base+'/ctx',{cache:'no-store'});ctx=await r.json();if(!ctx.ready){say('Der Rechner ist noch nicht bereit – F.O.S dort öffnen.','err')}else{try{localStorage.setItem('fosCtx',JSON.stringify(ctx))}catch(e){}}show();flush()}
+async function load(){try{const r=await fetch(base+'/ctx',{cache:'no-store'});ctx=await r.json();if(!ctx.ready){say('Der Rechner ist noch nicht bereit – F.O.S dort öffnen.','err')}else{try{localStorage.setItem('fosCtx',JSON.stringify(ctx))}catch(e){}}show();if(tafel)board();flush()}
 catch(e){if(!(ctx.rooms||[]).length&&!(ctx.meters||[]).length){try{ctx=JSON.parse(localStorage.getItem('fosCtx')||'null')||ctx}catch(x){}show()}
 if(!ctx.ready)say('Rechner nicht erreichbar. Läuft F.O.S dort, und ist dieses Handy im selben WLAN?','err')}}
 $('zMeter').onchange=last;$('zDate').value=today();

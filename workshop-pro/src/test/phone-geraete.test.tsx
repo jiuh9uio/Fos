@@ -73,3 +73,35 @@ describe('Handy: Maß eintragen (von Hand getippt, kein Messen im Browser)', () 
     expect(() => new Function(/<script>([\s\S]*)<\/script>/.exec(page)![1])).not.toThrow();
   });
 });
+
+import { render, cleanup } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { nfcLinks, boardUrl } from '../calc/phoneShortcuts';
+import { NfcGuide } from '../ui/DesktopCards';
+
+describe('NFC-Sticker, Tafel und Kamera-Tipp', () => {
+  const phone = req('../../electron/phone-core.cjs') as { page: () => string };
+  const U = 'http://192.168.178.20:47781/h/0123456789abcdef0123456789abcdef';
+  it('Links für Räume und Geräte passen zu dem, was die Handy-Seite versteht', () => {
+    const l = nfcLinks(U + '/', [{ id: 'rm_1', name: 'Heizraum' }], [{ id: 'ger_1', code: '0042', name: 'Bohrmaschine' }]);
+    expect(l.map((x) => x.url)).toEqual([`${U}/#raum=rm_1`, `${U}/#geraet=ger_1`]);
+    expect(boardUrl(U)).toBe(`${U}/#tafel`);
+    const page = phone.page();
+    expect(page).toContain('raum=([A-Za-z0-9_-]{1,60})'); expect(page).toContain('geraet=([A-Za-z0-9_-]{1,60})'); expect(page).toContain("/tafel/.test(location.hash)");
+  });
+  it('Tafel zeigt Mängel und Prüfungen nur lesend; Skript gültig; Kamera-Tipp im Zähler', () => {
+    const page = phone.page();
+    expect(page).toContain('id="board"'); expect(page).toContain('Prüfung überfällig oder nicht bestanden'); expect(page).toContain('nur zum Ansehen');
+    expect(page).toContain('Text aus Kamera'); expect(page).toContain('mit dem Zähler vergleichen');
+    expect(() => new Function(/<script>([\s\S]*)<\/script>/.exec(page)![1])).not.toThrow();
+  });
+  it('Anleitung: ehrlich zum iPad ohne NFC, Warnung zum Zugangscode, Links zum Kopieren', () => {
+    addRoom('Heizraum');
+    const v = render(<MemoryRouter><NfcGuide url={U} /></MemoryRouter>);
+    expect(v.container.textContent).toContain('Ein iPad kann NFC-Sticker weder lesen noch beschreiben');
+    expect(v.container.textContent).toContain('geheimen Zugangscode');
+    expect(v.container.querySelectorAll('[data-nfc-link]').length).toBeGreaterThan(0);
+    expect(v.container.querySelector('[data-board]')!.textContent).toContain('#tafel');
+    cleanup();
+  });
+});

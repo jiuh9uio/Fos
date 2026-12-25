@@ -8,7 +8,7 @@ import { drainPhoneInbox, phoneApi, usePhoneLog, type PhoneView } from '../store
 import { roundOrder, useRooms } from '../store/rooms';
 import { useMeters } from '../store/meters';
 import { useAssetDb } from '../store/assets';
-import { SHORTCUT_HEADER, shortcutRecipes } from '../calc/phoneShortcuts';
+import { SHORTCUT_HEADER, boardUrl, nfcLinks, shortcutRecipes } from '../calc/phoneShortcuts';
 import { Card, Field, Notice } from './components';
 import { QrCode } from './QrCode';
 
@@ -209,6 +209,34 @@ export function ShortcutGuide({ url }: { url: string }) {
   );
 }
 
+/** NFC-Sticker: fertige Links zum Schreiben auf einen Sticker; Tafel-Link fürs iPad. */
+export function NfcGuide({ url }: { url: string }) {
+  const rooms = roundOrder(useRooms()), assets = useAssetDb().assets;
+  const links = nfcLinks(url, rooms.map((r) => ({ id: r.id, name: r.name })), assets.map((a) => ({ id: a.id, code: a.code, name: a.name })));
+  const copy = (t: string) => { void navigator.clipboard?.writeText(t); };
+  const board = boardUrl(url);
+  return (
+    <details className="guide-more" data-nfc>
+      <summary>NFC-Sticker und Tafel fürs iPad</summary>
+      <h4 className="sub-h">NFC-Sticker an Tür oder Maschine</h4>
+      <p className="small muted">Ein iPhone (ab Modell XS) liest NFC-Sticker mit einem Link, ohne dass man etwas einschalten muss: Oben ans Handy halten, der Link erscheint, antippen. Ein iPad kann NFC-Sticker weder lesen noch beschreiben – dafür braucht man ein iPhone.</p>
+      <ol className="pre-list small">
+        <li>NFC-Sticker kaufen (ein Typ, der Links speichern kann, z. B. „NTAG213“ – bitte auf der Packung prüfen).</li>
+        <li>Am iPhone eine NFC-Schreib-App aus dem App Store öffnen und „Schreiben“ → „Link/URL“ wählen.</li>
+        <li>Hier den passenden Link kopieren, in die App einfügen und das iPhone an den Sticker halten.</li>
+        <li>Sticker aufkleben und mit dem iPhone antippen – es muss die Handy-Seite öffnen. (Im Haus-WLAN.)</li>
+      </ol>
+      <Notice kind="warn">Der Link enthält den geheimen Zugangscode. Wer den Sticker im Haus-WLAN antippt, kann Mängel melden und Geräte ansehen – wie beim QR-Aufkleber. Nach „Neues Bild erzeugen“ müssen die Sticker neu beschrieben werden.</Notice>
+      {links.length === 0 ? <p className="small muted" data-nfc-none>Noch keine Räume oder Geräte angelegt.</p> : (
+        <ul className="plain-list small" data-nfc-links>{links.map((l) => <li key={l.id} data-nfc-link={l.id}><strong>{l.title}</strong> – {l.text}<br /><span className="mono">{l.url}</span> <button type="button" className="btn small" onClick={() => copy(l.url)}>Kopieren</button></li>)}</ul>
+      )}
+      <h4 className="sub-h">Tafel für ein iPad an der Wand</h4>
+      <p className="small muted">Zeigt nur zum Ansehen: offene Mängel, überfällige und bald fällige Prüfungen. Aktualisiert sich selbst (jede Minute). Kühlprotokoll und Internet-Ausfälle sind dort noch nicht dabei. Kamera am iPad auf das Bild halten, Link öffnen, in Safari „Teilen → Zum Home-Bildschirm“.</p>
+      <div className="phone-link" data-board><QrCode text={board} sizeMm={34} /><p className="small"><span className="mono">{board}</span> <button type="button" className="btn small" onClick={() => copy(board)}>Kopieren</button></p></div>
+    </details>
+  );
+}
+
 /** Erfassen mit dem Handy im Hausnetz – geführt in drei Schritten. */
 export function PhoneCaptureCard() {
   const api = phoneApi();
@@ -249,6 +277,7 @@ export function PhoneCaptureCard() {
         {ready && <ReportPoster url={url} />}
         {ready && <RoomQrStickers url={url} />}
         {ready && <ShortcutGuide url={url} />}
+        {ready && <NfcGuide url={url} />}
         {on && <details className="guide-more" data-phone-more>
           <summary>Es klappt nicht?</summary>
           <ol className="pre-list">
