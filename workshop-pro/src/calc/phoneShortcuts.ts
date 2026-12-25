@@ -1,0 +1,48 @@
+/**
+ * Siri-Kurzbefehle (iPhone-App „Kurzbefehle“) für die Handy-Erfassung.
+ * Es gibt keine Datei zum Importieren (Kurzbefehl-Dateien müssen von Apple signiert sein) – stattdessen eine Anleitung
+ * mit den echten Angaben der Handy-Seite: Adresse, Kopfzeile und Inhalt (JSON). Die Aktion „Inhalte von URL abrufen“
+ * kann in der Kurzbefehle-App Methode POST, Kopfzeilen und JSON-Inhalt senden. Die Endpunkte sind die der Handy-Seite
+ * (`electron/phone-core.cjs`): mangel, zaehler, geprueft, erledigt.
+ */
+export interface Recipe {
+  id: 'zaehler' | 'mangel' | 'geprueft' | 'oeffnen';
+  title: string; text: string;
+  /** Adresse für „Inhalte von URL abrufen“ */ url: string;
+  /** POST-Anfrage? */ post: boolean;
+  /** Inhalt (JSON) mit Platzhaltern in <spitzen Klammern>, die der Kurzbefehl füllt */ body?: string;
+  steps: string[];
+}
+/** Basis: Adresse der Handy-Seite, z. B. http://192.168.178.20:47781/h/abc…/ (ohne #…) */
+const base = (pageUrl: string) => pageUrl.split('#')[0].replace(/\/+$/, '');
+export const SHORTCUT_HEADER = { name: 'X-FOS', value: '1' };
+
+export function shortcutRecipes(pageUrl: string, o: { roomId?: string; meterId?: string }): Recipe[] {
+  const b = base(pageUrl);
+  const jsonBody = (o2: Record<string, string>) => `{ ${Object.entries(o2).map(([k, v]) => `"${k}": ${v}`).join(', ')} }`;
+  const common = (n: number) => [
+    `Aktion „Inhalte von URL abrufen“ hinzufügen. Methode: POST.`,
+    `Kopfzeile hinzufügen: Name ${SHORTCUT_HEADER.name}, Wert ${SHORTCUT_HEADER.value}.`,
+    `Anfragetext: JSON – die Felder wie unten eintragen (Text als „Text“, Zahl als „Zahl“, ja/nein als „Boolean“).`,
+    n ? `Zum Schluss „Ergebnis anzeigen“: bei Erfolg steht dort „ok“, sonst die Fehlermeldung vom Rechner.` : '',
+  ].filter(Boolean);
+  const out: Recipe[] = [];
+  if (o.meterId) out.push({
+    id: 'zaehler', title: 'Zählerstand melden', text: 'Siri fragt nach dem Stand und trägt ihn für den gewählten Zähler ein.', url: `${b}/zaehler`, post: true,
+    body: jsonBody({ meterId: `"${o.meterId}"`, value: '<Zahl: Zählerstand>', date: '"<Datum JJJJ-MM-TT>"' }),
+    steps: ['Neuer Kurzbefehl, Name z. B. „Zählerstand“.', 'Aktion „Nach Eingabe fragen“ (Typ Zahl): „Wie hoch ist der Zählerstand?“', 'Aktion „Datum formatieren“ auf „Aktuelles Datum“: eigenes Format yyyy-MM-dd.', ...common(1)],
+  });
+  if (o.roomId) {
+    out.push({
+      id: 'mangel', title: 'Mangel melden', text: 'Siri fragt, was los ist, und meldet es für den gewählten Raum.', url: `${b}/mangel`, post: true,
+      body: jsonBody({ roomId: `"${o.roomId}"`, title: '"<Text: was ist kaputt>"', urgent: 'false' }),
+      steps: ['Neuer Kurzbefehl, Name z. B. „Mangel melden“.', 'Aktion „Nach Eingabe fragen“ (Typ Text): „Was ist kaputt?“', ...common(1)],
+    }, {
+      id: 'geprueft', title: 'Raum als angesehen melden', text: 'Ein Tipp: Raum ist beim Rundgang angesehen.', url: `${b}/geprueft`, post: true,
+      body: jsonBody({ roomId: `"${o.roomId}"` }),
+      steps: ['Neuer Kurzbefehl, Name z. B. „Raum geprüft“.', ...common(1)],
+    });
+  }
+  out.push({ id: 'oeffnen', title: 'Handy-Seite öffnen', text: 'Öffnet die ganze Erfassungsseite (Mängel, Rundgang, Zähler mit Foto).', url: `${b}/`, post: false, steps: ['Neuer Kurzbefehl, Name z. B. „S.OS Handy“.', 'Aktion „URLs öffnen“ mit der Adresse unten.'] });
+  return out;
+}

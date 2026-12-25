@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.302.0 (Größe wechseln und mehrere Größen drucken). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.303.0 (Siri-Kurzbefehle fürs iPhone). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2703,3 +2703,10 @@ Geprüft: `tsc`, Tests (Schritt und Kantenlänge, Karte auf der Seite). Nicht ge
 - „Gleich mitdrucken“: weitere Größen ankreuzen – dasselbe Etikett kommt in jeder gewählten Größe in denselben Druckauftrag (Vorschau darunter, Knopf „Alle N Etiketten drucken“). Gilt für eigene Eingaben und für ausgewählte Datensätze; beim Schrauben-Sammeldruck (je Größe eine andere Schraube) nicht.
 - Die Bibliothek (Karten mit Größen-Punkten) kannte das Wechseln schon; jetzt geht es auch direkt im Druckfenster.
 - Geprüft: Tests (Größenreihe, Umschalten, Mitdrucken). Nicht geprüft: echter Druck mit mehreren Größen, Windows-EXE.
+
+## 0.303.0 – Siri-Kurzbefehle fürs iPhone (Anleitung mit echten Angaben)
+
+- Einstellungen › Handy verbinden: neuer Bereich „Siri-Kurzbefehle fürs iPhone“ (sobald die Handy-Seite läuft). Je Raum/Zähler (Auswahl) eine Anleitung für die Kurzbefehle-App: **Zählerstand melden**, **Mangel melden**, **Raum als angesehen melden**, **Handy-Seite öffnen** – mit der echten Adresse, Kopfzeile `X-FOS: 1` und dem JSON-Inhalt (Kopieren-Knöpfe). Grundlage sind die vorhandenen Endpunkte der Handy-Seite (`mangel`, `zaehler`, `geprueft`); am Rechner-Teil ändert sich nichts. Rechnung/Text getrennt in `src/calc/phoneShortcuts.ts`.
+- Bewusst keine fertige Kurzbefehl-Datei: Apple verlangt dafür eine Signatur und das Dateiformat ist nicht öffentlich dokumentiert – es wird nichts nachgebaut. Aktionsnamen in der Anleitung können je iOS-Version abweichen.
+- Sicherheit unverändert: nur Haus-WLAN, http unverschlüsselt, Adresse enthält den Zugangscode (Hinweis steht dabei; „Neues Bild erzeugen“ macht alte Kurzbefehle ungültig).
+- Geprüft: Tests (Adressen/Inhalte passen zu den Endpunkten, Auswahl Raum/Zähler). Nicht geprüft: echtes iPhone, echte Kurzbefehle-App, Siri-Sprachbefehl, Windows-EXE.

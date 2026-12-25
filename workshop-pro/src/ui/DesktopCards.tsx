@@ -6,6 +6,8 @@ import { folderApi, folderHealth, restoreFolderPhotos, restoreFromFolder, runFol
 import { safeSnapshot } from '../store/snapshots';
 import { drainPhoneInbox, phoneApi, usePhoneLog, type PhoneView } from '../store/phone';
 import { roundOrder, useRooms } from '../store/rooms';
+import { useMeters } from '../store/meters';
+import { SHORTCUT_HEADER, shortcutRecipes } from '../calc/phoneShortcuts';
 import { Card, Field, Notice } from './components';
 import { QrCode } from './QrCode';
 
@@ -173,6 +175,36 @@ export function RoomQrStickers({ url }: { url: string }) {
   );
 }
 
+/** Siri-Kurzbefehle: Anleitung mit den echten Angaben (Adresse, Kopfzeile, Inhalt) zum Abtippen/Kopieren in der Kurzbefehle-App. */
+export function ShortcutGuide({ url }: { url: string }) {
+  const rooms = roundOrder(useRooms()), meters = useMeters().meters;
+  const [roomId, setRoomId] = useState(''), [meterId, setMeterId] = useState('');
+  const room = rooms.find((r) => r.id === roomId) ?? rooms[0], meter = meters.find((m) => m.id === meterId) ?? meters[0];
+  const recipes = shortcutRecipes(url, { roomId: room?.id, meterId: meter?.id });
+  const copy = (t: string) => { void navigator.clipboard?.writeText(t); };
+  return (
+    <details className="guide-more" data-shortcuts>
+      <summary>Siri-Kurzbefehle fürs iPhone (z. B. „Hey Siri, Zählerstand“)</summary>
+      <p className="small muted">Mit der Kurzbefehle-App lässt sich jede Meldung auf einen Tipp oder per Sprache auslösen. Eine fertige Datei kann S.OS dafür nicht mitgeben (Apple verlangt dafür eine Signatur) – darum hier die genauen Angaben zum Eintragen. Das Handy muss im Haus-WLAN sein.</p>
+      <div className="form-grid">
+        {rooms.length > 0 && <Field label="Für diesen Raum"><select aria-label="Raum für den Kurzbefehl" value={room?.id ?? ''} onChange={(e) => setRoomId(e.target.value)}>{rooms.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select></Field>}
+        {meters.length > 0 && <Field label="Für diesen Zähler"><select aria-label="Zähler für den Kurzbefehl" value={meter?.id ?? ''} onChange={(e) => setMeterId(e.target.value)}>{meters.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select></Field>}
+      </div>
+      {recipes.map((r) => (
+        <div key={r.id} className="card inner" data-shortcut={r.id}>
+          <h4 className="sub-h">{r.title}</h4>
+          <p className="small">{r.text}</p>
+          <ol className="pre-list small">{r.steps.map((st) => <li key={st}>{st}</li>)}</ol>
+          <p className="small"><strong>Adresse:</strong> <span className="mono">{r.url}</span> <button type="button" className="btn small" onClick={() => copy(r.url)}>Kopieren</button></p>
+          {r.post && <p className="small"><strong>Kopfzeile:</strong> <span className="mono">{SHORTCUT_HEADER.name}: {SHORTCUT_HEADER.value}</span></p>}
+          {r.body && <p className="small"><strong>Inhalt (JSON):</strong> <span className="mono">{r.body}</span> <button type="button" className="btn small" onClick={() => copy(r.body!)}>Kopieren</button></p>}
+        </div>
+      ))}
+      <p className="small muted">Die Adresse enthält den geheimen Zugangscode: Wer den Kurzbefehl hat, kann im Haus-WLAN Meldungen senden. Nach „Neues Bild erzeugen“ müssen die Kurzbefehle neu eingetragen werden. Hinweis: Die Namen der Aktionen können je iOS-Version leicht abweichen; auf einem echten iPhone wurde das hier noch nicht ausprobiert.</p>
+    </details>
+  );
+}
+
 /** Erfassen mit dem Handy im Hausnetz – geführt in drei Schritten. */
 export function PhoneCaptureCard() {
   const api = phoneApi();
@@ -212,6 +244,7 @@ export function PhoneCaptureCard() {
         </Step>
         {ready && <ReportPoster url={url} />}
         {ready && <RoomQrStickers url={url} />}
+        {ready && <ShortcutGuide url={url} />}
         {on && <details className="guide-more" data-phone-more>
           <summary>Es klappt nicht?</summary>
           <ol className="pre-list">
