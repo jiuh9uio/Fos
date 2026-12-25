@@ -526,7 +526,7 @@ ipcMain.handle('update-setup-take', (event) => {
 });
 // Programm-Update (neue Exe aus der neuesten GitHub-Veröffentlichung) – nur in der gepackten Windows-Version
 const exeTarget = () => process.env.PORTABLE_EXECUTABLE_FILE || '';
-let shellStatus = { installing: false, step: null, received: 0, total: null, attempt: 1, error: null };
+let shellStatus = { installing: false, step: null, received: 0, total: null, attempt: 1, error: null, ready: null };
 const pushShell = (sender) => { try { sender.send('shell-update-progress', shellStatus); } catch { /* Fenster zu */ } };
 async function shellRelease(token) {
   // die letzten Veröffentlichungen: die neueste mit fertiger Programmdatei zählt (während des Baus fehlt sie noch an der allerneuesten)
@@ -543,36 +543,72 @@ ipcMain.handle('shell-update-check', async (event, token) => {
   } catch (e) { return { supported, current, error: shellUp.errorText(e), checkedAt: new Date().toISOString() }; }
 });
 ipcMain.handle('shell-update-status', (event) => (fromApp(event) ? shellStatus : null));
+// Download + Prüfsumme; eine schon fertig geladene und geprüfte Datei derselben Version wird wiederverwendet
+async function shellFetchVerified(r, sender, dir, log) {
+  const tok = '' /* öffentliches Update-Repository: kein Schlüssel nötig */;
+  const file = path.join(dir, r.exe.name), marker = path.join(dir, 'download.version'), okMark = path.join(dir, 'ready.version');
+  if (fs.existsSync(file) && fs.existsSync(okMark) && fs.readFileSync(okMark, 'utf8') === r.version) { log(`Version ${r.version} ist schon geladen und geprüft`); return file; }
+  fs.rmSync(okMark, { force: true });
+  if (!fs.existsSync(marker) || fs.readFileSync(marker, 'utf8') !== r.version) { fs.rmSync(file, { force: true }); fs.writeFileSync(marker, r.version); }
+  let last = 0;
+  await shellUp.downloadFile(r.exe.api, file, { headers: shellUp.apiHeaders(tok, 'application/octet-stream'), onProgress: (received, total, attempt) => {
+    shellStatus = { ...shellStatus, step: 'download', received, total: total || r.exe.size, attempt };
+    if (Date.now() - last > 400) { last = Date.now(); pushShell(sender); }
+  } });
+  shellStatus = { ...shellStatus, step: 'verify' }; pushShell(sender);
+  const shaRes = await net.fetch(r.sha.api, { headers: shellUp.apiHeaders(tok, 'application/octet-stream') });
+  if (!shaRes.ok) throw new Error(`Antwort ${shaRes.status} beim Laden der Prüfsumme`);
+  const expected = shellUp.parseSha(await shaRes.text());
+  const got = await shellUp.sha256File(file);
+  if (got !== expected) { fs.rmSync(file, { force: true }); throw new Error('Die Prüfsumme der heruntergeladenen Datei stimmt nicht – Update abgebrochen. Bitte erneut versuchen.'); }
+  fs.rmSync(marker, { force: true });
+  fs.writeFileSync(okMark, r.version);
+  return file;
+}
+const shellDir = () => { const dir = path.join(app.getPath('userData'), 'update'); fs.mkdirSync(dir, { recursive: true }); return dir; };
+const shellLog = (dir) => (m) => { try { fs.appendFileSync(path.join(dir, 'update.log'), `${new Date().toISOString()} ${m}\n`); } catch { /* egal */ } };
+const idleStatus = (o = {}) => ({ installing: false, step: null, received: 0, total: null, attempt: 1, error: null, ready: null, ...o });
+// Im Hintergrund laden und prüfen – ohne Neustart. Danach steht „bereit“; erst ein Klick startet das Einspielen.
+ipcMain.handle('shell-update-prepare', async (event) => {
+  if (!fromApp(event)) return { ok: false, error: 'Ungültige Anfrage' };
+  if (!exeTarget()) return { ok: false, error: 'Das Programm-Update gibt es nur in der Windows-Exe.' };
+  if (shellStatus.installing) return { ok: true, busy: true };
+  const sender = event.sender;
+  shellStatus = idleStatus({ installing: true, step: 'check' });
+  pushShell(sender);
+  (async () => {
+    const dir = shellDir(), log = shellLog(dir);
+    try {
+      const r = await shellRelease('');
+      if (!shellUp.isNewer(r.version, app.getVersion())) { shellStatus = idleStatus(); pushShell(sender); return; }
+      if (!r.sha) throw new Error('Zur Veröffentlichung fehlt die Prüfsumme – Update abgebrochen.');
+      log(`Lade im Hintergrund: ${app.getVersion()} → ${r.version}`);
+      await shellFetchVerified(r, sender, dir, log);
+      shellStatus = idleStatus({ ready: r.version }); pushShell(sender);
+      log(`Version ${r.version} liegt bereit`);
+    } catch (e) {
+      shellStatus = idleStatus({ error: shellUp.errorText(e) });
+      log(`FEHLER (Hintergrund): ${e instanceof Error ? e.message : String(e)}`);
+      pushShell(sender);
+    }
+  })();
+  return { ok: true };
+});
 ipcMain.handle('shell-update-install', async (event, token) => {
   if (!fromApp(event)) return { ok: false, error: 'Ungültige Anfrage' };
   if (!exeTarget()) return { ok: false, error: 'Das Programm-Update gibt es nur in der Windows-Exe.' };
   if (shellStatus.installing) return { ok: false, error: 'Das Update läuft bereits.' };
-  const sender = event.sender, tok = '' /* öffentliches Update-Repository: kein Schlüssel nötig */;
-  shellStatus = { installing: true, step: 'check', received: 0, total: null, attempt: 1, error: null };
+  const sender = event.sender;
+  shellStatus = idleStatus({ installing: true, step: 'check' });
   pushShell(sender);
   (async () => {
-    const dir = path.join(app.getPath('userData'), 'update');
-    fs.mkdirSync(dir, { recursive: true });
-    const log = (m) => { try { fs.appendFileSync(path.join(dir, 'update.log'), `${new Date().toISOString()} ${m}\n`); } catch { /* egal */ } };
+    const dir = shellDir(), log = shellLog(dir);
     try {
-      const r = await shellRelease(tok);
+      const r = await shellRelease('');
       if (!shellUp.isNewer(r.version, app.getVersion())) throw new Error(`Es gibt keine neuere Programmversion (installiert ${app.getVersion()}).`);
       if (!r.sha) throw new Error('Zur Veröffentlichung fehlt die Prüfsumme – Update abgebrochen.');
       log(`Programm-Update von ${app.getVersion()} auf ${r.version}`);
-      const file = path.join(dir, r.exe.name), marker = path.join(dir, 'download.version');
-      if (!fs.existsSync(marker) || fs.readFileSync(marker, 'utf8') !== r.version) { fs.rmSync(file, { force: true }); fs.writeFileSync(marker, r.version); }
-      let last = 0;
-      await shellUp.downloadFile(r.exe.api, file, { headers: shellUp.apiHeaders(tok, 'application/octet-stream'), onProgress: (received, total, attempt) => {
-        shellStatus = { ...shellStatus, step: 'download', received, total: total || r.exe.size, attempt };
-        if (Date.now() - last > 400) { last = Date.now(); pushShell(sender); }
-      } });
-      shellStatus = { ...shellStatus, step: 'verify' }; pushShell(sender);
-      const shaRes = await net.fetch(r.sha.api, { headers: shellUp.apiHeaders(tok, 'application/octet-stream') });
-      if (!shaRes.ok) throw new Error(`Antwort ${shaRes.status} beim Laden der Prüfsumme`);
-      const expected = shellUp.parseSha(await shaRes.text());
-      const got = await shellUp.sha256File(file);
-      if (got !== expected) { fs.rmSync(file, { force: true }); throw new Error('Die Prüfsumme der heruntergeladenen Datei stimmt nicht – Update abgebrochen. Bitte erneut versuchen.'); }
-      fs.rmSync(marker, { force: true });
+      const file = await shellFetchVerified(r, sender, dir, log);
       shellStatus = { ...shellStatus, step: 'restart' }; pushShell(sender);
       const bat = path.join(dir, 'apply.bat');
       fs.writeFileSync(bat, shellUp.applyScript({ target: exeTarget(), source: file, log: path.join(dir, 'update.log') }));
@@ -580,7 +616,7 @@ ipcMain.handle('shell-update-install', async (event, token) => {
       log('Hilfsskript gestartet, S.OS wird beendet');
       setTimeout(() => app.quit(), 1500);
     } catch (e) {
-      shellStatus = { installing: false, step: null, received: 0, total: null, attempt: 1, error: shellUp.errorText(e) };
+      shellStatus = idleStatus({ error: shellUp.errorText(e) });
       log(`FEHLER: ${e instanceof Error ? e.message : String(e)}`);
       pushShell(sender);
     }

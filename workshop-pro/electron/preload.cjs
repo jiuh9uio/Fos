@@ -14,6 +14,7 @@ contextBridge.exposeInMainWorld('workshopDesktop', {
   resetUpdate: () => ipcRenderer.invoke('update-reset'),
   takeUpdateSetup: () => ipcRenderer.invoke('update-setup-take'),
   shellUpdateCheck: (token) => ipcRenderer.invoke('shell-update-check', String(token || '')),
+  shellUpdatePrepare: () => ipcRenderer.invoke('shell-update-prepare'),
   shellUpdateInstall: (token) => ipcRenderer.invoke('shell-update-install', String(token || '')),
   shellUpdateStatus: () => ipcRenderer.invoke('shell-update-status'),
   onShellUpdateProgress: (fn) => { ipcRenderer.on('shell-update-progress', (_e, st) => fn(st)); },

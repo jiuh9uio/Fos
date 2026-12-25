@@ -61,3 +61,23 @@ describe('Update-Paket (Oberfläche)', () => {
     expect(c.container.querySelector('[data-shell-update]:not([data-package-panel])')).toBeNull();
   });
 });
+
+describe('Programm-Update lädt im Hintergrund', () => {
+  it('neue Version gefunden: wird gleich im Hintergrund geladen; danach „bereit“, ein Klick spielt ein', async () => {
+    vi.useFakeTimers();
+    let push: (s: unknown) => void = () => {};
+    const shellUpdateCheck = vi.fn().mockResolvedValue({ available: true, supported: true, latest: '0.305.0', current: '0.304.0' });
+    const shellUpdatePrepare = vi.fn().mockResolvedValue({ ok: true });
+    const shellUpdateInstall = vi.fn().mockResolvedValue({ ok: true });
+    desk({ shellUpdateCheck, shellUpdatePrepare, shellUpdateInstall, shellUpdateStatus: vi.fn().mockResolvedValue(null), onShellUpdateProgress: (f: (s: unknown) => void) => { push = f; } });
+    const { ShellUpdateBanner } = await import('../ui/DesktopUpdate');
+    const v = render(<MemoryRouter><ShellUpdateBanner /></MemoryRouter>);
+    await act(async () => { await vi.advanceTimersByTimeAsync(16000); });
+    expect(shellUpdateCheck).toHaveBeenCalledTimes(1);
+    expect(shellUpdatePrepare).toHaveBeenCalledTimes(1); // ohne Klick: Laden beginnt von selbst
+    expect(shellUpdateInstall).not.toHaveBeenCalled(); // Einspielen/Neustart erst auf Klick
+    act(() => push({ installing: false, step: null, received: 0, total: null, attempt: 1, error: null, ready: '0.305.0' }));
+    expect(v.container.querySelector('[data-shell-ready]')!.textContent).toContain('0.305.0 ist geladen und geprüft');
+    vi.useRealTimers();
+  });
+});

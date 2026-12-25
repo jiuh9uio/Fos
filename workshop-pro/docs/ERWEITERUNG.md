@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.304.0 (Handy: Geräte und Prüfungen ansehen). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.305.0 (Programm-Update lädt im Hintergrund). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2719,3 +2719,10 @@ Geprüft: `tsc`, Tests (Schritt und Kantenlänge, Karte auf der Seite). Nicht ge
 - Datenfluss: `store/phone.ts` (`phoneAssets`) → Preload `phone-context` → `main.cjs` (gekürzt/bereinigt) → `/ctx`. Braucht die neue Windows-EXE.
 - Kopplung: unverändert Einschalten + QR-Code (ein Schritt am Rechner, ein Scan am Handy); sie koppelt Handy-Seite und Kurzbefehle gemeinsam, da beide denselben Zugangscode nutzen.
 - Geprüft: Tests (Daten, Seite/Skript gültig, Ausgabe über `/ctx`, Kurzbefehl). Nicht geprüft: echtes iPhone/iPad, QR-Scan mit der Kamera, Windows-EXE.
+
+## 0.305.0 – Programm-Update (Exe) wird automatisch im Hintergrund geladen
+
+- Findet die tägliche Prüfung (beim Start nach 15 s, höchstens alle 20 Stunden, nur bei „Automatisch nach Updates suchen“) eine neuere Exe, lädt S.OS sie **von selbst im Hintergrund** aus der neuesten GitHub-Veröffentlichung und prüft die Prüfsumme (neuer IPC `shell-update-prepare`). Oben läuft dazu der Fortschrittsbalken.
+- Danach erscheint „Version X ist geladen und geprüft – bereit zum Einspielen“ mit **einem** Knopf „Jetzt neu starten und einspielen“ (vorher wird ein Sicherungsstand angelegt). Der Neustart passiert bewusst nur auf Klick, damit keine Eingabe verloren geht. Ist die Datei schon geladen, entfällt das erneute Herunterladen (Marker `ready.version`).
+- Unverändert: Fehlt die Prüfsumme oder stimmt sie nicht, bricht das Update ab. Die **Update-Datei (.fosupdate)** bzw. die App-Dateien (ohne Neustart der Exe) werden weiter automatisch über die Online-Prüfung geholt; ein Paket im Download-Ordner wird beim Start angeboten.
+- Geprüft: Test (Laden beginnt ohne Klick, Einspielen erst auf Klick, „bereit“-Hinweis), `node --check` der Electron-Dateien. Nicht geprüft: echter Download und Einspielen in der Windows-Exe, GitHub-Build.

@@ -11,8 +11,8 @@ export interface PackageInfo { version?: string; current?: string; newer?: boole
 interface PackageApi { updatePackageOpen?: () => Promise<PackageInfo>; updatePackageFind?: () => Promise<PackageInfo | null>; updatePackageInstall?: () => Promise<UpdateResult> }
 interface UpdateSetup { url?: string; token?: string; auto?: boolean; error?: string }
 export interface ShellCheck { supported?: boolean; current?: string; latest?: string; available?: boolean; notes?: string; url?: string; size?: number | null; error?: string; checkedAt?: string }
-export interface ShellStatus { installing: boolean; step: 'check' | 'download' | 'verify' | 'restart' | null; received: number; total: number | null; attempt: number; error: string | null }
-interface UpdateApi { shellUpdateCheck?: (t: string) => Promise<ShellCheck>; shellUpdateInstall?: (t: string) => Promise<{ ok: boolean; error?: string }>; shellUpdateStatus?: () => Promise<ShellStatus | null>; onShellUpdateProgress?: (f: (s: ShellStatus) => void) => void; takeUpdateSetup?: () => Promise<UpdateSetup | null>; updateInfo: () => Promise<UpdateInfo | null>; checkUpdate: (url: string, token?: string) => Promise<UpdateResult>; applyUpdate: () => Promise<boolean>; resetUpdate: () => Promise<boolean> }
+export interface ShellStatus { installing: boolean; step: 'check' | 'download' | 'verify' | 'restart' | null; received: number; total: number | null; attempt: number; error: string | null; /** Version, die schon geladen und geprüft bereitliegt */ ready?: string | null }
+interface UpdateApi { shellUpdatePrepare?: () => Promise<{ ok: boolean; busy?: boolean; error?: string }>; shellUpdateCheck?: (t: string) => Promise<ShellCheck>; shellUpdateInstall?: (t: string) => Promise<{ ok: boolean; error?: string }>; shellUpdateStatus?: () => Promise<ShellStatus | null>; onShellUpdateProgress?: (f: (s: ShellStatus) => void) => void; takeUpdateSetup?: () => Promise<UpdateSetup | null>; updateInfo: () => Promise<UpdateInfo | null>; checkUpdate: (url: string, token?: string) => Promise<UpdateResult>; applyUpdate: () => Promise<boolean>; resetUpdate: () => Promise<boolean> }
 /**
  * Welche Update-Wege angeboten werden. Seit 0.291 ist das Online-Update (App-Dateien und Programmdatei) wieder an –
  * mit einem einzigen Knopf „Nach Updates suchen“. Update-Pakete (.fosupdate) gehen weiterhin. `online` auf false = nur Pakete.
@@ -345,12 +345,18 @@ export function ShellUpdateBanner() {
     const t = window.setTimeout(() => {
       a.shellUpdateCheck!(readGithubToken()).then((r) => {
         try { localStorage.setItem(SHELL_KEY, String(Date.now())); } catch { /* egal */ }
-        if (r.available && r.supported) setAvail(r);
+        if (r.available && r.supported) { setAvail(r); void a.shellUpdatePrepare?.().catch(() => undefined); /* gleich im Hintergrund laden und prüfen */ }
       }).catch(() => undefined);
     }, 15000);
     return () => window.clearTimeout(t);
   }, [autoUpdate]);
   if (st?.installing || st?.error) return <div className="update-banner no-print"><ShellProgress st={st} /></div>;
+  if (st?.ready) return (
+    <div className="update-banner no-print" role="status" data-shell-ready>
+      <span>Neue Programmversion {st.ready} ist geladen und geprüft – bereit zum Einspielen.</span>
+      <button className="btn small primary" data-shell-restart onClick={() => { void safeSnapshot('vor Programm-Update', __APP_VERSION__).then(() => api()?.shellUpdateInstall?.(readGithubToken())); }}>Jetzt neu starten und einspielen</button>
+    </div>
+  );
   if (!avail) return null;
   return (
     <div className="update-banner no-print" role="status" data-shell-banner>
