@@ -311,6 +311,7 @@ describe('Karten in den Einstellungen', () => {
     expect(container.querySelector('[data-step="3"]')!.getAttribute('data-step-done')).toBe('nein');
     const outside = container.cloneNode(true) as HTMLElement;
     outside.querySelector('[data-phone-more]')!.remove();
+    outside.querySelector('[data-shortcuts]')?.remove(); // zugeklappter Bereich für Siri-Kurzbefehle (Adresse und Inhalt stehen nur dort)
     expect(outside.textContent).not.toMatch(/Port|http:|Token|Eingang/);
     phoneLogStore.set([{ id: 'x1', at: '2026-12-06T10:00:00.000Z', text: 'Mangel in Zimmer 1: Test', ok: true }]);
     await waitFor(() => expect(container.querySelector('[data-phone-arrived]')).not.toBeNull());
