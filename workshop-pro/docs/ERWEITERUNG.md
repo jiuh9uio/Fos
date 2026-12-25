@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.303.0 (Siri-Kurzbefehle fürs iPhone). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.304.0 (Handy: Geräte und Prüfungen ansehen). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2710,3 +2710,12 @@ Geprüft: `tsc`, Tests (Schritt und Kantenlänge, Karte auf der Seite). Nicht ge
 - Bewusst keine fertige Kurzbefehl-Datei: Apple verlangt dafür eine Signatur und das Dateiformat ist nicht öffentlich dokumentiert – es wird nichts nachgebaut. Aktionsnamen in der Anleitung können je iOS-Version abweichen.
 - Sicherheit unverändert: nur Haus-WLAN, http unverschlüsselt, Adresse enthält den Zugangscode (Hinweis steht dabei; „Neues Bild erzeugen“ macht alte Kurzbefehle ungültig).
 - Geprüft: Tests (Adressen/Inhalte passen zu den Endpunkten, Auswahl Raum/Zähler). Nicht geprüft: echtes iPhone, echte Kurzbefehle-App, Siri-Sprachbefehl, Windows-EXE.
+
+## 0.304.0 – Handy: Geräte und Prüfungen ansehen (nur lesen)
+
+- Handy-Seite: neuer Reiter **Geräte**. Suche nach Name, Nummer oder dem Text eines gescannten Codes (z. B. `FOS:…`); je Gerät: Name, Nummer, Art, Raum, **letzte dokumentierte Prüfung/Kalibrierung** (Datum, wer, Ergebnis „bestanden“ / „NICHT bestanden“ / „Ergebnis nicht angegeben“, Messwerte-Text) und **nächste Prüfung** (überfällig wird rot). Ohne dokumentierte Prüfung steht „Keine dokumentierte Prüfung am Rechner.“ – nichts wird ergänzt, nichts als geprüft ausgegeben.
+- Nur ansehen, bewusst: Das Handy kann Geräte und Prüfungen **nicht ändern**. Es gibt dafür keinen Schreibweg in `phone-core.cjs`; Prüfungen und Plaketten bleiben am Rechner (Entscheidung: „Nur ansehen“). Keine Seriennummern im Handy-Kontext.
+- Link `…/#geraet=<Kennung>` öffnet die Seite direkt beim Gerät; in der Kurzbefehl-Anleitung gibt es dazu „Gerät ansehen (mit Prüfung)“.
+- Datenfluss: `store/phone.ts` (`phoneAssets`) → Preload `phone-context` → `main.cjs` (gekürzt/bereinigt) → `/ctx`. Braucht die neue Windows-EXE.
+- Kopplung: unverändert Einschalten + QR-Code (ein Schritt am Rechner, ein Scan am Handy); sie koppelt Handy-Seite und Kurzbefehle gemeinsam, da beide denselben Zugangscode nutzen.
+- Geprüft: Tests (Daten, Seite/Skript gültig, Ausgabe über `/ctx`, Kurzbefehl). Nicht geprüft: echtes iPhone/iPad, QR-Scan mit der Kamera, Windows-EXE.

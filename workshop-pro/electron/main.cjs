@@ -708,6 +708,8 @@ netHandle('phone-context', (c) => {
     ready: true,
     rooms: (Array.isArray(o.rooms) ? o.rooms : []).slice(0, 2000).map((r) => ({ id: str(r.id, 60), name: str(r.name, 80), area: str(r.area, 60), lastCheck: str(r.lastCheck, 30) })),
     defects: (Array.isArray(o.defects) ? o.defects : []).slice(0, 3000).map((d) => ({ roomId: str(d.roomId, 60), taskId: str(d.taskId, 60), title: str(d.title, 300), urgent: d.urgent === true })),
+    // Geräte: nur ansehen (Name, Raum, letzte und nächste Prüfung) – keine Seriennummern, nichts Änderbares
+    assets: (Array.isArray(o.assets) ? o.assets : []).slice(0, 1500).map((a) => ({ id: str(a.id, 60), code: str(a.code, 30), name: str(a.name, 100), room: str(a.room, 80), kind: str(a.kind, 30), checkType: str(a.checkType, 20), checkDate: str(a.checkDate, 10), checkBy: str(a.checkBy, 60), checkResult: str(a.checkResult, 12), checkText: str(a.checkText, 200), nextDue: str(a.nextDue, 10) })),
     meters: (Array.isArray(o.meters) ? o.meters : []).slice(0, 500).map((m) => ({ id: str(m.id, 60), name: str(m.name, 80), number: str(m.number, 40), unit: str(m.unit, 12), last: typeof m.last === 'number' && Number.isFinite(m.last) ? m.last : null, lastDate: str(m.lastDate, 10) })),
   };
   return true;

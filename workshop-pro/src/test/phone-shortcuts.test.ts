@@ -16,3 +16,10 @@ describe('Siri-Kurzbefehle', () => {
     expect(shortcutRecipes(URL0, {}).map((x) => x.id)).toEqual(['oeffnen']);
   });
 });
+
+describe('Kurzbefehl „Gerät ansehen“', () => {
+  it('öffnet die Handy-Seite mit vorgewähltem Gerät (nur ansehen, kein POST)', () => {
+    const r = shortcutRecipes(URL0, { assetId: 'ger_1' }).find((x) => x.id === 'geraet')!;
+    expect(r).toMatchObject({ post: false, url: `${URL0.replace(/\/$/, '')}/#geraet=ger_1` });
+  });
+});

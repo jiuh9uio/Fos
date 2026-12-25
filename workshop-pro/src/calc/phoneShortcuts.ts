@@ -6,7 +6,7 @@
  * (`electron/phone-core.cjs`): mangel, zaehler, geprueft, erledigt.
  */
 export interface Recipe {
-  id: 'zaehler' | 'mangel' | 'geprueft' | 'oeffnen';
+  id: 'zaehler' | 'mangel' | 'geprueft' | 'geraet' | 'oeffnen';
   title: string; text: string;
   /** Adresse für „Inhalte von URL abrufen“ */ url: string;
   /** POST-Anfrage? */ post: boolean;
@@ -17,7 +17,7 @@ export interface Recipe {
 const base = (pageUrl: string) => pageUrl.split('#')[0].replace(/\/+$/, '');
 export const SHORTCUT_HEADER = { name: 'X-FOS', value: '1' };
 
-export function shortcutRecipes(pageUrl: string, o: { roomId?: string; meterId?: string }): Recipe[] {
+export function shortcutRecipes(pageUrl: string, o: { roomId?: string; meterId?: string; assetId?: string }): Recipe[] {
   const b = base(pageUrl);
   const jsonBody = (o2: Record<string, string>) => `{ ${Object.entries(o2).map(([k, v]) => `"${k}": ${v}`).join(', ')} }`;
   const common = (n: number) => [
@@ -43,6 +43,10 @@ export function shortcutRecipes(pageUrl: string, o: { roomId?: string; meterId?:
       steps: ['Neuer Kurzbefehl, Name z. B. „Raum geprüft“.', ...common(1)],
     });
   }
+  if (o.assetId) out.push({
+    id: 'geraet', title: 'Gerät ansehen (mit Prüfung)', text: 'Öffnet auf dem Handy dieses Gerät: letzte Prüfung, Ergebnis, nächste Fälligkeit. Nur ansehen.', url: `${b}/#geraet=${encodeURIComponent(o.assetId)}`, post: false,
+    steps: ['Neuer Kurzbefehl, Name z. B. „Bohrmaschine ansehen“.', 'Aktion „URLs öffnen“ mit der Adresse unten.', 'Ohne festes Gerät: die Handy-Seite öffnen, Reiter „Geräte“, Name oder gescannten Code eintippen.'],
+  });
   out.push({ id: 'oeffnen', title: 'Handy-Seite öffnen', text: 'Öffnet die ganze Erfassungsseite (Mängel, Rundgang, Zähler mit Foto).', url: `${b}/`, post: false, steps: ['Neuer Kurzbefehl, Name z. B. „S.OS Handy“.', 'Aktion „URLs öffnen“ mit der Adresse unten.'] });
   return out;
 }

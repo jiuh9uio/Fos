@@ -7,6 +7,7 @@ import { safeSnapshot } from '../store/snapshots';
 import { drainPhoneInbox, phoneApi, usePhoneLog, type PhoneView } from '../store/phone';
 import { roundOrder, useRooms } from '../store/rooms';
 import { useMeters } from '../store/meters';
+import { useAssetDb } from '../store/assets';
 import { SHORTCUT_HEADER, shortcutRecipes } from '../calc/phoneShortcuts';
 import { Card, Field, Notice } from './components';
 import { QrCode } from './QrCode';
@@ -178,9 +179,11 @@ export function RoomQrStickers({ url }: { url: string }) {
 /** Siri-Kurzbefehle: Anleitung mit den echten Angaben (Adresse, Kopfzeile, Inhalt) zum Abtippen/Kopieren in der Kurzbefehle-App. */
 export function ShortcutGuide({ url }: { url: string }) {
   const rooms = roundOrder(useRooms()), meters = useMeters().meters;
-  const [roomId, setRoomId] = useState(''), [meterId, setMeterId] = useState('');
+  const assets = useAssetDb().assets;
+  const [roomId, setRoomId] = useState(''), [meterId, setMeterId] = useState(''), [assetId, setAssetId] = useState('');
+  const asset = assets.find((a) => a.id === assetId) ?? assets[0];
   const room = rooms.find((r) => r.id === roomId) ?? rooms[0], meter = meters.find((m) => m.id === meterId) ?? meters[0];
-  const recipes = shortcutRecipes(url, { roomId: room?.id, meterId: meter?.id });
+  const recipes = shortcutRecipes(url, { roomId: room?.id, meterId: meter?.id, assetId: asset?.id });
   const copy = (t: string) => { void navigator.clipboard?.writeText(t); };
   return (
     <details className="guide-more" data-shortcuts>
@@ -189,6 +192,7 @@ export function ShortcutGuide({ url }: { url: string }) {
       <div className="form-grid">
         {rooms.length > 0 && <Field label="Für diesen Raum"><select aria-label="Raum für den Kurzbefehl" value={room?.id ?? ''} onChange={(e) => setRoomId(e.target.value)}>{rooms.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select></Field>}
         {meters.length > 0 && <Field label="Für diesen Zähler"><select aria-label="Zähler für den Kurzbefehl" value={meter?.id ?? ''} onChange={(e) => setMeterId(e.target.value)}>{meters.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select></Field>}
+        {assets.length > 0 && <Field label="Für dieses Gerät"><select aria-label="Gerät für den Kurzbefehl" value={asset?.id ?? ''} onChange={(e) => setAssetId(e.target.value)}>{assets.map((a) => <option key={a.id} value={a.id}>{a.code} · {a.name}</option>)}</select></Field>}
       </div>
       {recipes.map((r) => (
         <div key={r.id} className="card inner" data-shortcut={r.id}>

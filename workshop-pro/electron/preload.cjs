@@ -74,7 +74,7 @@ contextBridge.exposeInMainWorld('workshopDesktop', {
   phone: {
     get: () => ipcRenderer.invoke('phone-get'),
     save: (v) => ipcRenderer.invoke('phone-save', { enabled: !!(v && v.enabled), port: Number(v && v.port) || undefined, newToken: !!(v && v.newToken) }),
-    context: (c) => ipcRenderer.invoke('phone-context', { rooms: Array.isArray(c && c.rooms) ? c.rooms : [], meters: Array.isArray(c && c.meters) ? c.meters : [], defects: Array.isArray(c && c.defects) ? c.defects : [] }),
+    context: (c) => ipcRenderer.invoke('phone-context', { rooms: Array.isArray(c && c.rooms) ? c.rooms : [], meters: Array.isArray(c && c.meters) ? c.meters : [], defects: Array.isArray(c && c.defects) ? c.defects : [], assets: Array.isArray(c && c.assets) ? c.assets : [] }),
     inboxList: () => ipcRenderer.invoke('phone-inbox-list'),
     inboxDone: (id) => ipcRenderer.invoke('phone-inbox-done', String(id || '')),
     onInbox: (fn) => { const h = () => { try { fn(); } catch { /* Fehler im Empfänger */ } }; ipcRenderer.on('phone-inbox', h); return () => ipcRenderer.removeListener('phone-inbox', h); },

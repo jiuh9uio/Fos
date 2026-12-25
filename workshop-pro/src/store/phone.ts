@@ -7,13 +7,16 @@ import { base64ToBlob, putPhotoRaw } from './files';
 import { addReading, meterStore } from './meters';
 import { addRoomTask, checkRoom, openTasks, roomStore, roundOrder, toggleRoomTask } from './rooms';
 import { createStore, useStore } from './storage';
+import { assetStore, KIND_LABEL } from './assets';
+import { dueInfo } from '../calc/maintenance';
+import { todayIso } from '../core/date';
 
 export interface PhoneItem { id: string; type: 'mangel' | 'zaehler' | 'erledigt' | 'geprueft'; at: number; roomId?: string; taskId?: string; title?: string; urgent?: boolean; /** Name, den die Person am Handy eingetragen hat */ by?: string; meterId?: string; value?: number; date?: string; note?: string; photo?: string }
 export interface PhoneView { enabled: boolean; port: number; running: boolean; error: string; waiting: number; urls: string[] }
 type Res<T> = Promise<{ value?: T; error?: string }>;
 export interface PhoneApi {
   get(): Res<PhoneView>; save(v: { enabled: boolean; port?: number; newToken?: boolean }): Res<PhoneView>;
-  context(c: { rooms: unknown[]; meters: unknown[]; defects: unknown[] }): Res<boolean>; inboxList(): Res<PhoneItem[]>; inboxDone(id: string): Res<boolean>;
+  context(c: { rooms: unknown[]; meters: unknown[]; defects: unknown[]; assets?: unknown[] }): Res<boolean>; inboxList(): Res<PhoneItem[]>; inboxDone(id: string): Res<boolean>;
   onInbox(fn: () => void): () => void;
 }
 export const phoneApi = (): PhoneApi | null => (typeof window === 'undefined' ? null : (window as unknown as { workshopDesktop?: { phone?: PhoneApi } }).workshopDesktop?.phone ?? null);
@@ -26,8 +29,19 @@ export const usePhoneLog = () => useStore(phoneLogStore);
 
 const de = (v: number) => String(v).replace('.', ',');
 /** Was das Handy sehen darf: Räume (Name, Bereich, zuletzt angesehen) in Rundgang-Reihenfolge, offene Mängel, Zähler mit Einheit und letztem Stand */
+/** Geräte für die Handy-Ansicht (nur ansehen): letzte dokumentierte Prüfung und nächste Fälligkeit – keine Seriennummern. */
+export function phoneAssets(today = todayIso()) {
+  const rooms = roomStore.get();
+  return assetStore.get().assets.map((a) => {
+    const log = [...a.log].filter((l) => l.type === 'pruefung' || l.type === 'kalibrierung').sort((x, y) => y.date.localeCompare(x.date))[0];
+    const task = log ? a.tasks.find((t) => t.id === log.taskId) ?? a.tasks.find((t) => /prüf|pruef|kalibr|dguv|vde/i.test(t.title)) : undefined;
+    const next = log && task ? dueInfo({ ...task, lastDone: log.date }, today).nextDue : null;
+    return { id: a.id, code: a.code, name: a.name, kind: KIND_LABEL[a.kind], room: rooms.find((r) => r.id === a.roomId)?.name ?? a.location ?? '', checkType: log?.type ?? '', checkDate: log?.date ?? '', checkBy: log?.by ?? '', checkResult: log?.result ?? '', checkText: log ? (log.measurements || log.text || '').slice(0, 200) : '', nextDue: next ?? '' };
+  });
+}
 export function phoneContext() {
   return {
+    assets: phoneAssets(),
     rooms: roundOrder(roomStore.get()).map((r) => ({ id: r.id, name: r.name, area: r.area, lastCheck: r.lastCheck ?? '' })),
     defects: roomStore.get().flatMap((r) => openTasks(r).map((t) => ({ roomId: r.id, taskId: t.id, title: t.title, urgent: t.priority === 'dringend' }))),
     meters: meterStore.get().meters.map((m) => { const last = m.readings[m.readings.length - 1]; return { id: m.id, name: m.name, number: m.number, unit: m.unit, last: last ? last.value : null, lastDate: last ? last.date : '' }; }),
@@ -106,6 +120,6 @@ export function startPhoneSync(api: PhoneApi | null = phoneApi()): () => void {
   const push = () => { clearTimeout(timer); timer = setTimeout(() => { void api.context(phoneContext()).catch(() => {}); }, 400); };
   const drain = () => { void drainPhoneInbox(api).then((n) => { if (n) push(); }).catch(() => {}); };
   push(); drain();
-  const offs = [roomStore.subscribe(push), meterStore.subscribe(push), api.onInbox(drain)];
+  const offs = [roomStore.subscribe(push), meterStore.subscribe(push), assetStore.subscribe(push), api.onInbox(drain)];
   return () => { clearTimeout(timer); offs.forEach((off) => off()); };
 }

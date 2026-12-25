@@ -55,7 +55,7 @@ describe('Handy-Erfassung: Seite des Rechners', () => {
   it('gibt nur Namen und letzten Stand heraus', async () => {
     const { handler } = setup();
     const c = (await call(handler, { url: `/h/${TOKEN}/ctx` })).json();
-    expect(c).toEqual(CTX);
+    expect(c).toEqual({ ...CTX, assets: [] }); // Geräte sind neu dabei (nur ansehen), hier leer
   });
   it('Schreiben nur per POST mit eigenem Kopf', async () => {
     const { post, handler, inbox } = setup();
@@ -188,7 +188,7 @@ describe('Handy-Erfassung: Übernahme in die App', () => {
     const task = roomStore.get()[0].tasks[0];
     const m = addMeter({ name: 'Strom', kind: 'strom' as never, unit: 'kWh', number: 'Z-1', note: 'geheim', price: 0.3 });
     addReading(m.id, { date: '2026-12-01', value: 5 });
-    expect(phoneContext()).toEqual({ rooms: [{ id: room.id, name: 'Zimmer 7', area: '2. OG', lastCheck: '' }], defects: [{ roomId: room.id, taskId: task.id, title: 'Heizung kalt', urgent: true }], meters: [{ id: m.id, name: 'Strom', number: 'Z-1', unit: 'kWh', last: 5, lastDate: '2026-12-01' }] });
+    expect(phoneContext()).toEqual({ assets: [], rooms: [{ id: room.id, name: 'Zimmer 7', area: '2. OG', lastCheck: '' }], defects: [{ roomId: room.id, taskId: task.id, title: 'Heizung kalt', urgent: true }], meters: [{ id: m.id, name: 'Strom', number: 'Z-1', unit: 'kWh', last: 5, lastDate: '2026-12-01' }] });
   });
 });
 
