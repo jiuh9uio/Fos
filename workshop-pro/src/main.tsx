@@ -12,7 +12,7 @@ async function start() {
   bootVersion(__APP_VERSION__);
   bootStep('Gespeicherte Daten werden gelesen …', 45);
   await frame();
-  const [{ applyTheme, settingsStore }, { migrateDraftScope }, { applyPerformance }] = await Promise.all([import('./store/settings'), import('./store/projects'), import('./ui/renderMode')]);
+  const [{ applyTheme, applyTouch, settingsStore }, { migrateDraftScope }, { applyPerformance }] = await Promise.all([import('./store/settings'), import('./store/projects'), import('./ui/renderMode')]);
   const { applyLook } = await import('./ui/looks');
   // Rechner-Stände gehören ab 0.81 zum Projekt: bisherige Stände einmalig dem aktiven Projekt zuordnen
   migrateDraftScope();
@@ -21,6 +21,7 @@ async function start() {
   applyTheme(settingsStore.get().theme);
   applyLook(settingsStore.get().look);
   applyPerformance(settingsStore.get().performance);
+  applyTouch(settingsStore.get().touch);
   // Service Worker nur über http(s); in der Desktop-App (file://) sind alle Dateien ohnehin lokal.
   if (location.protocol.startsWith('http')) registerSW({ immediate: true });
   // Täglicher Sicherungsstand – etwas später, damit der Start nicht wartet

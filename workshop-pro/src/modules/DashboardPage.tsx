@@ -14,6 +14,7 @@ import { openDefects, useRooms } from '../store/rooms';
 import { useDueMeters } from '../store/meters';
 import { useOverdueLoans } from '../store/loans';
 import { PlanToday } from './PlanToday';
+import { TabletHome } from '../ui/TabletHome';
 import { ProgressCard } from '../ui/ProgressWidgets';
 import { usePlan } from '../store/plan';
 import { nextTask, progress } from '../calc/project';
@@ -48,6 +49,7 @@ export default function DashboardPage() {
   return (
     <>
       <BackupReminder />
+      <TabletHome />
       <div className="start-head">
         <p className="start-date">{new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
         <h1>Guten {new Date().getHours() < 11 ? 'Morgen' : new Date().getHours() < 18 ? 'Tag' : 'Abend'}</h1>

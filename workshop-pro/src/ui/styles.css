@@ -2981,3 +2981,20 @@ input[type='tel'] { width: 100%; min-height: 46px; font: inherit; color: var(--t
 
 /* Elektro-Auswahl: Farbpunkt vor dem Namen */
 .color-dot { display: inline-block; width: 1rem; height: 1rem; border-radius: 50%; margin-right: 0.4rem; vertical-align: -0.2rem; border: 1.5px solid rgba(0, 0, 0, 0.45); flex: none; }
+
+/* Große Ansicht fürs Tablet (Einstellungen › Aussehen) */
+html[data-touch] { font-size: 118%; }
+html[data-touch] .btn, html[data-touch] button.btn, html[data-touch] input:not([type='checkbox']):not([type='radio']), html[data-touch] select, html[data-touch] textarea, html[data-touch] [role='tab'] { min-height: 3rem; }
+html[data-touch] .btn.small { min-height: 2.7rem; padding-inline: 0.9rem; }
+html[data-touch] .check input[type='checkbox'], html[data-touch] .check input[type='radio'] { width: 1.5rem; height: 1.5rem; }
+html[data-touch] .choice, html[data-touch] .plain-list li { padding-block: 0.8rem; }
+.tablet-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 0.9rem; margin: 0.6rem 0 1rem; }
+.tablet-tile { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 0.3rem; min-height: 8.5rem; padding: 1rem 1.1rem; border-radius: 1.1rem; border: 2px solid var(--border, #ccc); background: var(--surface, #fff); color: inherit; text-decoration: none; font: inherit; text-align: left; cursor: pointer; }
+.tablet-tile strong { font-size: 1.25rem; }
+.tablet-tile span { color: var(--muted, #666); }
+.tablet-tile:active { transform: scale(0.98); }
+.tablet-tile.danger { border-color: var(--bad, #b3261e); }
+.tablet-tile:disabled { opacity: 0.6; }
+.tablet-msg { font-weight: 700; margin: 0.3rem 0 0.8rem; }
+.tablet-msg.ok { color: var(--ok, #1b7f3b); } .tablet-msg.bad { color: var(--bad, #b3261e); }
+.tablet-hint { margin: 0.2rem 0 0.6rem; }

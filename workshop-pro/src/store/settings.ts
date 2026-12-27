@@ -31,6 +31,8 @@ export interface Settings {
   performance: Performance;
   /** Laser-Funktionen einzeln an/aus */
   laser: LaserPrefs;
+  /** Große Ansicht fürs Tablet: größere Schrift und Knöpfe, Kacheln für unterwegs auf der Startseite */
+  touch: boolean;
 }
 
 /** Laser-Entfernungsmesser: was das Programm tun soll – jedes einzeln abschaltbar. */
@@ -71,7 +73,7 @@ export const writeGithubToken = (t: string) => { try { if (t) localStorage.setIt
 /** Gespeichertes Design prüfen. Wer noch beim alten Standard „Professionell" war (ohne Merker), bekommt einmalig „Handgemacht". */
 export const pickLook = (look: unknown, seen: unknown): Look => (isLook(look) && !(look === 'profi' && seen !== 2) ? look : 'hand');
 
-const DEFAULTS: Settings = { theme: 'system', look: 'hand', lookSeen: 2, lengthUnit: 'mm', activeProjectId: null, favorites: [], showSteps: false, appUrl: '', autoUpdate: true, effects: true, sounds: true, updateUrl: GITHUB_UPDATE_URL, company: NO_COMPANY, performance: 'auto', laser: LASER_DEFAULTS };
+const DEFAULTS: Settings = { theme: 'system', look: 'hand', lookSeen: 2, lengthUnit: 'mm', activeProjectId: null, favorites: [], showSteps: false, appUrl: '', autoUpdate: true, effects: true, sounds: true, updateUrl: GITHUB_UPDATE_URL, company: NO_COMPANY, performance: 'auto', laser: LASER_DEFAULTS, touch: false };
 
 export const settingsStore = createStore<Settings>('wp.settings', DEFAULTS, (raw) => {
   const r = (raw ?? {}) as Partial<Settings>;
@@ -92,6 +94,7 @@ export const settingsStore = createStore<Settings>('wp.settings', DEFAULTS, (raw
     performance: r.performance === 'schoen' || r.performance === 'lehrbuch' ? r.performance : 'auto',
     company: { ...NO_COMPANY, ...(r.company && typeof r.company === 'object' ? r.company : {}) },
     laser: sanitizeLaser(r.laser),
+    touch: r.touch === true,
   };
 });
 
@@ -116,4 +119,10 @@ export function applyTheme(theme: Theme) {
   const root = document.documentElement;
   if (theme === 'system') root.removeAttribute('data-theme');
   else root.setAttribute('data-theme', theme);
+}
+
+/** Große Ansicht fürs Tablet auf der Seite setzen (Attribut am Wurzelelement, die Darstellung steckt im Stylesheet). */
+export function applyTouch(on: boolean) {
+  if (typeof document === 'undefined') return;
+  if (on) document.documentElement.setAttribute('data-touch', ''); else document.documentElement.removeAttribute('data-touch');
 }

@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.307.0 (NFC-Sticker-Hilfe, Tafel, Kamera-Tipp). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.308.0 (Große Ansicht fürs Tablet). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2741,3 +2741,11 @@ Geprüft: `tsc`, Tests (Schritt und Kantenlänge, Karte auf der Seite). Nicht ge
 - **Zähler:** Tipp, dass das iPhone im Feld „Text aus Kamera“ anbieten kann (iOS-abhängig, nicht geprüft); Hinweis, den Wert vor dem Senden mit dem Zähler zu vergleichen. Es gibt keine eigene Texterkennung; die bisherigen Prüfungen des Wertes bleiben.
 - `.ipa`-Datei: **nicht gebaut** – siehe Antwort; ein iOS-Programm bräuchte Mac/Xcode und ein Apple-Entwicklerkonto zum Signieren. Der Weg „Zum Home-Bildschirm“ bleibt.
 - Geprüft: Tests (Links passen zu den Verstehern der Handy-Seite, Tafel/Tipp im Skript, Anleitung, gültiges Skript). Nicht geprüft: echtes iPhone/iPad, echter NFC-Sticker, Windows-EXE.
+
+## 0.308.0 – Große Ansicht fürs Tablet (Latitude 7212 Rugged)
+
+- Neue Einstellung **„Große Ansicht fürs Tablet“** (Einstellungen › Aussehen, oder der Knopf oben auf der Startseite): größere Schrift (118 %), Knöpfe, Eingabefelder und Reiter mit mindestens ca. 3 rem Höhe, größere Häkchen – per Attribut `data-touch` am Wurzelelement (Stylesheet), gilt in allen Modulen.
+- **Startseite mit Kacheln für unterwegs** (nur bei eingeschalteter Großer Ansicht): Rundgang, Mängel (Zahl offen), Zähler ablesen (Zahl fällig), Scannen (öffnet den vorhandenen Scan-Dialog), Kühlprotokoll, Etikett drucken. Nichts davon ist neu gebaut – die Kacheln führen in vorhandene Module.
+- **FRITZ!Box neu starten** als große Kachel (nur im Windows-Programm, wenn die Verbindung zur FRITZ!Box eingerichtet ist): mit Rückfrage, dann der vorhandene Aufruf `fritzAction('reboot')`. Erfolg wird erst gemeldet, wenn die Box den Auftrag bestätigt hat; sonst steht die Fehlermeldung da. Auf dem Tablet läuft F.O.S selbst – die Fernbedienungs-Seite im Hausnetz ist dort nicht nötig. Es gibt weiterhin kein WLAN-Abschalten, keine Passwortänderung, kein FRITZ!OS-Update.
+- Behoben: Das Logo oben links (Seitenleiste, Kopfzeile) zeigte noch „S.OS“; jetzt „F.O.S“.
+- Geprüft: Tests (Ein-/Ausschalten, Kacheln mit Zahlen, Neustart nur nach Rückfrage, Fehlerfall), Browser-Ansicht bei 1280 × 800 px. Nicht geprüft: echtes Tablet mit Touch/Handschuhen, echte FRITZ!Box, Windows-EXE.

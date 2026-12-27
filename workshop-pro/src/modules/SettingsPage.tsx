@@ -1,6 +1,6 @@
 import { today } from '../calc/maintenance';
 import { useEffect, useState } from 'react';
-import { applyTheme, updateSettings, useSettings, type Theme } from '../store/settings';
+import { applyTheme, applyTouch, updateSettings, useSettings, type Theme } from '../store/settings';
 import type { LengthUnit } from '../core/units';
 import { useRef } from 'react';
 import { createBackup, restoreBackup } from '../store/backup';
@@ -142,6 +142,7 @@ export default function SettingsPage() {
         <label className="check"><input type="checkbox" checked={s.showSteps} onChange={(e) => updateSettings({ showSteps: e.target.checked })} /> Formeln und Rechenweg standardmäßig aufklappen</label>
         <label className="check"><input type="checkbox" checked={s.effects} onChange={(e) => updateSettings({ effects: e.target.checked })} /> Erfolgsmeldungen, Konfetti und Vibration</label>
         <label className="check"><input type="checkbox" checked={s.sounds} onChange={(e) => updateSettings({ sounds: e.target.checked })} /> Leise Töne beim Abhaken und Fertigwerden</label>
+        <label className="check" data-touch-toggle><input type="checkbox" checked={s.touch} onChange={(e) => { updateSettings({ touch: e.target.checked }); applyTouch(e.target.checked); }} /> Große Ansicht fürs Tablet (größere Schrift und Knöpfe, Kacheln für unterwegs auf der Startseite)</label>
         <PerformancePicker />
         <p className="muted small">Gewinde-, Schnittgeschwindigkeits- und Drehzahlangaben bleiben unabhängig von dieser Einstellung metrisch. Zeichnungsbeschriftungen der Zuschnittpläne sind immer in mm.</p>
       </Card>
