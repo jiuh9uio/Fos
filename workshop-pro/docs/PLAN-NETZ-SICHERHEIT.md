@@ -1,5 +1,7 @@
 # Plan: Network & Cybersecurity Center und Hardware Security Lab
 
+**Stand 0.312.0:** Stufen 1–7 sind in der beschriebenen (eingeschränkten) Form umgesetzt: 0.309 Sicherheits-Check, 0.310 WLAN-Analyse/neue Geräte/Diagnose/Trennungs-Test, 0.311 Mobilfunk/Überwachung/Übersicht/Prüfprotokoll, 0.312 Flipper (nur lesen). Genaue Grenzen und „Nicht geprüft“ je Version in `ERWEITERUNG.md`. Nmap/Wireshark/Kismet, UniFi/Omada, Mehrbenutzer-Rechte und alles Angreifende sind nicht gebaut.
+
 Stand: Version 0.309.0. Grundsatz: das vorhandene Internet-&-Hausnetz-Modul erweitern, nicht neu bauen (Electron-Hauptprozess `electron/*.cjs` ↔ IPC ↔ React-Oberfläche; Rechenlogik getrennt in `src/calc/net/`).
 
 ## Schon vorhanden und wiederverwendet

@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.311.0 (Mobilfunk, Überwachung, Übersicht). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.312.0 (Hardware-Labor, Flipper Zero lesend). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2794,3 +2794,14 @@ Drei neue Reiter unter Internet & Hausnetz (nur Windows-Programm): **Mobilfunk**
 - Geprüft: Tests (Adressarten, Auswertung der Windows-Ausgaben, Modem-Abfrage ohne SIM-Kennungen, Eingabeprüfung und Absenderadressen, Überwachungslogik mit Zeitverlauf, Oberfläche mit Windows-Programm-Attrappe).
 - Nicht geprüft: das echte Mobilfunk-Modem des Dell-Tablets (welche Werte Treiber und Windows melden, Beschriftung der `netsh mbn`-Ausgabe), echte SIM, echter Test über SIM, echtes CGNAT, Windows-EXE. Der Ausfall-Takt wurde nicht über Stunden am echten Rechner beobachtet.
 - Nicht gebaut: Mobilfunk-Funkdaten (Zellen-ID, Bänder) über die Standard-Abfragen hinaus, Ubiquiti-UniFi/TP-Link-Omada-Anbindung (keine belegten Schnittstellen eingebaut), Abfrage der eigenen öffentlichen IP (bräuchte einen fremden Dienst).
+
+## 0.312.0 – Hardware-Labor: Flipper Zero (Stufe 1, nur lesen)
+
+Neuer Reiter **Internet & Hausnetz › Hardware-Labor** (nur Windows-Programm). Eigener Hardware-Dienst im Hauptprozess (`electron/flipper-core.cjs`), die Oberfläche (`src/modules/HardwareTab.tsx`) spricht nur über IPC (`hw-flipper-detect`, `hw-flipper-query`) mit ihm.
+
+- **Verbindung:** USB-Seriell über die Bordmittel von Windows (PowerShell/.NET `SerialPort`, 230400 Baud, DTR an) – keine Zusatzinstallation, kein Treiber. Erkennung über Windows-Geräteliste mit der USB-Kennung 0483:5740 (nur aus Fremdcode belegt, **nicht** aus offizieller Dokumentation); wird der Flipper so nicht erkannt, darf der Nutzer nach ausdrücklicher Bestätigung einen anderen vorhandenen Anschluss wählen. Anschluss alle 4 Sekunden neu geprüft: verbunden/getrennt wird angezeigt und im Prüfprotokoll vermerkt.
+- **Befehle:** nur feste Abfragen, nie Text vom Bildschirm: `device_info`, `info power`, `uptime`, `storage info /ext`, `storage list <Ordner>` (nur /ext, /ext/nfc, /ext/lfrfid, /ext/subghz, /ext/infrared). Belegt im offiziellen Firmware-Quelltext (flipperdevices/flipperzero-firmware): `device_info`, `info device|power`, `uptime`; die Storage-Befehle nutzt die offizielle Python-Hilfe `scripts/storage.py`. Die Eingabeaufforderung (CLI_PROMPT, hier „>: “ angenommen) ist ohne echtes Gerät nicht bestätigt – wird sie nicht gesehen, steht „Unvollständig“ da und der Übersicht gilt das als „nicht geprüft“.
+- **Sicherheit:** Port nur aus erkannten Flippern (oder bestätigter Ausnahme), strenge Form `COM<Zahl>`; eine Abfrage zugleich; Bestätigung „mein eigener Flipper / meine eigenen Testmedien“ vor jeder Abfrage; jede Abfrage steht im Prüfprotokoll und (als letzter Stand) in der Sicherheits-Übersicht.
+- **Bewusst NICHT gebaut:** Senden oder Nachspielen von Funk-, Infrarot- oder Kartensignalen, Emulieren, Schreiben/Löschen/Umbenennen von Dateien, Lesen von Dateiinhalten (Kartenschlüssel, mitgeschnittene Signale), Starten von Apps, freie Befehlseingabe, BadUSB, GPIO/UART-Schalten, Wi-Fi-Developer-Board-Funktionen. Zutritts-, Zugangskarten- oder Funksteuerungs-Versuche gegen fremde Anlagen sind ausgeschlossen. Sub-GHz-/NFC-/Infrarot-Analyse und GPIO/UART-Diagnose sind daher **nicht** enthalten – nur die Dateinamen und Zahlen der eigenen Testdateien.
+- Geprüft: Tests mit Attrappe für PowerShell (Erkennung, Antwortaufbereitung, Befehls- und Ordnerliste, Anschlussprüfung, belegter Anschluss, eine Abfrage zugleich, keine Schreib-/Sende-Befehle in den Skripten), Oberfläche mit Windows-Programm-Attrappe.
+- Nicht geprüft: **echter Flipper** (Erkennung, Antwortformat, ob „>: “ stimmt, ob `storage list` die erwartete Form liefert), echte USB-Verbindung am Dell-Tablet, PowerShell-Skript unter echtem Windows, Windows-EXE. Das Skript wurde nie ausgeführt.

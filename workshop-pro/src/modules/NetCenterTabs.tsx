@@ -110,8 +110,8 @@ export function WatchTab() {
   );
 }
 
-const LABEL: Record<LatestKey, string> = { box: 'FRITZ!Box', ports: 'Offene Anschlüsse', site: 'Webseite', wifi: 'WLAN in Reichweite', devices: 'Geräte im Netz', mobile: 'Mobilfunk / Verbindung', isolation: 'Trennung der Netze' };
-const ORDER: LatestKey[] = ['box', 'wifi', 'devices', 'ports', 'isolation', 'mobile', 'site'];
+const LABEL: Record<LatestKey, string> = { box: 'FRITZ!Box', ports: 'Offene Anschlüsse', site: 'Webseite', wifi: 'WLAN in Reichweite', devices: 'Geräte im Netz', mobile: 'Mobilfunk / Verbindung', isolation: 'Trennung der Netze', hardware: 'Hardware-Labor (Flipper)' };
+const ORDER: LatestKey[] = ['box', 'wifi', 'devices', 'ports', 'isolation', 'mobile', 'hardware', 'site'];
 const ageDays = (at: string) => Math.floor((Date.now() - Date.parse(at)) / 86_400_000);
 
 export function OverviewTab() {

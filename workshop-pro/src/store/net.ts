@@ -97,3 +97,12 @@ export async function browserOnline(): Promise<NetStatus> {
     return { online: false, ms: null, checkedAt: new Date().toISOString(), addresses: [], error: 'Keine Antwort aus dem Internet innerhalb von 8 Sekunden.' };
   }
 }
+
+/** Hardware-Labor (Flipper Zero, nur lesen) – nur im Windows-Programm */
+export interface FlipperDetect { flippers: { port: string; name: string; status: string }[]; ports: string[]; checkedAt: string }
+export interface FlipperAnswer { kind: string; port: string; command: string; complete: boolean; text: string; at: string }
+export interface HwApi {
+  flipperDetect?: () => Promise<Res<FlipperDetect>>;
+  flipperQuery?: (o: { kind: 'info' | 'power' | 'uptime' | 'sd' | 'list'; port: string; dir?: string; other?: boolean }) => Promise<Res<FlipperAnswer>>;
+}
+export const hwApi = (): HwApi | undefined => (window as unknown as { workshopDesktop?: { hw?: HwApi } }).workshopDesktop?.hw;
