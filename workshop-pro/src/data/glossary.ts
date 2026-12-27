@@ -10,6 +10,14 @@ export interface Term { term: string; text: string; example?: string; match: Reg
 const W = (s: string) => new RegExp(`(?<!\\p{L})(?:${s})`, 'iu');
 
 export const GLOSSARY: Term[] = [
+  // Netzwerk-Sicherheit
+  { term: 'Portfreigabe', match: W('Portfreigaben?'), text: 'Eine Öffnung in der FRITZ!Box: Anfragen aus dem Internet auf einer bestimmten Nummer (Port) werden an ein Gerät im Haus weitergeleitet, z. B. an eine Kamera. Jede Freigabe ist eine Tür von außen – deshalb nur, was du wirklich brauchst.' },
+  { term: 'UPnP', match: W('UPnP'), text: 'Eine Funktion, mit der Geräte im Heimnetz die FRITZ!Box selbst bitten können, Ports zum Internet zu öffnen – ohne dass du etwas bestätigst. Bequem für Spiele und Kameras, aber du siehst nicht, was sich öffnet.' },
+  { term: 'WPS', match: W('WPS'), text: 'Ein Verfahren, ein Gerät per Knopfdruck oder PIN ins WLAN zu bringen, ohne das Kennwort einzutippen. Bequem, kann aber ein zusätzlicher Weg ins Netz sein – wenn du es nicht nutzt, lieber aus.' },
+  { term: 'MyFRITZ!', match: W('MyFRITZ!?'), text: 'Ein Dienst von AVM, mit dem du die FRITZ!Box von unterwegs über das Internet erreichst. Nützlich, macht die Box aber aus dem Internet erreichbar – nur an, wenn du es nutzt.' },
+  { term: 'DynDNS', match: W('DynDNS'), text: 'Ein fester Name für einen Internetanschluss, dessen Adresse sich ändert. So findet man die Box von außen immer wieder.' },
+  { term: 'HSTS', match: W('HSTS'), text: 'Eine Anweisung einer Webseite an den Browser: „Rede mit mir nur noch verschlüsselt (https).“ Zusätzliche Absicherung, keine Pflicht.' },
+
   // Gewinde und Schrauben
   { term: 'Steigung', match: W('Steigung(?!swinkel)'), not: /Treppe|Gefälle|Neigung|Steigungen|Steigungshöhe/i, text: 'Beim Gewinde: wie weit die Schraube bei einer ganzen Umdrehung vorwärts wandert. Das ist zugleich der Abstand von einer Gewinderille zur nächsten.', example: 'M8 hat 1,25 mm Steigung' },
   { term: 'Steigung (Treppe)', match: W('Steigungen|Steigungshöhe'), text: 'Bei der Treppe: die Höhe einer einzelnen Stufe, von Stufenoberkante zu Stufenoberkante gemessen. „Steigungen“ ist die Anzahl dieser Stufenhöhen.' },

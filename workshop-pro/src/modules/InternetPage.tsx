@@ -1,4 +1,4 @@
-import { MonitorSmartphone as TiMonitorSmartphone, Plug as TiPlug, Router as TiRouter, Users as TiUsers, Wifi as TiWifi } from 'lucide-react';
+import { MonitorSmartphone as TiMonitorSmartphone, Plug as TiPlug, Router as TiRouter, ShieldCheck as TiShield, Users as TiUsers, Wifi as TiWifi } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Copy, Printer, RefreshCw, Router, Search, Wifi, WifiOff } from 'lucide-react';
@@ -17,9 +17,10 @@ import { RestartTimerCard } from '../ui/RestartTimer';
 import { startRestart } from '../store/netRestart';
 import { useStore } from '../store/storage';
 import { parseRemoteLink, remoteHost } from '../calc/net/remote';
+import { SecurityTab } from './SecurityTab';
 
 export const INTERNET_MODULE = 'internet';
-type Tab = 'verbindung' | 'box' | 'geraete' | 'wlan' | 'smarthome';
+type Tab = 'verbindung' | 'box' | 'geraete' | 'wlan' | 'smarthome' | 'sicherheit';
 const fmt = (iso: string) => new Date(iso).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' });
 const DesktopOnly = ({ what }: { what: string }) => <Notice>{what} gibt es nur im Windows-Programm am Rechner im Haus – ein Tablet oder Browser darf das Hausnetz nicht durchsuchen bzw. die FRITZ!Box nicht direkt ansprechen.</Notice>;
 
@@ -513,18 +514,19 @@ export function BoxTab() {
 /** Internet und Hausnetz – aus dem Schützenhaus-PMS übernommen. */
 export default function InternetPage() {
   const [params] = useSearchParams();
-  const fromUrl = (): Tab | null => { const t = params.get('tab'); return t === 'box' || t === 'smarthome' || t === 'wlan' || t === 'geraete' ? t : null; };
+  const fromUrl = (): Tab | null => { const t = params.get('tab'); return t === 'box' || t === 'smarthome' || t === 'wlan' || t === 'geraete' || t === 'sicherheit' ? t : null; };
   const [tab, setTab] = useState<Tab>(() => fromUrl() ?? 'verbindung');
   useEffect(() => { const t = fromUrl(); if (t) setTab(t); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [params]);
   return (
     <>
       <PageHeader moduleId={INTERNET_MODULE} title="Internet & Hausnetz" subtitle="Verbindung und Ausfälle, FRITZ!Box, Geräte im Netz, Gäste-WLAN, Steckdosen" />
-      <Tabs<Tab> menu="Was möchtest du machen?" tone="bau" value={tab} onChange={setTab} tabs={[{ id: 'verbindung', hint: 'Geht das Internet?', icon: TiWifi, label: 'Verbindung' }, { id: 'box', hint: 'Was die FRITZ!Box meldet', icon: TiRouter, label: 'FRITZ!Box-Meldungen' }, { id: 'geraete', hint: 'Wer ist gerade im Netz?', icon: TiMonitorSmartphone, label: 'Geräte im Netz' }, { id: 'wlan', hint: 'Zugang für Gäste', icon: TiUsers, label: 'Gäste-WLAN' }, { id: 'smarthome', hint: 'Steckdosen schalten, Verbrauch sehen', icon: TiPlug, label: 'Steckdosen & Smart Home' }]} />
+      <Tabs<Tab> menu="Was möchtest du machen?" tone="bau" value={tab} onChange={setTab} tabs={[{ id: 'verbindung', hint: 'Geht das Internet?', icon: TiWifi, label: 'Verbindung' }, { id: 'box', hint: 'Was die FRITZ!Box meldet', icon: TiRouter, label: 'FRITZ!Box-Meldungen' }, { id: 'geraete', hint: 'Wer ist gerade im Netz?', icon: TiMonitorSmartphone, label: 'Geräte im Netz' }, { id: 'wlan', hint: 'Zugang für Gäste', icon: TiUsers, label: 'Gäste-WLAN' }, { id: 'smarthome', hint: 'Steckdosen schalten, Verbrauch sehen', icon: TiPlug, label: 'Steckdosen & Smart Home' }, { id: 'sicherheit', hint: 'Ist mein Netz gut abgesichert?', icon: TiShield, label: 'Sicherheit' }]} />
       {tab === 'verbindung' && <Connection />}
       {tab === 'box' && <BoxTab />}
       {tab === 'geraete' && <Devices />}
       {tab === 'wlan' && <WifiCard />}
       {tab === 'smarthome' && <SmartHome />}
+      {tab === 'sicherheit' && <SecurityTab />}
     </>
   );
 }

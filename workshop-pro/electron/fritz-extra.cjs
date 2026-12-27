@@ -86,6 +86,8 @@ function createFritzExtra({ call, config, services, Tr064Error, decodeXml }) {
   }
 
   return {
+    /** Für den Sicherheits-Check: WLAN-Netze mit Verschlüsselungsart, wie die Box sie meldet (ohne Kennwörter). */
+    async wlanBeacons(c) { return (await wlanList(c)).map(({ svc, ...w }) => w); },
     async fritzWlan() { return wlanView(await wlanList(config())); },
     async fritzGuestWlan(enable) {
       const c = config(), { g } = await guestOf(c);

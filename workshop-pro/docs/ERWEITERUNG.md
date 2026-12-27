@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.308.0 (Große Ansicht fürs Tablet). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.309.0 (Sicherheits-Check Heimnetz). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2749,3 +2749,18 @@ Geprüft: `tsc`, Tests (Schritt und Kantenlänge, Karte auf der Seite). Nicht ge
 - **FRITZ!Box neu starten** als große Kachel (nur im Windows-Programm, wenn die Verbindung zur FRITZ!Box eingerichtet ist): mit Rückfrage, dann der vorhandene Aufruf `fritzAction('reboot')`. Erfolg wird erst gemeldet, wenn die Box den Auftrag bestätigt hat; sonst steht die Fehlermeldung da. Auf dem Tablet läuft F.O.S selbst – die Fernbedienungs-Seite im Hausnetz ist dort nicht nötig. Es gibt weiterhin kein WLAN-Abschalten, keine Passwortänderung, kein FRITZ!OS-Update.
 - Behoben: Das Logo oben links (Seitenleiste, Kopfzeile) zeigte noch „S.OS“; jetzt „F.O.S“.
 - Geprüft: Tests (Ein-/Ausschalten, Kacheln mit Zahlen, Neustart nur nach Rückfrage, Fehlerfall), Browser-Ansicht bei 1280 × 800 px. Nicht geprüft: echtes Tablet mit Touch/Handschuhen, echte FRITZ!Box, Windows-EXE.
+
+## 0.309.0 – Sicherheits-Check für Heimnetz und FRITZ!Box
+
+Neuer Reiter **Internet & Hausnetz › Sicherheit** (nur Windows-Programm). Ein Check, kein Angriff: gelesen und angeklopft, nichts verändert.
+
+- **FRITZ!Box prüfen** (`electron/fritz-security.cjs`, Bewertung getrennt und getestet in `src/calc/net/securityCheck.ts`): FRITZ!OS-Update bereit, Anmeldung im Heimnetz ohne Kennwort, MyFRITZ!, UPnP, Portfreigaben (nur IPv4, inkl. UPnP-Freigaben), WLAN-Verschlüsselung je Netz, WPS (nur Rohwert, keine erfundene Bewertung). Aktionen werden nur aufgerufen, wenn die Box sie in ihrer eigenen Dienstbeschreibung (SCPD) nennt. Feld- und Aktionsnamen stammen aus freien Bibliotheken, die AVMs Beschreibungen wiedergeben (fritzsoap, FBoxAPI u. a.); AVMs eigene PDFs waren nicht abrufbar. Quellenkonflikt: MyFRITZ!-Feld heißt dort `NewEnabled` bzw. `NewEnable` – beide werden gelesen.
+- Ergebnis je Punkt: **in Ordnung / ansehen / nicht prüfbar** (Farbe immer mit Wort). Fehlendes Recht (606), fehlender Dienst, Fehler, fehlendes Feld = nie grün. Portfreigaben: nur der dokumentierte Fehler 713 beendet die Liste, jeder andere Fehler = nicht prüfbar. Kein Gesamturteil „sicher“. Nacheinander gelesen; bei abgelehnter Anmeldung sofort Abbruch (keine Serie von Fehlversuchen).
+- **Offene Anschlüsse im Hausnetz** (`electron/net-check.cjs`): nur TCP-Anklopfen (Verbindung auf, sofort zu – es werden keine Daten gesendet), feste Liste 21, 22, 23, 80, 139, 443, 445, 554, 1883, 3389, 5900, 8080, 9100, höchstens 64 Geräte, 16 parallel, abbrechbar, nur nach Bestätigung „mein eigenes Netz“. Ziele kommen aus einer frischen Suche im Hauptprozess (nie vom Bildschirm); eigener Rechner, Gastgeräte und Adressen außerhalb der eigenen Netze werden übersprungen. Offen heißt „brauchst du das?“, nicht „Schwachstelle“. Bewusst NICHT enthalten: Kennwörter probieren, Standardzugänge testen, Schwachstellen ausnutzen, Mitschneiden von Datenverkehr, WLAN-Angriffe.
+- **Eigene Webseite prüfen:** Zertifikat (gültig/Ablauf), Weiterleitung http→https, HSTS. Nur öffentliche Internetadressen (Hausnetz/Loopback abgelehnt), eine normale Abfrage je Art. Aussage „von außen dicht“ wird nicht gemacht (aus dem eigenen Netz nicht beweisbar).
+- **WLAN-Kennwort bewerten** (rein lokal, nichts gespeichert, keine Zeitangaben zum „Knacken“), **Bericht** (kopieren / als Textdatei), **Verlauf** (nur Zeitpunkt und Zahlen, keine Geräte oder Adressen).
+- Korrektur zu 0.308.0: Die FRITZ!Box-Kachel der Großen Ansicht erscheint jetzt wirklich nur, wenn die Box eingerichtet ist (vorher immer im Windows-Programm).
+- Glossar: Portfreigabe, UPnP, WPS, MyFRITZ!, DynDNS, HSTS.
+- Geprüft: Tests mit nachgebauter FRITZ!Box (SCPD, 606, fehlender Dienst, 713 vs. anderer Fehler, 401 bricht ab, nur lesende Aufrufe), Portprüfung (Zielfilter, keine gesendeten Daten über echte lokale Verbindung, Abbruch, Bestätigungspflicht), Webseiten-Check (Adressfilter, Zertifikat-/Weiterleitungs-Auswertung), Oberfläche mit Windows-Programm-Attrappe und alter Exe.
+- Nicht geprüft: echte FRITZ!Box (Aktions- und Feldnamen nur aus Fremdbibliotheken belegt), echtes Netz mit echten Geräten, echte Webseite (TLS/HTTP-Abfrage nur mit Attrappen getestet), Windows-EXE, Firewall-Rückfrage von Windows.
+- Nicht gebaut (nicht belegbar): Fernzugang der Box (Feldnamen nicht bestätigt), Speicher/FTP-Freigabe, DHCP/DNS, WPS-Bewertung, Prüfung „von außen“ (bräuchte einen fremden Server), Anruflisten.

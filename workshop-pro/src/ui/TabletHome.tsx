@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Footprints, Gauge, Printer, Router, ScanLine, Thermometer, TriangleAlert } from 'lucide-react';
 import { netApi } from '../store/net';
@@ -12,6 +12,13 @@ export function TabletHome() {
   const defects = openDefects(useRooms()).length, due = useDueMeters().length;
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null), [busy, setBusy] = useState(false);
   const api = netApi();
+  // Die Kachel erscheint nur, wenn die Verbindung zur FRITZ!Box wirklich eingerichtet ist (eingeschaltet und Kennwort gespeichert)
+  const [boxReady, setBoxReady] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    void api?.fritzGet?.().then((r) => { if (alive) setBoxReady(!!r.value?.enabled && !!r.value.hasPassword); }, () => undefined);
+    return () => { alive = false; };
+  }, [api]);
   if (!touch) {
     return (
       <p className="no-print tablet-hint"><button type="button" className="btn small" data-touch-on onClick={() => { updateSettings({ touch: true }); applyTouch(true); }}>Große Ansicht fürs Tablet einschalten</button></p>
@@ -35,7 +42,7 @@ export function TabletHome() {
         <button type="button" className="tablet-tile" data-tile="scan" onClick={() => document.querySelector<HTMLButtonElement>('[data-open-scan]')?.click()}><ScanLine size={40} aria-hidden /><strong>Scannen</strong><span>Code oder Barcode lesen</span></button>
         <Link className="tablet-tile" to="/kuehlprotokoll" data-tile="kuehl"><Thermometer size={40} aria-hidden /><strong>Kühlprotokoll</strong><span>Temperatur eintragen</span></Link>
         <Link className="tablet-tile" to="/drucken" data-tile="drucken"><Printer size={40} aria-hidden /><strong>Etikett drucken</strong><span>Band 12, 18 oder 24 mm</span></Link>
-        {api?.fritzAction && <button type="button" className="tablet-tile danger" data-tile="fritz" disabled={busy} onClick={() => void reboot()}><Router size={40} aria-hidden /><strong>FRITZ!Box neu starten</strong><span>{busy ? 'Einen Moment …' : 'mit Rückfrage'}</span></button>}
+        {api?.fritzAction && boxReady && <button type="button" className="tablet-tile danger" data-tile="fritz" disabled={busy} onClick={() => void reboot()}><Router size={40} aria-hidden /><strong>FRITZ!Box neu starten</strong><span>{busy ? 'Einen Moment …' : 'mit Rückfrage'}</span></button>}
       </div>
       {msg && <p role="status" className={msg.ok ? 'tablet-msg ok' : 'tablet-msg bad'} data-tablet-msg>{msg.text}</p>}
       <p className="small muted"><button type="button" className="btn small ghost" data-touch-off onClick={() => { updateSettings({ touch: false }); applyTouch(false); }}>Große Ansicht ausschalten</button></p>

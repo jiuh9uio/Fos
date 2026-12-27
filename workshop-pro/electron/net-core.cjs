@@ -8,6 +8,8 @@ const { reverse } = require('node:dns/promises');
 const fs = require('node:fs');
 const { networkInterfaces } = require('node:os');
 const { createFritzExtra } = require('./fritz-extra.cjs');
+const { createFritzSecurity } = require('./fritz-security.cjs');
+const { createPortCheck, siteCheck } = require('./net-check.cjs');
 
 const MAX_HOSTS = 1024;
 const ipToInt = (ip) => ip.split('.').reduce((n, p) => n * 256 + Number(p), 0);
@@ -235,7 +237,7 @@ function createNet({ file, fetchFn = fetch, crypt, now = () => new Date() }) {
     const xml = res && res.ok ? await res.text() : '';
     const list = [...xml.matchAll(/<service>([\s\S]*?)<\/service>/g)].map((x) => {
       const tag = (k) => ((new RegExp(`<${k}>([^<]*)</${k}>`).exec(x[1])) || [])[1] || '';
-      return { service: tag('serviceType').trim(), path: tag('controlURL').trim() };
+      return { service: tag('serviceType').trim(), path: tag('controlURL').trim(), scpd: tag('SCPDURL').trim() };
     }).filter((s) => s.service && s.path.startsWith('/'));
     svcCache = { host: c.host, list };
     return list;
@@ -246,6 +248,8 @@ function createNet({ file, fetchFn = fetch, crypt, now = () => new Date() }) {
     return hf;
   }
   const extra = createFritzExtra({ call: (c, s, action, args, ms) => tr064(fetchFn, c, s.path, s.service, action, ms, args), config: () => fritzConfig(), services: boxServices, Tr064Error, decodeXml });
+  const secure = createFritzSecurity({ call: (c, s, action, args, ms) => tr064(fetchFn, c, s.path, s.service, action, ms, args), config: () => fritzConfig(), services: boxServices, fetchFn, Tr064Error, decodeXml, wlanBeacons: (c) => extra.wlanBeacons(c), now });
+  const portChk = createPortCheck();
   const IPV4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
   async function fritzAccess(ip) {
     const c = fritzConfig(), hf = await hostFilterService(c);
@@ -472,6 +476,17 @@ function createNet({ file, fetchFn = fetch, crypt, now = () => new Date() }) {
     fritzAction,
     fritzBlock,
     ...extra,
+    ...secure,
+    /** Portprüfung im eigenen Netz: nur nach ausdrücklicher Bestätigung; Ziele kommen aus einer frischen Suche, nie vom Bildschirm. */
+    async portCheck(confirmed) {
+      if (confirmed !== true) throw new Error('Bitte zuerst bestätigen, dass das dein eigenes Netz ist (oder du die Erlaubnis dazu hast).');
+      if (portChk.running) throw new Error('Eine Prüfung läuft schon.');
+      const scan = await this.scan();
+      const targets = scan.devices.map((d) => ({ ip: d.ip, name: (d.box && d.box.name) || d.hostname || '', self: d.self, gateway: d.gateway, guest: d.box ? d.box.guest : null }));
+      return { ...(await portChk.run(targets, localNets())), ports: portChk.ports };
+    },
+    portCancel() { portChk.cancel(); return { ok: true }; },
+    siteCheck: (host) => siteCheck(host),
     async fritzUsage() {
       const r = await tr064(fetchFn, fritzConfig(), '/upnp/control/wancommonifconfig1', 'urn:dslforum-org:service:WANCommonInterfaceConfig:1', 'X_AVM-DE_GetOnlineMonitor', 8000, { NewSyncGroupIndex: 0 });
       const list = (k) => (r[k] || '').split(',').map(Number).filter((n) => Number.isFinite(n)).map((n) => n * 8);

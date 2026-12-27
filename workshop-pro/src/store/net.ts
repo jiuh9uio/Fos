@@ -57,6 +57,10 @@ export interface NetApi {
   fritzSmart?: () => Promise<Res<{ devices: SmartDevice[]; readAt: string }>>; fritzSwitch?: (ain: string, on: boolean) => Promise<Res<SmartDevice>>;
   fritzWake?: (mac: string) => Promise<Res<{ sent: boolean; mac: string }>>;
   fritzUpdate?: () => Promise<Res<{ available: boolean; version: string }>>;
+  /** Sicherheits-Check (nur lesen), Portprüfung im eigenen Netz (nur nach Bestätigung), Webseiten-Check */
+  fritzSecurity?: () => Promise<Res<import('../calc/net/securityCheck').BoxSecurityRaw>>;
+  portCheck?: (confirmed: boolean) => Promise<Res<import('../calc/net/securityCheck').PortResult>>; portCancel?: () => Promise<Res<{ ok: boolean }>>;
+  siteCheck?: (host: string) => Promise<Res<import('../calc/net/securityCheck').SiteResult>>;
   /** Fernbedienung im Hausnetz für iPad/Handy */
   remoteGet?: () => Promise<Res<RemoteView>>; remoteSave?: (v: { enabled: boolean; port?: number; newToken?: boolean }) => Promise<Res<RemoteView>>;
 }

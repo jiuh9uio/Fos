@@ -29,11 +29,19 @@ describe('Große Ansicht fürs Tablet', () => {
     expect(tiles).toEqual(['rundgang', 'maengel', 'zaehler', 'scan', 'kuehl', 'drucken']);
     expect(v.container.querySelector('[data-tile="maengel"]')!.textContent).toContain('1 offen');
   });
-  it('FRITZ!Box neu starten: nur nach Rückfrage; Erfolg und Fehler werden ehrlich gezeigt', async () => {
-    const fritzAction = vi.fn().mockResolvedValueOnce({ value: { ok: true } }).mockResolvedValueOnce({ error: 'Anmeldung an der FRITZ!Box fehlgeschlagen.' });
-    w.workshopDesktop = { net: { fritzAction } };
+  it('FRITZ!Box-Kachel fehlt, solange die Verbindung zur Box nicht eingerichtet ist', async () => {
+    w.workshopDesktop = { net: { fritzAction: vi.fn(), fritzGet: async () => ({ value: { enabled: false, hasPassword: false } }) } };
     updateSettings({ touch: true });
     const v = view();
+    await new Promise((r) => setTimeout(r, 30));
+    expect(v.container.querySelector('[data-tile="fritz"]')).toBeNull();
+  });
+  it('FRITZ!Box neu starten: nur nach Rückfrage; Erfolg und Fehler werden ehrlich gezeigt', async () => {
+    const fritzAction = vi.fn().mockResolvedValueOnce({ value: { ok: true } }).mockResolvedValueOnce({ error: 'Anmeldung an der FRITZ!Box fehlgeschlagen.' });
+    w.workshopDesktop = { net: { fritzAction, fritzGet: async () => ({ value: { enabled: true, hasPassword: true } }) } };
+    updateSettings({ touch: true });
+    const v = view();
+    await waitFor(() => expect(v.container.querySelector('[data-tile="fritz"]')).not.toBeNull());
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     fireEvent.click(v.container.querySelector('[data-tile="fritz"]')!);
     expect(confirm).toHaveBeenCalledTimes(1); expect(fritzAction).not.toHaveBeenCalled(); // abgebrochen → nichts gesendet

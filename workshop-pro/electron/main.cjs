@@ -673,6 +673,10 @@ netHandle('net-fritz-smart', () => netApi().fritzSmart());
 netHandle('net-fritz-switch', (v) => netApi().fritzSwitch(String((v && v.ain) || ''), (v && v.on) === true));
 netHandle('net-fritz-wake', (mac) => netApi().fritzWake(String(mac || '')));
 netHandle('net-fritz-update', () => netApi().fritzUpdate());
+netHandle('net-fritz-security', () => netApi().fritzSecurity());
+netHandle('net-port-check', (ok) => netApi().portCheck(ok === true));
+netHandle('net-port-cancel', () => netApi().portCancel());
+netHandle('net-site-check', (host) => netApi().siteCheck(String(host || '').slice(0, 300)));
 
 // Fernbedienung im Hausnetz: iPad/Handy öffnen eine kleine Seite dieses Rechners und starten darüber die FRITZ!Box neu –
 // auch ohne Internet. Aus, bis man es einschaltet (Internet → Verbindung).
