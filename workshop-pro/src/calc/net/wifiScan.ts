@@ -118,3 +118,10 @@ export function channelLoad(nets: WifiNet[]): ChannelLoad[] {
   }
   return out;
 }
+
+/** Fähigkeit DIESES Adapters/Treibers laut `netsh wlan show drivers` – nicht die Eigenschaft eines gefundenen Netzes. Windows nennt dort
+ * explizit „802.11w Management Frame Protection wird unterstützt“ (deutsch) bzw. „802.11 Management Frame Protection supported“ (englisch). */
+export function pmfSupport(driversText: string): boolean | null {
+  const m = /802\.11w?\s*Management Frame Protection\s*(?:wird unterst[uü]tzt|supported)?\s*:\s*(Ja|Yes|Nein|No)/i.exec(driversText);
+  return m ? /^(Ja|Yes)$/i.test(m[1]) : null;
+}

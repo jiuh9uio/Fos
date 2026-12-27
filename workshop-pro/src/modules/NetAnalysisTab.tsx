@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Radar } from 'lucide-react';
 import { parsePing, parseIpconfig, pingSummary } from '../calc/net/diag';
-import { authKind, authText, bandOf, channelLoad, evaluateWifi, parseWlanLink, parseWlanNetworks, type ChannelLoad, type WifiLink, type WifiNet } from '../calc/net/wifiScan';
+import { authKind, authText, bandOf, channelLoad, evaluateWifi, parseWlanLink, parseWlanNetworks, pmfSupport, type ChannelLoad, type WifiLink, type WifiNet } from '../calc/net/wifiScan';
 import type { Finding } from '../calc/net/securityCheck';
 import { netApi, type NetScan } from '../store/net';
 import { forgetMine, netKnown, rememberDevices, rememberMine } from '../store/netKnown';
@@ -34,14 +34,14 @@ function Channels({ loads }: { loads: ChannelLoad[] }) {
 function WifiCard() {
   const api = netApi();
   const known = useStore(netKnown);
-  const [busy, setBusy] = useState(false), [err, setErr] = useState(''), [nets, setNets] = useState<WifiNet[] | null>(null), [link, setLink] = useState<WifiLink | null>(null), [pick, setPick] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false), [err, setErr] = useState(''), [nets, setNets] = useState<WifiNet[] | null>(null), [link, setLink] = useState<WifiLink | null>(null), [pick, setPick] = useState<string[]>([]), [pmf, setPmf] = useState<boolean | null | undefined>(undefined);
   if (!api?.wifiRaw) return <Old title="WLAN in Reichweite" />;
   const go = async () => {
     setBusy(true); setErr('');
     try {
       const r = await api.wifiRaw!();
       if (r.error || !r.value) { setErr(r.error ?? 'Keine Antwort'); return; }
-      const parsed = parseWlanNetworks(r.value.networks); setNets(parsed); setLink(parseWlanLink(r.value.interfaces)); setPick([]);
+      const parsed = parseWlanNetworks(r.value.networks); setNets(parsed); setLink(parseWlanLink(r.value.interfaces)); setPick([]); setPmf(pmfSupport(r.value.drivers));
       const f = evaluateWifi(parsed, netKnown.get().mine, parseWlanLink(r.value.interfaces)), bad = f.filter((x) => x.level === 'achtung').length, unk = f.filter((x) => x.level === 'unbekannt').length;
       audit('WLAN-Analyse', `${parsed.length} Netz(e) gesehen, ${bad} Punkt(e) zum Ansehen`); setLatest('wifi', { at: r.value.readAt, level: bad ? 'achtung' : unk ? 'unbekannt' : 'ok', text: `${parsed.length} Netz(e) gesehen, ${bad} Punkt(e) zum Ansehen` });
     } finally { setBusy(false); }
@@ -67,6 +67,12 @@ function WifiCard() {
               {names.map((n) => <label className="check" key={n}><input type="checkbox" data-wifi-pick={n} checked={pick.includes(n)} onChange={(e) => setPick(e.target.checked ? [...pick, n] : pick.filter((x) => x !== n))} /> {n} <span className="muted small">({authText(nets.find((x) => x.ssid === n)?.auth ?? '')}, {nets.filter((x) => x.ssid === n).reduce((a, x) => a + x.bssids.length, 0)} Zugangspunkt(e))</span></label>)}
               <button className="btn" data-wifi-save disabled={!pick.length} onClick={save}>Als meine Netze merken</button>
             </div>
+          )}
+          {pmf !== undefined && (
+            <p className={`sec-item ${pmf === null ? 'sec-unk' : pmf ? 'sec-ok' : 'sec-warn'}`} data-pmf={String(pmf)}>
+              <span className="sec-badge">{pmf === null ? 'Unbekannt' : pmf ? 'Ja' : 'Nein'}</span>
+              <span style={{ marginLeft: '0.6rem' }}>Dieser WLAN-Adapter/Treiber unterstützt PMF (Schutz der Management-Frames, 802.11w){pmf === null ? ' – Windows hat dazu nichts gemeldet.' : pmf ? '.' : ' nicht. Das betrifft diesen Rechner, nicht automatisch dein Netz.'} Ob die FRITZ!Box selbst PMF verlangt, zeigt Windows über diesen Weg nicht an – das steht in der Oberfläche der Box unter WLAN → Sicherheit.</span>
+            </p>
           )}
           <Channels loads={channelLoad(nets)} />
           <details className="advanced"><summary>Alle Zugangspunkte im Einzelnen</summary>

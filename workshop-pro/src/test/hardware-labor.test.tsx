@@ -34,12 +34,14 @@ describe('Flipper – Hauptprozess (nur lesen)', () => {
   });
   it('nur feste Abfragen: Befehle kommen aus der Liste, Ordner aus der Freigabeliste', async () => {
     const { f, scripts } = mk();
-    for (const [kind, cmd] of [['info', 'device_info'], ['power', 'info power'], ['uptime', 'uptime'], ['sd', 'storage info /ext']] as const) expect((await f.query({ kind, port: 'COM7' })).command).toBe(cmd);
+    for (const [kind, cmd] of [['info', 'device_info'], ['power', 'info power'], ['uptime', 'uptime'], ['date', 'date'], ['top', 'top 0'], ['free', 'free'], ['sd', 'storage info /ext']] as const) expect((await f.query({ kind, port: 'COM7' })).command).toBe(cmd);
+    // „date“ wird nie mit einem Argument aufgerufen (das würde am Gerät die Uhrzeit setzen) – es gibt nur den festen Befehl ohne Zusatz
+    expect(scripts.some((s) => /'date [^']/.test(s))).toBe(false);
     expect((await f.query({ kind: 'list', port: 'COM7', dir: '/ext/nfc' })).command).toBe('storage list /ext/nfc');
     for (const bad of ['/ext/../int', '/int', '/ext/badusb', '/ext/nfc; storage remove /ext', '', 'x']) await expect(f.query({ kind: 'list', port: 'COM7', dir: bad })).rejects.toThrow(/nicht freigegeben/);
     for (const kind of ['storage remove /ext/x', 'write', 'subghz tx', 'nfc', 'loader open', 'info; reboot', '']) await expect(f.query({ kind, port: 'COM7' })).rejects.toThrow(/Unbekannte Abfrage/);
     const all = scripts.filter((s) => s.includes('SerialPort ')).join('\n');
-    expect(all).not.toMatch(/storage (write|remove|rename|copy|mkdir|format)|subghz|\btx\b|emulate|\bnfc\b |loader|reboot|bad_usb|ir tx|gpio set/i);
+    expect(all).not.toMatch(/storage (write|remove|rename|copy|mkdir|format)|subghz|\btx\b|emulate|\bnfc\b |loader|reboot|bad_usb|ir tx|gpio/i);
   });
   it('Anschluss: nur erkannte; fremde Anschlüsse nur mit ausdrücklicher Bestätigung; Unsinn nie', async () => {
     const { f, scripts } = mk();

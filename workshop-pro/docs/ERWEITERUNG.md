@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.312.0 (Hardware-Labor, Flipper Zero lesend). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.313.0 (PMF-Anzeige, weitere Flipper-Lesebefehle). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2805,3 +2805,12 @@ Neuer Reiter **Internet & Hausnetz › Hardware-Labor** (nur Windows-Programm). 
 - **Bewusst NICHT gebaut:** Senden oder Nachspielen von Funk-, Infrarot- oder Kartensignalen, Emulieren, Schreiben/Löschen/Umbenennen von Dateien, Lesen von Dateiinhalten (Kartenschlüssel, mitgeschnittene Signale), Starten von Apps, freie Befehlseingabe, BadUSB, GPIO/UART-Schalten, Wi-Fi-Developer-Board-Funktionen. Zutritts-, Zugangskarten- oder Funksteuerungs-Versuche gegen fremde Anlagen sind ausgeschlossen. Sub-GHz-/NFC-/Infrarot-Analyse und GPIO/UART-Diagnose sind daher **nicht** enthalten – nur die Dateinamen und Zahlen der eigenen Testdateien.
 - Geprüft: Tests mit Attrappe für PowerShell (Erkennung, Antwortaufbereitung, Befehls- und Ordnerliste, Anschlussprüfung, belegter Anschluss, eine Abfrage zugleich, keine Schreib-/Sende-Befehle in den Skripten), Oberfläche mit Windows-Programm-Attrappe.
 - Nicht geprüft: **echter Flipper** (Erkennung, Antwortformat, ob „>: “ stimmt, ob `storage list` die erwartete Form liefert), echte USB-Verbindung am Dell-Tablet, PowerShell-Skript unter echtem Windows, Windows-EXE. Das Skript wurde nie ausgeführt.
+
+## 0.313.0 – PMF-Anzeige, weitere Flipper-Lesebefehle
+
+Keine neuen Angriffsfunktionen (dazu bleibt es bei der Ablehnung aus diesem Gespräch), nur zwei kleine, rein lesende Ergänzungen.
+
+- **PMF-Fähigkeit des eigenen Adapters:** Reiter „WLAN & Diagnose“ liest jetzt zusätzlich `netsh wlan show drivers` und zeigt das dort dokumentierte Feld „802.11w Management Frame Protection wird unterstützt“ (deutsch) bzw. „802.11 Management Frame Protection supported“ (englisch, aus `businessbaum/AirDrop-Windows`-Beispielausgabe bzw. OpenWrt-Anleitung belegt). Das betrifft ausdrücklich nur den WLAN-Adapter/Treiber dieses Rechners – nicht, ob die FRITZ!Box selbst PMF verlangt (dafür gibt es keine dokumentierte `netsh`-Abfrage; steht in der Oberfläche der Box).
+- **Hardware-Labor (Flipper):** drei weitere Lese-Befehle, alle im offiziellen Firmware-Quelltext belegt (`cli_main_commands.c`): `date` (nur ohne Argument gelesen – mit Argument würde die Uhrzeit gesetzt, das schickt das Programm nie), `top 0` (ein einzelner Schnappschuss Programme/Auslastung statt Dauerlauf), `free` (Arbeitsspeicher). Keine GPIO-, Sub-GHz-, NFC- oder Infrarot-Funktionen – das bleibt bei der in 0.312.0 gezogenen Grenze.
+- Geprüft: Tests (PMF-Erkennung deutsch/englisch/fehlend, feste Befehlsliste inkl. der drei neuen Abfragen, `date` nie mit Argument).
+- Nicht geprüft: echte `netsh wlan show drivers`-Ausgabe auf dem Dell-Tablet, echter Flipper mit `date`/`top 0`/`free`.

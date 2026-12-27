@@ -61,7 +61,7 @@ export interface NetApi {
   fritzSecurity?: () => Promise<Res<import('../calc/net/securityCheck').BoxSecurityRaw>>;
   portCheck?: (confirmed: boolean) => Promise<Res<import('../calc/net/securityCheck').PortResult>>; portCancel?: () => Promise<Res<{ ok: boolean }>>;
   /** WLAN-Analyse (netsh), Ping/Traceroute/DNS, Trennungs-Test zwischen Netzen */
-  wifiRaw?: () => Promise<Res<{ networks: string; interfaces: string; readAt: string }>>;
+  wifiRaw?: () => Promise<Res<{ networks: string; interfaces: string; drivers: string; readAt: string }>>;
   diag?: (kind: 'ping' | 'trace' | 'dns' | 'ipconfig', target?: string) => Promise<Res<{ kind: string; target?: string; text?: string; ms?: number; addresses?: string[]; servers?: string[]; error?: string }>>;
   reachCheck?: (ips: string[], confirmed: boolean) => Promise<Res<{ checkedAt: string; ports: number[]; results: { ip: string; open: number[] }[] }>>;
   /** Mobilfunk, Verbindungstest über den gewählten Weg, Fernüberwachung (nur ausgehend) */
@@ -103,6 +103,6 @@ export interface FlipperDetect { flippers: { port: string; name: string; status:
 export interface FlipperAnswer { kind: string; port: string; command: string; complete: boolean; text: string; at: string }
 export interface HwApi {
   flipperDetect?: () => Promise<Res<FlipperDetect>>;
-  flipperQuery?: (o: { kind: 'info' | 'power' | 'uptime' | 'sd' | 'list'; port: string; dir?: string; other?: boolean }) => Promise<Res<FlipperAnswer>>;
+  flipperQuery?: (o: { kind: 'info' | 'power' | 'uptime' | 'date' | 'top' | 'free' | 'sd' | 'list'; port: string; dir?: string; other?: boolean }) => Promise<Res<FlipperAnswer>>;
 }
 export const hwApi = (): HwApi | undefined => (window as unknown as { workshopDesktop?: { hw?: HwApi } }).workshopDesktop?.hw;

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRequire } from 'node:module';
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { authKind, bandOf, channelLoad, evaluateWifi, parseWlanLink, parseWlanNetworks } from '../calc/net/wifiScan';
+import { authKind, bandOf, channelLoad, evaluateWifi, parseWlanLink, parseWlanNetworks, pmfSupport } from '../calc/net/wifiScan';
 import { parseIpconfig, parsePing, pingSummary } from '../calc/net/diag';
 import { NetAnalysisTab } from '../modules/NetAnalysisTab';
 import { netKnown } from '../store/netKnown';
@@ -96,6 +96,18 @@ describe('WLAN-Ausgabe von Windows auswerten', () => {
   });
 });
 
+describe('PMF-Fähigkeit des eigenen Adapters (netsh wlan show drivers)', () => {
+  it('deutsch, englisch, fehlend', () => {
+    expect(pmfSupport('    802.11w Management Frame Protection wird unterstützt: Ja')).toBe(true);
+    expect(pmfSupport('    802.11w Management Frame Protection wird unterstützt: Nein')).toBe(false);
+    expect(pmfSupport('    802.11 Management Frame Protection supported : Yes')).toBe(true);
+    expect(pmfSupport('    802.11 Management Frame Protection supported : No')).toBe(false);
+    expect(pmfSupport('Irgendein anderer Text')).toBeNull();
+    expect(pmfSupport('')).toBeNull();
+    expect(pmfSupport(undefined as unknown as string)).toBeNull();
+  });
+});
+
 describe('Verdacht auf fremde Zugangspunkte (Verdacht, nie Beweis)', () => {
   const nets = parseWlanNetworks(DE);
   it('gleicher Name, unbekannter Zugangspunkt → ansehen; bekannte → in Ordnung', () => {
@@ -175,11 +187,12 @@ describe('Reiter „WLAN & Diagnose“', () => {
     expect(view().container.querySelector('[data-wifi-scan]')).toBeNull();
   });
   it('WLAN suchen → Meine Netze merken → später unbekannter Zugangspunkt wird gemeldet', async () => {
-    const wifiRaw = vi.fn().mockResolvedValue({ value: { networks: DE, interfaces: LINK, readAt: 'x' } });
+    const wifiRaw = vi.fn().mockResolvedValue({ value: { networks: DE, interfaces: LINK, drivers: '    802.11w Management Frame Protection wird unterstützt: Ja', readAt: 'x' } });
     w.workshopDesktop = { net: { wifiRaw } };
     const v = view();
     fireEvent.click(v.container.querySelector('[data-wifi-scan]')!);
     await waitFor(() => expect(v.container.querySelector('[data-wifi-mine]')).not.toBeNull());
+    expect(v.container.querySelector('[data-pmf="true"]')!.textContent).toContain('unterstützt PMF');
     fireEvent.click(v.container.querySelector('[data-wifi-pick="Haus WLAN"]')!);
     fireEvent.click(v.container.querySelector('[data-wifi-save]')!);
     expect(netKnown.get().mine['Haus WLAN'].bssids).toHaveLength(2);

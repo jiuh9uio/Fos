@@ -6,7 +6,7 @@ import { hwApi, type FlipperAnswer, type FlipperDetect } from '../store/net';
 import { setLatest } from '../store/secLatest';
 import { Card, Notice } from '../ui/components';
 
-const KINDS = [['info', 'Geräteinfo'], ['power', 'Akku'], ['uptime', 'Laufzeit'], ['sd', 'SD-Karte']] as const;
+const KINDS = [['info', 'Geräteinfo'], ['power', 'Akku'], ['uptime', 'Laufzeit'], ['date', 'Uhrzeit'], ['top', 'Programme & Auslastung'], ['free', 'Arbeitsspeicher'], ['sd', 'SD-Karte']] as const;
 
 export function HardwareTab() {
   const api = hwApi();
@@ -31,7 +31,7 @@ export function HardwareTab() {
   }, [api, other]);
   if (!api?.flipperDetect || !api.flipperQuery) return <Card title="Hardware-Labor"><Notice>Dafür ist das Windows-Programm zu alt (oder du bist im Browser) – bitte die neue Exe laden (Einstellungen → Update).</Notice></Card>;
   const connected = !!det?.flippers.length;
-  const ask = async (kind: 'info' | 'power' | 'uptime' | 'sd' | 'list', d?: string) => {
+  const ask = async (kind: 'info' | 'power' | 'uptime' | 'date' | 'top' | 'free' | 'sd' | 'list', d?: string) => {
     setBusy(kind + (d ?? '')); setErr(''); setAns(null); setDir(d ?? '');
     try {
       const r = await api.flipperQuery!({ kind, port, dir: d, other });

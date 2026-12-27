@@ -39,7 +39,8 @@ function createTools({ exec = run } = {}) {
       const nets = await exec('netsh', ['wlan', 'show', 'networks', 'mode=bssid'], 15_000);
       if (nets.missing) throw new Error('Das Windows-Programm „netsh“ wurde nicht gefunden.');
       const itf = await exec('netsh', ['wlan', 'show', 'interfaces'], 10_000);
-      return { networks: nets.text, interfaces: itf.text, readAt: new Date().toISOString() };
+      const drv = await exec('netsh', ['wlan', 'show', 'drivers'], 10_000);
+      return { networks: nets.text, interfaces: itf.text, drivers: drv.ok ? drv.text : '', readAt: new Date().toISOString() };
     },
     /** kind: 'ping' | 'trace' | 'dns' | 'ipconfig' */
     async diag(kind, target) {

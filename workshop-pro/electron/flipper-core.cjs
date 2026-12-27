@@ -9,7 +9,10 @@
  * (hier „>: “ angenommen – ohne echtes Gerät nicht bestätigt; wird sie nicht gesehen, meldet das Programm „unvollständig“).
  * Die USB-Kennung 0483:5740 stammt aus Fremdcode (nicht aus der offiziellen Dokumentation) und ist nur die Erkennungshilfe.
  *
- * Erlaubt sind NUR diese festen Abfragen: device_info, info power, uptime, storage info /ext, storage list <Ordner aus fester Liste>.
+ * Erlaubt sind NUR diese festen Abfragen: device_info, info power, uptime, date, top 0, free, storage info /ext, storage list <Ordner aus fester Liste>.
+ * `date`, `top` und `free` sind im offiziellen Firmware-Quelltext belegt (cli_main_commands.c): `date` ohne Argument liest nur die Uhrzeit
+ * (mit Argument würde sie gesetzt – das wird hier nie mitgeschickt), `top 0` liefert einen einzelnen Schnappschuss der Programme/Auslastung
+ * (Intervall 0 = kein Dauerlauf), `free` den Arbeitsspeicher.
  * NICHT eingebaut: Senden oder Nachspielen von Funk-/Infrarot-/Kartensignalen, Emulieren, Schreiben, Löschen, Umbenennen,
  * Dateiinhalte lesen, Apps starten, Eingaben an das Gerät schicken. Der Befehlstext kommt nie vom Bildschirm, sondern aus dieser Liste.
  */
@@ -65,6 +68,9 @@ function createFlipper({ exec = psRun, platform = process.platform } = {}) {
     if (kind === 'info') return 'device_info';
     if (kind === 'power') return 'info power';
     if (kind === 'uptime') return 'uptime';
+    if (kind === 'date') return 'date';
+    if (kind === 'top') return 'top 0';
+    if (kind === 'free') return 'free';
     if (kind === 'sd') return 'storage info /ext';
     if (kind === 'list') { if (!DIRS.includes(dir)) throw new Error('Dieser Ordner ist nicht freigegeben.'); return `storage list ${dir}`; }
     throw new Error('Unbekannte Abfrage.');
