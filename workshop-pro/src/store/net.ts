@@ -64,6 +64,11 @@ export interface NetApi {
   wifiRaw?: () => Promise<Res<{ networks: string; interfaces: string; readAt: string }>>;
   diag?: (kind: 'ping' | 'trace' | 'dns' | 'ipconfig', target?: string) => Promise<Res<{ kind: string; target?: string; text?: string; ms?: number; addresses?: string[]; servers?: string[]; error?: string }>>;
   reachCheck?: (ips: string[], confirmed: boolean) => Promise<Res<{ checkedAt: string; ports: number[]; results: { ip: string; open: number[] }[] }>>;
+  /** Mobilfunk, Verbindungstest über den gewählten Weg, Fernüberwachung (nur ausgehend) */
+  mobileModem?: () => Promise<Res<{ interfacesText: string; items: { name: string; connection: string; signal: string; registerstate: string }[]; readAt: string }>>;
+  mobileNics?: () => Promise<Res<{ name: string; address: string }[]>>;
+  pathTest?: (o: { host: string; port: number; via: string; count?: number }) => Promise<Res<PathResult>>;
+  watchGet?: () => Promise<Res<WatchView>>; watchAdd?: (t: { name: string; host: string; port: number }) => Promise<Res<WatchView>>; watchRemove?: (id: string) => Promise<Res<WatchView>>;
   siteCheck?: (host: string) => Promise<Res<import('../calc/net/securityCheck').SiteResult>>;
   /** Fernbedienung im Hausnetz für iPad/Handy */
   remoteGet?: () => Promise<Res<RemoteView>>; remoteSave?: (v: { enabled: boolean; port?: number; newToken?: boolean }) => Promise<Res<RemoteView>>;
@@ -72,6 +77,9 @@ export interface NetApi {
 export interface FritzWlanNet { index: number; ssid: string; enabled: boolean; status: string; channel: number | null; standard: string; guest: boolean | null; clients: number | null }
 /** Smart-Home-Gerät der FRITZ!Box; null = Wert nicht vorhanden oder nicht gültig */
 export interface SmartDevice { ain: string; name: string; product: string; maker: string; present: boolean; switchable: boolean; on: boolean | null; locked: boolean; auto: boolean; powerW: number | null; energyKwh: number | null; tempC: number | null }
+export interface PathResult { host: string; port: number; via: string; target: string; tries: number; ok: number; lossPct: number; minMs: number | null; maxMs: number | null; avgMs: number | null; usedAddresses: string[]; nics: { name: string; address: string }[]; checkedAt: string; error: string }
+export interface WatchTarget { id: string; name: string; host: string; port: number; up?: boolean | null; since?: string; lastCheck?: string }
+export interface WatchView { targets: WatchTarget[]; log: { at: string; id: string; name: string; kind: 'up' | 'down'; afterSec?: number }[] }
 export interface FritzLast { model: string; version: string; uptimeSec: number | null; connection: string; readAt: string }
 export interface RemoteView { enabled: boolean; port: number; running: boolean; error: string; urls: string[] }
 /** Auf dem iPad/Handy: Link zur Fernbedienung des Rechners – bleibt gespeichert, auch ohne Internet */

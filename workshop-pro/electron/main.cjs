@@ -676,6 +676,12 @@ netHandle('net-fritz-update', () => netApi().fritzUpdate());
 netHandle('net-fritz-security', () => netApi().fritzSecurity());
 netHandle('net-port-check', (ok) => netApi().portCheck(ok === true));
 netHandle('net-port-cancel', () => netApi().portCancel());
+netHandle('net-mobile-modem', () => netApi().mobileModem());
+netHandle('net-mobile-nics', () => netApi().mobileNics());
+netHandle('net-path-test', (o) => netApi().pathTest(o));
+netHandle('net-watch-get', () => netApi().watchGet());
+netHandle('net-watch-add', (t) => netApi().watchAdd(t));
+netHandle('net-watch-remove', (id) => netApi().watchRemove(String(id || '')));
 netHandle('net-wifi-raw', () => netApi().wifiRaw());
 netHandle('net-diag', (v) => netApi().diag(String((v && v.kind) || ''), String((v && v.target) || '')));
 netHandle('net-reach-check', (v) => netApi().reachCheck(Array.isArray(v && v.ips) ? v.ips.slice(0, 10).map(String) : [], (v && v.confirmed) === true));
@@ -762,7 +768,7 @@ netHandle('phone-inbox-done', (id) => phoneInbox().remove(String(id || '')));
 app.on('before-quit', phoneStop);
 
 app.whenReady().then(() => {
-  if (!process.env.WORKSHOP_PRO_SELFTEST) { void remoteStart(); void phoneStart(); netApi().init(); setInterval(() => void netApi().tick().catch(() => {}).then(() => netApi().boxTick()).catch(() => {}), 60_000).unref?.(); }
+  if (!process.env.WORKSHOP_PRO_SELFTEST) { void remoteStart(); void phoneStart(); netApi().init(); setInterval(() => void netApi().tick().catch(() => {}).then(() => netApi().boxTick()).catch(() => {}).then(() => netApi().watchTick()).catch(() => {}), 60_000).unref?.(); }
   protocol.handle('app', serveDist);
   createWindow();
 });

@@ -70,4 +70,4 @@ function createTools({ exec = run } = {}) {
   };
 }
 
-module.exports = { createTools, cleanTarget, decode };
+module.exports = { createTools, cleanTarget, decode, run };

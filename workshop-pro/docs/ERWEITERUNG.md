@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.310.0 (WLAN-Analyse und Diagnose). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.311.0 (Mobilfunk, Überwachung, Übersicht). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2778,3 +2778,19 @@ Neuer Reiter **Internet & Hausnetz › WLAN & Diagnose** (nur Windows-Programm).
 - Geprüft: Tests mit deutschen und englischen Beispielausgaben, Verdachtsregeln, Kanalbelegung, Ping-/ipconfig-Auswertung, Eingabeprüfung der Ziele, Oberfläche mit Windows-Programm-Attrappe.
 - Nicht geprüft: echte `netsh`-Ausgabe des Dell-Tablets (Treiber, Sprache, Standortfreigabe), echtes WLAN mit Repeatern, echtes Gastnetz, echtes `tracert`, Windows-EXE.
 - Bewusst nicht gebaut: Nmap/Wireshark/Kismet-Einbindung (nicht entschieden, keine Installation durch das Programm), WLAN-Angriffe, Mitschneiden, Hersteller-Erkennung der Zugangspunkte (keine belegte Quelle eingebaut).
+
+## 0.311.0 – Mobilfunk, Fernüberwachung, Sicherheits-Übersicht, Prüfprotokoll
+
+Drei neue Reiter unter Internet & Hausnetz (nur Windows-Programm): **Mobilfunk**, **Überwachung**, **Sicherheits-Übersicht**.
+
+- **Mobilfunk** (`electron/net-mobile.cjs`, Anzeige `src/calc/net/mobile.ts`):
+  - Verbindungen dieses Rechners (Adresse je Netz; Art der Adresse: CGNAT-Bereich 100.64.0.0/10 nach RFC 6598, privat, Notadresse, öffentlich). Hinweis, dass Mobilfunkanbieter eingehende Verbindungen oft nicht durchlassen; für den Zugriff aufs Firmennetz von unterwegs muss das Gerät die Verbindung nach außen aufbauen (z. B. VPN der FRITZ!Box).
+  - Mobilfunk-Modem laut Windows: `netsh mbn show interfaces` sowie je Schnittstelle `show connection`, `show signal`, `show registerstate` (Befehle laut Microsoft-Dokumentation zu netsh mbn); Ausgabe wird unverändert gezeigt, nur eine Prozentzahl wird herausgezogen, wenn eine dasteht. `show readyinfo` (SIM-Nummer, Kennungen) wird bewusst nicht abgefragt. Meldet Windows nichts, steht das so da („kein Mobilfunk-Modem / Treiber / SIM“) – es wird nichts vorgespielt und keine Treiber installiert.
+  - Verbindungstest zu einem öffentlichen Ziel des Nutzers (Name oder öffentliche IPv4, nie Hausnetz oder dieser Rechner): mehrere TCP-Verbindungsaufbauten, Zeit und Ausfallquote (kein echter Ping). Optional mit fest gewählter eigener Absenderadresse. **Angezeigt wird immer die Adresse, über die der Test wirklich lief.** Windows wählt den Weg nach seiner Routingtabelle; das Programm ändert keine Netzwerkeinstellungen. Für einen Test „nur über SIM“ wird dem Nutzer gesagt: WLAN ausschalten. Scheitert ein Test mit fest gewählter Adresse, heißt das ausdrücklich nicht, dass diese Verbindung kein Internet hat.
+- **Fernüberwachung** (`electron/net-watch.cjs`): nur ausgehend. Höchstens 10 Ziele (Name, Adresse, Anschluss), jede Minute TCP-Anklopfen im vorhandenen Takt; Ausfall erst nach zwei Fehlschlägen, Wiederkehr mit Dauer im Protokoll (letzte 300 Einträge, in der net.json). Es wird nichts geöffnet und nichts eingehend bereitgestellt; Ansehen von unterwegs nur über das VPN der FRITZ!Box (AVM), das dort eingerichtet wird. Die Überwachung läuft nur, solange F.O.S auf dem Rechner läuft.
+- **Sicherheits-Übersicht:** Internet jetzt, Überwachung (Ausfälle), letzte Prüfung je Art (FRITZ!Box, WLAN, Geräte, Anschlüsse, Trennung, Mobilfunk, Webseite) mit Alter und Hinweis ab 30 Tagen (Richtwert), Verlauf der FRITZ!Box-Prüfungen. Ausdrücklich kein Gesamturteil; fehlende Prüfungen stehen als „Noch nie“.
+- **Prüfprotokoll** (`src/store/auditLog.ts`): jede Prüfung dieser Reiter (Box, Anschlüsse, Webseite, WLAN, Geräte, Trennung, Mobilfunk, Verbindungstest, Überwachungsziele) wird mit Zeit und Zahlen protokolliert (letzte 500), als Textdatei speicherbar. Keine Gerätelisten, keine Kennwörter.
+- Zum „Berechtigungssystem“: F.O.S hat keine Benutzerkonten. Stattdessen verlangen aktive Prüfungen (Anschlüsse, Trennung, Verbindungstest) eine ausdrückliche Bestätigung „mein eigenes Netz / mein eigenes Ziel“, die Ziele werden im Hauptprozess geprüft, und alles steht im Prüfprotokoll. Ein echtes Rechtesystem (mehrere Nutzer) ist nicht gebaut.
+- Geprüft: Tests (Adressarten, Auswertung der Windows-Ausgaben, Modem-Abfrage ohne SIM-Kennungen, Eingabeprüfung und Absenderadressen, Überwachungslogik mit Zeitverlauf, Oberfläche mit Windows-Programm-Attrappe).
+- Nicht geprüft: das echte Mobilfunk-Modem des Dell-Tablets (welche Werte Treiber und Windows melden, Beschriftung der `netsh mbn`-Ausgabe), echte SIM, echter Test über SIM, echtes CGNAT, Windows-EXE. Der Ausfall-Takt wurde nicht über Stunden am echten Rechner beobachtet.
+- Nicht gebaut: Mobilfunk-Funkdaten (Zellen-ID, Bänder) über die Standard-Abfragen hinaus, Ubiquiti-UniFi/TP-Link-Omada-Anbindung (keine belegten Schnittstellen eingebaut), Abfrage der eigenen öffentlichen IP (bräuchte einen fremden Dienst).

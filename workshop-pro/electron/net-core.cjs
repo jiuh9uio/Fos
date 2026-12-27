@@ -10,7 +10,9 @@ const { networkInterfaces } = require('node:os');
 const { createFritzExtra } = require('./fritz-extra.cjs');
 const { createFritzSecurity } = require('./fritz-security.cjs');
 const { createPortCheck, siteCheck, reachCheck } = require('./net-check.cjs');
-const { createTools } = require('./net-tools.cjs');
+const { createTools, run: runTool } = require('./net-tools.cjs');
+const { createMobile } = require('./net-mobile.cjs');
+const { createWatch } = require('./net-watch.cjs');
 
 const MAX_HOSTS = 1024;
 const ipToInt = (ip) => ip.split('.').reduce((n, p) => n * 256 + Number(p), 0);
@@ -252,6 +254,8 @@ function createNet({ file, fetchFn = fetch, crypt, now = () => new Date() }) {
   const secure = createFritzSecurity({ call: (c, s, action, args, ms) => tr064(fetchFn, c, s.path, s.service, action, ms, args), config: () => fritzConfig(), services: boxServices, fetchFn, Tr064Error, decodeXml, wlanBeacons: (c) => extra.wlanBeacons(c), now });
   const portChk = createPortCheck();
   const tools = createTools();
+  const mobile = createMobile({ exec: runTool });
+  const watch = createWatch({ store, now });
   const IPV4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
   async function fritzAccess(ip) {
     const c = fritzConfig(), hf = await hostFilterService(c);
@@ -490,6 +494,13 @@ function createNet({ file, fetchFn = fetch, crypt, now = () => new Date() }) {
     portCancel() { portChk.cancel(); return { ok: true }; },
     siteCheck: (host) => siteCheck(host),
     wifiRaw: () => tools.wifiRaw(),
+    mobileModem: () => mobile.modem(),
+    mobileNics: () => mobile.nics(),
+    pathTest: (o) => mobile.path(o && typeof o === 'object' ? o : {}),
+    watchGet: () => watch.get(),
+    watchAdd: (t) => watch.add(t),
+    watchRemove: (id) => watch.remove(String(id || '')),
+    watchTick: () => watch.tick(),
     diag: (kind, target) => tools.diag(String(kind || ''), target),
     reachCheck(ips, confirmed) {
       if (confirmed !== true) throw new Error('Bitte zuerst bestätigen, dass das dein eigenes Netz ist (oder du die Erlaubnis dazu hast).');

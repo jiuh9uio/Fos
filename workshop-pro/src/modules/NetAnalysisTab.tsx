@@ -8,6 +8,8 @@ import { forgetMine, netKnown, rememberDevices, rememberMine } from '../store/ne
 import { useStore } from '../store/storage';
 import { Card, Notice } from '../ui/components';
 import { FindingList } from './SecurityTab';
+import { audit } from '../store/auditLog';
+import { setLatest } from '../store/secLatest';
 
 const Old = ({ title }: { title: string }) => <Card title={title}><Notice>Dafür ist das Windows-Programm zu alt (oder du bist im Browser) – bitte die neue Exe laden (Einstellungen → Update).</Notice></Card>;
 
@@ -39,7 +41,9 @@ function WifiCard() {
     try {
       const r = await api.wifiRaw!();
       if (r.error || !r.value) { setErr(r.error ?? 'Keine Antwort'); return; }
-      setNets(parseWlanNetworks(r.value.networks)); setLink(parseWlanLink(r.value.interfaces)); setPick([]);
+      const parsed = parseWlanNetworks(r.value.networks); setNets(parsed); setLink(parseWlanLink(r.value.interfaces)); setPick([]);
+      const f = evaluateWifi(parsed, netKnown.get().mine, parseWlanLink(r.value.interfaces)), bad = f.filter((x) => x.level === 'achtung').length, unk = f.filter((x) => x.level === 'unbekannt').length;
+      audit('WLAN-Analyse', `${parsed.length} Netz(e) gesehen, ${bad} Punkt(e) zum Ansehen`); setLatest('wifi', { at: r.value.readAt, level: bad ? 'achtung' : unk ? 'unbekannt' : 'ok', text: `${parsed.length} Netz(e) gesehen, ${bad} Punkt(e) zum Ansehen` });
     } finally { setBusy(false); }
   };
   const findings: Finding[] = nets ? evaluateWifi(nets, known.mine, link) : [];
@@ -84,7 +88,7 @@ function NewDevices() {
   const known = useStore(netKnown);
   const [busy, setBusy] = useState(false), [err, setErr] = useState(''), [scan, setScan] = useState<NetScan | null>(null);
   if (!api?.scan) return <Old title="Neue und unbekannte Geräte" />;
-  const go = async () => { setBusy(true); setErr(''); try { const r = await api.scan(); if (r.error || !r.value) setErr(r.error ?? 'Keine Antwort'); else setScan(r.value); } finally { setBusy(false); } };
+  const go = async () => { setBusy(true); setErr(''); try { const r = await api.scan(); if (r.error || !r.value) setErr(r.error ?? 'Keine Antwort'); else { setScan(r.value); const o = r.value.devices.filter((d) => !d.self), nk = netKnown.get().devices, fr = o.filter((d) => !nk[d.mac]).length, first = Object.keys(nk).length === 0; audit('Geräte im Netz', `${o.length} Gerät(e), ${first ? 'noch keine Liste' : `${fr} neu`}`); setLatest('devices', { at: r.value.scannedAt, level: first ? 'unbekannt' : fr ? 'achtung' : 'ok', text: first ? `${o.length} Gerät(e) gefunden, noch keine Liste „bekannt“` : `${o.length} Gerät(e), ${fr} neu` }); } } finally { setBusy(false); } };
   const others = scan?.devices.filter((d) => !d.self) ?? [];
   const isNew = (mac: string) => !known.devices[mac];
   const fresh = others.filter((d) => isNew(d.mac));
@@ -153,7 +157,7 @@ function Isolation() {
   const [ok, setOk] = useState(false), [ips, setIps] = useState(''), [busy, setBusy] = useState(false), [err, setErr] = useState(''), [res, setRes] = useState<{ ip: string; open: number[] }[] | null>(null);
   if (!api?.reachCheck) return <Old title="Trennung der Netze prüfen" />;
   const list = ips.split(/[\s,;]+/).filter(Boolean);
-  const go = async () => { setBusy(true); setErr(''); try { const r = await api.reachCheck!(list, true); if (r.error || !r.value) setErr(r.error ?? 'Keine Antwort'); else setRes(r.value.results); } finally { setBusy(false); } };
+  const go = async () => { setBusy(true); setErr(''); try { const r = await api.reachCheck!(list, true); if (r.error || !r.value) setErr(r.error ?? 'Keine Antwort'); else { setRes(r.value.results); const n = r.value.results.filter((x) => x.open.length).length; audit('Trennungs-Test', `${r.value.results.length} Adresse(n), ${n} erreichbar`); setLatest('isolation', { at: r.value.checkedAt, level: n ? 'achtung' : 'unbekannt', text: n ? `${n} von ${r.value.results.length} Adresse(n) erreichbar – Netze nicht getrennt` : `${r.value.results.length} Adresse(n) ohne Antwort (kein Beweis)` }); } } finally { setBusy(false); } };
   return (
     <Card title="Trennung der Netze prüfen (Gastnetz, VLAN)" actions={<Radar size={20} aria-hidden />}>
       <p>So prüfst du, ob dein <strong>Gastnetz vom Heimnetz getrennt</strong> ist: Verbinde diesen Rechner mit dem Gast-WLAN, trage hier ein bis fünf Adressen von Geräten im <em>Heimnetz</em> ein (z. B. dein NAS) und starte. Das Programm klopft an wenigen Anschlüssen (22, 80, 443, 445) an – es sendet keine Daten.</p>

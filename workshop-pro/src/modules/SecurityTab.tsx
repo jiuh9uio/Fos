@@ -7,6 +7,8 @@ import { addSecRun, securityHistory } from '../store/securityHistory';
 import { useStore } from '../store/storage';
 import { Card, Notice } from '../ui/components';
 import { Spark } from '../ui/Spark';
+import { audit } from '../store/auditLog';
+import { setLatest } from '../store/secLatest';
 
 const LEVEL: Record<Level, { word: string; cls: string }> = { ok: { word: 'In Ordnung', cls: 'sec-ok' }, achtung: { word: 'Ansehen', cls: 'sec-warn' }, unbekannt: { word: 'Nicht prüfbar', cls: 'sec-unk' }, info: { word: 'Hinweis', cls: 'sec-info' } };
 
@@ -43,6 +45,7 @@ function BoxCheck({ onDone }: { onDone: (raw: BoxSecurityRaw, f: Finding[]) => v
       const f = evaluateBox(r.value);
       setRes(f); setAt(r.value.readAt); onDone(r.value, f);
       const s = summarize(f); addSecRun({ at: r.value.readAt, kind: 'box', ok: s.ok, achtung: s.achtung, unbekannt: s.unbekannt });
+      audit('FRITZ!Box-Prüfung', s.text); setLatest('box', { at: r.value.readAt, level: s.achtung ? 'achtung' : s.unbekannt ? 'unbekannt' : 'ok', text: s.text });
     } finally { setBusy(false); }
   };
   return (
@@ -68,6 +71,7 @@ function PortCheck({ onDone }: { onDone: (r: PortResult, f: Finding[]) => void }
       const f = evaluatePorts(r.value);
       setR0(r.value); setRes(f); onDone(r.value, f);
       const s = summarize(f); addSecRun({ at: r.value.finishedAt, kind: 'ports', ok: s.ok, achtung: s.achtung, unbekannt: s.unbekannt });
+      audit('Portprüfung', `${r.value.devices.length} Gerät(e) geprüft, ${r.value.devices.filter((d) => d.open.length).length} mit offenen Anschlüssen${r.value.cancelled ? ' (abgebrochen)' : ''}`); setLatest('ports', { at: r.value.finishedAt, level: r.value.cancelled ? 'unbekannt' : s.achtung ? 'achtung' : 'ok', text: `${r.value.devices.length} Gerät(e) geprüft, ${r.value.devices.filter((d) => d.open.length).length} mit offenen Anschlüssen` });
     } finally { setBusy(false); }
   };
   return (
@@ -97,6 +101,7 @@ function SiteCheck({ onDone }: { onDone: (r: SiteResult, f: Finding[]) => void }
       const f = evaluateSite(r.value);
       setH0(r.value.host); setRes(f); onDone(r.value, f);
       const s = summarize(f); addSecRun({ at: r.value.checkedAt, kind: 'site', ok: s.ok, achtung: s.achtung, unbekannt: s.unbekannt });
+      audit('Webseiten-Prüfung', `${r.value.host}: ${s.text}`); setLatest('site', { at: r.value.checkedAt, level: s.achtung ? 'achtung' : s.unbekannt ? 'unbekannt' : 'ok', text: `${r.value.host}: ${s.text}` });
     } finally { setBusy(false); }
   };
   return (
