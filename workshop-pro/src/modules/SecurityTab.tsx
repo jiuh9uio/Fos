@@ -11,7 +11,7 @@ import { Spark } from '../ui/Spark';
 const LEVEL: Record<Level, { word: string; cls: string }> = { ok: { word: 'In Ordnung', cls: 'sec-ok' }, achtung: { word: 'Ansehen', cls: 'sec-warn' }, unbekannt: { word: 'Nicht prüfbar', cls: 'sec-unk' }, info: { word: 'Hinweis', cls: 'sec-info' } };
 
 /** Farbe und Wort zusammen – nie nur Farbe. */
-function FindingList({ list }: { list: Finding[] }) {
+export function FindingList({ list }: { list: Finding[] }) {
   return (
     <ul className="sec-list">
       {list.map((f) => (
@@ -28,7 +28,7 @@ function FindingList({ list }: { list: Finding[] }) {
     </ul>
   );
 }
-const Summary = ({ list }: { list: Finding[] }) => <p className="sec-summary" data-sec-summary><strong>{summarize(list).text}</strong></p>;
+export const Summary = ({ list }: { list: Finding[] }) => <p className="sec-summary" data-sec-summary><strong>{summarize(list).text}</strong></p>;
 
 function BoxCheck({ onDone }: { onDone: (raw: BoxSecurityRaw, f: Finding[]) => void }) {
   const api = netApi();

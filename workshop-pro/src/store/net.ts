@@ -60,6 +60,10 @@ export interface NetApi {
   /** Sicherheits-Check (nur lesen), Portprüfung im eigenen Netz (nur nach Bestätigung), Webseiten-Check */
   fritzSecurity?: () => Promise<Res<import('../calc/net/securityCheck').BoxSecurityRaw>>;
   portCheck?: (confirmed: boolean) => Promise<Res<import('../calc/net/securityCheck').PortResult>>; portCancel?: () => Promise<Res<{ ok: boolean }>>;
+  /** WLAN-Analyse (netsh), Ping/Traceroute/DNS, Trennungs-Test zwischen Netzen */
+  wifiRaw?: () => Promise<Res<{ networks: string; interfaces: string; readAt: string }>>;
+  diag?: (kind: 'ping' | 'trace' | 'dns' | 'ipconfig', target?: string) => Promise<Res<{ kind: string; target?: string; text?: string; ms?: number; addresses?: string[]; servers?: string[]; error?: string }>>;
+  reachCheck?: (ips: string[], confirmed: boolean) => Promise<Res<{ checkedAt: string; ports: number[]; results: { ip: string; open: number[] }[] }>>;
   siteCheck?: (host: string) => Promise<Res<import('../calc/net/securityCheck').SiteResult>>;
   /** Fernbedienung im Hausnetz für iPad/Handy */
   remoteGet?: () => Promise<Res<RemoteView>>; remoteSave?: (v: { enabled: boolean; port?: number; newToken?: boolean }) => Promise<Res<RemoteView>>;

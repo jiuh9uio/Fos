@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.309.0 (Sicherheits-Check Heimnetz). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.310.0 (WLAN-Analyse und Diagnose). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2764,3 +2764,17 @@ Neuer Reiter **Internet & Hausnetz › Sicherheit** (nur Windows-Programm). Ein 
 - Geprüft: Tests mit nachgebauter FRITZ!Box (SCPD, 606, fehlender Dienst, 713 vs. anderer Fehler, 401 bricht ab, nur lesende Aufrufe), Portprüfung (Zielfilter, keine gesendeten Daten über echte lokale Verbindung, Abbruch, Bestätigungspflicht), Webseiten-Check (Adressfilter, Zertifikat-/Weiterleitungs-Auswertung), Oberfläche mit Windows-Programm-Attrappe und alter Exe.
 - Nicht geprüft: echte FRITZ!Box (Aktions- und Feldnamen nur aus Fremdbibliotheken belegt), echtes Netz mit echten Geräten, echte Webseite (TLS/HTTP-Abfrage nur mit Attrappen getestet), Windows-EXE, Firewall-Rückfrage von Windows.
 - Nicht gebaut (nicht belegbar): Fernzugang der Box (Feldnamen nicht bestätigt), Speicher/FTP-Freigabe, DHCP/DNS, WPS-Bewertung, Prüfung „von außen“ (bräuchte einen fremden Server), Anruflisten.
+
+## 0.310.0 – WLAN-Analyse, neue Geräte, Diagnose, Trennungs-Test
+
+Neuer Reiter **Internet & Hausnetz › WLAN & Diagnose** (nur Windows-Programm). Passiv und lesend; kein Mitschneiden fremden Datenverkehrs, keine WLAN-Angriffe.
+
+- **WLAN in Reichweite** (`electron/net-tools.cjs`, Auswertung `src/calc/net/wifiScan.ts`): liest `netsh wlan show networks mode=bssid` und `netsh wlan show interfaces` (Windows-Bordmittel; deutsche und englische Beschriftung). Zeigt Name, Zugangspunkt-Adresse (BSSID), Signal (so wie Windows es meldet, in Prozent – nicht in dBm umgerechnet), Kanal, Funktyp, Verschlüsselung. Band (2,4/5/6 GHz) nur, wenn Windows es meldet oder der Funktyp es sicher festlegt; bei WLAN 6 (802.11ax) ohne Bandangabe steht „unbekannt“ statt Raten. Kanalbelegung als Balken; Empfehlung nur aus 1/6/11 bei 2,4 GHz (Richtwert: Kanäle mit weniger als 5 Nummern Abstand überlappen bei 20 MHz).
+- **„Meine Netze“:** Der Nutzer bestätigt, welche Netze ihm gehören (inkl. Repeater/Mesh unter gleichem Namen); gemerkt werden Name, Zugangspunkte, Verschlüsselung (lokal, `wp.netKnown`). Daraus: Hinweis auf **unbekannte Zugangspunkte mit demselben Namen** und auf **schwächere Verschlüsselung als gemerkt** – beides ausdrücklich als Verdacht, nicht als Beweis. Fremde Netze werden nur gezählt (Eigentümer ist nicht feststellbar; Hersteller-Zuordnung wird nicht geraten).
+- **Neue und unbekannte Geräte:** nutzt die vorhandene Gerätesuche; Vergleich mit gemerkter Liste „bekannt“. Erste Liste „prüfen“, danach „neu“. Hinweis auf zufällige Handy-Adressen (dasselbe Gerät kann als neu erscheinen).
+- **Verbindung testen:** Ping (Antwortzeit, Verlust – nur Zahlen aus der Ausgabe), Weg verfolgen (`tracert`), Namensauflösung (DNS über Node, zeigt die DNS-Server dieses Rechners), DHCP/DNS/Gateway je Adapter aus `ipconfig /all`. Das Ziel wird streng geprüft (nur Name oder IPv4, nie etwas, das als Programm-Schalter gelten könnte) und als eigenes Argument übergeben, nie als Befehlszeile.
+- **Trennung der Netze prüfen (Gastnetz/VLAN):** Nutzer verbindet den Rechner mit dem Gast-WLAN und trägt 1–5 Adressen von Geräten im Heimnetz ein; es wird an 22, 80, 443, 445 angeklopft (keine Daten gesendet), nur nach Bestätigung „mein eigenes Netz“, nur Hausnetz-Adressen. „Antwortet“ = nicht getrennt; „keine Antwort“ = ausdrücklich kein Beweis.
+- Hinweis zur Windows-Version: Auf neueren Windows-Ständen liefert `netsh wlan show networks` evtl. nichts, wenn dem Programm der Standortzugriff fehlt – dann steht eine entsprechende Meldung da.
+- Geprüft: Tests mit deutschen und englischen Beispielausgaben, Verdachtsregeln, Kanalbelegung, Ping-/ipconfig-Auswertung, Eingabeprüfung der Ziele, Oberfläche mit Windows-Programm-Attrappe.
+- Nicht geprüft: echte `netsh`-Ausgabe des Dell-Tablets (Treiber, Sprache, Standortfreigabe), echtes WLAN mit Repeatern, echtes Gastnetz, echtes `tracert`, Windows-EXE.
+- Bewusst nicht gebaut: Nmap/Wireshark/Kismet-Einbindung (nicht entschieden, keine Installation durch das Programm), WLAN-Angriffe, Mitschneiden, Hersteller-Erkennung der Zugangspunkte (keine belegte Quelle eingebaut).

@@ -142,4 +142,22 @@ async function siteCheck(input, { lookup = (h) => dns.lookup(h, { all: true }), 
   };
 }
 
-module.exports = { createPortCheck, tcpKnock, siteCheck, cleanHost, publicIp, PORTS };
+/** Erreichbarkeits-Test für die Trennung von Netzen (Gastnetz, VLAN): höchstens 5 Hausnetz-Adressen, 4 Anschlüsse, nur Anklopfen. */
+const REACH_PORTS = [22, 80, 443, 445];
+async function reachCheck(ips, { knock = tcpKnock } = {}) {
+  const list = [...new Set((Array.isArray(ips) ? ips : []).map((x) => String(x || '').trim()))];
+  if (!list.length) throw new Error('Bitte mindestens eine Adresse eintragen.');
+  if (list.length > 5) throw new Error('Höchstens 5 Adressen auf einmal.');
+  for (const ip of list) {
+    if (!validV4(ip) || !PRIVATE_V4.test(ip)) throw new Error(`„${ip}“ ist keine Adresse aus dem Hausnetz (z. B. 192.168.178.20).`);
+  }
+  const out = [];
+  for (const ip of list) {
+    const open = [];
+    for (const p of REACH_PORTS) if ((await knock(ip, p)) === 'offen') open.push(p);
+    out.push({ ip, open });
+  }
+  return { checkedAt: new Date().toISOString(), ports: REACH_PORTS, results: out };
+}
+
+module.exports = { reachCheck, createPortCheck, tcpKnock, siteCheck, cleanHost, publicIp, PORTS };

@@ -676,6 +676,9 @@ netHandle('net-fritz-update', () => netApi().fritzUpdate());
 netHandle('net-fritz-security', () => netApi().fritzSecurity());
 netHandle('net-port-check', (ok) => netApi().portCheck(ok === true));
 netHandle('net-port-cancel', () => netApi().portCancel());
+netHandle('net-wifi-raw', () => netApi().wifiRaw());
+netHandle('net-diag', (v) => netApi().diag(String((v && v.kind) || ''), String((v && v.target) || '')));
+netHandle('net-reach-check', (v) => netApi().reachCheck(Array.isArray(v && v.ips) ? v.ips.slice(0, 10).map(String) : [], (v && v.confirmed) === true));
 netHandle('net-site-check', (host) => netApi().siteCheck(String(host || '').slice(0, 300)));
 
 // Fernbedienung im Hausnetz: iPad/Handy öffnen eine kleine Seite dieses Rechners und starten darüber die FRITZ!Box neu –
