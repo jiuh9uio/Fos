@@ -8,7 +8,6 @@ const core = require('./update-core.cjs');
 const shellUp = require('./shell-update.cjs');
 const btPick = require('./bt-pick.cjs');
 const festool = require('./festool.cjs');
-const { createFlipper } = require('./flipper-core.cjs');
 const { createNet } = require('./net-core.cjs');
 const { createRemote, PRIVATE: privateAddr } = require('./remote-core.cjs');
 const printCore = require('./print-core.cjs');
@@ -655,10 +654,6 @@ const netHandle = (name, fn) => ipcMain.handle(name, async (event, ...args) => {
   if (!fromApp(event)) return { error: 'Ungültige Anfrage' };
   try { return { value: await fn(...args) }; } catch (e) { return { error: e instanceof Error ? e.message : 'Fehler' }; }
 });
-let flipperSvc = null;
-const flipperApi = () => (flipperSvc ??= createFlipper());
-netHandle('hw-flipper-detect', () => flipperApi().detect());
-netHandle('hw-flipper-query', (v) => flipperApi().query({ kind: String((v && v.kind) || ''), port: String((v && v.port) || ''), dir: String((v && v.dir) || ''), other: !!(v && v.other === true) }));
 netHandle('net-status', () => netApi().status());
 netHandle('net-outages', () => netApi().outages());
 netHandle('net-alert', () => netApi().alert());

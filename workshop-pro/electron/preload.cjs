@@ -36,10 +36,6 @@ contextBridge.exposeInMainWorld('workshopDesktop', {
   btResult: (ok, name) => ipcRenderer.invoke('bt-result', !!ok, String(name || '')),
   btForget: () => ipcRenderer.invoke('bt-forget'),
   btRemembered: () => ipcRenderer.invoke('bt-remembered'),
-  hw: {
-    flipperDetect: () => ipcRenderer.invoke('hw-flipper-detect'),
-    flipperQuery: (o) => ipcRenderer.invoke('hw-flipper-query', { kind: String((o && o.kind) || ''), port: String((o && o.port) || ''), dir: String((o && o.dir) || ''), other: !!(o && o.other === true) }),
-  },
   net: {
     status: () => ipcRenderer.invoke('net-status'),
     outages: () => ipcRenderer.invoke('net-outages'),

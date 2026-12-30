@@ -1,4 +1,4 @@
-import { MonitorSmartphone as TiMonitorSmartphone, Plug as TiPlug, Router as TiRouter, ShieldCheck as TiShield, Radar as TiRadar, Smartphone as TiPhone, Eye as TiEye, Gauge as TiGauge, Cpu as TiCpu, Users as TiUsers, Wifi as TiWifi } from 'lucide-react';
+import { MonitorSmartphone as TiMonitorSmartphone, Plug as TiPlug, Router as TiRouter, ShieldCheck as TiShield, Radar as TiRadar, Smartphone as TiPhone, Eye as TiEye, Gauge as TiGauge, Users as TiUsers, Wifi as TiWifi } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Copy, Printer, RefreshCw, Router, Search, Wifi, WifiOff } from 'lucide-react';
@@ -20,10 +20,9 @@ import { parseRemoteLink, remoteHost } from '../calc/net/remote';
 import { SecurityTab } from './SecurityTab';
 import { NetAnalysisTab } from './NetAnalysisTab';
 import { MobileTab, OverviewTab, WatchTab } from './NetCenterTabs';
-import { HardwareTab } from './HardwareTab';
 
 export const INTERNET_MODULE = 'internet';
-type Tab = 'verbindung' | 'box' | 'geraete' | 'wlan' | 'smarthome' | 'sicherheit' | 'analyse' | 'mobil' | 'ueberwachung' | 'uebersicht' | 'hardware';
+type Tab = 'verbindung' | 'box' | 'geraete' | 'wlan' | 'smarthome' | 'sicherheit' | 'analyse' | 'mobil' | 'ueberwachung' | 'uebersicht';
 const fmt = (iso: string) => new Date(iso).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' });
 const DesktopOnly = ({ what }: { what: string }) => <Notice>{what} gibt es nur im Windows-Programm am Rechner im Haus – ein Tablet oder Browser darf das Hausnetz nicht durchsuchen bzw. die FRITZ!Box nicht direkt ansprechen.</Notice>;
 
@@ -517,13 +516,13 @@ export function BoxTab() {
 /** Internet und Hausnetz – aus dem Schützenhaus-PMS übernommen. */
 export default function InternetPage() {
   const [params] = useSearchParams();
-  const fromUrl = (): Tab | null => { const t = params.get('tab'); return t === 'box' || t === 'smarthome' || t === 'wlan' || t === 'geraete' || t === 'sicherheit' || t === 'analyse' || t === 'mobil' || t === 'ueberwachung' || t === 'uebersicht' || t === 'hardware' ? t : null; };
+  const fromUrl = (): Tab | null => { const t = params.get('tab'); return t === 'box' || t === 'smarthome' || t === 'wlan' || t === 'geraete' || t === 'sicherheit' || t === 'analyse' || t === 'mobil' || t === 'ueberwachung' || t === 'uebersicht' ? t : null; };
   const [tab, setTab] = useState<Tab>(() => fromUrl() ?? 'verbindung');
   useEffect(() => { const t = fromUrl(); if (t) setTab(t); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [params]);
   return (
     <>
       <PageHeader moduleId={INTERNET_MODULE} title="Internet & Hausnetz" subtitle="Verbindung und Ausfälle, FRITZ!Box, Geräte im Netz, Gäste-WLAN, Steckdosen" />
-      <Tabs<Tab> menu="Was möchtest du machen?" tone="bau" value={tab} onChange={setTab} tabs={[{ id: 'verbindung', hint: 'Geht das Internet?', icon: TiWifi, label: 'Verbindung' }, { id: 'box', hint: 'Was die FRITZ!Box meldet', icon: TiRouter, label: 'FRITZ!Box-Meldungen' }, { id: 'geraete', hint: 'Wer ist gerade im Netz?', icon: TiMonitorSmartphone, label: 'Geräte im Netz' }, { id: 'wlan', hint: 'Zugang für Gäste', icon: TiUsers, label: 'Gäste-WLAN' }, { id: 'smarthome', hint: 'Steckdosen schalten, Verbrauch sehen', icon: TiPlug, label: 'Steckdosen & Smart Home' }, { id: 'sicherheit', hint: 'Ist mein Netz gut abgesichert?', icon: TiShield, label: 'Sicherheit' }, { id: 'analyse', hint: 'WLAN in Reichweite, neue Geräte, Ping', icon: TiRadar, label: 'WLAN & Diagnose' }, { id: 'mobil', hint: 'SIM-Karte, Verbindungsweg testen', icon: TiPhone, label: 'Mobilfunk' }, { id: 'ueberwachung', hint: 'Router und Server im Blick', icon: TiEye, label: 'Überwachung' }, { id: 'uebersicht', hint: 'Was wurde zuletzt geprüft?', icon: TiGauge, label: 'Sicherheits-Übersicht' }, { id: 'hardware', hint: 'Flipper Zero per USB (nur lesen)', icon: TiCpu, label: 'Hardware-Labor' }]} />
+      <Tabs<Tab> menu="Was möchtest du machen?" tone="bau" value={tab} onChange={setTab} tabs={[{ id: 'verbindung', hint: 'Geht das Internet?', icon: TiWifi, label: 'Verbindung' }, { id: 'box', hint: 'Was die FRITZ!Box meldet', icon: TiRouter, label: 'FRITZ!Box-Meldungen' }, { id: 'geraete', hint: 'Wer ist gerade im Netz?', icon: TiMonitorSmartphone, label: 'Geräte im Netz' }, { id: 'wlan', hint: 'Zugang für Gäste', icon: TiUsers, label: 'Gäste-WLAN' }, { id: 'smarthome', hint: 'Steckdosen schalten, Verbrauch sehen', icon: TiPlug, label: 'Steckdosen & Smart Home' }, { id: 'sicherheit', hint: 'Ist mein Netz gut abgesichert?', icon: TiShield, label: 'Sicherheit' }, { id: 'analyse', hint: 'WLAN in Reichweite, neue Geräte, Ping', icon: TiRadar, label: 'WLAN & Diagnose' }, { id: 'mobil', hint: 'SIM-Karte, Verbindungsweg testen', icon: TiPhone, label: 'Mobilfunk' }, { id: 'ueberwachung', hint: 'Router und Server im Blick', icon: TiEye, label: 'Überwachung' }, { id: 'uebersicht', hint: 'Was wurde zuletzt geprüft?', icon: TiGauge, label: 'Sicherheits-Übersicht' }]} />
       {tab === 'verbindung' && <Connection />}
       {tab === 'box' && <BoxTab />}
       {tab === 'geraete' && <Devices />}
@@ -534,7 +533,6 @@ export default function InternetPage() {
       {tab === 'mobil' && <MobileTab />}
       {tab === 'ueberwachung' && <WatchTab />}
       {tab === 'uebersicht' && <OverviewTab />}
-      {tab === 'hardware' && <HardwareTab />}
     </>
   );
 }

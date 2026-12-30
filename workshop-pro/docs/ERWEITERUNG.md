@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.313.0 (PMF-Anzeige, weitere Flipper-Lesebefehle). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.314.0 (Hardware-Labor wieder entfernt). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2814,3 +2814,14 @@ Keine neuen Angriffsfunktionen (dazu bleibt es bei der Ablehnung aus diesem Gesp
 - **Hardware-Labor (Flipper):** drei weitere Lese-Befehle, alle im offiziellen Firmware-Quelltext belegt (`cli_main_commands.c`): `date` (nur ohne Argument gelesen – mit Argument würde die Uhrzeit gesetzt, das schickt das Programm nie), `top 0` (ein einzelner Schnappschuss Programme/Auslastung statt Dauerlauf), `free` (Arbeitsspeicher). Keine GPIO-, Sub-GHz-, NFC- oder Infrarot-Funktionen – das bleibt bei der in 0.312.0 gezogenen Grenze.
 - Geprüft: Tests (PMF-Erkennung deutsch/englisch/fehlend, feste Befehlsliste inkl. der drei neuen Abfragen, `date` nie mit Argument).
 - Nicht geprüft: echte `netsh wlan show drivers`-Ausgabe auf dem Dell-Tablet, echter Flipper mit `date`/`top 0`/`free`.
+
+## 0.314.0 – Hardware-Labor (Flipper Zero) wieder entfernt
+
+Auf Wunsch rückgängig gemacht: das Hardware-Labor (Reiter „Internet & Hausnetz › Hardware-Labor“, aus 0.312.0/0.313.0) ist komplett raus – Erkennung, Geräteinfo/Akku/Uptime/Datum/Programme/Arbeitsspeicher, Dateinamen der SD-Karte. Grund: Angriffsfunktionen (Senden/Nachspielen von Signalen, Emulieren, Cracking) wurden mehrfach angefragt und abgelehnt; ohne die war der nur lesende Zugriff aus Nutzersicht unnötiger Ballast.
+
+Entfernt: `electron/flipper-core.cjs`, `src/calc/net/flipper.ts`, `src/modules/HardwareTab.tsx`, `src/test/hardware-labor.test.tsx`, die IPC-Anbindung (`hw-flipper-detect`, `hw-flipper-query`) in `main.cjs`/`preload.cjs`, der `HwApi`/`hwApi`-Teil in `src/store/net.ts`, der Reiter samt Route in `InternetPage.tsx`, der `hardware`-Schlüssel in `src/store/secLatest.ts` und `NetCenterTabs.tsx`.
+
+Unverändert bleibt der restliche Netzwerk-Sicherheits-Teil (0.309.0–0.311.0, 0.313.0: Sicherheits-Check, WLAN-Analyse inkl. PMF-Anzeige, Mobilfunk, Überwachung, Sicherheits-Übersicht, Prüfprotokoll) – der war ausdrücklich nicht Teil dieser Anfrage.
+
+- Geprüft: `tsc` und die volle Testsuite nach dem Entfernen (keine toten Importe/Verweise mehr).
+- Nicht geprüft: unverändert gegenüber 0.313.0 für die verbliebenen Module (siehe dortige Abschnitte).
