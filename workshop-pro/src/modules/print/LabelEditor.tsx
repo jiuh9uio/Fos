@@ -34,11 +34,20 @@ let clipboard: LabelEl[] = [];
 const cloneEl = (e: LabelEl, dx = 0, dy = 0): LabelEl => ({ ...e, ...(e.type === 'table' ? { rows: e.rows.map((r) => [...r]) } : {}), id: uid('el'), x: ROUND(e.x + dx), y: ROUND(e.y + dy) }) as LabelEl;
 
 /** Etiketten-Editor: verschieben, Größe ziehen, ausrichten, Ebenen, Rückgängig, Kopieren – Maße in mm, Vorschau mit Beispieldaten. */
-export function LabelEditor() {
+export function LabelEditor({ openId }: { openId?: string } = {}) {
   const own = useOwnTemplates(), templates = allTemplates(own), printers = usePrinters();
-  const [t, setTRaw] = useState<LabelTemplate>(() => own[0] ?? newTemplate());
+  const [t, setTRaw] = useState<LabelTemplate>(() => (openId && own.find((x) => x.id === openId)) || own[0] || newTemplate());
   /** ohne eigene Vorlage zuerst die Startseite (leer anfangen oder von fertiger Vorlage ausgehen) */
   const [started, setStarted] = useState(own.length > 0);
+  /** von außen verlinkt (z. B. aus der Vorlagen-Übersicht „Bearbeiten“) – einmal öffnen, spätere eigene Auswahl nicht überschreiben */
+  const openedRef = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (!openId || openedRef.current === openId) return;
+    openedRef.current = openId;
+    const found = own.find((x) => x.id === openId);
+    if (found) { reset(found, false); setStarted(true); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openId, own]);
   const builtins = templates.filter((x) => x.builtin);
   const [baseId, setBaseId] = useState(builtins[0]?.id ?? '');
   const [sel, setSel] = useState<string[]>([]), [grid, setGrid] = useState(1), [snap, setSnap] = useState(true), [real, setReal] = useState(false), [dirty, setDirty] = useState(false), [withData, setWithData] = useState(true), [zoomMul, setZoomMul] = useState(1);

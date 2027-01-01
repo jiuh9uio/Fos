@@ -12,7 +12,7 @@ import { fieldsOf, resolve, type Data, type LabelTemplate } from '../../print/mo
 import { usePrinters, type PrinterProfile } from '../../print/printers';
 import { printApi } from '../../print/queue';
 import { records, SOURCE_LABEL } from '../../print/sources';
-import { duplicateTemplate } from '../../print/templates';
+import { allTemplates, duplicateTemplate, useOwnTemplates } from '../../print/templates';
 import { Card, Field, Notice, NumInput, useHiddenHint } from '../../ui/components';
 import { LabelPreview } from './LabelPreview';
 import { ScrewPicker } from './ScrewPicker';
@@ -129,7 +129,18 @@ export function PrintLibrary({ initialCat = '', initialSub = '' }: { initialCat?
   const designCount = new Set(TZE_LIBRARY.map((t) => designOf(t.id)?.design.id ?? t.id)).size;
   const adapt = (t: LabelTemplate) => { duplicateTemplate(t); navigate('/drucken?reiter=editor'); };
   const set = <K extends keyof Custom>(k: K, key: string, v: Custom[K][string] | undefined) => setC((s) => { const m = { ...s[k] } as Record<string, unknown>; if (v === undefined) delete m[key]; else m[key] = v; return { ...s, [k]: m }; });
-  const fitList = (v: ReturnType<typeof view>) => <div className="lib-fit">{v.fits.length === 0 ? <span className="small muted">kein Drucker eingerichtet</span> : v.fits.map((x) => <span key={x.p.id} className={`lib-dot ${stateOf(x)}`} title={`${x.why}${x.on === 'nein' ? ' – Drucker nicht erreichbar' : ''}`}><i />{x.p.name}{x.fit !== 'passt' && <span className="small muted"> · {x.why}</span>}{x.fit === 'passt' && x.on === 'nein' && <span className="small muted"> · nicht erreichbar</span>}</span>)}</div>;
+  const fitList = (v: { fits: FitRow[] }) => <div className="lib-fit">{v.fits.length === 0 ? <span className="small muted">kein Drucker eingerichtet</span> : v.fits.map((x) => <span key={x.p.id} className={`lib-dot ${stateOf(x)}`} title={`${x.why}${x.on === 'nein' ? ' – Drucker nicht erreichbar' : ''}`}><i />{x.p.name}{x.fit !== 'passt' && <span className="small muted"> · {x.why}</span>}{x.fit === 'passt' && x.on === 'nein' && <span className="small muted"> · nicht erreichbar</span>}</span>)}</div>;
+
+  /** Eigene und eingebaute Vorlagen ohne Bibliotheks-Entsprechung (z. B. „Fortlaufende Nummer“) – feste Größe, kein Sammeldruck hier: Ausfüllen öffnet „Etikett drucken“. */
+  const own = useOwnTemplates();
+  const plainAll = allTemplates(own).filter((t) => !t.hidden);
+  const plainRows = plainAll.map((t) => {
+    const doc = resolve(t.doc, withExamples({}, exampleData(t)));
+    const fits: FitRow[] = db.profiles.map((p) => ({ p, ...fitFor(t.doc, p), on: online[p.id] ?? 'unbekannt' }));
+    const best = fits.find((f) => printable(f.fit, f.on) && f.on === 'ja') ?? fits.find((f) => printable(f.fit, f.on));
+    return { t, doc, fits, best };
+  });
+  const plainList = plainRows.filter(({ t, fits }) => (all || t.id === open || canPrint(t.doc, db.profiles)) && !subNow && (!forP || fits.some((x) => x.p.id === forP && x.fit !== 'nein')) && (!cat || t.group === cat) && (!only || fits.some((x) => printable(x.fit, x.on))) && (!needle || `${t.name} ${t.group} ${needText(t.doc)}`.toLowerCase().includes(needle)));
 
   /** Mini-Etikett: kleinste Schriftgröße im Druckbild (null = nichts eingetragen) */
   const miniPt = (v: ReturnType<typeof view>): number | null => { if (!v.typed) return null; const ts = resolve(v.t.doc, v.data).elements.flatMap((e) => (e.type === 'text' && e.text.trim() ? [e.size] : [])); return ts.length ? Math.min(...ts) : null; };
@@ -219,13 +230,16 @@ export function PrintLibrary({ initialCat = '', initialSub = '' }: { initialCat?
     );
   };
 
-  const visible = cards.slice(0, shown);
+  /** Eigene und die zwei einzigartigen eingebauten Vorlagen zuerst (meist wenige, sonst gehen sie in der großen Bibliothek unter) */
+  const visiblePlain = plainList.slice(0, shown);
+  const visible = cards.slice(0, Math.max(0, shown - plainList.length));
+  const combinedTotal = cards.length + plainList.length;
   const openBase = open ? TZE_LIBRARY.find((x) => x.id === open) : undefined;
   const openDesign = openBase ? designOf(openBase.id)?.design.id ?? openBase.id : '';
   const sizeChips = (rs: typeof list) => <div className="lib-sizes" data-lib-sizes>{rs.map(({ base: s, v: sv }) => { const st = sv.best ? (sv.best.on === 'ja' ? 'ja' : 'unbekannt') : 'nein'; const why = sv.fits.filter((x) => x.fit !== 'passt').map((x) => `${x.p.name}: ${x.why}`).join(' · '); return <span key={s.id} className={`lib-dot ${st}`} data-lib-size={s.id} title={why || undefined}><i />{libraryFormat(s)?.name ?? s.name}</span>; })}</div>;
   return (
     <>
-      <Card title={`Etiketten-Bibliothek (${designCount} Vorlagen)`} actions={<button type="button" className="btn small" data-check-online disabled={checking} onClick={() => { void check(); }}><RefreshCw size={15} /> {checking ? 'Prüfe …' : 'Verbindungen prüfen'}</button>}>
+      <Card title={`Vorlagen (${designCount + plainAll.length})`} actions={<button type="button" className="btn small" data-check-online disabled={checking} onClick={() => { void check(); }}><RefreshCw size={15} /> {checking ? 'Prüfe …' : 'Verbindungen prüfen'}</button>}>
         {db.profiles.length === 0 ? (noPrinterHidden ? null : <Notice kind="warn" onClose={hideNoPrinter}>Noch kein Drucker eingerichtet – drucken lässt sich erst danach. <Link to="/drucken?reiter=drucker">Drucker einrichten</Link></Notice>) : (
           <div className="lib-printers" data-lib-printers>{db.profiles.map((p) => { const on = online[p.id] ?? 'unbekannt'; return <span key={p.id} className={`lib-dot ${on}`} title={ONLINE_TEXT[on]}><i />{p.name}<span className="small muted"> · {ONLINE_TEXT[on]}</span></span>; })}</div>
         )}
@@ -233,6 +247,7 @@ export function PrintLibrary({ initialCat = '', initialSub = '' }: { initialCat?
         <div className="variants" data-lib-cats>
           <button type="button" className={`btn small ${cat === '' ? 'active' : ''}`} onClick={() => { setCat(''); setSub(''); setShown(PAGE); }}>Alle</button>
           {CATEGORIES.filter((x) => TZE_LIBRARY.some((t) => t.group === x)).map((x) => <button key={x} type="button" className={`btn small ${cat === x ? 'active' : ''}`} onClick={() => { setCat(x); setSub(''); setShown(PAGE); }}>{x}</button>)}
+          {own.length > 0 && <button type="button" className={`btn small ${cat === 'Eigene Vorlagen' ? 'active' : ''}`} data-lib-cat-own onClick={() => { setCat('Eigene Vorlagen'); setSub(''); setShown(PAGE); }}>Eigene Vorlagen ({own.length})</button>}
         </div>
         {subs.length > 0 && <div className="variants" data-lib-subs>
           <button type="button" className={`btn small ${!subNow ? 'active' : ''}`} onClick={() => { setSub(''); setShown(PAGE); }}>alles in {cat}</button>
@@ -242,20 +257,35 @@ export function PrintLibrary({ initialCat = '', initialSub = '' }: { initialCat?
           {db.profiles.length > 0 && <select aria-label="Für Drucker" data-lib-for value={forP} onChange={(e) => { setForP(e.target.value); setShown(PAGE); }}><option value="">für alle Drucker</option>{db.profiles.map((p) => <option key={p.id} value={p.id}>nur für {p.name}</option>)}</select>}
           <label className="check"><input type="checkbox" checked={only} onChange={(e) => { setOnly(e.target.checked); setShown(PAGE); }} /> nur, was ich gerade drucken kann</label>
 {(hiddenCount > 0 || all) && realPrinters(db.profiles).length > 0 && <label className="check" data-lib-all><input type="checkbox" checked={all} onChange={(e) => { setAll(e.target.checked); setShown(PAGE); }} /> auch Größen zeigen, die meine Drucker nicht drucken können{hiddenCount > 0 ? ` (${hiddenCount} ausgeblendet)` : ''}</label>}
-          <span className="small muted">{cards.length} Treffer</span>
+          <span className="small muted">{cards.length + plainList.length} Treffer</span>
         </p>
         <p className="small muted"><span className="lib-dot ja"><i />grün</span> passt und Drucker ist bereit · <span className="lib-dot unbekannt"><i />gelb</span> passt, Verbindung zeigt sich beim Druck · <span className="lib-dot nein"><i />grau</span> anderes Material nötig oder Drucker aus</p>
       </Card>
       {openBase && !visible.some((x) => x.main.v.d === openDesign) && <div className="lib-grid">{editor(openBase)}</div>}
-      <div className="lib-grid" data-lib-grid>{visible.map(({ rs, main: { base, v } }) => openBase && v.d === openDesign ? editor(openBase) : (
-        <article key={v.d} className="lib-card" data-lib={base.id} data-lib-design={v.d}>
-          <button type="button" className="lib-preview" aria-label={`${designOf(base.id)?.design.name ?? base.name} beschriften`} onClick={() => setOpen(base.id)}><LabelPreview doc={v.doc} zoom={Math.min(1.6, 56 / Math.max(v.doc.w, 1), 28 / Math.max(v.doc.h, 1))} /></button>
-          <h3>{designOf(base.id)?.design.name ?? base.name}</h3>
-          <p className="small muted">{rs.length > 1 ? `${rs.length} Größen – wählbar beim Beschriften:` : `Größe: ${needText(v.t.doc)}`}</p>
-          {rs.length > 1 ? sizeChips(rs) : fitList(v)}
-          <p className="row-actions"><button type="button" className="btn small primary" data-lib-edit onClick={() => setOpen(base.id)}><PencilLine size={15} /> Beschriften</button></p>
-        </article>))}</div>
-      {shown < cards.length && <p className="row-actions"><button type="button" className="btn" onClick={() => setShown((s) => s + PAGE)}>Weitere {Math.min(PAGE, cards.length - shown)} zeigen</button></p>}
+      <div className="lib-grid" data-lib-grid>
+        {visiblePlain.map(({ t, doc, fits }) => (
+          <article key={t.id} className="lib-card" data-lib={t.id} data-lib-plain>
+            <Link className="lib-preview" aria-label={`${t.name} ausfüllen`} to={`/drucken?vorlage=${encodeURIComponent(t.id)}`}><LabelPreview doc={doc} zoom={Math.min(1.6, 56 / Math.max(doc.w, 1), 28 / Math.max(doc.h, 1))} /></Link>
+            <h3>{t.name}</h3>
+            <p className="small muted">{t.builtin ? 'Eingebaute Vorlage' : 'Eigene Vorlage'} · Größe: {needText(t.doc)}</p>
+            {fitList({ fits })}
+            <p className="row-actions">
+              <Link className="btn small primary" to={`/drucken?vorlage=${encodeURIComponent(t.id)}`}><PencilLine size={15} /> Ausfüllen &amp; drucken</Link>
+              {t.builtin ? <button type="button" className="btn small ghost" onClick={() => adapt(t)}><Pencil size={15} /> Frei gestalten</button>
+                : <Link className="btn small ghost" to={`/drucken?reiter=editor&vorlage=${encodeURIComponent(t.id)}`}><Pencil size={15} /> Bearbeiten</Link>}
+            </p>
+          </article>
+        ))}
+        {visible.map(({ rs, main: { base, v } }) => openBase && v.d === openDesign ? editor(openBase) : (
+          <article key={v.d} className="lib-card" data-lib={base.id} data-lib-design={v.d}>
+            <button type="button" className="lib-preview" aria-label={`${designOf(base.id)?.design.name ?? base.name} beschriften`} onClick={() => setOpen(base.id)}><LabelPreview doc={v.doc} zoom={Math.min(1.6, 56 / Math.max(v.doc.w, 1), 28 / Math.max(v.doc.h, 1))} /></button>
+            <h3>{designOf(base.id)?.design.name ?? base.name}</h3>
+            <p className="small muted">{rs.length > 1 ? `${rs.length} Größen – wählbar beim Beschriften:` : `Größe: ${needText(v.t.doc)}`}</p>
+            {rs.length > 1 ? sizeChips(rs) : fitList(v)}
+            <p className="row-actions"><button type="button" className="btn small primary" data-lib-edit onClick={() => setOpen(base.id)}><PencilLine size={15} /> Beschriften</button></p>
+          </article>))}
+      </div>
+      {shown < combinedTotal && <p className="row-actions"><button type="button" className="btn" onClick={() => setShown((s) => s + PAGE)}>Weitere {Math.min(PAGE, combinedTotal - shown)} zeigen</button></p>}
     </>
   );
 }

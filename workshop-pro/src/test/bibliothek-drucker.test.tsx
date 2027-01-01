@@ -84,7 +84,9 @@ describe('Bibliothek – Oberfläche', () => {
     const previews = [...v.container.querySelectorAll('[data-lib-grid] [data-label-preview]')];
     expect(previews.length).toBe(24);
     for (const p of previews) expect(p.textContent).not.toContain('{{');
-    expect(v.container.querySelectorAll('[data-lib-grid] [data-lib-edit]').length).toBe(24);
+    // die ersten Plätze sind eigene/sonstige Vorlagen (std-qr, std-laufnummer) ohne eigenes „Beschriften“, der Rest Bibliotheks-Karten
+    const plain = v.container.querySelectorAll('[data-lib-grid] [data-lib-plain]').length;
+    expect(v.container.querySelectorAll('[data-lib-grid] [data-lib-edit]').length).toBe(24 - plain);
     search(v);
     const ed = edit(v, 'lib-schraube-band12');
     expect(ed().querySelector('[data-lib-example]')).toBeTruthy();

@@ -49,6 +49,13 @@ export const BUILTIN: LabelTemplate[] = [
 ];
 // die Fahnen-Trennlinie ist senkrecht
 for (const t of BUILTIN) if (t.id === 'std-kabel') { const l = t.doc.elements.find((e) => e.type === 'line'); if (l && l.type === 'line') { l.rot = 90; l.w = 11; l.x = 30; } }
+/**
+ * In der Vorlagen-Übersicht zeigen wir nur noch die Bibliothek (`src/print/library.ts`, mehr Formate, Bild je Vorlage) statt
+ * dieser älteren, einfacheren Vorlagen – bis auf zwei, für die es in der Bibliothek keine Entsprechung gibt. Die IDs bleiben
+ * bestehen, weil andere Seiten (Räume, Inventar, Stromkreise, Lager …) noch direkt per „vorlage=std-…“ darauf verlinken.
+ */
+const GALLERY_VISIBLE = new Set(['std-qr', 'std-laufnummer']);
+for (const t of BUILTIN) if (!GALLERY_VISIBLE.has(t.id)) t.hidden = true;
 
 export const templateStore = createStore<LabelTemplate[]>('wp.labeltemplates', [], (raw) => (Array.isArray(raw) ? (raw as LabelTemplate[]).filter((t) => t && typeof t.id === 'string' && t.doc && Array.isArray(t.doc.elements)).map((t) => ({ ...t, builtin: false })) : []));
 export const useOwnTemplates = () => useStore(templateStore);

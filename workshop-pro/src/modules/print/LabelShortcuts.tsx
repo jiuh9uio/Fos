@@ -18,7 +18,7 @@ export function LabelShortcuts({ cat, sub, title, only }: { cat: Category; sub: 
     <Card title={title ?? `Etiketten dazu: ${s.name}`} className="no-print">
       <div className="variants" data-label-shortcuts={s.id}>
         {items.map(({ d, t }) => <Link key={d.id} className="btn" to={`/drucken?vorlage=${t}`} data-label-shortcut={d.id}><Tag size={16} /> {d.name}</Link>)}
-        <Link className="btn ghost" to={`/drucken?reiter=bibliothek&kat=${encodeURIComponent(cat)}&unter=${s.id}`} data-label-shortcut-all>Alle anzeigen</Link>
+        <Link className="btn ghost" to={`/drucken?kat=${encodeURIComponent(cat)}&unter=${s.id}`} data-label-shortcut-all>Alle anzeigen</Link>
       </div>
     </Card>
   );

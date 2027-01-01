@@ -5,6 +5,7 @@ import { ElektroBoard as ElektroBoardPage } from '../modules/ElektroBoard';
 import InventoryPage from '../modules/InventoryPage';
 import PrintPage from '../modules/PrintPage';
 import { CATEGORIES, LIBRARY, designOf } from '../print/library';
+import { BUILTIN } from '../print/templates';
 import { emptyProfile, printerStore } from '../print/printers';
 import { addAsset, addLog, addTask, assetStore } from '../store/assets';
 import { addBoard, distributionStore, newCircuit, updateBoard } from '../store/distribution';
@@ -53,6 +54,9 @@ describe('Bibliothek: Bereiche und Druckerauswahl', () => {
     fireEvent.change(v.getByLabelText('Für Drucker'), { target: { value: 'pt' } });
     const ids = [...v.container.querySelectorAll('[data-lib-grid] [data-lib]')].map((e) => e.getAttribute('data-lib')!);
     expect(ids.length).toBeGreaterThan(10);
-    expect(ids.every((i) => /-(band|hse)\d+$/.test(i))).toBe(true);
+    // Bibliotheks-Vorlagen tragen die Formatkennung im Namen; die wenigen sonstigen sichtbaren Vorlagen (eigene, std-qr/std-laufnummer)
+    // müssen dafür selbst Endlosband sein – std-qr (Stanzetikett) darf hier nicht erscheinen.
+    expect(ids.every((i) => /-(band|hse)\d+$/.test(i) || BUILTIN.find((t) => t.id === i)?.doc.continuous || !BUILTIN.some((t) => t.id === i))).toBe(true);
+    expect(ids).not.toContain('std-qr');
   });
 });

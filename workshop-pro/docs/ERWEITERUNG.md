@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.314.0 (Hardware-Labor wieder entfernt). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.315.0 (Vorlagen und Fertige Etiketten zusammengelegt, Vorlagen mit Bild). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2825,3 +2825,16 @@ Unverändert bleibt der restliche Netzwerk-Sicherheits-Teil (0.309.0–0.311.0, 
 
 - Geprüft: `tsc` und die volle Testsuite nach dem Entfernen (keine toten Importe/Verweise mehr).
 - Nicht geprüft: unverändert gegenüber 0.313.0 für die verbliebenen Module (siehe dortige Abschnitte).
+
+## 0.315.0 – „Vorlagen“ und „Fertige Etiketten“ zusammengelegt, jede Vorlage mit Bild
+
+Beim Drucken gab es bisher zwei getrennte Ansichten: „Vorlagen“ (eigene und ältere eingebaute Vorlagen, nur als Text-Kachel) und „Fertige Etiketten (nach Bereich)“ (die große Bibliothek mit Bild je Kachel). Auf Wunsch zu einer einzigen Übersicht zusammengelegt – der Umschalter ist weg, „Etikett drucken“ zeigt direkt alles zusammen, jede Kachel mit der echten, aus der Vorlage berechneten Vorschau (derselben, die auch beim Drucken entsteht – kein hochgeladenes oder gezeichnetes Bild, damit nichts Erfundenes gezeigt wird).
+
+- **`PrintPage.tsx`:** Umschalter „Vorlagen“/„Fertige Etiketten (nach Bereich)“ entfernt. Der Blank-Start von „Etikett drucken“ zeigt jetzt den Schnellstart (neues Gerät, eigene Beschriftung, vorhandenes Gerät, Kabel) und direkt darunter die eine gemeinsame Vorlagenübersicht. Die alte Adresse `reiter=bibliothek` zeigt weiterhin dieselbe Übersicht (keine Sackgasse für alte Lesezeichen/Verweise). Vorlagen-Deeplinks (`vorlage=`, `satz=`, `saetze=`) sind unverändert – sie gehen weiter direkt in den Schnelldruck, ohne die Übersicht zu zeigen.
+- **`PrintLibrary.tsx`:** zeigt zusätzlich zur Bibliothek jetzt auch eigene Vorlagen und die zwei eingebauten Vorlagen ohne Bibliotheks-Entsprechung („QR-Code Betriebsmittelverwaltung“, „Fortlaufende Nummer“) als Bildkacheln – mit echter Vorschau, Drucker-Passung (grün/gelb/grau wie gehabt) und eigenem Kategorie-Knopf „Eigene Vorlagen“. Eigene Vorlagen stehen in der Liste vorn, damit sie in der großen Bibliothek (gut 100 Gestaltungen) nicht untergehen. Von dort aus: „Ausfüllen & drucken“ (führt zum bestehenden Schnelldruck), bei eigenen Vorlagen zusätzlich „Bearbeiten“ (öffnet den Vorlagen-Editor direkt mit dieser Vorlage), bei den beiden eingebauten „Frei gestalten“ (legt wie bisher eine eigene Kopie an).
+- **Mein Entscheid beim Zusammenlegen** (Grundsatz „keine doppelten Kategorien“): Die übrigen rund 23 älteren eingebauten Vorlagen (`src/print/templates.ts`, z. B. Stromkreis, Prüfung, Wartung, Lagerplatz, Raum, Ersatzteil, Sicherung, Kabel, alle Bandbreiten-Varianten davon) sind in der Übersicht jetzt ausgeblendet, weil es für jede davon eine gleichwertige oder reichhaltigere Vorlage in der Bibliothek gibt (mehr Formate, Bild, Drucker-Passung) – sonst gäbe es für dieselbe Sache zwei sichtbare Kacheln. Die IDs selbst bleiben vollständig erhalten (`hidden`-Kennzeichen in `templates.ts`, nur für die Anzeige in der Übersicht), weil Räume, Inventar, Prüfungen, Stromkreise und Lager noch direkt per `vorlage=std-…` darauf verlinken – diese Verweise wurden geprüft und funktionieren unverändert.
+- **`LabelEditor.tsx`:** nimmt jetzt optional `openId` entgegen und öffnet damit gezielt eine bestehende eigene Vorlage (für den neuen „Bearbeiten“-Knopf in der Übersicht); ohne `openId` unverändert wie bisher.
+- **`LabelShortcuts.tsx`:** der Link „Alle anzeigen“ verweist nicht mehr auf die nicht mehr existierende Adresse `reiter=bibliothek`, sondern direkt auf die (jetzt einzige) Übersicht mit Kategorie/Unterkategorie.
+- Die Anfrage nach Text-/PDF-Listenimport fürs Etikettendrucken (mehrere Etiketten aus einer eingefügten Liste) ist ein eigenes, noch offenes Vorhaben und nicht Teil dieser Version.
+- Geprüft: `tsc --noEmit` und die volle Testsuite (2000+ Tests, alle Dateien) grün; bestehende Tests zur alten Umschalter-Oberfläche und zu Seitenzahlen in der Bibliothek auf die neue, zusammengelegte Ansicht angepasst.
+- Nicht geprüft: echter Druck, echtes Gerät/Windows-EXE, echtes Handy, echter Scan, echte FRITZ!Box – wie in jeder Version bisher nur Code/Tests/Browser-Verhalten geprüft.

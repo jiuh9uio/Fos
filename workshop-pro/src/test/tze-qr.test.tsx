@@ -22,13 +22,20 @@ describe('Nur TZe-Band', () => {
     const ids = new Set(TZE_LIBRARY.map((t) => t.id));
     for (const d of ['geraet', 'typenschild', 'kiste', 'versand']) expect(LIBRARY.some((t) => t.id.startsWith(`lib-${d}-`)) && [...ids].some((i) => i.startsWith(`lib-${d}-`)), d).toBe(false);
   });
-  it('Kacheln der Startseite: nur TZe-Vorlagen; Stanzvorlagen bleiben nur per Adresse erreichbar', () => {
-    const v = render(<MemoryRouter initialEntries={['/drucken']}><PrintPage /></MemoryRouter>);
+  it('Kacheln „Andere Vorlage“ (eigene/eingebaute Vorlagen im Schnelldruck): nur TZe-Vorlagen; Stanzvorlagen bleiben nur per Adresse erreichbar', () => {
+    const v = render(<MemoryRouter initialEntries={['/drucken?vorlage=std-qr']}><PrintPage /></MemoryRouter>);
+    fireEvent.click(v.getByText('← Andere Vorlage'));
     const tiles = [...v.container.querySelectorAll('[data-template]')].map((e) => e.getAttribute('data-template')!);
     expect(tiles.length).toBeGreaterThan(3);
     for (const id of tiles) expect(printableOnTze(BUILTIN.find((b) => b.id === id)!.doc), id).toBe(true);
     expect(tiles).not.toContain('std-frei');
     expect(tiles).not.toContain('std-lagerplatz');
+  });
+  it('Übersicht „Vorlagen“ zeigt nur eigene Vorlagen und die zwei eingebauten ohne Bibliotheks-Entsprechung (std-qr, std-laufnummer) – der Rest ist durch die Bibliothek ersetzt, bleibt aber per Adresse erreichbar', () => {
+    const v = render(<MemoryRouter initialEntries={['/drucken']}><PrintPage /></MemoryRouter>);
+    const plain = [...v.container.querySelectorAll('[data-lib-plain]')].map((e) => e.getAttribute('data-lib')!);
+    expect(plain.sort()).toEqual(['std-laufnummer', 'std-qr']);
+    for (const t of BUILTIN) if (!plain.includes(t.id)) expect(t.hidden, t.id).toBe(true);
   });
   it('neue eigene Vorlage startet als Band, nicht als Stanzetikett', () => {
     expect(printableOnTze(newTemplate().doc)).toBe(true);
@@ -216,21 +223,26 @@ describe('Vorlagen und Fertige Etiketten an einem Ort', () => {
       }
     }
   });
-  it('„Fertige Etiketten“ ist kein eigener Reiter mehr, sondern eine Ansicht von „Etikett drucken“', () => {
+  it('„Fertige Etiketten“ ist kein eigener Reiter mehr und keine eigene Ansicht – „Etikett drucken“ zeigt beides zusammen, mit Bild', () => {
     const v = page('/drucken');
     expect([...v.container.querySelectorAll('[role="tab"]')].some((e) => e.textContent!.includes('Fertige Etiketten'))).toBe(false);
-    expect(v.container.querySelector('[data-print-view]')).toBeTruthy();
-    expect(v.container.querySelector('[data-template]')).toBeTruthy();
-    expect(v.container.querySelector('[data-lib]')).toBeNull();
-    fireEvent.click(v.container.querySelector('[data-view="fertige"]')!);
+    expect(v.container.querySelector('[data-print-view]')).toBeNull();
+    expect(v.container.querySelector('[data-view="fertige"]')).toBeNull();
     expect(v.container.querySelector('[data-lib]')).toBeTruthy();
-    expect(v.container.querySelector('[data-template]')).toBeNull();
-    fireEvent.click(v.container.querySelector('[data-view="vorlagen"]')!);
-    expect(v.container.querySelector('[data-template]')).toBeTruthy();
+    expect(v.container.querySelector('.lib-preview svg, .lib-preview img')).toBeTruthy();
   });
-  it('alte Adresse reiter=bibliothek zeigt die fertigen Etiketten', () => {
-    const v = page('/drucken?reiter=bibliothek');
-    expect(v.container.querySelector('[data-lib]')).toBeTruthy();
-    expect(v.container.querySelector('[data-view="fertige"]')!.getAttribute('aria-pressed')).toBe('true');
+  it('alte Adresse reiter=bibliothek zeigt dieselbe, nun einzige Übersicht', () => {
+    const a = page('/drucken'), b = page('/drucken?reiter=bibliothek');
+    expect(a.container.querySelectorAll('[data-lib]').length).toBe(b.container.querySelectorAll('[data-lib]').length);
+  });
+  it('eine eigene Vorlage erscheint mit echter Vorschau in derselben Übersicht und lässt sich direkt bearbeiten', async () => {
+    const { templateStore } = await import('../print/templates');
+    templateStore.set(() => [{ id: 'eigene-test-1', name: 'Eigene Testvorlage', group: 'Eigene Vorlagen', source: 'frei' as const, doc: { w: 50, h: 12, continuous: true, elements: [{ id: 'e1', type: 'text' as const, x: 1, y: 1, size: 10, text: '{{text}}', w: 48 }] } }]);
+    const v = page('/drucken');
+    const card = v.container.querySelector('[data-lib="eigene-test-1"]')!;
+    expect(card).toBeTruthy();
+    expect(card.querySelector('.lib-preview svg')).toBeTruthy();
+    expect(card.querySelector('a[href*="reiter=editor"][href*="eigene-test-1"]')).toBeTruthy();
+    templateStore.set(() => []);
   });
 });

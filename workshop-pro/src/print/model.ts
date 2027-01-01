@@ -18,7 +18,7 @@ export type LabelEl = TextEl | CodeEl | BarcodeEl | LineEl | RectEl | EllipseEl 
 export type ElType = LabelEl['type'];
 
 export interface LabelDoc { w: number; h: number; /** Endlosband: Höhe = Abschnittlänge */ continuous?: boolean; /** Schrumpfschlauch (Brother HSe) statt Band */ tube?: boolean; elements: LabelEl[] }
-export interface LabelTemplate { id: string; name: string; group: string; doc: LabelDoc; /** aus welchem Datenbestand die Felder kommen */ source: SourceId; builtin?: boolean; note?: string; /** Beschriftung der Eingabefelder bei freier Eingabe */ hints?: Record<string, string> }
+export interface LabelTemplate { id: string; name: string; group: string; doc: LabelDoc; /** aus welchem Datenbestand die Felder kommen */ source: SourceId; builtin?: boolean; note?: string; /** Beschriftung der Eingabefelder bei freier Eingabe */ hints?: Record<string, string>; /** in der Vorlagen-Übersicht ausgeblendet (z. B. durch eine Bibliotheks-Vorlage ersetzt) – die ID bleibt für bestehende Verweise gültig */ hidden?: boolean }
 export type SourceId = 'frei' | 'inventar' | 'pruefung' | 'wartung' | 'lager' | 'raum' | 'projekt' | 'stromkreis';
 
 export type Data = Record<string, string>;
