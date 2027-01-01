@@ -160,7 +160,7 @@ export function PanelMeasureWizard({ material, thickness, stocks, trim, parts = 
         <div data-wiz-step="zweck">
           <h3>Wofür ist das Teil?</h3>
           <p className="measure-plate" data-wiz-size><strong>{fmt(length, 1)} × {fmt(width, 1)} mm</strong> · {thickness > 0 ? `${fmt(thickness, 1)} mm ${material}` : material}</p>
-          <div className="thread-pick">{uses.map((u) => <button key={u.id} type="button" className={`thread-chip ${use?.id === u.id ? 'on' : ''}`} data-wiz-use={u.id} aria-pressed={use?.id === u.id} onClick={() => { setUse(u); setGrain(suggestGrain(u, material)); }}><strong>{u.label}</strong></button>)}</div>
+          <div className="thread-pick words">{uses.map((u) => <button key={u.id} type="button" className={`thread-chip ${use?.id === u.id ? 'on' : ''}`} data-wiz-use={u.id} aria-pressed={use?.id === u.id} onClick={() => { setUse(u); setGrain(suggestGrain(u, material)); }}><strong>{u.label}</strong></button>)}</div>
           {use?.hint && <p className="small muted">{use.hint}{grain === 'egal' && use.grain !== 'egal' ? ' – bei diesem Werkstoff ohne Maserung ist die Richtung egal.' : ''}</p>}
           <div className="form-grid">
             <label className="field"><span className="field-label">Faserrichtung</span>

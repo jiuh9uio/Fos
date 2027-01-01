@@ -368,7 +368,7 @@ export function ProjectWizard({ onDone, onCancel, preset }: { onDone: (p: Projec
               return <button key={`${x.kind}-${x.dir}`} type="button" className={`cut-art-card ${on ? 'on' : ''}`} aria-pressed={on} data-box-shape={`${x.kind}-${x.dir}`} onClick={() => setKb({ ...kb, kind: x.kind, dir: x.dir })}><ShapePic kind={x.kind} dir={x.dir} /><strong>{x.title}</strong><span>{x.text}</span></button>;
             })}
           </div>
-          <div className="thread-pick" role="group" aria-label="Gerüst" style={{ marginTop: '0.8rem' }}>
+          <div className="thread-pick words" role="group" aria-label="Gerüst" style={{ marginTop: '0.8rem' }}>
             <button type="button" className={`thread-chip ${kb.frame === 'holz' ? 'on' : ''}`} aria-pressed={kb.frame === 'holz'} data-box-frame="holz" onClick={() => setKb({ ...kb, frame: 'holz', barLength: 3000 })}><strong>Holzlatten</strong></button>
             <button type="button" className={`thread-chip ${kb.frame === 'metall' ? 'on' : ''}`} aria-pressed={kb.frame === 'metall'} data-box-frame="metall" onClick={() => setKb({ ...kb, frame: 'metall', barLength: 2750 })}><strong>Metallprofile</strong></button>
           </div>

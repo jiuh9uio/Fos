@@ -228,7 +228,7 @@ export function PanelPage({ moduleId = PANEL_MODULE, defaults = PANEL_DEFAULTS }
               <h4>Zweimannplatte <span className="muted small">– 1250 mm breit, zu zweit tragen</span></h4>
               <div className="thread-pick">{GK_FORMATS.filter((f) => f.kind === 'zweimann').map((f) => <GkChip key={f.id} f={f} on={state.stocks.some((x) => !x.remnant && x.length === f.length && x.width === f.width)} pick={useGkFormat} />)}</div>
             </div>
-            <div className="thread-pick" role="group" aria-label="Kanten der Platte">
+            <div className="thread-pick words" role="group" aria-label="Kanten der Platte">
               <button type="button" className={`thread-chip ${state.gkGefasst ? 'on' : ''}`} aria-pressed={state.gkGefasst} data-gk-gefasst onClick={() => patch({ gkGefasst: true })}><strong>Längskanten gefasst</strong><span className="small">ab Werk geformt (z. B. HRAK, HRK)</span></button>
               <button type="button" className={`thread-chip ${!state.gkGefasst ? 'on' : ''}`} aria-pressed={!state.gkGefasst} data-gk-ungefasst onClick={() => patch({ gkGefasst: false })}><strong>Ungefasst</strong><span className="small">alle Kanten scharfkantig</span></button>
             </div>

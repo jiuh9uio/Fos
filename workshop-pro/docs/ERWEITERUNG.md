@@ -1,6 +1,6 @@
 # Workshop Pro – Erweiterungsplanung (Master-Prompt 2.0)
 
-Stand: Version 0.315.0 (Vorlagen und Fertige Etiketten zusammengelegt, Vorlagen mit Bild). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
+Stand: Version 0.316.0 (Auswahlkacheln: Label und Beschreibung liefen zusammen). Dieses Dokument ergänzt `PLANUNG.md` und wird mit jeder Ausbaustufe fortgeschrieben.
 Bestehende Funktionen, Projekte und gespeicherte Daten bleiben vollständig erhalten – alle Erweiterungen sind additiv.
 
 ## 1. Bestandsaufnahme (vor der Erweiterung, Version 0.4.1)
@@ -2838,3 +2838,12 @@ Beim Drucken gab es bisher zwei getrennte Ansichten: „Vorlagen“ (eigene und 
 - Die Anfrage nach Text-/PDF-Listenimport fürs Etikettendrucken (mehrere Etiketten aus einer eingefügten Liste) ist ein eigenes, noch offenes Vorhaben und nicht Teil dieser Version.
 - Geprüft: `tsc --noEmit` und die volle Testsuite (2000+ Tests, alle Dateien) grün; bestehende Tests zur alten Umschalter-Oberfläche und zu Seitenzahlen in der Bibliothek auf die neue, zusammengelegte Ansicht angepasst.
 - Nicht geprüft: echter Druck, echtes Gerät/Windows-EXE, echtes Handy, echter Scan, echte FRITZ!Box – wie in jeder Version bisher nur Code/Tests/Browser-Verhalten geprüft.
+
+## 0.316.0 – Auswahlkacheln: Label lief ohne Abstand in die Beschreibung
+
+Per Foto gemeldet: in „Verkofferung“ (Schritt „Womit baust du das Gerüst?“) standen „Holzlatten“ und „Metallprofile“ ohne sichtbaren Zwischenraum nebeneinander und lasen sich wie ein Wort; in „Unterkonstruktion“ liefen bei den vier Material-Kacheln (Holz, Aluminium, Metall (CD-Profil), WPC/Kunststoff) der fette Name und sein Beschreibungstext ohne Abstand ineinander. Zwei verschiedene Ursachen, beide in gemeinsam genutzten CSS-Klassen behoben:
+
+- **`.thread-pick`/`.thread-chip`** (`src/ui/styles.css`, u. a. Verkofferung, Projekt-Assistent, Gewinde, Zuschnitt): Das Gitter legte bei `auto-fill` leere Spalten neben wenigen Kacheln an, wodurch die belegten Spalten schmaler wurden als das Wort „Metallprofile“ bei 1,35 rem – der Text lief aus seiner eigenen Kachel in die Lücke zur nächsten. Jetzt `auto-fit` (leere Spalten fallen weg, vorhandene Kacheln teilen sich den Platz), dazu `min-width: 0` und `overflow-wrap: anywhere` als Netz für sehr schmale Bildschirme. Zusätzlich eine neue Modifizierklasse `.thread-pick.words` (breitere Mindestspalte 8 rem, kleinere Schrift) für Gruppen mit mehreren langen Einzelwort-Labels ohne Leerzeichen (Holzlatten/Metallprofile in Verkofferung und Projekt-Assistent, die Zweck-Liste im Zuschnitt-Mess-Assistent, die Kanten-Auswahl im Gipskarton-Zuschnitt) – verhindert Umbruch mitten im Wort bei sehr schmalen Fenstern.
+- **`.cn-tiles`/`.cn-tile`** (Material-Kacheln in Unterkonstruktion, Elektro-Konfigurator, Anschluss-Berater): Die Regeln dafür standen nur in `connectors.css`, das ausschließlich der Anschluss-Berater lädt – auf Seiten, die diese Datei nie laden (`BattenPage.tsx`/Unterkonstruktion, teils `ElektroConfigurator.tsx`), blieben die Kacheln vollständig unformatiert (kein Gitter, kein Abstand, keine Box), sodass Name und Beschreibung ohne jede Trennung aneinanderklebten – sichtbar wurde es bisher nur zufällig, wenn vorher eine Seite mit geladenem `connectors.css` besucht wurde. Die Regeln stehen jetzt global in `src/ui/styles.css`, unabhängig davon, welches Modul zuerst geöffnet wird; `connectors.css` enthält sie nicht mehr doppelt.
+- Geprüft: `tsc --noEmit` und die volle Testsuite grün. Im Chromium-Browser (Playwright) bei 360/375/700/900 px geprüft: Verkofferung (Holzlatten/Metallprofile), Unterkonstruktion (alle vier Material-Kacheln, aus einem frischen Seitenaufruf ohne vorherigen Besuch des Anschluss-Beraters), Zuschnitt-Mess-Assistent (Zweck-Liste) – überall sauber getrennt, kein Zusammenlaufen, kein Umbruch mitten im Wort. Gewinde-Größen und die Platten-/Zuschnittformate (kurze Zahlen-Labels) unverändert geprüft, keine Regression.
+- Nicht geprüft: echtes Handy, echter Druck, echter Scan, echte FRITZ!Box, Windows-EXE.

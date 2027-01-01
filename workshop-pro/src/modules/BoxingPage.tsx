@@ -95,7 +95,7 @@ export default function BoxingPage() {
 
       <Card className="no-print">
         <StepLabel n={2}>Womit baust du das Gerüst?</StepLabel>
-        <div className="thread-pick" role="group" aria-label="Unterkonstruktion">
+        <div className="thread-pick words" role="group" aria-label="Unterkonstruktion">
           <button type="button" className={`thread-chip ${s.frame === 'holz' ? 'on' : ''}`} aria-pressed={s.frame === 'holz'} data-box-frame="holz" onClick={() => setFrame('holz')}><strong>Holzlatten</strong><span>schnell, mit Akkuschrauber</span></button>
           <button type="button" className={`thread-chip ${s.frame === 'metall' ? 'on' : ''}`} aria-pressed={s.frame === 'metall'} data-box-frame="metall" onClick={() => setFrame('metall')}><strong>Metallprofile</strong><span>UW an Wand/Decke, CW an Ecken</span></button>
         </div>

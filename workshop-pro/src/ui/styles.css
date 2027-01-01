@@ -2851,14 +2851,22 @@ input[type='tel'] { width: 100%; min-height: 46px; font: inherit; color: var(--t
 }
 
 /* Gewinde: geführt mit Bild */
-.thread-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: 0.5rem; margin: 0.6rem 0 0.8rem; }
-.thread-chip { display: flex; flex-direction: column; align-items: center; gap: 0.1rem; padding: 0.7rem 0.4rem; border-radius: 14px; border: 1.5px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; font: inherit; }
-.thread-chip strong { font-size: 1.35rem; }
+.thread-pick { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); gap: 0.5rem; margin: 0.6rem 0 0.8rem; }
+.thread-chip { display: flex; flex-direction: column; align-items: center; gap: 0.1rem; padding: 0.7rem 0.4rem; border-radius: 14px; border: 1.5px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; font: inherit; min-width: 0; text-align: center; }
+.thread-chip strong { font-size: 1.35rem; overflow-wrap: anywhere; }
 .thread-chip span { font-size: 0.78rem; color: var(--muted); }
 .thread-chip.on { border-color: var(--accent); background: var(--accent-bg); box-shadow: 0 0 0 2px var(--accent) inset; }
+.thread-pick.words { grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); }
+.thread-pick.words .thread-chip strong { font-size: 1.05rem; }
 .thread-how { display: grid; grid-template-columns: minmax(14rem, 20rem) 1fr; gap: 1.2rem; align-items: center; }
 @media (max-width: 720px) { .thread-how { grid-template-columns: 1fr; } }
 .thread-pic { width: 100%; height: auto; }
+
+/* Material-/Auswahlkacheln (Elektro, Verkleidung, Anschluss-Berater) – global, unabhängig davon welches Modul zuerst lädt */
+.cn-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.5rem; }
+.cn-tile { display: grid; gap: 0.2rem; text-align: left; font: inherit; color: var(--text); background: var(--surface-2); border: 2px solid var(--border); border-radius: 14px; padding: 0.7rem 0.9rem; min-height: 44px; cursor: pointer; min-width: 0; }
+.cn-tile strong, .cn-tile span { overflow-wrap: anywhere; }
+.cn-tile.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
 .thread-pic .tp-block { fill: var(--surface-2); stroke: var(--border); stroke-width: 2; }
 .thread-pic .tp-hole { fill: var(--bg); stroke: var(--text); stroke-width: 1.5; stroke-dasharray: 4 3; }
 .thread-pic .tp-bolt { fill: var(--surface-2); stroke: var(--text); stroke-width: 1.5; }
